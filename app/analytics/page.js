@@ -32,7 +32,10 @@ import {
   IconChevronDown,
   IconFlame,
   IconTrophy,
-  IconChartBar
+  IconChartBar,
+  IconTimeDuration30,
+  IconCalendarStats,
+  IconBook
 } from '@tabler/icons-react';
 import { Tooltip as MuiTooltip, Accordion, AccordionSummary, AccordionDetails, Typography } from '@mui/material';
 import StudyTrends from '@/components/analytics/StudyTrends';
@@ -40,225 +43,14 @@ import ProductivityInsights from '@/components/analytics/ProductivityInsights';
 import WeeklyPatterns from '@/components/analytics/WeeklyPatterns';
 import FocusMetrics from '@/components/analytics/FocusMetrics';
 import StreakAnalytics from '@/components/analytics/StreakAnalytics';
+import LearningPath from '@/components/analytics/LearningPath';
+import TopicDistribution from '@/components/analytics/TopicDistribution';
+import InsightCard from '@/components/analytics/InsightCard';
+import TopicKnowledge from '@/components/analytics/TopicKnowledge';
+import LearningEfficiency from '@/components/analytics/LearningEfficiency';
+import GoalAnalytics from '@/components/analytics/GoalAnalytics';
 
 const COLORS = ['#CEABB1', '#6366f1', '#7DCEA0'];
-
-// Set this to true to use dummy data, false to use real data
-const USE_DUMMY_DATA = true;
-
-// Dummy data generators
-const generateDummyMonthlyData = (date) => {
-  const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-  return Array.from({ length: daysInMonth }, (_, i) => ({
-    date: new Date(date.getFullYear(), date.getMonth(), i + 1).toISOString().split('T')[0],
-    total_hours: Math.random() * 6 + 1 // Random hours between 1 and 7
-  }));
-};
-
-const generateDummyProductivityData = () => ({
-  productivity: [
-    { name: 'Study Time', value: 72000 }, // 20 hours
-    { name: 'Break Time', value: 18000 }  // 5 hours
-  ],
-  completion: [
-    { name: 'Completed', value: 25 },
-    { name: 'Incomplete', value: 5 }
-  ]
-});
-
-const generateDummyWeeklyData = () => {
-  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  return days.map(day => ({
-    day,
-    hours: Math.random() * 4 + 2 // Random hours between 2 and 6
-  }));
-};
-
-const generateDummyFocusData = () => {
-  return Array.from({ length: 24 }, (_, i) => ({
-    time: `${i}:00`,
-    focus: Math.random() * 0.5 + 0.5 // Random focus score between 0.5 and 1.0
-  }));
-};
-
-const generateDummyStreakData = () => {
-  const today = new Date();
-  const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-  const streakHistory = [];
-  let currentStreak = 0;
-  let longestStreak = 0;
-  let totalStreakDays = 0;
-
-  // Generate 30 days of streak data
-  for (let i = 0; i < 30; i++) {
-    const date = new Date(lastMonth);
-    date.setDate(date.getDate() + i);
-    
-    // 80% chance of studying each day
-    const studied = Math.random() < 0.8;
-    
-    if (studied) {
-      currentStreak++;
-      totalStreakDays++;
-      longestStreak = Math.max(longestStreak, currentStreak);
-    } else {
-      currentStreak = 0;
-    }
-
-    streakHistory.push({
-      date: date.toISOString().split('T')[0],
-      currentStreak,
-      longestStreak,
-      totalStreakDays
-    });
-  }
-
-  return {
-    currentStreak,
-    longestStreak,
-    totalStreakDays,
-    streakHistory,
-    averageStreakLength: totalStreakDays / (currentStreak === 0 ? 1 : currentStreak)
-  };
-};
-
-const InsightCard = ({ title, description, icon: Icon, children, dataExplanation }) => (
-  <div className="!bg-black g-2 p-6 rounded-lg border border-text-white">
-    <div className="flex items-start gap-4 mb-4">
-      <div className="p-2 bg-text-white/10 rounded-lg">
-        <Icon className="text-white" size={24} />
-      </div>
-      <div className="flex-1">
-        <h3 className="text-xl font-semibold text-white">{title}</h3>
-        <p className="text-white mt-1">{description}</p>
-      </div>
-    </div>
-    <div className="relative">
-      {children}
-      {dataExplanation && (
-        <div>
-          <Accordion className="!bg-transparent !shadow-none !border-0">
-            <AccordionSummary
-              expandIcon={<IconChevronDown className="text-white transition-transform duration-200" />}
-              className="!min-h-0 !p-0 hover:!bg-transparent"
-              sx={{
-                color: "black",
-                '& .MuiAccordionSummary-expandIconWrapper': {
-                  transform: 'rotate(0deg)',
-                },
-                '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {
-                  transform: 'rotate(180deg)',
-                },
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <IconInfoCircle className="text-white" size={20} />
-                <Typography className="text-white">Data Details</Typography>
-              </div>
-            </AccordionSummary>
-            <AccordionDetails className="!p-0 !mt-2">
-              <div className="prose prose-invert max-w-none bg-black p-4 rounded-lg border border-text-white">
-                {dataExplanation}
-              </div>
-            </AccordionDetails>
-          </Accordion>
-        </div>
-      )}
-    </div>
-  </div>
-);
-
-const TopicKnowledge = ({ data }) => {
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-blackg-2 p-3 border border-text-white rounded-lg">
-          <p className="text-white">Topic: {label}</p>
-          <p className="text-white">Rating: {payload[0].value}/5</p>
-        </div>
-      );
-    }
-    return null;
-  };
-
-  return (
-    <InsightCard
-      title="Topic Knowledge Progress"
-      description="Track your knowledge level across different topics"
-      icon={IconBrain}
-      dataExplanation={
-        <div className="space-y-4">
-          <div>
-            <h4 className="text-white font-semibold mb-2">Data Structure</h4>
-            <pre className="bg-black p-3 rounded-lg text-sm">
-{`{
-  name: string,     // Topic name
-  rating: number    // Knowledge rating (1-5)
-}`}
-            </pre>
-          </div>
-          <div>
-            <h4 className="text-white font-semibold mb-2">Visualization Details</h4>
-            <ul className="list-disc pl-4 space-y-2">
-              <li>Shows your current knowledge level for each topic</li>
-              <li>Ratings range from 1 (beginner) to 5 (expert)</li>
-              <li>Helps identify areas that need more focus</li>
-              <li>Hover to see exact ratings for each topic</li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-white font-semibold mb-2">Data Source</h4>
-            <p>Based on your self-assessed knowledge ratings for each topic.</p>
-          </div>
-        </div>
-      }
-    >
-      <div className="h-[300px] mb-6">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
-            <XAxis 
-              dataKey="name" 
-              stroke="#666"
-              angle={-45}
-              textAnchor="end"
-              height={100}
-            />
-            <YAxis 
-              stroke="#666"
-              domain={[0, 5]}
-              ticks={[1, 2, 3, 4, 5]}
-              label={{ 
-                value: 'Knowledge Level', 
-                angle: -90, 
-                position: 'insideLeft',
-                style: { textAnchor: 'middle', fill: '#666' }
-              }}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Bar 
-              dataKey="rating" 
-              fill="#FCD34D" 
-              radius={[4, 4, 0, 0]}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      <div>
-        <h4 className="text-white font-semibold mb-2">How to Use This Visualization</h4>
-        <p className="text-white mb-4">
-          Understanding your topic knowledge levels helps optimize your study strategy. Consider:
-        </p>
-        <ul className="list-disc pl-4 space-y-2 text-white">
-          <li>Weak areas: Focus on topics with lower ratings</li>
-          <li>Strong areas: Use these as foundations for related topics</li>
-          <li>Progress tracking: Update ratings as your knowledge grows</li>
-          <li>Study planning: Allocate more time to lower-rated topics</li>
-        </ul>
-      </div>
-    </InsightCard>
-  );
-};
 
 export default function AnalyticsPage() {
   const { user } = useAuth();
@@ -270,25 +62,43 @@ export default function AnalyticsPage() {
   const [streakData, setStreakData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [topicData, setTopicData] = useState([]);
+  const [learningPathData, setLearningPathData] = useState([]);
+  const [topicDistributionData, setTopicDistributionData] = useState([]);
+  const [goalsData, setGoalsData] = useState([]);
+
+  // Add hash navigation handling
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.slice(1);
+      if (hash) {
+        const element = document.getElementById(hash);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth' });
+          const accordion = element.closest('.MuiAccordion-root');
+          if (accordion && !accordion.classList.contains('Mui-expanded')) {
+            accordion.querySelector('.MuiAccordionSummary-root').click();
+          }
+        }
+      }
+    };
+
+    handleHashChange();
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
 
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
       try {
-        if (USE_DUMMY_DATA) {
-          setMonthlyData(generateDummyMonthlyData(currentMonth));
-          setProductivityData(generateDummyProductivityData());
-          setWeeklyData(generateDummyWeeklyData());
-          setFocusData(generateDummyFocusData());
-          setStreakData(generateDummyStreakData());
-        } else {
-          await fetchMonthlyData(currentMonth);
-          await fetchProductivityData();
-          await fetchWeeklyData();
-          await fetchFocusData();
-          await fetchStreakData();
-          await fetchTopicData();
-        }
+        await fetchMonthlyData(currentMonth);
+        await fetchProductivityData();
+        await fetchWeeklyData();
+        await fetchFocusData();
+        await fetchStreakData();
+        await fetchTopicData();
+        await fetchTopicDistributionData();
+        await fetchGoalsData();
       } catch (error) {
         console.error('Error loading analytics data:', error);
       } finally {
@@ -298,6 +108,13 @@ export default function AnalyticsPage() {
 
     loadData();
   }, [currentMonth]);
+
+  useEffect(() => {
+    if (topicData.length > 0) {
+      console.log('Topic data changed, updating learning path...');
+      fetchLearningPathData();
+    }
+  }, [topicData]);
 
   const fetchMonthlyData = async (date) => {
     if (!user) return;
@@ -317,8 +134,23 @@ export default function AnalyticsPage() {
       return;
     }
 
-    const processedData = processMonthlyData(data, startDate, endDate);
-    setMonthlyData(processedData);
+    // Calculate knowledge gained for each session
+    const processedData = data.map(session => {
+      const topic = session.topics;
+      const knowledgeGained = topic ? (
+        (topic.theoretical || 0) +
+        (topic.practical || 0) +
+        (topic.problem_solving || 0)
+      ) / 3 : 0;
+
+      return {
+        ...session,
+        knowledge_gained: knowledgeGained
+      };
+    });
+
+    const monthlyData = processMonthlyData(processedData, startDate, endDate);
+    setMonthlyData(monthlyData);
   };
 
   const fetchProductivityData = async () => {
@@ -375,21 +207,117 @@ export default function AnalyticsPage() {
   const fetchStreakData = async () => {
     if (!user) return;
     
-    const processedData = await processStreakData(user.id);
-    setStreakData(processedData);
+    try {
+      const processedData = await processStreakData(user.id);
+      if (processedData && typeof processedData === 'object') {
+        setStreakData(processedData);
+      } else {
+        setStreakData(null);
+      }
+    } catch (error) {
+      console.error('Error fetching streak data:', error);
+      setStreakData(null);
+    }
   };
 
   const fetchTopicData = async () => {
+    if (!user) return;
+    
     try {
       const { data, error } = await supabase
         .from('topics')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', user.id);
 
       if (error) throw error;
       setTopicData(data || []);
     } catch (error) {
-      console.error('Error fetching topic data:', error);
+      console.error('Error fetching topic data with ratings:', error);
+    }
+  };
+
+  const fetchLearningPathData = async () => {
+    if (!user || topicData.length === 0) return;
+    
+    console.log('Raw topic data:', topicData);
+    
+    // Filter and process topics
+    const processedLearningPath = topicData
+      .filter(topic => {
+        // Include topics that are:
+        // 1. Currently in progress or reviewing
+        // 2. Not started (planned)
+        // 3. Recently mastered (within last 30 days)
+        const isActive = topic.status === 'in_progress' || topic.status === 'reviewing';
+        const isPlanned = topic.status === 'not_started' && topic.end_date && new Date(topic.end_date) > new Date();
+        const isRecentlyMastered = topic.status === 'mastered' && 
+          topic.end_date && 
+          (new Date() - new Date(topic.end_date)) <= (30 * 24 * 60 * 60 * 1000);
+
+        console.log('Topic:', topic.name, {
+          status: topic.status,
+          isActive,
+          isPlanned,
+          isRecentlyMastered
+        });
+
+        return isActive || isPlanned || isRecentlyMastered;
+      })
+      .map(topic => {
+        const theoretical = topic.theoretical || 0;
+        const practical = topic.practical || 0;
+        const problemSolving = topic.problem_solving || 0;
+        const recentPractice = topic.recent_practice || 0;
+        
+        // Calculate average progress (0-100)
+        const progress = Math.round(
+          ((theoretical + practical + problemSolving + recentPractice) / 20) * 100
+        );
+
+        return {
+          id: topic.id,
+          name: topic.name,
+          status: topic.status,
+          progress: Math.min(progress, 100),
+          startDate: topic.created_at,
+          targetDate: topic.end_date,
+          prerequisites: [],
+          description: topic.description,
+          field: topic.field,
+          isRecentlyMastered: topic.status === 'mastered' && 
+            topic.end_date && 
+            (new Date() - new Date(topic.end_date)) <= (30 * 24 * 60 * 60 * 1000)
+        };
+      })
+      .sort((a, b) => {
+        const statusOrder = { 'in_progress': 0, 'reviewing': 1, 'not_started': 2, 'mastered': 3 };
+        const statusDiff = statusOrder[a.status] - statusOrder[b.status];
+        if (statusDiff !== 0) return statusDiff;
+        return new Date(a.startDate) - new Date(b.startDate);
+      });
+
+    console.log('Processed learning path:', processedLearningPath);
+    setLearningPathData(processedLearningPath);
+  };
+
+  const fetchTopicDistributionData = async () => {
+    if (!user || topicData.length === 0) return;
+    const dummyTopicDistribution = generateDummyTopicDistributionData();
+    setTopicDistributionData(dummyTopicDistribution);
+  };
+
+  const fetchGoalsData = async () => {
+    if (!user) return;
+    try {
+      const { data, error } = await supabase
+        .from('study_goals')
+        .select('*')
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+      setGoalsData(data || []);
+    } catch (error) {
+      console.error('Error fetching goals data:', error);
     }
   };
 
@@ -408,7 +336,7 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div className="p-8 pt-24 min-h-screen">
+    <div className="p-8 pt-24 min-h-screen bg-black">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-white">Analytics</h1>
@@ -417,22 +345,229 @@ export default function AnalyticsPage() {
           </p>
         </div>
 
-        <div className="space-y-6">
-          <StudyTrends 
-            data={monthlyData} 
-            currentMonth={currentMonth} 
-            onMonthChange={handleMonthChange} 
-          />
-          
-          <ProductivityInsights data={productivityData} />
-          
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <WeeklyPatterns data={weeklyData} />
-            <FocusMetrics data={focusData} />
-          </div>
-          
-          {streakData && <StreakAnalytics streakData={streakData} />}
-          <TopicKnowledge data={topicData} />
+        <div className="space-y-4">
+          {/* Time Analysis Section */}
+          <Accordion 
+            defaultExpanded
+            sx={{
+              backgroundColor: 'transparent',
+              '&:before': {
+                display: 'none',
+              },
+              '& .MuiAccordionSummary-root': {
+                backgroundColor: '#0a0a0a',
+                borderRadius: '8px 8px 0 0',
+                '&:hover': {
+                  backgroundColor: '#151515',
+                },
+                padding: '20px 24px',
+              },
+              '& .MuiAccordionDetails-root': {
+                backgroundColor: '#0a0a0a',
+                borderRadius: '0 0 8px 8px',
+                padding: '24px',
+              },
+            }}
+          >
+            <AccordionSummary
+              expandIcon={<IconChevronDown className="text-white" />}
+              id="time-analysis"
+            >
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-3">
+                  <IconTimeDuration30 className="text-white w-6 h-6" />
+                  <Typography className="text-white text-xl font-semibold">Time Analysis</Typography>
+                </div>
+                <Typography className="text-gray-400 text-sm ml-9">
+                  Track your study time, breaks, and focus patterns throughout the day
+                </Typography>
+              </div>
+            </AccordionSummary>
+            <AccordionDetails>
+              <StudyTrends 
+                data={monthlyData} 
+                currentMonth={currentMonth} 
+                onMonthChange={handleMonthChange} 
+              />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <ProductivityInsights data={productivityData} />
+                <WeeklyPatterns data={weeklyData} />
+              </div>
+              <FocusMetrics data={focusData} />
+            </AccordionDetails>
+          </Accordion>
+
+          {/* Streak & Consistency Section */}
+          <Accordion
+            sx={{
+              backgroundColor: 'transparent',
+              '&:before': {
+                display: 'none',
+              },
+              '& .MuiAccordionSummary-root': {
+                backgroundColor: '#0a0a0a',
+                borderRadius: '8px 8px 0 0',
+                '&:hover': {
+                  backgroundColor: '#151515',
+                },
+                padding: '20px 24px',
+              },
+              '& .MuiAccordionDetails-root': {
+                backgroundColor: '#0a0a0a',
+                borderRadius: '0 0 8px 8px',
+                padding: '24px',
+              },
+            }}
+          >
+            <AccordionSummary
+              expandIcon={<IconChevronDown className="text-white" />}
+              id="streak-consistency"
+            >
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-3">
+                  <IconFlame className="text-white w-6 h-6" />
+                  <Typography className="text-white text-xl font-semibold">Streak & Consistency</Typography>
+                </div>
+                <Typography className="text-gray-400 text-sm ml-9">
+                  Monitor your study habits and maintain your momentum with streak tracking
+                </Typography>
+              </div>
+            </AccordionSummary>
+            <AccordionDetails>
+              {streakData && typeof streakData === 'object' && streakData.streakHistory ? (
+                <StreakAnalytics streakData={streakData} />
+              ) : (
+                <div className="text-white text-center py-4">
+                  No streak data available. Start studying to track your streaks!
+                </div>
+              )}
+            </AccordionDetails>
+          </Accordion>
+
+          {/* Learning Efficiency Section */}
+          <Accordion
+            sx={{
+              backgroundColor: 'transparent',
+              '&:before': {
+                display: 'none',
+              },
+              '& .MuiAccordionSummary-root': {
+                backgroundColor: '#0a0a0a',
+                borderRadius: '8px 8px 0 0',
+                '&:hover': {
+                  backgroundColor: '#151515',
+                },
+                padding: '20px 24px',
+              },
+              '& .MuiAccordionDetails-root': {
+                backgroundColor: '#0a0a0a',
+                borderRadius: '0 0 8px 8px',
+                padding: '24px',
+              },
+            }}
+          >
+            <AccordionSummary
+              expandIcon={<IconChevronDown className="text-white" />}
+              id="learning-efficiency"
+            >
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-3">
+                  <IconBrain className="text-white w-6 h-6" />
+                  <Typography className="text-white text-xl font-semibold">Learning Efficiency</Typography>
+                </div>
+                <Typography className="text-gray-400 text-sm ml-9">
+                  Track how effectively youre learning and optimize your study sessions
+                </Typography>
+              </div>
+            </AccordionSummary>
+            <AccordionDetails>
+              <LearningEfficiency data={monthlyData} />
+            </AccordionDetails>
+          </Accordion>
+
+          {/* Topic Analysis Section */}
+          <Accordion
+            sx={{
+              backgroundColor: 'transparent',
+              '&:before': {
+                display: 'none',
+              },
+              '& .MuiAccordionSummary-root': {
+                backgroundColor: '#0a0a0a',
+                borderRadius: '8px 8px 0 0',
+                '&:hover': {
+                  backgroundColor: '#151515',
+                },
+                padding: '20px 24px',
+              },
+              '& .MuiAccordionDetails-root': {
+                backgroundColor: '#0a0a0a',
+                borderRadius: '0 0 8px 8px',
+                padding: '24px',
+              },
+            }}
+          >
+            <AccordionSummary
+              expandIcon={<IconChevronDown className="text-white" />}
+              id="topic-analysis"
+            >
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-3">
+                  <IconBook className="text-white w-6 h-6" />
+                  <Typography className="text-white text-xl font-semibold">Topic Analysis</Typography>
+                </div>
+                <Typography className="text-gray-400 text-sm ml-9">
+                  Explore your learning progress and topic distribution across subjects
+                </Typography>
+              </div>
+            </AccordionSummary>
+            <AccordionDetails className="space-y-6">
+              <TopicDistribution data={topicDistributionData} />
+              <TopicKnowledge data={processTopicDataForKnowledge(topicData)} />
+              <LearningPath data={learningPathData} />
+            </AccordionDetails>
+          </Accordion>
+
+          {/* Goal Analysis Section */}
+          <Accordion
+            sx={{
+              backgroundColor: 'transparent',
+              '&:before': {
+                display: 'none',
+              },
+              '& .MuiAccordionSummary-root': {
+                backgroundColor: '#0a0a0a',
+                borderRadius: '8px 8px 0 0',
+                '&:hover': {
+                  backgroundColor: '#151515',
+                },
+                padding: '20px 24px',
+              },
+              '& .MuiAccordionDetails-root': {
+                backgroundColor: '#0a0a0a',
+                borderRadius: '0 0 8px 8px',
+                padding: '24px',
+              },
+            }}
+          >
+            <AccordionSummary
+              expandIcon={<IconChevronDown className="text-white" />}
+              id="goal-analysis"
+            >
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-3">
+                  <IconTarget className="text-white w-6 h-6" />
+                  <Typography className="text-white text-xl font-semibold">Goal Analysis</Typography>
+                </div>
+                <Typography className="text-gray-400 text-sm ml-9">
+                  Visualize your study goals and track your progress
+                </Typography>
+              </div>
+            </AccordionSummary>
+            <AccordionDetails>
+              <GoalAnalytics goalsData={goalsData} />
+            </AccordionDetails>
+          </Accordion>
         </div>
       </div>
     </div>
@@ -589,5 +724,55 @@ const calculateTrend = (values) => {
   const intercept = yMean - slope * xMean;
 
   return values.map((_, i) => slope * i + intercept);
+};
+
+const processTopicDataForKnowledge = (topics) => {
+  if (!topics || topics.length === 0) return [];
+  return topics.map(topic => {
+    const theoretical = topic.theoretical != null ? topic.theoretical : 0;
+    const practical = topic.practical != null ? topic.practical : 0;
+    const problemSolving = topic.problem_solving != null ? topic.problem_solving : 0;
+
+    const ratings = [theoretical, practical, problemSolving];
+    const validRatings = ratings.filter(r => r > 0);
+
+    const averageRating = validRatings.length > 0 
+      ? validRatings.reduce((sum, r) => sum + r, 0) / validRatings.length 
+      : 0;
+
+    return {
+      name: topic.name,
+      rating: averageRating,
+      theoretical: theoretical,
+      practical: practical,
+      problemSolving: problemSolving,
+      recentPractical: topic.recent_practical,
+    };
+  }).sort((a, b) => b.rating - a.rating);
+};
+
+const generateDummyTopicDistributionData = () => {
+  return [
+    {
+      name: 'Mathematics',
+      studyTime: 7200, // 2 hours
+      sessions: 4
+    },
+    {
+      name: 'Physics',
+      studyTime: 5400, // 1.5 hours
+      sessions: 3
+    },
+    {
+      name: 'Computer Science',
+      studyTime: 10800, // 3 hours
+      sessions: 6
+    },
+    {
+      name: 'Chemistry',
+      studyTime: 3600, // 1 hour
+      sessions: 2
+    }
+  ];
 };
 

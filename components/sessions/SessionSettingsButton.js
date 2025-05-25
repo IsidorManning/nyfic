@@ -1,46 +1,94 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 
-const SessionSettingsButton = ({
-  icon: Icon,
-  tooltip,
-  showDropdown,
-  onMouseEnter,
-  onMouseLeave,
-  dropdownContent,
-  className = "text-pink hover:text-white transition-all duration-200 ease-in-out hover:scale-110 cursor-pointer",
-  alignLeft = false
+const SessionSettingsButton = ({ 
+  icon: Icon, 
+  showPanel, 
+  onMouseEnter, 
+  onMouseLeave, 
+  panelContent,
+  alignLeft = false,
+  label
 }) => {
+  const [isHovered, setIsHovered] = useState(false);
+  const timeoutRef = useRef(null);
+  const containerRef = useRef(null);
+
+  const handleMouseEnter = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    timeoutRef.current = setTimeout(() => {
+      setIsHovered(true);
+      onMouseEnter();
+    }, 100); // Small delay to prevent accidental triggers
+  };
+
+  const handleMouseLeave = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    timeoutRef.current = setTimeout(() => {
+      setIsHovered(false);
+      onMouseLeave();
+    }, 100);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
   return (
     <div 
-      className="relative ml-4"
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+      ref={containerRef}
+      className="relative inline-block"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <button
-        className={className}
+        className="w-auto px-4 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
       >
-        <Icon size={32} />
+        <Icon size={24} />
+        {label && <span className="text-sm">{label}</span>}
       </button>
-      
-      {tooltip && showDropdown && (
-        <div className={`absolute ${alignLeft ? 'left-0' : 'right-0'} bottom-full mb-2 p-4 bg-black-3 rounded-lg shadow-lg w-64 z-50`}>
-          {tooltip}
-        </div>
-      )}
 
-      {dropdownContent && (
-        <div
-          className={`
-            absolute ${alignLeft ? 'left-0' : 'right-0'} bottom-full mb-2
-            overflow-hidden bg-black p-2 rounded-lg
-            transition-all duration-200 ease-out
-            z-50
-            ${showDropdown ? 'max-h-72 opacity-100' : 'max-h-0 opacity-0'}
-          `}
-        >
-          {dropdownContent}
-        </div>
-      )}
+      <AnimatePresence>
+        {isHovered && showPanel && (
+          <motion.div
+            initial={{ 
+              opacity: 0,
+              y: 10,
+              scale: 0.95
+            }}
+            animate={{ 
+              opacity: 1,
+              y: 0,
+              scale: 1
+            }}
+            exit={{ 
+              opacity: 0,
+              y: 10,
+              scale: 0.95
+            }}
+            transition={{
+              type: "spring",
+              stiffness: 300,
+              damping: 30
+            }}
+            className={`absolute bottom-full mb-2 ${alignLeft ? 'right-0' : 'left-0'} z-50`}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+          >
+            <div className="bg-black rounded-lg shadow-xl border border-white/10 overflow-hidden">
+              {panelContent}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

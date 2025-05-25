@@ -83,6 +83,7 @@ const StreakAnalytics = ({ streakData }) => {
           <p className="text-2xl font-bold text-white">{streakData.totalStreakDays} days</p>
         </div>
       </div>
+      
       <div className="h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={streakData.streakHistory} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>

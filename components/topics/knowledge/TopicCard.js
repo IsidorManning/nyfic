@@ -97,12 +97,15 @@ const TopicCard = ({ topic, onUpdate }) => {
           <div className="px-3 py-1 rounded-full text-sm font-medium"
                style={{
                  backgroundColor: 
-                   topic.status === 'Not Started' ? '#4B5563' :
-                   topic.status === 'In Progress' ? '#3B82F6' :
-                   topic.status === 'Reviewing' ? '#8B5CF6' :
+                   topic.status === 'not_started' ? '#4B5563' :
+                   topic.status === 'in_progress' ? '#3B82F6' :
+                   topic.status === 'reviewing' ? '#8B5CF6' :
                    '#10B981'
                }}>
-            {topic.status}
+            {topic.status === 'not_started' ? 'Not Started' :
+             topic.status === 'in_progress' ? 'In Progress' :
+             topic.status === 'reviewing' ? 'Reviewing' :
+             'Mastered'}
           </div>
         </div>
 

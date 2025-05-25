@@ -14,93 +14,21 @@ import {
   IconX,
   IconSearch
 } from '@tabler/icons-react';
-import { Tooltip } from '@mui/material';
+import { Tooltip, Button } from '@mui/material';
 import TopicSidebar from '@/components/topics/knowledge/TopicSidebar';
 import FieldSection from '@/components/topics/knowledge/FieldSection';
-
-
-const DUMMY_TOPICS = [
-  {
-    id: 1,
-    name: "Linear Algebra",
-    description: "Vector spaces, matrices, and linear transformations",
-    field: "Mathematics",
-    status: "In Progress",
-    theoretical: 4,
-    practical: 3,
-    problem_solving: 3,
-    recent_practice: 4,
-    resources: [
-      { id: 1, title: "Linear Algebra Done Right", type: "Book" },
-      { id: 2, title: "3Blue1Brown Linear Algebra Series", type: "Video" }
-    ],
-    notes: "Focus on understanding eigenvectors and eigenvalues better"
-  },
-  {
-    id: 2,
-    name: "Quantum Mechanics",
-    description: "Wave functions, operators, and quantum states",
-    field: "Physics",
-    status: "Not Started",
-    theoretical: 2,
-    practical: 1,
-    problem_solving: 1,
-    recent_practice: 1,
-    resources: [
-      { id: 1, title: "Introduction to Quantum Mechanics", type: "Book" }
-    ],
-    notes: "Need to review classical mechanics first"
-  },
-  {
-    id: 3,
-    name: "Deep Learning",
-    description: "Neural networks, backpropagation, and optimization",
-    field: "Computer Science",
-    status: "Reviewing",
-    theoretical: 4,
-    practical: 5,
-    problem_solving: 4,
-    recent_practice: 5,
-    resources: [
-      { id: 1, title: "Deep Learning Book", type: "Book" },
-      { id: 2, title: "CS231n", type: "Course" }
-    ],
-    notes: "Strong in practical applications, need to review theoretical foundations"
-  },
-  {
-    id: 4,
-    name: "Differential Equations",
-    description: "Ordinary and partial differential equations",
-    field: "Mathematics",
-    status: "In Progress",
-    theoretical: 3,
-    practical: 2,
-    problem_solving: 3,
-    recent_practice: 2,
-    resources: [
-      { id: 1, title: "Differential Equations and Their Applications", type: "Book" }
-    ],
-    notes: "Working on solving more complex PDEs"
-  }
-];
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
   const [topics, setTopics] = useState([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [useDummyData, setUseDummyData] = useState(true);
 
   useEffect(() => {
     if (user) {
-      if (useDummyData) {
-        setTopics(DUMMY_TOPICS);
-        setLoading(false);
-      } else {
-        fetchTopics();
-      }
+      fetchTopics();
     }
-  }, [user, useDummyData]);
+  }, [user]);
 
   const fetchTopics = async () => {
     try {
@@ -132,7 +60,8 @@ export default function TopicsKnowledgePage() {
         problem_solving: topicData.problem_solving,
         recent_practice: topicData.recent_practice,
         resources: topicData.resources || [],
-        notes: topicData.notes
+        notes: topicData.notes,
+        end_date: topicData.end_date || null,
       };
 
       const { error } = await supabase
@@ -159,7 +88,8 @@ export default function TopicsKnowledgePage() {
         problem_solving: updatedData.problem_solving,
         recent_practice: updatedData.recent_practice,
         resources: updatedData.resources || [],
-        notes: updatedData.notes
+        notes: updatedData.notes,
+        end_date: updatedData.end_date || null,
       };
 
       const { error } = await supabase
@@ -201,21 +131,25 @@ export default function TopicsKnowledgePage() {
           </p>
         </div>
         <div className="flex items-center gap-4">
-          <Tooltip title="Toggle dummy data" placement="left">
-            <button
-              onClick={() => setUseDummyData(!useDummyData)}
-              className="p-2 rounded-lg hover:bg-black-3 transition-colors"
-            >
-              <IconBook size={24} className="text-white" />
-            </button>
-          </Tooltip>
           <Tooltip title="Add new topic" placement="left">
-            <button
+            <Button
+              variant='text'
               onClick={() => setIsSidebarOpen(true)}
-              className="p-2 rounded-lg hover:bg-black-3 transition-colors"
-            >
+              sx={{
+                minWidth: 'auto',
+                p: 1,
+                borderRadius: '8px',
+                backgroundColor: 'transparent',
+                '&:hover': {
+                  backgroundColor: '#CEABB1',
+                  '& .MuiSvgIcon-root': {
+                    color: 'white',
+                  },
+                },
+                transition: 'all 0.2s ease-in-out',
+              }}            >
               <IconPlus size={24} className="text-white" />
-            </button>
+            </Button>
           </Tooltip>
         </div>
       </div>

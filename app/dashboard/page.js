@@ -1,13 +1,13 @@
 "use client"
 import React, { useState, useEffect } from 'react';
-import {
-  IconFlame,
-} from "@tabler/icons-react"
+import { IconFlame, IconChartBar } from "@tabler/icons-react"
 import Link from 'next/link';
 import UnderlineLink from '@/components/animations/UnderlineLink';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { useTimer } from '@/lib/TimerContext';
+import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
+import CalendarHeatMap from '@/components/dashboard/CalendarHeatMap';
 
 const DashboardCard = ({ title, description, href, icon }) => (
   <Link href={href} className="group block">
@@ -23,41 +23,7 @@ const DashboardCard = ({ title, description, href, icon }) => (
   </Link>
 );
 
-const TotalStudyTime = ({ totalSeconds, currentSessionTime, isRunning, formatTime, isBreak }) => {
-  const formatStudyTimeReadable = (seconds) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-
-    const timeParts = []; // [hours, minutes, seconds]
-    if (hours > 0) timeParts.push(`${hours} hour${hours === 1 ? '' : 's'}`);
-    if (minutes > 0) timeParts.push(`${minutes} minute${minutes === 1 ? '' : 's'}`);
-    if (secs > 0) timeParts.push(`${secs} second${secs === 1 ? '' : 's'}`);
-
-    if (timeParts.length === 0) return "0 seconds";
-
-    if (timeParts.length === 1) return timeParts[0];
-    if (timeParts.length === 2) return `${timeParts[0]} and ${timeParts[1]}`;
-    return `${timeParts[0]}, ${timeParts[1]}, and ${timeParts[2]}`;
-  };
-
-  return (
-    <div className="bg-black rounded-lg p-6 border border-white mb-8">
-      <div className="flex justify-between items-center">
-        <p className="text-2xl text-white">
-          <span className="text-pink font-semibold">{formatStudyTimeReadable(totalSeconds)}</span> of being curious
-        </p>
-        {isRunning && (
-          <UnderlineLink href="/sessions" className="text-xl text-white hover:text-pink transition-colors duration-200">
-            {isBreak ? 'Break' : 'Current session'}: <span className="text-pink font-semibold">{formatTime(currentSessionTime)}</span>
-          </UnderlineLink>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const StreakDisplay = ({ currentStreak, longestStreak }) => (
+const StreakDisplay = ({ currentStreak, longestStreak, studyDays }) => (
   <div className="flex items-center gap-6">
     <div className="relative w-[120px] h-[120px] flex items-center justify-center">
       <div className="absolute inset-0 flex items-center justify-center">
@@ -73,6 +39,16 @@ const StreakDisplay = ({ currentStreak, longestStreak }) => (
       <div className="text-white/60 text-sm mt-1">
         {currentStreak > 0 ? "Keep it up! 🔥" : "Start your streak today!"}
       </div>
+      <Link 
+        href="/analytics/#streaks" 
+        className="mt-2 flex items-center gap-1 text-pink hover:text-white transition-colors duration-200"
+      >
+        <IconChartBar size={16} />
+        <span className="text-sm">View streak analytics</span>
+      </Link>
+    </div>
+    <div className="ml-4">
+      <CalendarHeatMap studyDays={studyDays} />
     </div>
   </div>
 );
@@ -82,6 +58,8 @@ export default function Dashboard() {
   const [totalStudyTime, setTotalStudyTime] = useState(0);
   const [currentStreak, setCurrentStreak] = useState(0);
   const [longestStreak, setLongestStreak] = useState(0);
+  const [studyDays, setStudyDays] = useState([]);
+  const [totalSessions, setTotalSessions] = useState(0);
   const username = user?.user_metadata?.username || 'there';
   const { 
     time, 
@@ -99,7 +77,7 @@ export default function Dashboard() {
         // Fetch total study time
         const { data: sessions, error: sessionsError } = await supabase
           .from('study_sessions')
-          .select('total_seconds')
+          .select('total_seconds, created_at')
           .eq('user_id', user.id);
 
         if (sessionsError) throw sessionsError;
@@ -109,6 +87,13 @@ export default function Dashboard() {
         // for that sesh in sum.
         const total = sessions.reduce((sum, session) => sum + session.total_seconds, 0);
         setTotalStudyTime(total);
+        setTotalSessions(sessions.length);
+
+        // Get unique study days
+        const uniqueStudyDays = [...new Set(sessions.map(session => 
+          new Date(session.created_at).toISOString().split('T')[0]
+        ))];
+        setStudyDays(uniqueStudyDays);
 
         // Fetch streak data
         const { data: streakData, error: streakError } = await supabase
@@ -128,7 +113,7 @@ export default function Dashboard() {
     };
 
     fetchUserData();
-  }, [user]); // If the user changes we fetch the new data
+  }, [user]);
 
   const dashboardCards = [
     {
@@ -165,29 +150,33 @@ export default function Dashboard() {
 
   return (
     <main className="min-h-screen flex justify-center flex-col p-10 xl:p-40">
-
       {/* Overview section */}
       <div className="mb-12">
-
         {/* Welcome section */}
         <div className="flex justify-between items-center mb-4">
           <h1 className="text-4xl font-bold text-white">
             Welcome back <UnderlineLink href="/settings" className="text-pink inline">{username}</UnderlineLink>
           </h1>
 
-          {/* Streak display */}
-          <StreakDisplay currentStreak={currentStreak} longestStreak={longestStreak} />
+          {/* Streak display with calendar */}
+          <StreakDisplay 
+            currentStreak={currentStreak} 
+            longestStreak={longestStreak} 
+            studyDays={studyDays}
+          />
         </div>
 
         {/* Total study time with current session */}
-        <TotalStudyTime 
+        <TotalStudyTimeDisplay 
           totalSeconds={totalStudyTime + (isRunning ? currentSessionTotalTime : 0)}
           currentSessionTime={time}
           isRunning={isRunning}
           formatTime={formatTime}
           isBreak={isBreak}
+          totalSessions={totalSessions}
         />
-        <p className="text-xl text-pink-2">
+
+        <p className="text-xl text-pink-2 mt-8">
           Your personal study companion. Track, analyze, and achieve your learning goals.
         </p>
       </div>

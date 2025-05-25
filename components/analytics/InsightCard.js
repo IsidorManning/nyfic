@@ -6,7 +6,6 @@ const InsightCard = ({ title, description, icon: Icon, children, dataExplanation
   <div className="!bg-black g-2 p-6 rounded-lg border border-text-white">
     <div className="flex items-start gap-4 mb-4">
       <div className="p-2 bg-text-white/10 rounded-lg">
-        <Icon className="text-white" size={24} />
       </div>
       <div className="flex-1">
         <h3 className="text-xl font-semibold text-white">{title}</h3>

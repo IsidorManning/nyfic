@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { IconClock, IconX, IconInfoCircle, IconPlay } from '@tabler/icons-react';
-import { Tooltip, IconButton } from '@mui/material';
+import { Tooltip, IconButton, Button } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import InfoIcon from '@mui/icons-material/Info';
 import SettingsIcon from '@mui/icons-material/Settings';
@@ -104,13 +104,25 @@ const PomodoroSettings = ({
         </div>
 
         <div className="pt-6">
-          <button
+          <Button
             type="submit"
-            className="w-full py-3 px-6 rounded-lg bg-pink text-white font-medium hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
+            variant="contained"
+            startIcon={<IconClock size={20} />}
+            fullWidth
+            sx={{
+              background: 'linear-gradient(to right, #CEABB1, #7DCEA0)',
+              color: 'white',
+              py: 1.5,
+              '&:hover': {
+                background: 'linear-gradient(to right, #CEABB1, #7DCEA0)',
+                opacity: 0.9,
+                transform: 'scale(1.02)',
+              },
+              transition: 'all 0.2s ease-in-out',
+            }}
           >
-            <IconClock size={20} />
             Start Pomodoro Session
-          </button>
+          </Button>
         </div>
       </form>
     </SlideInSidebar>

@@ -12,31 +12,37 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
     name: '',
     description: '',
     field: '',
-    status: 'Not Started',
+    status: 'not_started',
     theoretical: 1,
     practical: 1,
     problem_solving: 1,
     recent_practice: 1,
     resources: [],
-    notes: ''
+    notes: '',
+    end_date: '',
   });
 
   const [newResource, setNewResource] = useState({ title: '', type: '', url: '' });
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave(formData);
+    const dataToSave = {
+      ...formData,
+      end_date: formData.end_date ? new Date(formData.end_date).toISOString() : null,
+    };
+    onSave(dataToSave);
     setFormData({
       name: '',
       description: '',
       field: '',
-      status: 'Not Started',
+      status: 'not_started',
       theoretical: 1,
       practical: 1,
       problem_solving: 1,
       recent_practice: 1,
       resources: [],
-      notes: ''
+      notes: '',
+      end_date: '',
     });
   };
 
@@ -132,11 +138,21 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                   className="w-full p-2 rounded-lg bg-mbg-2 border border-acc-1 text-white"
                 >
-                  <option value="Not Started">Not Started</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Reviewing">Reviewing</option>
-                  <option value="Mastered">Mastered</option>
+                  <option value="not_started">Not Started</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="reviewing">Reviewing</option>
+                  <option value="mastered">Mastered</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="block text-white mb-1">Target End Date (Optional)</label>
+                <input
+                  type="date"
+                  value={formData.end_date}
+                  onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+                  className="w-full p-2 rounded-lg bg-mbg-2 border border-acc-1 text-white"
+                />
               </div>
 
               <div>

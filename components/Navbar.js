@@ -8,6 +8,7 @@ import {
     IconSettings,
     IconLogout
 } from "@tabler/icons-react";
+import { IconButton } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
 import { useAuth } from '@/lib/AuthContext';
 import Link from 'next/link';
@@ -133,8 +134,14 @@ const Navbar = () => {
 
             {/* Desktop User Icon Dropdown */}
             <div className="relative group">
-              <button
-                className="flex items-center focus:outline-none"
+              <IconButton
+                className="focus:outline-none"
+                sx={{
+                  padding: 0,
+                  '&:hover': {
+                    backgroundColor: 'transparent',
+                  },
+                }}
               >
                 {getAvatarUrl() ? (
                   <Image
@@ -147,7 +154,7 @@ const Navbar = () => {
                 ) : (
                   <IconUserCircle className="h-8 w-8 text-white transition-transform duration-200 group-hover:scale-110" />
                 )}
-              </button>
+              </IconButton>
                 
               {/* Dropdown Menu */}
               <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-black border border-white/10 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ease-in-out transform origin-top-right">

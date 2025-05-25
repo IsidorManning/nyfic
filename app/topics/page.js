@@ -1,6 +1,6 @@
 "use client"
 import Link from 'next/link';
-import { IconBrain, IconGitBranch } from '@tabler/icons-react';
+import { IconBrain, IconGitBranch, IconChartBar } from '@tabler/icons-react';
 
 export default function TopicsPage() {
   const features = [
@@ -21,7 +21,7 @@ export default function TopicsPage() {
   ];
 
   return (
-    <main className="min-h-screen p-10 xl:p-40">
+    <main className="min-h-screen p-10 xl:p-40 relative">
       <div className="mb-8">
         <h1 className="text-4xl font-bold text-white mb-2">Topics</h1>
         <p className="text-white/60">
@@ -29,7 +29,12 @@ export default function TopicsPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <Link href="/analytics/#topic-analysis" passHref className="mt-8 flex items-center justify-center gap-2 text-white hover:text-pink transition-colors group">
+        <IconChartBar size={24} className="text-white group-hover:text-pink transition-colors" />
+        <span className="text-lg font-semibold">Explore Topic Insights</span>
+      </Link>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
         {features.map((feature) => (
           <Link
             key={feature.href}

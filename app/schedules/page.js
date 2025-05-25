@@ -3,56 +3,17 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
-import { IconPlus, IconClock, IconBook, IconTarget, IconHistory } from '@tabler/icons-react';
+import { IconPlus, IconClock, IconBook, IconTarget, IconHistory, IconChartBar } from '@tabler/icons-react';
 import { Tooltip } from '@mui/material';
-// We will create this component next
-import ScheduleSidebar from '@/components/schedules/ScheduleSidebar';
+import SlideInSidebar from '@/components/SlideInSidebar';
 import ScheduleItem from '@/components/schedules/ScheduleItem';
+import ScheduleSidebar from '@/components/schedules/ScheduleSidebar';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-
-// Define dummy data
-const DUMMY_TOPICS_FOR_SCHEDULES = [
-  { id: 'dummy-topic-1', name: 'Dummy Math' },
-  { id: 'dummy-topic-2', name: 'Dummy Physics' },
-  { id: 'dummy-topic-3', name: 'Dummy CS' },
-];
-
-const DUMMY_SCHEDULES = [
-  {
-    id: 'dummy-schedule-1',
-    user_id: 'dummy-user-id', // Use a consistent dummy user ID
-    topic_id: 'dummy-topic-1',
-    day_of_week: [1, 3, 5], // Monday, Wednesday, Friday
-    start_time: '09:00',
-    duration: 60,
-    is_active: true,
-    // Include nested topics object for consistency with real data fetch structure
-    topics: { name: 'Dummy Math' }
-  },
-  {
-    id: 'dummy-schedule-2',
-    user_id: 'dummy-user-id',
-    topic_id: 'dummy-topic-2',
-    day_of_week: [2, 4], // Tuesday, Thursday
-    start_time: '14:30',
-    duration: 90,
-    is_active: true,
-    topics: { name: 'Dummy Physics' }
-  },
-  {
-    id: 'dummy-schedule-3',
-    user_id: 'dummy-user-id',
-    topic_id: 'dummy-topic-3',
-    day_of_week: [0, 6], // Sunday, Saturday
-    start_time: '19:00',
-    duration: 45,
-    is_active: true,
-    topics: { name: 'Dummy CS' }
-  },
-];
+import { Button } from "@mui/material"
 
 const QuickTemplate = ({ title, duration, icon: Icon, onClick }) => (
-  <button
+  <Button
     onClick={onClick}
     className="flex items-center gap-3 p-4 bg-black-2 rounded-lg hover:bg-black-3 transition-all duration-200"
   >
@@ -63,11 +24,11 @@ const QuickTemplate = ({ title, duration, icon: Icon, onClick }) => (
       <h3 className="text-white font-medium">{title}</h3>
       <p className="text-white/60 text-sm">{duration} minutes</p>
     </div>
-  </button>
+  </Button>
 );
 
 const RecentSession = ({ session, onClick }) => (
-  <button
+  <Button
     onClick={onClick}
     className="flex items-center gap-3 p-4 bg-black-2 rounded-lg hover:bg-black-3 transition-all duration-200"
   >
@@ -80,7 +41,7 @@ const RecentSession = ({ session, onClick }) => (
         {new Date(session.created_at).toLocaleDateString()} • {Math.floor(session.duration / 60)} minutes
       </p>
     </div>
-  </button>
+  </Button>
 );
 
 const TopicCard = ({ topic, onClick }) => (
@@ -106,29 +67,21 @@ export default function SchedulesPage() {
   const [schedules, setSchedules] = useState([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [editingSchedule, setEditingSchedule] = useState(null); // State to hold the schedule being edited
-  const [allTopics, setAllTopics] = useState([]); // State to hold all topics
-  const [useDummyData, setUseDummyData] = useState(true); // Toggle for dummy data
-  const router = useRouter(); // Initialize useRouter
+  const [editingSchedule, setEditingSchedule] = useState(null);
+  const [allTopics, setAllTopics] = useState([]);
+  const router = useRouter();
   const [recentSessions, setRecentSessions] = useState([]);
   const [topics, setTopics] = useState([]);
 
   useEffect(() => {
-    // Fetch data when the user is available or dummy data is toggled
-    if (useDummyData) {
-      setSchedules(DUMMY_SCHEDULES);
-      setAllTopics(DUMMY_TOPICS_FOR_SCHEDULES); // Use dummy topics for sidebar dropdown
-      setLoading(false);
+    if (user) {
+      fetchSchedules();
+      fetchAllTopics();
+      fetchRecentSessions();
     } else {
-      if (user) {
-        fetchSchedules();
-        fetchAllTopics(); // Fetch all topics here as well
-        fetchRecentSessions();
-      } else {
-        setLoading(false);
-      }
+      setLoading(false);
     }
-  }, [user, useDummyData]); // Depend on user and useDummyData
+  }, [user]);
 
   const fetchAllTopics = async () => {
     if (!user) return;
@@ -168,13 +121,8 @@ export default function SchedulesPage() {
   const fetchRecentSessions = async () => {
     try {
       const { data, error } = await supabase
-        .from('sessions')
-        .select(`
-          *,
-          topics (
-            name
-          )
-        `)
+        .from('study_sessions')
+        .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(5);
@@ -277,35 +225,44 @@ export default function SchedulesPage() {
   }
 
   return (
-    <main className="min-h-screen p-10 xl:p-40">
+    <main className="min-h-screen p-10 xl:p-40 relative">
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-4xl font-bold text-white mb-2">Study Schedules</h1>
           <p className="text-white/60">
-            Plan your study time for different topics
+            Plan your study sessions and stay organized
           </p>
         </div>
         <div className="flex items-center gap-4">
-          {/* Toggle button for dummy data */}
-          <Tooltip title="Toggle dummy data" placement="left">
-            <button
-              onClick={() => setUseDummyData(!useDummyData)}
-              className="p-2 rounded-lg hover:bg-black-3 transition-colors text-white"
-            >
-              {useDummyData ? 'Using Dummy Data' : 'Using Real Data'}
-            </button>
-          </Tooltip>
           {/* Button to open the sidebar */}
           <Tooltip title="Add new schedule" placement="left">
-            <button
+            <Button
               onClick={() => setIsSidebarOpen(true)}
-              className="p-2 rounded-lg hover:bg-black-3 transition-colors"
+              sx={{
+                minWidth: 'auto',
+                p: 1,
+                borderRadius: '8px',
+                backgroundColor: 'transparent',
+                '&:hover': {
+                  backgroundColor: '#CEABB1',
+                  '& .MuiSvgIcon-root': {
+                    color: 'white',
+                  },
+                },
+                transition: 'all 0.2s ease-in-out',
+              }}
             >
               <IconPlus size={24} className="text-white" />
-            </button>
+            </Button>
           </Tooltip>
         </div>
       </div>
+
+      {/* New prominent link to Learning Path */}
+      <Link href="/analytics/#learning-path" passHref className="mt-4 mb-8 flex items-center justify-center gap-2 text-white hover:text-pink transition-colors group">
+        <IconChartBar size={24} className="text-white group-hover:text-pink transition-colors" />
+        <span className="text-lg font-semibold">Visualize Your Learning Path</span>
+      </Link>
 
       <div className="space-y-4">
         {/* Placeholder for displaying schedules */}
@@ -340,19 +297,6 @@ export default function SchedulesPage() {
       />
 
       <div className="max-w-4xl mx-auto space-y-8 mt-8">
-        <div>
-          <h1 className="text-2xl font-bold text-white mb-4">Quick Start</h1>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {quickTemplates.map((template) => (
-              <QuickTemplate
-                key={template.title}
-                {...template}
-                onClick={() => startSession(template.duration)}
-              />
-            ))}
-          </div>
-        </div>
-
         <div>
           <h1 className="text-2xl font-bold text-white mb-4">Recent Sessions</h1>
           <div className="space-y-4">
