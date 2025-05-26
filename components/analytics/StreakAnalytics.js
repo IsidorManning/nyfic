@@ -15,7 +15,7 @@ const StreakAnalytics = ({ streakData }) => {
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-blackg-2 p-3 border border-text-white rounded-lg">
+        <div className="bg-blackg-2 p-3 border border-theme rounded-lg">
           <p className="text-white">Date: {label}</p>
           <p className="text-white">Current Streak: {payload[0].value} days</p>
           <p className="text-pink-3">Longest Streak: {payload[1].value} days</p>
@@ -61,21 +61,21 @@ const StreakAnalytics = ({ streakData }) => {
       }
     >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-black/50 p-4 rounded-lg border border-text-white">
+        <div className="bg-black/50 p-4 rounded-lg border border-theme">
           <div className="flex items-center gap-2 mb-2">
             <IconFlame className="text-pink-3" size={20} />
             <h4 className="text-white font-medium">Current Streak</h4>
           </div>
           <p className="text-2xl font-bold text-white">{streakData.currentStreak} days</p>
         </div>
-        <div className="bg-black/50 p-4 rounded-lg border border-text-white">
+        <div className="bg-black/50 p-4 rounded-lg border border-theme">
           <div className="flex items-center gap-2 mb-2">
             <IconTrophy className="text-yellow-400" size={20} />
             <h4 className="text-white font-medium">Longest Streak</h4>
           </div>
           <p className="text-2xl font-bold text-white">{streakData.longestStreak} days</p>
         </div>
-        <div className="bg-black/50 p-4 rounded-lg border border-text-white">
+        <div className="bg-black/50 p-4 rounded-lg border border-theme">
           <div className="flex items-center gap-2 mb-2">
             <IconChartBar className="text-blue-400" size={20} />
             <h4 className="text-white font-medium">Total Study Days</h4>

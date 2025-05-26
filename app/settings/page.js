@@ -14,7 +14,9 @@ import {
   Divider,
   Card,
   CardContent,
-  Stack
+  Stack,
+  Switch,
+  FormControlLabel
 } from '@mui/material';
 import { 
   IconUser, 
@@ -22,7 +24,9 @@ import {
   IconLock, 
   IconTrash,
   IconEye,
-  IconEyeOff
+  IconEyeOff,
+  IconSun,
+  IconMoon
 } from '@tabler/icons-react';
 
 export default function SettingsPage() {
@@ -35,13 +39,92 @@ export default function SettingsPage() {
   const [message, setMessage] = useState({ type: '', text: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isDark, setIsDark] = useState(true);
+  const [themeLoading, setThemeLoading] = useState(true);
 
   useEffect(() => {
     if (user) {
       setUsername(user.user_metadata?.username || user.user_metadata?.full_name || '');
       setEmail(user.email || '');
+      fetchThemePreference();
     }
   }, [user]);
+
+  const fetchThemePreference = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('user_settings')
+        .select('theme_preference')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (error) {
+        if (error.code === 'PGRST116') {
+          // No settings found, create default settings
+          const { error: insertError } = await supabase
+            .from('user_settings')
+            .insert([{ user_id: user.id, theme_preference: 'dark' }]);
+
+          if (insertError) throw insertError;
+          
+          setIsDark(true);
+          document.documentElement.classList.remove('light');
+          localStorage.setItem('theme', 'dark');
+        } else {
+          throw error;
+        }
+      } else {
+        const theme = data?.theme_preference || 'dark';
+        setIsDark(theme === 'dark');
+        document.documentElement.classList.toggle('light', theme === 'light');
+        localStorage.setItem('theme', theme);
+      }
+    } catch (error) {
+      console.error('Error fetching theme preference:', error);
+      // Fallback to dark theme
+      setIsDark(true);
+      document.documentElement.classList.remove('light');
+      localStorage.setItem('theme', 'dark');
+    } finally {
+      setThemeLoading(false);
+    }
+  };
+
+  const handleThemeToggle = async () => {
+    const newTheme = isDark ? 'light' : 'dark';
+    setIsDark(!isDark);
+    document.documentElement.classList.toggle('light', !isDark);
+    localStorage.setItem('theme', newTheme);
+
+    try {
+      const { error } = await supabase
+        .from('user_settings')
+        .upsert(
+          { 
+            user_id: user.id, 
+            theme_preference: newTheme 
+          },
+          { 
+            onConflict: 'user_id',
+            ignoreDuplicates: false
+          }
+        );
+
+      if (error) throw error;
+    } catch (error) {
+      console.error('Error updating theme preference:', error);
+      // Revert the theme if the update fails
+      setIsDark(!isDark);
+      document.documentElement.classList.toggle('light', isDark);
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      
+      // Show error message to user
+      setMessage({ 
+        type: 'error', 
+        text: 'Failed to save theme preference. Please try again.' 
+      });
+    }
+  };
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
@@ -136,11 +219,59 @@ export default function SettingsPage() {
   };
 
   return (
-    <Box className="min-h-screen p-8">
+    <Box className="min-h-screen p-8 bg-primary">
       <Box className="max-w-2xl mx-auto">
-        <Typography variant="h4" component="h1" color="text.pink" gutterBottom>
+        <Typography variant="h4" component="h1" className="text-pink" gutterBottom>
           Settings
         </Typography>
+
+        {/* Theme Section */}
+        <Paper 
+          elevation={3} 
+          sx={{ 
+            p: 4, 
+            mb: 4, 
+            bgcolor: 'var(--color-bg-secondary)',
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'var(--color-border)'
+          }}
+        >
+          <Stack spacing={4}>
+            <Box>
+              <Typography variant="h6" className="text-pink" gutterBottom>
+                {isDark ? (
+                  <IconMoon className="inline-block mr-2" size={20} />
+                ) : (
+                  <IconSun className="inline-block mr-2" size={20} />
+                )}
+                Theme
+              </Typography>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={isDark}
+                    onChange={handleThemeToggle}
+                    disabled={themeLoading}
+                    sx={{
+                      '& .MuiSwitch-switchBase.Mui-checked': {
+                        color: 'var(--color-pink)',
+                        '& + .MuiSwitch-track': {
+                          backgroundColor: 'var(--color-pink)',
+                        },
+                      },
+                    }}
+                  />
+                }
+                label={
+                  <Typography className="text-primary">
+                    {isDark ? 'Dark Mode' : 'Light Mode'}
+                  </Typography>
+                }
+              />
+            </Box>
+          </Stack>
+        </Paper>
 
         {/* Profile Section */}
         <Paper 
@@ -148,13 +279,15 @@ export default function SettingsPage() {
           sx={{ 
             p: 4, 
             mb: 4, 
-            bgcolor: 'background.paper',
-            borderRadius: 2
+            bgcolor: 'var(--color-bg-secondary)',
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'var(--color-border)'
           }}
         >
           <Stack spacing={4}>
             <Box>
-              <Typography variant="h6" color="text.pink" gutterBottom>
+              <Typography variant="h6" className="text-pink" gutterBottom>
                 <IconUser className="inline-block mr-2" size={20} />
                 Profile
               </Typography>
@@ -170,13 +303,25 @@ export default function SettingsPage() {
                     variant="outlined"
                     sx={{
                       '& .MuiOutlinedInput-root': {
-                        '& fieldset': { borderColor: 'text.pink' },
-                        '&:hover fieldset': { borderColor: 'text.pink' },
-                        '&.Mui-focused fieldset': { borderColor: 'text.pink' },
+                        color: 'var(--color-text-primary)',
+                        '& fieldset': { 
+                          borderColor: 'var(--color-border)',
+                          transition: 'border-color 0.2s'
+                        },
+                        '&:hover fieldset': { 
+                          borderColor: 'var(--color-pink)',
+                          opacity: 0.7
+                        },
+                        '&.Mui-focused fieldset': { 
+                          borderColor: 'var(--color-pink)'
+                        },
                       },
-                      '& .MuiInputLabel-root': { color: 'text.pink' },
-                      '& .MuiInputLabel-root.Mui-focused': { color: 'text.pink' },
-                      '& .MuiInputBase-input': { color: 'text.pink' },
+                      '& .MuiInputLabel-root': { 
+                        color: 'var(--color-text-secondary)',
+                        '&.Mui-focused': { 
+                          color: 'var(--color-pink)'
+                        }
+                      },
                     }}
                   />
                   <Button
@@ -184,9 +329,10 @@ export default function SettingsPage() {
                     variant="contained"
                     disabled={loading}
                     sx={{
-                      bgcolor: 'text.pink',
+                      bgcolor: 'var(--color-pink)',
+                      color: 'var(--color-black)',
                       '&:hover': {
-                        bgcolor: 'text.pink',
+                        bgcolor: 'var(--color-pink)',
                         opacity: 0.9,
                         transform: 'scale(1.02)',
                       },
@@ -199,11 +345,11 @@ export default function SettingsPage() {
               </form>
             </Box>
 
-            <Divider sx={{ borderColor: 'text.pink', opacity: 0.2 }} />
+            <Divider sx={{ borderColor: 'var(--color-border)' }} />
 
             {/* Email Form */}
             <Box>
-              <Typography variant="h6" color="text.pink" gutterBottom>
+              <Typography variant="h6" className="text-pink" gutterBottom>
                 <IconMail className="inline-block mr-2" size={20} />
                 Email
               </Typography>
@@ -218,13 +364,25 @@ export default function SettingsPage() {
                     variant="outlined"
                     sx={{
                       '& .MuiOutlinedInput-root': {
-                        '& fieldset': { borderColor: 'text.pink' },
-                        '&:hover fieldset': { borderColor: 'text.pink' },
-                        '&.Mui-focused fieldset': { borderColor: 'text.pink' },
+                        color: 'var(--color-text-primary)',
+                        '& fieldset': { 
+                          borderColor: 'var(--color-border)',
+                          transition: 'border-color 0.2s'
+                        },
+                        '&:hover fieldset': { 
+                          borderColor: 'var(--color-pink)',
+                          opacity: 0.7
+                        },
+                        '&.Mui-focused fieldset': { 
+                          borderColor: 'var(--color-pink)'
+                        },
                       },
-                      '& .MuiInputLabel-root': { color: 'text.pink' },
-                      '& .MuiInputLabel-root.Mui-focused': { color: 'text.pink' },
-                      '& .MuiInputBase-input': { color: 'text.pink' },
+                      '& .MuiInputLabel-root': { 
+                        color: 'var(--color-text-secondary)',
+                        '&.Mui-focused': { 
+                          color: 'var(--color-pink)'
+                        }
+                      },
                     }}
                   />
                   <Button
@@ -232,9 +390,10 @@ export default function SettingsPage() {
                     variant="contained"
                     disabled={loading}
                     sx={{
-                      bgcolor: 'text.pink',
+                      bgcolor: 'var(--color-pink)',
+                      color: 'var(--color-black)',
                       '&:hover': {
-                        bgcolor: 'text.pink',
+                        bgcolor: 'var(--color-pink)',
                         opacity: 0.9,
                         transform: 'scale(1.02)',
                       },
@@ -247,11 +406,11 @@ export default function SettingsPage() {
               </form>
             </Box>
 
-            <Divider sx={{ borderColor: 'text.pink', opacity: 0.2 }} />
+            <Divider sx={{ borderColor: 'var(--color-border)' }} />
 
             {/* Password Form */}
             <Box>
-              <Typography variant="h6" color="text.pink" gutterBottom>
+              <Typography variant="h6" className="text-pink" gutterBottom>
                 <IconLock className="inline-block mr-2" size={20} />
                 Password
               </Typography>
@@ -270,7 +429,7 @@ export default function SettingsPage() {
                           <IconButton
                             onClick={() => setShowPassword(!showPassword)}
                             edge="end"
-                            sx={{ color: 'text.pink' }}
+                            sx={{ color: 'var(--color-pink)' }}
                           >
                             {showPassword ? <IconEyeOff size={20} /> : <IconEye size={20} />}
                           </IconButton>
@@ -279,13 +438,25 @@ export default function SettingsPage() {
                     }}
                     sx={{
                       '& .MuiOutlinedInput-root': {
-                        '& fieldset': { borderColor: 'text.pink' },
-                        '&:hover fieldset': { borderColor: 'text.pink' },
-                        '&.Mui-focused fieldset': { borderColor: 'text.pink' },
+                        color: 'var(--color-text-primary)',
+                        '& fieldset': { 
+                          borderColor: 'var(--color-border)',
+                          transition: 'border-color 0.2s'
+                        },
+                        '&:hover fieldset': { 
+                          borderColor: 'var(--color-pink)',
+                          opacity: 0.7
+                        },
+                        '&.Mui-focused fieldset': { 
+                          borderColor: 'var(--color-pink)'
+                        },
                       },
-                      '& .MuiInputLabel-root': { color: 'text.pink' },
-                      '& .MuiInputLabel-root.Mui-focused': { color: 'text.pink' },
-                      '& .MuiInputBase-input': { color: 'text.pink' },
+                      '& .MuiInputLabel-root': { 
+                        color: 'var(--color-text-secondary)',
+                        '&.Mui-focused': { 
+                          color: 'var(--color-pink)'
+                        }
+                      },
                     }}
                   />
                   <TextField
@@ -301,7 +472,7 @@ export default function SettingsPage() {
                           <IconButton
                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                             edge="end"
-                            sx={{ color: 'text.pink' }}
+                            sx={{ color: 'var(--color-pink)' }}
                           >
                             {showConfirmPassword ? <IconEyeOff size={20} /> : <IconEye size={20} />}
                           </IconButton>
@@ -310,13 +481,25 @@ export default function SettingsPage() {
                     }}
                     sx={{
                       '& .MuiOutlinedInput-root': {
-                        '& fieldset': { borderColor: 'text.pink' },
-                        '&:hover fieldset': { borderColor: 'text.pink' },
-                        '&.Mui-focused fieldset': { borderColor: 'text.pink' },
+                        color: 'var(--color-text-primary)',
+                        '& fieldset': { 
+                          borderColor: 'var(--color-border)',
+                          transition: 'border-color 0.2s'
+                        },
+                        '&:hover fieldset': { 
+                          borderColor: 'var(--color-pink)',
+                          opacity: 0.7
+                        },
+                        '&.Mui-focused fieldset': { 
+                          borderColor: 'var(--color-pink)'
+                        },
                       },
-                      '& .MuiInputLabel-root': { color: 'text.pink' },
-                      '& .MuiInputLabel-root.Mui-focused': { color: 'text.pink' },
-                      '& .MuiInputBase-input': { color: 'text.pink' },
+                      '& .MuiInputLabel-root': { 
+                        color: 'var(--color-text-secondary)',
+                        '&.Mui-focused': { 
+                          color: 'var(--color-pink)'
+                        }
+                      },
                     }}
                   />
                   <Button
@@ -324,9 +507,10 @@ export default function SettingsPage() {
                     variant="contained"
                     disabled={loading}
                     sx={{
-                      bgcolor: 'text.pink',
+                      bgcolor: 'var(--color-pink)',
+                      color: 'var(--color-black)',
                       '&:hover': {
-                        bgcolor: 'text.pink',
+                        bgcolor: 'var(--color-pink)',
                         opacity: 0.9,
                         transform: 'scale(1.02)',
                       },
@@ -344,7 +528,14 @@ export default function SettingsPage() {
           {message.text && (
             <Alert 
               severity={message.type === 'success' ? 'success' : 'error'}
-              sx={{ mt: 2 }}
+              sx={{ 
+                mt: 2,
+                bgcolor: message.type === 'success' ? 'var(--color-bg-tertiary)' : 'var(--color-bg-tertiary)',
+                color: 'var(--color-text-primary)',
+                '& .MuiAlert-icon': {
+                  color: message.type === 'success' ? 'var(--color-pink)' : 'var(--color-pink)'
+                }
+              }}
             >
               {message.text}
             </Alert>
@@ -357,21 +548,23 @@ export default function SettingsPage() {
           sx={{ 
             p: 4, 
             mb: 4, 
-            bgcolor: 'background.paper',
-            borderRadius: 2
+            bgcolor: 'var(--color-bg-secondary)',
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'var(--color-border)'
           }}
         >
-          <Typography variant="h6" color="text.pink" gutterBottom>
+          <Typography variant="h6" className="text-pink" gutterBottom>
             Account Information
           </Typography>
           <Stack spacing={2}>
-            <Typography color="text.pink">
+            <Typography className="text-primary">
               <strong>Email:</strong> {user?.email}
             </Typography>
-            <Typography color="text.pink">
+            <Typography className="text-primary">
               <strong>Provider:</strong> {user?.app_metadata?.provider || 'Email'}
             </Typography>
-            <Typography color="text.pink">
+            <Typography className="text-primary">
               <strong>Last Sign In:</strong>{' '}
               {user?.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : 'N/A'}
             </Typography>
@@ -383,26 +576,31 @@ export default function SettingsPage() {
           elevation={3} 
           sx={{ 
             p: 4, 
-            bgcolor: 'background.paper',
+            bgcolor: 'var(--color-bg-secondary)',
             borderRadius: 2,
             border: '1px solid',
-            borderColor: 'error.main'
+            borderColor: 'var(--color-border)'
           }}
         >
-          <Typography variant="h6" color="error" gutterBottom>
+          <Typography variant="h6" className="text-pink" gutterBottom>
             <IconTrash className="inline-block mr-2" size={20} />
             Danger Zone
           </Typography>
-          <Typography color="error" paragraph>
+          <Typography className="text-primary" paragraph>
             Once you delete your account, there is no going back. Please be certain.
           </Typography>
           <Button
             variant="outlined"
-            color="error"
             onClick={handleDeleteAccount}
             disabled={loading}
             sx={{
+              color: 'var(--color-pink)',
+              borderColor: 'var(--color-pink)',
               '&:hover': {
+                borderColor: 'var(--color-pink)',
+                bgcolor: 'var(--color-pink)',
+                color: 'var(--color-black)',
+                opacity: 0.9,
                 transform: 'scale(1.02)',
               },
               transition: 'all 0.2s ease-in-out',

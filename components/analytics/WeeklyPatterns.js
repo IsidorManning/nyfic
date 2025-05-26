@@ -15,7 +15,7 @@ const WeeklyPatterns = ({ data }) => {
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-blackg-2 p-3 border border-text-white rounded-lg">
+        <div className="bg-blackg-2 p-3 border border-theme rounded-lg">
           <p className="text-white">Day: {label}</p>
           <p className="text-white">Hours: {payload[0].value.toFixed(1)}</p>
         </div>

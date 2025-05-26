@@ -21,7 +21,7 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
   };
 
   return (
-    <div className="bg-black rounded-lg p-6 border border-white mb-8">
+    <div className="bg-black rounded-lg p-6 border border-theme mb-8">
       <div className="flex justify-between items-center">
         <div className="flex flex-col">
           <p className="text-2xl text-white">

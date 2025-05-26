@@ -56,7 +56,7 @@ const FieldSelector = ({ value, onChange }) => {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full p-2 rounded-lg bg-mbg-2 border border-acc-1 text-white text-left flex items-center justify-between"
+        className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white text-left flex items-center justify-between"
       >
         <span>{selectedField ? selectedField.name : 'Select a field'}</span>
         <IconChevronDown size={20} className="text-white/60" />
@@ -68,9 +68,9 @@ const FieldSelector = ({ value, onChange }) => {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="absolute z-50 w-full mt-2 bg-black border border-acc-1 rounded-lg shadow-lg"
+            className="absolute z-50 w-full mt-2 bg-black border border-theme rounded-lg shadow-lg"
           >
-            <div className="p-2 border-b border-acc-1">
+            <div className="p-2 border-b border-theme">
               <div className="relative">
                 <IconSearch size={20} className="absolute left-2 top-1/2 transform -translate-y-1/2 text-white/60" />
                 <input

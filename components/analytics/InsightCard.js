@@ -3,7 +3,7 @@ import { IconChevronDown, IconInfoCircle } from '@tabler/icons-react';
 import { Accordion, AccordionSummary, AccordionDetails, Typography } from '@mui/material';
 
 const InsightCard = ({ title, description, icon: Icon, children, dataExplanation }) => (
-  <div className="!bg-black g-2 p-6 rounded-lg border border-text-white">
+  <div className="!bg-black g-2 p-6 rounded-lg border border-theme">
     <div className="flex items-start gap-4 mb-4">
       <div className="p-2 bg-text-white/10 rounded-lg">
       </div>
@@ -36,7 +36,7 @@ const InsightCard = ({ title, description, icon: Icon, children, dataExplanation
               </div>
             </AccordionSummary>
             <AccordionDetails className="!p-0 !mt-2">
-              <div className="prose prose-invert max-w-none bg-black p-4 rounded-lg border border-text-white">
+              <div className="prose prose-invert max-w-none bg-black p-4 rounded-lg border border-theme">
                 {dataExplanation}
               </div>
             </AccordionDetails>

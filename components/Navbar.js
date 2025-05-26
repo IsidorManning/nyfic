@@ -96,7 +96,7 @@ const Navbar = () => {
       {/* Desktop Navbar */}
       <nav className={`
         bg-black fixed top-0 left-0 right-0 z-[50]
-        border-b border-white px-0
+        border-b border-theme px-0
         transition-transform duration-300 ease-in-out
         ${isVisible ? 'translate-y-0' : '-translate-y-full'}
         hidden md:block
@@ -157,7 +157,7 @@ const Navbar = () => {
               </IconButton>
                 
               {/* Dropdown Menu */}
-              <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-black border border-white/10 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ease-in-out transform origin-top-right">
+              <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-black border border-theme opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ease-in-out transform origin-top-right">
                 <div className="py-1" role="menu" aria-orientation="vertical">
                   <Link
                     href="/settings"

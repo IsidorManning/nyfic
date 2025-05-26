@@ -89,7 +89,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed top-0 right-0 h-full w-[480px] bg-black border-l border-acc-1 p-6 overflow-y-auto z-50"
+            className="fixed top-0 right-0 h-full w-[480px] bg-black border-l border-theme p-6 overflow-y-auto z-50"
           >
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-2xl font-bold text-white">Add New Topic</h2>
@@ -108,7 +108,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full p-2 rounded-lg bg-mbg-2 border border-acc-1 text-white"
+                  className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white"
                   required
                 />
               </div>
@@ -118,7 +118,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full p-2 rounded-lg bg-mbg-2 border border-acc-1 text-white"
+                  className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white"
                   rows="3"
                 />
               </div>
@@ -136,7 +136,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  className="w-full p-2 rounded-lg bg-mbg-2 border border-acc-1 text-white"
+                  className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white"
                 >
                   <option value="not_started">Not Started</option>
                   <option value="in_progress">In Progress</option>
@@ -151,7 +151,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                   type="date"
                   value={formData.end_date}
                   onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-                  className="w-full p-2 rounded-lg bg-mbg-2 border border-acc-1 text-white"
+                  className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white"
                 />
               </div>
 
@@ -200,12 +200,12 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                       value={newResource.title}
                       onChange={(e) => setNewResource({ ...newResource, title: e.target.value })}
                       placeholder="Resource title"
-                      className="flex-1 p-2 rounded-lg bg-mbg-2 border border-acc-1 text-white"
+                      className="flex-1 p-2 rounded-lg bg-mbg-2 border border-theme text-white"
                     />
                     <select
                       value={newResource.type}
                       onChange={(e) => setNewResource({ ...newResource, type: e.target.value })}
-                      className="w-32 p-2 rounded-lg bg-mbg-2 border border-acc-1 text-white"
+                      className="w-32 p-2 rounded-lg bg-mbg-2 border border-theme text-white"
                     >
                       <option value="">Type</option>
                       <option value="Book">Book</option>
@@ -230,7 +230,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                 <textarea
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full p-2 rounded-lg bg-mbg-2 border border-acc-1 text-white"
+                  className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white"
                   rows="3"
                   placeholder="Add any notes about this topic..."
                 />

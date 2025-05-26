@@ -15,7 +15,7 @@ const TopicDistribution = ({ data }) => {
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-black/80 p-3 border border-white/20 rounded-lg">
+        <div className="bg-black/80 p-3 border border-theme rounded-lg">
           <p className="text-white font-medium">{label}</p>
           <p className="text-white/60">
             Study Time: {formatDuration(payload[0].value)}

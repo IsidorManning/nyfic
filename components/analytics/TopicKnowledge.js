@@ -16,7 +16,7 @@ const TopicKnowledge = ({ data }) => {
     if (active && payload && payload.length) {
       const topicData = payload[0].payload;
       return (
-        <div className="bg-blackg-2 p-3 border border-text-white rounded-lg">
+        <div className="bg-blackg-2 p-3 border border-theme rounded-lg">
           <p className="text-white font-semibold">Topic: {label}</p>
           <p className="text-white">Average Rating: {topicData.rating.toFixed(1)}/5</p>
           <div className="mt-2 text-gray-400 text-sm">

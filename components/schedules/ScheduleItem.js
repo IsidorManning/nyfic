@@ -26,7 +26,7 @@ const ScheduleItem = ({ schedule, topics, onUpdate, onDelete, onStartSession }) 
   };
 
   return (
-    <div className="bg-black-2 rounded-lg border border-acc-1 p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center">
+    <div className="bg-black-2 rounded-lg border border-theme p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center">
       <div className="mb-4 sm:mb-0">
         {/* Display Topic Name */}
         <h3 className="text-lg font-semibold text-white">{topics.find(topic => topic.id === schedule.topic_id)?.name || 'Unknown Topic'}</h3>
@@ -56,7 +56,7 @@ const ScheduleItem = ({ schedule, topics, onUpdate, onDelete, onStartSession }) 
           Start Session
         </button>
         <button
-          className="px-3 py-1 border border-white/40 text-white/60 rounded-lg hover:border-white hover:text-white transition-colors"
+          className="px-3 py-1 border border-theme text-white/60 rounded-lg hover:border-pink hover:text-white transition-colors"
           onClick={() => onUpdate(schedule)}
         >
           Edit

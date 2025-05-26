@@ -225,7 +225,7 @@ export default function SchedulesPage() {
   }
 
   return (
-    <main className="min-h-screen p-10 xl:p-40 relative">
+    <main className="min-h-screen bg-black p-10 xl:p-40 relative">
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-4xl font-bold text-white mb-2">Study Schedules</h1>

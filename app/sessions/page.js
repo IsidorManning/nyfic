@@ -414,7 +414,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
             )}
           </div>
 
-          <div className="h-px bg-black mb-8 border-white"></div>
+          <div className="h-px bg-black mb-8 border-theme"></div>
 
           <div className="flex flex-col items-center gap-4">
             {!isBreak && !isPomodoro && (

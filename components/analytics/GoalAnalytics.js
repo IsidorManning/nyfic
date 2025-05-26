@@ -23,7 +23,7 @@ const CustomPieTooltip = ({ active, payload }) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     return (
-      <div className="bg-black-2 p-3 border border-white/10 rounded-lg text-white text-sm">
+      <div className="bg-black-2 p-3 border border-theme rounded-lg text-white text-sm">
         <p className="font-semibold">{data.name}</p>
         <p>{`Count: ${data.value}`}</p>
         <p>{`Percentage: ${(payload[0].percent * 100).toFixed(1)}%`}</p>
@@ -37,7 +37,7 @@ const CustomPieTooltip = ({ active, payload }) => {
 const CustomBarTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-black-2 p-3 border border-white/10 rounded-lg text-white text-sm">
+      <div className="bg-black-2 p-3 border border-theme rounded-lg text-white text-sm">
         <p className="font-semibold">{label}</p>
         <p>{`Count: ${payload[0].value}`}</p>
       </div>

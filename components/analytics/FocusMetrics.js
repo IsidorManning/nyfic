@@ -15,7 +15,7 @@ const FocusMetrics = ({ data }) => {
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-blackg-2 p-3 border border-text-white rounded-lg">
+        <div className="bg-blackg-2 p-3 border border-theme rounded-lg">
           <p className="text-white">Time: {label}</p>
           <p className="text-white">Focus: {(payload[0].value * 100).toFixed(1)}%</p>
         </div>

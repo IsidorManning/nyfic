@@ -11,7 +11,7 @@ import CalendarHeatMap from '@/components/dashboard/CalendarHeatMap';
 
 const DashboardCard = ({ title, description, href, icon }) => (
   <Link href={href} className="group block">
-    <div className="h-full p-6 rounded-lg border border-white bg-black hover:bg-black transition-all duration-300 transform hover:scale-[1.02]">
+    <div className="h-full p-6 rounded-lg border border-theme bg-black hover:bg-black transition-all duration-300 transform hover:scale-[1.02]">
       <div className="flex flex-col h-full">
         <div className="mb-4 text-pink-3 text-[50px] group-hover:text-white transition-colors duration-300">
           {icon}
@@ -149,7 +149,7 @@ export default function Dashboard() {
   ];
 
   return (
-    <main className="min-h-screen flex justify-center flex-col p-10 xl:p-40">
+    <main className=" bg-black min-h-screen flex justify-center flex-col p-10 xl:p-40">
       {/* Overview section */}
       <div className="mb-12">
         {/* Welcome section */}

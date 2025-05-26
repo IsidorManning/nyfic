@@ -18,7 +18,7 @@ const ProductivityInsights = ({ data }) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="bg-blackg-2 p-3 border border-text-white rounded-lg">
+        <div className="bg-blackg-2 p-3 border border-theme rounded-lg">
           <p className="text-white">{data.name}</p>
           <p className="text-white">
             {data.name.includes('Time') 

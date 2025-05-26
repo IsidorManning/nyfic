@@ -14,35 +14,63 @@ import {
 import InsightCard from './InsightCard';
 
 const LearningEfficiency = ({ data }) => {
-  // Calculate efficiency metrics
+  // Calculate efficiency metrics with validation
   const calculateEfficiency = (sessions) => {
     if (!sessions || sessions.length === 0) return [];
 
     return sessions.map(session => {
-      const timeSpent = session.duration / 3600; // Convert to hours
+      const timeSpent = session.duration ? session.duration / 3600 : 0; // Convert to hours
       const knowledgeGained = session.knowledge_gained || 0;
-      const efficiency = knowledgeGained / timeSpent;
+      const efficiency = timeSpent > 0 ? knowledgeGained / timeSpent : 0;
+      const focusScore = session.focus_score || 0;
 
       return {
         date: new Date(session.start_time).toLocaleDateString(),
-        efficiency,
-        timeSpent,
-        knowledgeGained,
-        focusScore: session.focus_score || 0
+        efficiency: isNaN(efficiency) ? 0 : efficiency,
+        timeSpent: isNaN(timeSpent) ? 0 : timeSpent,
+        knowledgeGained: isNaN(knowledgeGained) ? 0 : knowledgeGained,
+        focusScore: isNaN(focusScore) ? 0 : focusScore
       };
     });
   };
 
   const efficiencyData = calculateEfficiency(data);
 
-  // Calculate average efficiency
-  const averageEfficiency = efficiencyData.reduce((acc, curr) => acc + curr.efficiency, 0) / 
-    (efficiencyData.length || 1);
+  // Calculate average efficiency with validation
+  const averageEfficiency = efficiencyData.length > 0
+    ? efficiencyData.reduce((acc, curr) => acc + (curr.efficiency || 0), 0) / efficiencyData.length
+    : 0;
 
-  // Calculate best study duration
+  // Calculate best study duration with validation
   const bestDuration = efficiencyData.reduce((best, curr) => {
-    return curr.efficiency > best.efficiency ? curr : best;
+    return (curr.efficiency || 0) > (best.efficiency || 0) ? curr : best;
   }, { efficiency: 0, timeSpent: 0 });
+
+  // Calculate average focus score with validation
+  const averageFocusScore = efficiencyData.length > 0
+    ? efficiencyData.reduce((acc, curr) => acc + (curr.focusScore || 0), 0) / efficiencyData.length
+    : 0;
+
+  const CustomTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      const data = payload[0].payload;
+      return (
+        <div className="bg-black/80 p-3 border border-theme rounded-lg">
+          <p className="text-white font-medium">{label}</p>
+          <p className="text-white/60">
+            Efficiency: {data.efficiency.toFixed(2)} points/hour
+          </p>
+          <p className="text-white/60">
+            Time Spent: {data.timeSpent.toFixed(1)} hours
+          </p>
+          <p className="text-white/60">
+            Focus Score: {(data.focusScore * 100).toFixed(0)}%
+          </p>
+        </div>
+      );
+    }
+    return null;
+  };
 
   return (
     <InsightCard
@@ -92,8 +120,7 @@ const LearningEfficiency = ({ data }) => {
               <h4 className="text-white font-medium">Focus Impact</h4>
             </div>
             <p className="text-2xl font-bold text-white">
-              {efficiencyData.reduce((acc, curr) => acc + curr.focusScore, 0) / 
-                (efficiencyData.length || 1) * 100}%
+              {(averageFocusScore * 100).toFixed(0)}%
             </p>
             <p className="text-white/60 text-sm">average focus</p>
           </div>
@@ -113,14 +140,7 @@ const LearningEfficiency = ({ data }) => {
                 stroke="#666"
                 tick={{ fill: '#fff' }}
               />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#1a1a1a',
-                  border: '1px solid #333',
-                  borderRadius: '8px',
-                  color: '#fff'
-                }}
-              />
+              <Tooltip content={<CustomTooltip />} />
               <Line
                 type="monotone"
                 dataKey="efficiency"
@@ -145,15 +165,10 @@ const LearningEfficiency = ({ data }) => {
               <YAxis 
                 stroke="#666"
                 tick={{ fill: '#fff' }}
+                domain={[0, 1]}
+                tickFormatter={(value) => `${(value * 100).toFixed(0)}%`}
               />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#1a1a1a',
-                  border: '1px solid #333',
-                  borderRadius: '8px',
-                  color: '#fff'
-                }}
-              />
+              <Tooltip content={<CustomTooltip />} />
               <Bar dataKey="focusScore" fill="#6366f1" />
             </BarChart>
           </ResponsiveContainer>

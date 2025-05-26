@@ -60,7 +60,7 @@ const TopicCard = ({ topic, onUpdate }) => {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-black-2 rounded-lg border border-acc-1 overflow-hidden"
+      className="bg-black-2 rounded-lg border border-theme overflow-hidden"
     >
       <div className="p-6">
         <div className="flex justify-between items-start mb-4">

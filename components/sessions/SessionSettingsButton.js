@@ -83,7 +83,7 @@ const SessionSettingsButton = ({
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
           >
-            <div className="bg-black rounded-lg shadow-xl border border-white/10 overflow-hidden">
+            <div className="bg-black rounded-lg shadow-xl border border-theme overflow-hidden">
               {panelContent}
             </div>
           </motion.div>

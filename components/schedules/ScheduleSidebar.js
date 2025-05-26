@@ -74,7 +74,7 @@ const ScheduleSidebar = ({
             <select
               value={formData.topic_id}
               onChange={(e) => setFormData(prev => ({ ...prev, topic_id: e.target.value }))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-white/20 focus:border-pink focus:outline-none"
+              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
               required
             >
               <option value="">Select a topic</option>
@@ -99,7 +99,7 @@ const ScheduleSidebar = ({
                   className={`p-2 rounded-lg text-sm ${
                     formData.day_of_week.includes(day)
                       ? 'bg-pink text-white'
-                      : 'bg-black-3 text-white/60 hover:text-white border border-white/20'
+                      : 'bg-black-3 text-white/60 hover:text-white border border-theme'
                   }`}
                 >
                   {day}
@@ -116,7 +116,7 @@ const ScheduleSidebar = ({
               type="time"
               value={formData.start_time}
               onChange={(e) => setFormData(prev => ({ ...prev, start_time: e.target.value }))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-white/20 focus:border-pink focus:outline-none"
+              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
               required
             />
           </div>
@@ -129,7 +129,7 @@ const ScheduleSidebar = ({
               type="number"
               value={formData.duration}
               onChange={(e) => setFormData(prev => ({ ...prev, duration: parseInt(e.target.value) }))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-white/20 focus:border-pink focus:outline-none"
+              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
               min="1"
               max="240"
               required

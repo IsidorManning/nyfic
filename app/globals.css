@@ -1,35 +1,103 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ededed;
-  --foreground: #0a0a0a;
-  --color-white: #fff3f3;
+  /* Base colors */
   --color-pink: #CEABB1;
   --color-black: #0a0a0a;
-  --color-grey: rgba(255, 255, 255, 0.6);
+  
+  /* Neutral colors */
+  --color-white: #F8F8F8;
+  --color-grey-1: #E5E5E5;
+  --color-grey-2: #CCCCCC;
+  --color-grey-3: #999999;
+  --color-grey-4: #666666;
+
+  /* Border color */
+  --color-border: rgba(255, 255, 255, 0.25);
+
+  /* Default theme (dark mode) */
+  --color-bg-primary: var(--color-black);
+  --color-bg-secondary: #151515;
+  --color-bg-tertiary: #1a1a1a;
+  --color-text-primary: var(--color-white);
+  --color-text-secondary: var(--color-grey-2);
+  --color-text-tertiary: var(--color-grey-3);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-
-  --color-main: #0a0a0a;
-  --color-black: #0a0a0a; 
-  --color-white: #fff3f3; 
-  --color-pink: #CEABB1;
-  --color-grey: rgba(255, 255, 255, 0.6);
+/* Light mode theme - only applied when .light class is present */
+.light {
+  --color-bg-primary: var(--color-white);
+  --color-bg-secondary: var(--color-grey-1);
+  --color-bg-tertiary: var(--color-grey-2);
+  --color-text-primary: var(--color-black);
+  --color-text-secondary: var(--color-grey-4);
+  --color-text-tertiary: var(--color-grey-3);
+  --color-border: rgba(0, 0, 0, 0.25);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    @apply bg-[var(--color-bg-primary)] text-[var(--color-text-primary)];
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
+@layer utilities {
+  /* Text colors */
+  .text-pink {
+    color: var(--color-pink);
+  }
+  .text-grey-1 {
+    color: var(--color-grey-1);
+  }
+  .text-grey-2 {
+    color: var(--color-grey-2);
+  }
+  .text-grey-3 {
+    color: var(--color-grey-3);
+  }
+  .text-grey-4 {
+    color: var(--color-grey-4);
+  }
+
+  /* Background colors */
+  .bg-pink {
+    background-color: var(--color-pink);
+  }
+  .bg-grey-1 {
+    background-color: var(--color-grey-1);
+  }
+  .bg-grey-2 {
+    background-color: var(--color-grey-2);
+  }
+  .bg-grey-3 {
+    background-color: var(--color-grey-3);
+  }
+  .bg-grey-4 {
+    background-color: var(--color-grey-4);
+  }
+
+  /* Theme-aware utilities */
+  .bg-primary {
+    background-color: var(--color-bg-primary);
+  }
+  .bg-secondary {
+    background-color: var(--color-bg-secondary);
+  }
+  .bg-tertiary {
+    background-color: var(--color-bg-tertiary);
+  }
+  .text-primary {
+    color: var(--color-text-primary);
+  }
+  .text-secondary {
+    color: var(--color-text-secondary);
+  }
+  .text-tertiary {
+    color: var(--color-text-tertiary);
+  }
+  .border-theme {
+    border-color: var(--color-border);
+  }
 }
+
+/* Rest of your existing CSS */

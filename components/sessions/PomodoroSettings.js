@@ -54,7 +54,7 @@ const PomodoroSettings = ({
               type="number"
               value={localSettings.studyDuration}
               onChange={(e) => handleChange('studyDuration', parseInt(e.target.value))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-white/20 focus:border-pink focus:outline-none"
+              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
               min="1"
               max="60"
             />
@@ -68,7 +68,7 @@ const PomodoroSettings = ({
               type="number"
               value={localSettings.shortBreakDuration}
               onChange={(e) => handleChange('shortBreakDuration', parseInt(e.target.value))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-white/20 focus:border-pink focus:outline-none"
+              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
               min="1"
               max="30"
             />
@@ -82,7 +82,7 @@ const PomodoroSettings = ({
               type="number"
               value={localSettings.longBreakDuration}
               onChange={(e) => handleChange('longBreakDuration', parseInt(e.target.value))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-white/20 focus:border-pink focus:outline-none"
+              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
               min="1"
               max="60"
             />
@@ -96,7 +96,7 @@ const PomodoroSettings = ({
               type="number"
               value={localSettings.cycles}
               onChange={(e) => handleChange('cycles', parseInt(e.target.value))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-white/20 focus:border-pink focus:outline-none"
+              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
               min="1"
               max="10"
             />

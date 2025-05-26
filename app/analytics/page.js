@@ -37,7 +37,7 @@ import {
   IconCalendarStats,
   IconBook
 } from '@tabler/icons-react';
-import { Tooltip as MuiTooltip, Accordion, AccordionSummary, AccordionDetails, Typography } from '@mui/material';
+import { Tooltip as MuiTooltip, Accordion, AccordionSummary, AccordionDetails, Typography, CircularProgress } from '@mui/material';
 import StudyTrends from '@/components/analytics/StudyTrends';
 import ProductivityInsights from '@/components/analytics/ProductivityInsights';
 import WeeklyPatterns from '@/components/analytics/WeeklyPatterns';
@@ -345,7 +345,7 @@ export default function AnalyticsPage() {
           </p>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-4 bg-black">
           {/* Time Analysis Section */}
           <Accordion 
             defaultExpanded
@@ -565,6 +565,12 @@ export default function AnalyticsPage() {
               </div>
             </AccordionSummary>
             <AccordionDetails>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <GoalCompletionRate goals={goalsData} />
+                <GoalTypeDistribution goals={goalsData} />
+                <AverageCompletionTime goals={goalsData} />
+                <StreakAnalysis goals={goalsData} />
+              </div>
               <GoalAnalytics goalsData={goalsData} />
             </AccordionDetails>
           </Accordion>
@@ -774,5 +780,134 @@ const generateDummyTopicDistributionData = () => {
       sessions: 2
     }
   ];
+};
+
+const GoalCompletionRate = ({ goals }) => {
+  const completedGoals = goals.filter(goal => goal.goal_status === 'completed').length;
+  const totalGoals = goals.length;
+  const completionRate = totalGoals > 0 ? (completedGoals / totalGoals) * 100 : 0;
+
+  return (
+    <div className="bg-mbg-2 p-6 rounded-lg">
+      <h3 className="text-xl font-semibold text-white mb-4">Goal Completion Rate</h3>
+      <div className="flex items-center justify-center">
+        <div className="relative w-48 h-48">
+          <CircularProgress
+            variant="determinate"
+            value={completionRate}
+            size={192}
+            thickness={4}
+            sx={{
+              color: '#CEABAB',
+              '& .MuiCircularProgress-circle': {
+                strokeLinecap: 'round',
+              },
+            }}
+          />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="text-3xl font-bold text-white">{Math.round(completionRate)}%</span>
+          </div>
+        </div>
+      </div>
+      <div className="mt-4 text-center text-acc-2">
+        {completedGoals} of {totalGoals} goals completed
+      </div>
+    </div>
+  );
+};
+
+const GoalTypeDistribution = ({ goals }) => {
+  const goalTypes = goals.reduce((acc, goal) => {
+    acc[goal.goal_type] = (acc[goal.goal_type] || 0) + 1;
+    return acc;
+  }, {});
+
+  const data = Object.entries(goalTypes).map(([type, count]) => ({
+    name: type.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' '),
+    value: count
+  }));
+
+  const COLORS = ['#CEABAB', '#FFB6C1', '#FFC0CB', '#FFDAB9', '#FFE4E1', '#F0F8FF'];
+
+  return (
+    <div className="bg-black p-6 rounded-lg">
+      <h3 className="text-xl font-semibold text-white mb-4">Goal Type Distribution</h3>
+      <div className="h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              cx="50%"
+              cy="50%"
+              labelLine={false}
+              label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
+              outerRadius={80}
+              fill="#8884d8"
+              dataKey="value"
+            >
+              {data.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+              ))}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
+const AverageCompletionTime = ({ goals }) => {
+  const completedGoals = goals.filter(goal => goal.goal_status === 'completed');
+  
+  const averageDays = completedGoals.reduce((acc, goal) => {
+    const start = new Date(goal.start_date);
+    const end = new Date(goal.end_date);
+    const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+    return acc + days;
+  }, 0) / (completedGoals.length || 1);
+
+  return (
+    <div className="bg-black p-6 rounded-lg">
+      <h3 className="text-xl font-semibold text-white mb-4">Average Goal Completion Time</h3>
+      <div className="flex items-center justify-center">
+        <div className="text-4xl font-bold text-white">{Math.round(averageDays)}</div>
+        <div className="ml-2 text-acc-2">days</div>
+      </div>
+      <div className="mt-4 text-center text-acc-2">
+        Based on {completedGoals.length} completed goals
+      </div>
+    </div>
+  );
+};
+
+const StreakAnalysis = ({ goals }) => {
+  const streakGoals = goals.filter(goal => goal.goal_type === 'streak');
+  const currentStreaks = streakGoals.map(goal => ({
+    title: goal.title,
+    current: goal.current_value,
+    target: goal.streak_target
+  }));
+
+  return (
+    <div className="bg-black p-6 rounded-lg">
+      <h3 className="text-xl font-semibold text-white mb-4">Current Streaks</h3>
+      <div className="space-y-4">
+        {currentStreaks.map((streak, index) => (
+          <div key={index} className="flex items-center justify-between">
+            <span className="text-white">{streak.title}</span>
+            <div className="flex items-center">
+              <span className="text-acc-2 mr-2">{streak.current}/{streak.target}</span>
+              <div className="w-32 h-2 bg-black rounded-full">
+                <div
+                  className="h-full bg-pink rounded-full"
+                  style={{ width: `${(streak.current / streak.target) * 100}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 };
 

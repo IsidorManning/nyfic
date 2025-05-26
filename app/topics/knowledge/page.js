@@ -122,7 +122,7 @@ export default function TopicsKnowledgePage() {
   }
 
   return (
-    <main className="min-h-screen p-10 xl:p-40">
+    <main className="bg-black min-h-screen p-10 xl:p-40">
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-4xl font-bold text-white mb-2">Topic Knowledge</h1>
