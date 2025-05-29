@@ -12,17 +12,24 @@ import {
   IconChevronDown,
   IconChevronUp,
   IconX,
-  IconSearch
+  IconSearch,
+  IconFilter
 } from '@tabler/icons-react';
-import { Tooltip, Button } from '@mui/material';
+import { Tooltip, Button, Menu, MenuItem, IconButton } from '@mui/material';
 import TopicSidebar from '@/components/topics/knowledge/TopicSidebar';
 import FieldSection from '@/components/topics/knowledge/FieldSection';
+import TopicOverview from '@/components/topics/knowledge/TopicOverview';
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
   const [topics, setTopics] = useState([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [sortAnchorEl, setSortAnchorEl] = useState(null);
+  const [sortConfig, setSortConfig] = useState({
+    field: 'created_at',
+    direction: 'desc'
+  });
 
   useEffect(() => {
     if (user) {
@@ -36,7 +43,7 @@ export default function TopicsKnowledgePage() {
         .from('topics')
         .select('*')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+        .order(sortConfig.field, { ascending: sortConfig.direction === 'asc' });
 
       if (error) throw error;
       setTopics(data || []);
@@ -45,6 +52,25 @@ export default function TopicsKnowledgePage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSort = (field, direction) => {
+    setSortConfig({ field, direction });
+    setSortAnchorEl(null);
+    fetchTopics();
+  };
+
+  const getSortLabel = () => {
+    const labels = {
+      created_at: 'Date Created',
+      name: 'Topic Name',
+      theoretical: 'Theoretical Rating',
+      practical: 'Practical Rating',
+      problem_solving: 'Problem-Solving Rating',
+      recent_practice: 'Recent Practice Rating',
+      status: 'Learning Status'
+    };
+    return `${labels[sortConfig.field]} (${sortConfig.direction === 'asc' ? 'Ascending' : 'Descending'})`;
   };
 
   const handleSaveTopic = async (topicData) => {
@@ -131,6 +157,162 @@ export default function TopicsKnowledgePage() {
           </p>
         </div>
         <div className="flex items-center gap-4">
+          <Tooltip title="Sort topics" placement="left">
+            <IconButton
+              onClick={(e) => setSortAnchorEl(e.currentTarget)}
+              sx={{
+                color: 'white',
+                '&:hover': {
+                  backgroundColor: '#CEABB1',
+                  color: 'white',
+                },
+              }}
+            >
+              <IconFilter size={24} />
+            </IconButton>
+          </Tooltip>
+          <Menu
+            anchorEl={sortAnchorEl}
+            open={Boolean(sortAnchorEl)}
+            onClose={() => setSortAnchorEl(null)}
+            PaperProps={{
+              sx: {
+                bgcolor: 'black',
+                color: 'white',
+                border: '1px solid #CEABB1',
+                borderRadius: '8px',
+                mt: 1,
+                '& .MuiMenuItem-root': {
+                  color: 'white',
+                  fontSize: '0.875rem',
+                  py: 1.5,
+                  px: 2,
+                  '&:hover': {
+                    bgcolor: '#CEABB1',
+                    color: 'white',
+                  },
+                  '&:not(:last-child)': {
+                    borderBottom: '1px solid rgba(206, 171, 177, 0.1)',
+                  },
+                },
+              },
+            }}
+            transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+            anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+          >
+            <MenuItem 
+              onClick={() => handleSort('created_at', 'desc')}
+              sx={{
+                bgcolor: sortConfig.field === 'created_at' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Date Created (Newest)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('created_at', 'asc')}
+              sx={{
+                bgcolor: sortConfig.field === 'created_at' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Date Created (Oldest)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('name', 'asc')}
+              sx={{
+                bgcolor: sortConfig.field === 'name' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Topic Name (A-Z)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('name', 'desc')}
+              sx={{
+                bgcolor: sortConfig.field === 'name' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Topic Name (Z-A)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('theoretical', 'asc')}
+              sx={{
+                bgcolor: sortConfig.field === 'theoretical' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Theoretical Rating (Lowest)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('theoretical', 'desc')}
+              sx={{
+                bgcolor: sortConfig.field === 'theoretical' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Theoretical Rating (Highest)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('practical', 'asc')}
+              sx={{
+                bgcolor: sortConfig.field === 'practical' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Practical Rating (Lowest)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('practical', 'desc')}
+              sx={{
+                bgcolor: sortConfig.field === 'practical' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Practical Rating (Highest)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('problem_solving', 'asc')}
+              sx={{
+                bgcolor: sortConfig.field === 'problem_solving' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Problem-Solving Rating (Lowest)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('problem_solving', 'desc')}
+              sx={{
+                bgcolor: sortConfig.field === 'problem_solving' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Problem-Solving Rating (Highest)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('recent_practice', 'asc')}
+              sx={{
+                bgcolor: sortConfig.field === 'recent_practice' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Recent Practice Rating (Lowest)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('recent_practice', 'desc')}
+              sx={{
+                bgcolor: sortConfig.field === 'recent_practice' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Recent Practice Rating (Highest)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('status', 'asc')}
+              sx={{
+                bgcolor: sortConfig.field === 'status' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Learning Status (A-Z)
+            </MenuItem>
+            <MenuItem 
+              onClick={() => handleSort('status', 'desc')}
+              sx={{
+                bgcolor: sortConfig.field === 'status' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
+              }}
+            >
+              Learning Status (Z-A)
+            </MenuItem>
+          </Menu>
           <Tooltip title="Add new topic" placement="left">
             <Button
               variant='text'
@@ -147,12 +329,21 @@ export default function TopicsKnowledgePage() {
                   },
                 },
                 transition: 'all 0.2s ease-in-out',
-              }}            >
+              }}
+            >
               <IconPlus size={24} className="text-white" />
             </Button>
           </Tooltip>
         </div>
       </div>
+
+      {sortConfig.field !== 'created_at' && (
+        <div className="mb-4 text-white/60 text-sm">
+          Sorted by: {getSortLabel()}
+        </div>
+      )}
+
+      <TopicOverview topics={topics} />
 
       <div className="space-y-8">
         {Object.entries(topicsByField).map(([field, fieldTopics]) => (

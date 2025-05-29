@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { IconButton } from '@mui/material';
 
-const CalendarHeatMap = ({ studyDays }) => {
+const CalendarHeatMap = ({ studyData }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   
   const getDaysInMonth = (date) => {
@@ -30,6 +30,12 @@ const CalendarHeatMap = ({ studyDays }) => {
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
   };
 
+  const getStudyHoursForDate = (dateString) => {
+    const dayData = studyData.find(day => day.date === dateString);
+    if (!dayData) return 0;
+    return Math.round(dayData.total_seconds / 3600);
+  };
+
   const renderCalendar = () => {
     const daysInMonth = getDaysInMonth(currentDate);
     const firstDayOfMonth = getFirstDayOfMonth(currentDate);
@@ -44,16 +50,18 @@ const CalendarHeatMap = ({ studyDays }) => {
     for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
       const dateString = formatDate(date);
-      const hasStudied = studyDays.includes(dateString);
+      const studyHours = getStudyHoursForDate(dateString);
+      const hasStudied = studyHours > 0;
       
       days.push(
         <div
           key={day}
-          className={`w-8 h-8 rounded-sm flex items-center justify-center text-[10px]
-            ${hasStudied ? 'bg-orange-500 text-white' : 'bg-gray-800 text-gray-400'}`}
-          title={`${dateString}: ${hasStudied ? 'Studied' : 'No study'}`}
+          className={`w-15 h-15 rounded-sm flex flex-col items-center justify-center text-[10px]
+            ${hasStudied ? 'bg-pink text-white' : 'bg-secondary text-tertiary'}`}
+          title={`${dateString}: ${hasStudied ? `${studyHours}h studied` : 'No study'}`}
         >
-          {day}
+          <span>{day}</span>
+          <span className="text-[12px] mt-0.5">{studyHours}h</span>
         </div>
       );
     }
@@ -68,9 +76,9 @@ const CalendarHeatMap = ({ studyDays }) => {
           onClick={handlePrevMonth}
           size="small"
           sx={{
-            color: 'grey',
+            color: 'var(--color-grey-3)',
             '&:hover': {
-              color: 'pink',
+              color: 'var(--color-pink)',
             },
             transition: 'all 0.2s ease-in-out',
           }}
@@ -78,10 +86,10 @@ const CalendarHeatMap = ({ studyDays }) => {
           <IconChevronLeft size={16} />
         </IconButton>
         <div className="flex flex-col items-center">
-          <h3 className="text-sm font-medium text-white/80">
+          <h3 className="text-sm font-medium text-primary">
             {currentDate.toLocaleString('default', { month: 'short' })}
           </h3>
-          <span className="text-[10px] text-white/60">
+          <span className="text-[10px] text-tertiary">
             {currentDate.getFullYear()}
           </span>
         </div>
@@ -89,9 +97,9 @@ const CalendarHeatMap = ({ studyDays }) => {
           onClick={handleNextMonth}
           size="small"
           sx={{
-            color: 'grey',
+            color: 'var(--color-grey-3)',
             '&:hover': {
-              color: 'pink',
+              color: 'var(--color-pink)',
             },
             transition: 'all 0.2s ease-in-out',
           }}

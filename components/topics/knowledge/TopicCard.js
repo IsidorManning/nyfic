@@ -1,7 +1,7 @@
 "use client"
 import { useState, useEffect } from 'react';
 import { IconChevronUp, IconChevronDown } from '@tabler/icons-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from './KnowledgeAspect';
@@ -10,8 +10,22 @@ import ResourceItem from './ResourceItem';
 const TopicCard = ({ topic, onUpdate }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [editData, setEditData] = useState(topic);
+  const [editData, setEditData] = useState({
+    name: topic.name,
+    description: topic.description || '',
+    field: topic.field,
+    status: topic.status || 'not_started',
+    theoretical: topic.theoretical,
+    practical: topic.practical,
+    problem_solving: topic.problem_solving,
+    recent_practice: topic.recent_practice,
+    resources: topic.resources || [],
+    notes: topic.notes || '',
+    end_date: topic.end_date ? new Date(topic.end_date).toISOString().split('T')[0] : '',
+  });
   const [totalStudyTime, setTotalStudyTime] = useState(0);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [error, setError] = useState(null);
   const { user } = useAuth();
 
   useEffect(() => {
@@ -48,8 +62,78 @@ const TopicCard = ({ topic, onUpdate }) => {
   };
 
   const handleSave = async () => {
-    await onUpdate(topic.id, editData);
-    setIsEditing(false);
+    if (!user) {
+      setError('You must be logged in to update topics');
+      return;
+    }
+
+    setIsUpdating(true);
+    setError(null);
+
+    try {
+      // Transform the data to match the database schema
+      const updateData = {
+        name: editData.name,
+        description: editData.description,
+        field: editData.field,
+        status: editData.status,
+        theoretical: parseInt(editData.theoretical),
+        practical: parseInt(editData.practical),
+        problem_solving: parseInt(editData.problem_solving),
+        recent_practice: parseInt(editData.recent_practice),
+        resources: editData.resources,
+        notes: editData.notes,
+        end_date: editData.end_date ? new Date(editData.end_date).toISOString() : null,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { error: updateError } = await supabase
+        .from('topics')
+        .update(updateData)
+        .eq('id', topic.id)
+        .eq('user_id', user.id);
+
+      if (updateError) throw updateError;
+
+      // Call the parent's onUpdate with the updated data
+      await onUpdate(topic.id, {
+        ...topic,
+        ...updateData,
+      });
+
+      setIsEditing(false);
+    } catch (error) {
+      console.error('Error updating topic:', error);
+      setError(error.message || 'Failed to update topic');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleResourceDelete = async (resourceId) => {
+    try {
+      const updatedResources = editData.resources.filter(r => r.id !== resourceId);
+      setEditData(prev => ({
+        ...prev,
+        resources: updatedResources
+      }));
+
+      const { error } = await supabase
+        .from('topics')
+        .update({ resources: updatedResources })
+        .eq('id', topic.id)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      await onUpdate(topic.id, {
+        ...topic,
+        resources: updatedResources
+      });
+    } catch (error) {
+      console.error('Error deleting resource:', error);
+      setError(error.message || 'Failed to delete resource');
+    }
   };
 
   const averageRating = (
@@ -63,6 +147,12 @@ const TopicCard = ({ topic, onUpdate }) => {
       className="bg-black-2 rounded-lg border border-theme overflow-hidden"
     >
       <div className="p-6">
+        {error && (
+          <div className="mb-4 p-3 bg-red-500/10 text-red-500 rounded-lg text-sm">
+            {error}
+          </div>
+        )}
+
         <div className="flex justify-between items-start mb-4">
           <div>
             <h3 className="text-xl font-semibold text-white">{topic.name}</h3>
@@ -109,108 +199,201 @@ const TopicCard = ({ topic, onUpdate }) => {
           </div>
         </div>
 
-        {isExpanded && (
-          <div className="mt-6 space-y-6">
-            {isEditing ? (
-              <div className="space-y-4">
-                <KnowledgeAspect
-                  label="Theoretical Understanding"
-                  value={editData.theoretical}
-                  onChange={(value) => setEditData({ ...editData, theoretical: value })}
-                />
-                <KnowledgeAspect
-                  label="Practical Application"
-                  value={editData.practical}
-                  onChange={(value) => setEditData({ ...editData, practical: value })}
-                />
-                <KnowledgeAspect
-                  label="Problem-Solving Ability"
-                  value={editData.problem_solving}
-                  onChange={(value) => setEditData({ ...editData, problem_solving: value })}
-                />
-                <KnowledgeAspect
-                  label="Recent Practice"
-                  value={editData.recent_practice}
-                  onChange={(value) => setEditData({ ...editData, recent_practice: value })}
-                />
-                <div className="flex gap-2">
-                  <button
-                    onClick={handleSave}
-                    className="flex-1 bg-pink text-white py-2 rounded-lg hover:bg-pink/80 transition-colors"
+        <AnimatePresence>
+          {isExpanded && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ 
+                duration: 0.3,
+                ease: [0.4, 0, 0.2, 1],
+                opacity: { duration: 0.2 }
+              }}
+              className="mt-6 space-y-6 overflow-hidden"
+            >
+              <AnimatePresence mode="wait">
+                {isEditing ? (
+                  <motion.div
+                    key="edit"
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -20, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-4"
                   >
-                    Save Changes
-                  </button>
-                  <button
-                    onClick={() => {
-                      setEditData(topic);
-                      setIsEditing(false);
-                    }}
-                    className="flex-1 bg-black-3 text-white py-2 rounded-lg hover:bg-black-4 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <h4 className="text-white font-medium mb-2">Knowledge Aspects</h4>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-white/60">Theoretical</span>
-                        <span className="text-white">{topic.theoretical}/5</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-white/60">Practical</span>
-                        <span className="text-white">{topic.practical}/5</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-white/60">Problem-Solving</span>
-                        <span className="text-white">{topic.problem_solving}/5</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-white/60">Recent Practice</span>
-                        <span className="text-white">{topic.recent_practice}/5</span>
+                    <div>
+                      <label className="block text-white mb-1">Topic Name</label>
+                      <input
+                        type="text"
+                        value={editData.name}
+                        onChange={(e) => setEditData({ ...editData, name: e.target.value })}
+                        className="w-full p-2 rounded-lg bg-black-3 border border-theme text-white"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-white mb-1">Description</label>
+                      <textarea
+                        value={editData.description}
+                        onChange={(e) => setEditData({ ...editData, description: e.target.value })}
+                        className="w-full p-2 rounded-lg bg-black-3 border border-theme text-white"
+                        rows="3"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-white mb-1">Learning Status</label>
+                      <select
+                        value={editData.status}
+                        onChange={(e) => setEditData({ ...editData, status: e.target.value })}
+                        className="w-full p-2 rounded-lg bg-black-3 border border-theme text-white"
+                      >
+                        <option value="not_started">Not Started</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="reviewing">Reviewing</option>
+                        <option value="mastered">Mastered</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-white mb-1">Target End Date (Optional)</label>
+                      <input
+                        type="date"
+                        value={editData.end_date}
+                        onChange={(e) => setEditData({ ...editData, end_date: e.target.value })}
+                        className="w-full p-2 rounded-lg bg-black-3 border border-theme text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-white mb-1">Knowledge Assessment</label>
+                      <div className="space-y-4 mt-2">
+                        <KnowledgeAspect
+                          label="Theoretical Understanding"
+                          value={editData.theoretical}
+                          onChange={(value) => setEditData({ ...editData, theoretical: value })}
+                        />
+                        <KnowledgeAspect
+                          label="Practical Application"
+                          value={editData.practical}
+                          onChange={(value) => setEditData({ ...editData, practical: value })}
+                        />
+                        <KnowledgeAspect
+                          label="Problem-Solving Ability"
+                          value={editData.problem_solving}
+                          onChange={(value) => setEditData({ ...editData, problem_solving: value })}
+                        />
+                        <KnowledgeAspect
+                          label="Recent Practice"
+                          value={editData.recent_practice}
+                          onChange={(value) => setEditData({ ...editData, recent_practice: value })}
+                        />
                       </div>
                     </div>
-                    <button
-                      onClick={() => setIsEditing(true)}
-                      className="mt-4 text-pink hover:text-pink/80 transition-colors"
-                    >
-                      Edit Ratings
-                    </button>
-                  </div>
-                  <div>
-                    <h4 className="text-white font-medium mb-2">Learning Resources</h4>
-                    {topic.resources?.length > 0 ? (
-                      <div className="space-y-2">
-                        {topic.resources.map((resource) => (
-                          <ResourceItem
-                            key={resource.id}
-                            resource={resource}
-                            onDelete={(id) => onUpdate(topic.id, {
-                              ...topic,
-                              resources: topic.resources.filter(r => r.id !== id)
-                            })}
-                          />
-                        ))}
+
+                    <div>
+                      <label className="block text-white mb-1">Notes</label>
+                      <textarea
+                        value={editData.notes}
+                        onChange={(e) => setEditData({ ...editData, notes: e.target.value })}
+                        className="w-full p-2 rounded-lg bg-black-3 border border-theme text-white"
+                        rows="3"
+                        placeholder="Add any notes about this topic..."
+                      />
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleSave}
+                        disabled={isUpdating}
+                        className={`flex-1 bg-pink text-white py-2 rounded-lg transition-colors ${
+                          isUpdating ? 'opacity-50 cursor-not-allowed' : 'hover:bg-pink/80'
+                        }`}
+                      >
+                        {isUpdating ? 'Saving...' : 'Save Changes'}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setEditData(topic);
+                          setIsEditing(false);
+                          setError(null);
+                        }}
+                        disabled={isUpdating}
+                        className={`flex-1 bg-black-3 text-white py-2 rounded-lg transition-colors ${
+                          isUpdating ? 'opacity-50 cursor-not-allowed' : 'hover:bg-black-4'
+                        }`}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="view"
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -20, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <h4 className="text-white font-medium mb-2">Knowledge Aspects</h4>
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-white/60">Theoretical</span>
+                            <span className="text-white">{topic.theoretical}/5</span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-white/60">Practical</span>
+                            <span className="text-white">{topic.practical}/5</span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-white/60">Problem-Solving</span>
+                            <span className="text-white">{topic.problem_solving}/5</span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-white/60">Recent Practice</span>
+                            <span className="text-white">{topic.recent_practice}/5</span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => setIsEditing(true)}
+                          className="mt-4 text-pink hover:text-pink/80 transition-colors"
+                        >
+                          Edit Topic
+                        </button>
                       </div>
-                    ) : (
-                      <p className="text-white/60 text-sm">No resources added yet</p>
+                      <div>
+                        <h4 className="text-white font-medium mb-2">Learning Resources</h4>
+                        {topic.resources?.length > 0 ? (
+                          <div className="space-y-2">
+                            {topic.resources.map((resource) => (
+                              <ResourceItem
+                                key={resource.id}
+                                resource={resource}
+                                onDelete={handleResourceDelete}
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-white/60 text-sm">No resources added yet</p>
+                        )}
+                      </div>
+                    </div>
+                    {topic.notes && (
+                      <div className="mt-4">
+                        <h4 className="text-white font-medium mb-2">Notes</h4>
+                        <p className="text-white/80 text-sm">{topic.notes}</p>
+                      </div>
                     )}
-                  </div>
-                </div>
-                {topic.notes && (
-                  <div className="mt-4">
-                    <h4 className="text-white font-medium mb-2">Notes</h4>
-                    <p className="text-white/80 text-sm">{topic.notes}</p>
-                  </div>
+                  </motion.div>
                 )}
-              </>
-            )}
-          </div>
-        )}
+              </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </motion.div>
   );

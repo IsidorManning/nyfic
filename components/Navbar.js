@@ -6,9 +6,15 @@ import {
     IconX,
     IconUserCircle,
     IconSettings,
-    IconLogout
+    IconLogout,
+    IconDashboard,
+    IconClock,
+    IconCalendar,
+    IconBook,
+    IconTarget,
+    IconChartBar,
 } from "@tabler/icons-react";
-import { IconButton } from '@mui/material';
+import { IconButton, Tooltip } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
 import { useAuth } from '@/lib/AuthContext';
 import Link from 'next/link';
@@ -23,12 +29,12 @@ const Navbar = () => {
   const { user, signOut } = useAuth();
 
   const navigation = [
-    { name: 'Dashboard', href: '/dashboard' },
-    { name: 'Sessions', href: '/sessions' },
-    { name: 'Schedules', href: '/schedules' },
-    { name: 'Topics', href: '/topics' },
-    { name: 'Goals', href: '/goals' },
-    { name: 'Analytics', href: '/analytics' },
+    { name: 'Dashboard', href: '/dashboard', icon: IconDashboard },
+    { name: 'Sessions', href: '/sessions', icon: IconClock },
+    { name: 'Schedules', href: '/schedules', icon: IconCalendar },
+    { name: 'Topics', href: '/topics', icon: IconBook },
+    { name: 'Goals', href: '/goals', icon: IconTarget },
+    { name: 'Analytics', href: '/analytics', icon: IconChartBar },
   ];
 
   useEffect(() => {
@@ -91,6 +97,46 @@ const Navbar = () => {
     }
   };
 
+  const renderNavItem = (item) => {
+    const Icon = item.icon;
+    return (
+      <Tooltip key={item.href} title={item.name} placement="bottom">
+        <Link href={item.href}>
+          <IconButton
+            sx={{
+              color: pathname === item.href ? '#CEABB1' : '#F8F8F8',
+              '&:hover': {
+                color: '#CEABB1',
+                backgroundColor: 'transparent'
+              }
+            }}
+            size="large"
+          >
+            <Icon className="w-6 h-6" stroke={1.5} />
+          </IconButton>
+        </Link>
+      </Tooltip>
+    );
+  };
+
+  const renderMobileNavItem = (item) => {
+    const Icon = item.icon;
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        className={`flex items-center px-3 py-2 rounded-md text-base font-medium ${
+          pathname === item.href
+            ? 'bg-black-black text-white'
+            : 'text-white hover:bg-black-black hover:text-pink'
+        }`}
+      >
+        <Icon className="w-5 h-5 mr-2" stroke={1.5} />
+        <span className="ml-2">{item.name}</span>
+      </Link>
+    );
+  };
+
   return (
     <>
       {/* Desktop Navbar */}
@@ -114,47 +160,36 @@ const Navbar = () => {
               </UnderlineLink>
             </div>
 
-            {/* Desktop Navigation Links */}
-            <div className="ml-10 flex items-baseline space-x-4">
-              {navigation.map((item) => (
-                <UnderlineLink
-                  key={item.href}
-                  href={item.href}
-                  className={`px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 ${
-                    pathname === item.href
-                      ? 'text-pink'
-                      : 'hover:text-pink'
-                  }`}
-                  textColor="text-1"
-                >
-                  {item.name}
-                </UnderlineLink>
-              ))}
+            {/* Desktop Navigation */}
+            <div className="flex items-center space-x-1 text-white">
+              {navigation.map(renderNavItem)}
             </div>
 
-            {/* Desktop User Icon Dropdown */}
+            {/* User Menu */}
             <div className="relative group">
-              <IconButton
-                className="focus:outline-none"
-                sx={{
-                  padding: 0,
-                  '&:hover': {
-                    backgroundColor: 'transparent',
-                  },
-                }}
-              >
-                {getAvatarUrl() ? (
-                  <Image
-                    src={getAvatarUrl()}
-                    alt="Account"
-                    width={32}
-                    height={32}
-                    className="rounded-full object-cover transition-transform duration-200 group-hover:scale-110"
-                  />
-                ) : (
-                  <IconUserCircle className="h-8 w-8 text-white transition-transform duration-200 group-hover:scale-110" />
-                )}
-              </IconButton>
+              <Tooltip title="Account" placement="bottom">
+                <IconButton
+                  sx={{
+                    color: '#FFFFFF',
+                    '&:hover': {
+                      backgroundColor: 'transparent'
+                    }
+                  }}
+                  className="focus:outline-none"
+                >
+                  {getAvatarUrl() ? (
+                    <Image
+                      src={getAvatarUrl()}
+                      alt="Account"
+                      width={32}
+                      height={32}
+                      className="rounded-full object-cover transition-transform duration-200 group-hover:scale-110"
+                    />
+                  ) : (
+                    <IconUserCircle className="h-8 w-8 text-white transition-transform duration-200 group-hover:scale-110" stroke={1.5} />
+                  )}
+                </IconButton>
+              </Tooltip>
                 
               {/* Dropdown Menu */}
               <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-black border border-theme opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ease-in-out transform origin-top-right">
@@ -198,29 +233,20 @@ const Navbar = () => {
       {isMobileMenuOpen && (
         <div className="md:hidden fixed inset-0 z-40 bg-black-black">
           <div className="pt-20 pb-3 space-y-1">
-            {navigation.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`block px-3 py-2 rounded-md text-base font-medium ${
-                  pathname === item.href
-                    ? 'bg-black-black text-white'
-                    : 'text-white hover:bg-black-black hover:text-pink'
-                }`}
-              >
-                {item.name}
-              </Link>
-            ))}
+            {navigation.map(renderMobileNavItem)}
+            <div className="border-t border-theme my-2"></div>
             <Link
               href="/settings"
-              className="block px-3 py-2 rounded-md text-base font-medium text-white hover:bg-black-mbg-black-3 hover:text-pink"
+              className="flex items-center px-3 py-2 rounded-md text-base font-medium text-white hover:bg-black-mbg-black-3 hover:text-pink"
             >
+              <IconSettings className="w-5 h-5 mr-2" />
               Settings
             </Link>
             <button
               onClick={handleSignOut}
-              className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-pink hover:bg-black-mbg-black-3 hover:text-pink"
+              className="flex items-center w-full text-left px-3 py-2 rounded-md text-base font-medium text-pink hover:bg-black-mbg-black-3 hover:text-pink"
             >
+              <IconLogout className="w-5 h-5 mr-2" />
               Sign out
             </button>
           </div>

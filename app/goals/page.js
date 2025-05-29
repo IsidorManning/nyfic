@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Button, IconButton, Tooltip } from '@mui/material';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { useRouter } from 'next/navigation';
+import GoalCompletionMetrics from '@/components/goals/GoalCompletionMetrics';
 
 const GoalSidebar = ({ isOpen, onClose, onSave, editingGoal }) => {
   const { user } = useAuth();
@@ -869,6 +870,8 @@ export default function GoalsPage() {
             <IconFilter className="absolute left-2 top-2.5 text-acc-2 group-focus-within:text-pink transition-colors" size={20} />
           </div>
         </div>
+
+        <GoalCompletionMetrics goals={goals} />
 
         <AnimatePresence mode="popLayout">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

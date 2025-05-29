@@ -1,196 +1,242 @@
 import React from 'react';
-import InsightCard from './InsightCard';
-import { IconTarget, IconCheck, IconClock, IconFlame } from '@tabler/icons-react';
+import { IconTarget, IconChartBar, IconTrendingUp } from '@tabler/icons-react';
 import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  BarChart,
+  ComposedChart,
   Bar,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend
+  ResponsiveContainer,
+  Legend,
 } from 'recharts';
-import { motion } from 'framer-motion';
+import InsightCard from './InsightCard';
 
-const COLORS = ['#7DCEA0', '#6366f1', '#CEABB1', '#FF6384']; // Green (Completed), Blue (Active), Pink (Failed), Red (Other)
-
-// Custom Tooltip for Pie Chart
-const CustomPieTooltip = ({ active, payload }) => {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload;
-    return (
-      <div className="bg-black-2 p-3 border border-theme rounded-lg text-white text-sm">
-        <p className="font-semibold">{data.name}</p>
-        <p>{`Count: ${data.value}`}</p>
-        <p>{`Percentage: ${(payload[0].percent * 100).toFixed(1)}%`}</p>
-      </div>
-    );
+const GoalAnalytics = ({ goals }) => {
+  if (!goals || goals.length === 0) {
+    return null;
   }
-  return null;
-};
 
-// Custom Tooltip for Bar Chart
-const CustomBarTooltip = ({ active, payload, label }) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-black-2 p-3 border border-theme rounded-lg text-white text-sm">
-        <p className="font-semibold">{label}</p>
-        <p>{`Count: ${payload[0].value}`}</p>
-      </div>
-    );
-  }
-  return null;
-};
+  // Process data for goal completion trends
+  const processCompletionTrends = () => {
+    const monthlyData = {};
+    
+    goals.forEach(goal => {
+      if (goal.end_date) {
+        const date = new Date(goal.end_date);
+        const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        
+        if (!monthlyData[monthKey]) {
+          monthlyData[monthKey] = {
+            completed: 0,
+            failed: 0,
+            total: 0,
+            successRate: 0,
+          };
+        }
+        
+        monthlyData[monthKey].total++;
+        if (goal.goal_status === 'completed') {
+          monthlyData[monthKey].completed++;
+        } else if (goal.goal_status === 'failed') {
+          monthlyData[monthKey].failed++;
+        }
+      }
+    });
 
-const GoalAnalytics = ({ goalsData }) => {
-  if (!goalsData || goalsData.length === 0) {
-    return (
-      <InsightCard
-        title="Goal Analysis"
-        description="Track your progress towards study goals"
-        icon={IconTarget}
-        dataExplanation={null}
-      >
-        <div className="text-white/60 text-center py-4">
-          No goal data available. Set some study goals to see insights!
+    return Object.entries(monthlyData)
+      .map(([month, data]) => ({
+        month,
+        completed: data.completed,
+        failed: data.failed,
+        successRate: (data.completed / data.total) * 100,
+      }))
+      .sort((a, b) => a.month.localeCompare(b.month));
+  };
+
+  // Process data for goal type performance
+  const processTypePerformance = () => {
+    const typeData = {};
+    
+    goals.forEach(goal => {
+      if (!typeData[goal.goal_type]) {
+        typeData[goal.goal_type] = {
+          total: 0,
+          completed: 0,
+          avgCompletionTime: 0,
+          totalCompletionTime: 0,
+        };
+      }
+      
+      typeData[goal.goal_type].total++;
+      
+      if (goal.goal_status === 'completed' && goal.start_date && goal.end_date) {
+        typeData[goal.goal_type].completed++;
+        const completionTime = (new Date(goal.end_date) - new Date(goal.start_date)) / (1000 * 60 * 60 * 24);
+        typeData[goal.goal_type].totalCompletionTime += completionTime;
+      }
+    });
+
+    return Object.entries(typeData).map(([type, data]) => ({
+      type,
+      completionRate: (data.completed / data.total) * 100,
+      avgCompletionTime: data.completed > 0 ? data.totalCompletionTime / data.completed : 0,
+    }));
+  };
+
+  // Process data for goal difficulty analysis
+  const processDifficultyAnalysis = () => {
+    const difficultyData = {};
+    
+    goals.forEach(goal => {
+      if (!difficultyData[goal.difficulty]) {
+        difficultyData[goal.difficulty] = {
+          total: 0,
+          completed: 0,
+          avgCompletionTime: 0,
+          totalCompletionTime: 0,
+        };
+      }
+      
+      difficultyData[goal.difficulty].total++;
+      
+      if (goal.goal_status === 'completed' && goal.start_date && goal.end_date) {
+        difficultyData[goal.difficulty].completed++;
+        const completionTime = (new Date(goal.end_date) - new Date(goal.start_date)) / (1000 * 60 * 60 * 24);
+        difficultyData[goal.difficulty].totalCompletionTime += completionTime;
+      }
+    });
+
+    return Object.entries(difficultyData).map(([difficulty, data]) => ({
+      difficulty,
+      completionRate: (data.completed / data.total) * 100,
+      avgCompletionTime: data.completed > 0 ? data.totalCompletionTime / data.completed : 0,
+    }));
+  };
+
+  const completionTrends = processCompletionTrends();
+  const typePerformance = processTypePerformance();
+  const difficultyAnalysis = processDifficultyAnalysis();
+
+  const CustomTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-black-2 p-4 rounded-lg border border-pink-500/20">
+          <p className="text-white font-medium mb-2">{label}</p>
+          {payload.map((entry, index) => (
+            <p key={index} className="text-white/80 text-sm" style={{ color: entry.color }}>
+              {entry.name}: {entry.value.toFixed(1)}%
+            </p>
+          ))}
         </div>
-      </InsightCard>
-    );
-  }
-
-  // --- Data Processing --- //
-
-  // Goal Status Distribution
-  const statusCounts = goalsData.reduce((acc, goal) => {
-    acc[goal.goal_status] = (acc[goal.goal_status] || 0) + 1;
-    return acc;
-  }, {});
-
-  const statusData = Object.keys(statusCounts).map(status => ({
-    name: status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()), // Format status name
-    value: statusCounts[status]
-  }));
-
-  // Goal Type Distribution
-  const typeCounts = goalsData.reduce((acc, goal) => {
-    acc[goal.goal_type] = (acc[goal.goal_type] || 0) + 1;
-    return acc;
-  }, {});
-
-  const typeData = Object.keys(typeCounts).map(type => ({
-    name: type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()), // Format type name
-    value: typeCounts[type]
-  }));
-
-  // Active Goal Progress
-  const activeGoals = goalsData.filter(goal => goal.goal_status === 'in_progress');
-
-  // --- Render --- //
+      );
+    }
+    return null;
+  };
 
   return (
-    <InsightCard
-      title="Goal Analysis"
-      description="Track your progress towards study goals"
-      icon={IconTarget}
-      dataExplanation={
-        <div className="space-y-4">
-          <div>
-            <h4 className="text-white font-semibold mb-2">Goal Data Insights</h4>
-            <p className="text-white/60 text-sm">
-              This section provides insights into your study goal setting and achievement patterns.
-            </p>
-          </div>
+    <div className="space-y-6">
+      {/* Goal Completion Trends */}
+      <InsightCard
+        title="Goal Completion Trends"
+        description="Track your goal completion success rate over time"
+        icon={<IconTrendingUp className="w-6 h-6" />}
+      >
+        <div className="h-[300px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={completionTrends}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#333" />
+              <XAxis dataKey="month" stroke="#666" />
+              <YAxis stroke="#666" />
+              <Tooltip content={<CustomTooltip />} />
+              <Legend />
+              <Bar dataKey="completed" name="Completed Goals" fill="#CEABB1" />
+              <Bar dataKey="failed" name="Failed Goals" fill="#666" />
+              <Line
+                type="monotone"
+                dataKey="successRate"
+                name="Success Rate"
+                stroke="#CEABB1"
+                strokeWidth={2}
+                dot={{ fill: '#CEABB1' }}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
         </div>
-      }
-    >
-      <div className="space-y-8">
-        {/* Goal Distribution Charts */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Goal Status Distribution */}
-          <div className="space-y-4">
-            <h3 className="text-white font-semibold">Goal Status Distribution</h3>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={statusData}
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    dataKey="value"
-                    label
-                  >
-                    {statusData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip content={<CustomPieTooltip />} />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+      </InsightCard>
 
-          {/* Goal Type Distribution */}
-          <div className="space-y-4">
-            <h3 className="text-white font-semibold">Goal Type Distribution</h3>
-            <div className="h-64 w-full">
-               <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={typeData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                      <XAxis dataKey="name" stroke="#666" tick={{ fill: '#fff' }}/>
-                      <YAxis stroke="#666" tick={{ fill: '#fff' }}/>
-                      <Tooltip content={<CustomBarTooltip />} />
-                      <Bar dataKey="value" fill="#6366f1" />
-                  </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+      {/* Goal Type Performance */}
+      <InsightCard
+        title="Goal Type Performance"
+        description="Compare completion rates and average completion times across different goal types"
+        icon={<IconTarget className="w-6 h-6" />}
+      >
+        <div className="h-[300px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={typePerformance}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#333" />
+              <XAxis dataKey="type" stroke="#666" />
+              <YAxis yAxisId="left" stroke="#666" />
+              <YAxis yAxisId="right" orientation="right" stroke="#666" />
+              <Tooltip content={<CustomTooltip />} />
+              <Legend />
+              <Bar
+                yAxisId="left"
+                dataKey="completionRate"
+                name="Completion Rate"
+                fill="#CEABB1"
+              />
+              <Line
+                yAxisId="right"
+                type="monotone"
+                dataKey="avgCompletionTime"
+                name="Avg. Days to Complete"
+                stroke="#CEABB1"
+                strokeWidth={2}
+                dot={{ fill: '#CEABB1' }}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
         </div>
+      </InsightCard>
 
-        {/* Active Goal Progress */}
-        {activeGoals.length > 0 && (
-          <div className="space-y-4">
-            <h3 className="text-white font-semibold">Active Goal Progress</h3>
-            <div className="space-y-4">
-              {activeGoals.map(goal => {
-                const progressPercentage = (goal.current_value / goal.target_value) * 100;
-                return (
-                  <div key={goal.id} className="bg-black-2 p-4 rounded-lg">
-                    <div className="flex justify-between items-center mb-2">
-                      <h4 className="text-white font-medium">{goal.title}</h4>
-                      <span className="text-white/60 text-sm">{`${goal.current_value} / ${goal.target_value}`}</span>
-                    </div>
-                    <div className="w-full bg-white/10 rounded-full h-2">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${Math.min(progressPercentage, 100)}%` }}
-                        transition={{ duration: 0.5 }}
-                        className={`h-full rounded-full ${
-                          progressPercentage >= 100 ? 'bg-green-500' : 'bg-blue-500'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Study Time vs. Goal Hours - Placeholder */}
-        {/* This would require linking study session data to goals */}
-        {/* <div className="space-y-4">
-          <h3 className="text-white font-semibold">Study Time vs. Goal Hours (Completed Goals)</h3>
-          </div> */}
-
-      </div>
-    </InsightCard>
+      {/* Goal Difficulty Analysis */}
+      <InsightCard
+        title="Goal Difficulty Analysis"
+        description="Analyze how goal difficulty affects completion rates and time"
+        icon={<IconChartBar className="w-6 h-6" />}
+      >
+        <div className="h-[300px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={difficultyAnalysis}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#333" />
+              <XAxis dataKey="difficulty" stroke="#666" />
+              <YAxis yAxisId="left" stroke="#666" />
+              <YAxis yAxisId="right" orientation="right" stroke="#666" />
+              <Tooltip content={<CustomTooltip />} />
+              <Legend />
+              <Bar
+                yAxisId="left"
+                dataKey="completionRate"
+                name="Completion Rate"
+                fill="#CEABB1"
+              />
+              <Line
+                yAxisId="right"
+                type="monotone"
+                dataKey="avgCompletionTime"
+                name="Avg. Days to Complete"
+                stroke="#CEABB1"
+                strokeWidth={2}
+                dot={{ fill: '#CEABB1' }}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      </InsightCard>
+    </div>
   );
 };
 
-export default GoalAnalytics; 
+export default GoalAnalytics;

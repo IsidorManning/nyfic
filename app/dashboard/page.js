@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { useTimer } from '@/lib/TimerContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
-import CalendarHeatMap from '@/components/dashboard/CalendarHeatMap';
+import StudyPlots from '@/components/dashboard/StudyPlots';
 
 const DashboardCard = ({ title, description, href, icon }) => (
   <Link href={href} className="group block">
@@ -47,9 +47,6 @@ const StreakDisplay = ({ currentStreak, longestStreak, studyDays }) => (
         <span className="text-sm">View streak analytics</span>
       </Link>
     </div>
-    <div className="ml-4">
-      <CalendarHeatMap studyDays={studyDays} />
-    </div>
   </div>
 );
 
@@ -59,6 +56,7 @@ export default function Dashboard() {
   const [currentStreak, setCurrentStreak] = useState(0);
   const [longestStreak, setLongestStreak] = useState(0);
   const [studyDays, setStudyDays] = useState([]);
+  const [studyData, setStudyData] = useState([]);
   const [totalSessions, setTotalSessions] = useState(0);
   const username = user?.user_metadata?.username || 'there';
   const { 
@@ -82,18 +80,28 @@ export default function Dashboard() {
 
         if (sessionsError) throw sessionsError;
         
-        // Get the total number of seconds studied for all sessions; 
-        // start at 0, loop through each session, and for each, add up the total seconds
-        // for that sesh in sum.
-        const total = sessions.reduce((sum, session) => sum + session.total_seconds, 0);
+        // Get the total number of seconds studied for all sessions
+        const total = sessions.reduce((sum, session) => sum + (session.total_seconds || 0), 0);
         setTotalStudyTime(total);
         setTotalSessions(sessions.length);
 
-        // Get unique study days
-        const uniqueStudyDays = [...new Set(sessions.map(session => 
-          new Date(session.created_at).toISOString().split('T')[0]
-        ))];
-        setStudyDays(uniqueStudyDays);
+        // Process study data by date
+        const studyDataByDate = sessions.reduce((acc, session) => {
+          const date = new Date(session.created_at).toISOString().split('T')[0];
+          if (!acc[date]) {
+            acc[date] = { date, total_seconds: 0 };
+          }
+          acc[date].total_seconds += session.total_seconds;
+          return acc;
+        }, {});
+
+        // Convert to array and sort by date
+        const processedStudyData = Object.values(studyDataByDate).sort((a, b) => 
+          new Date(a.date) - new Date(b.date)
+        );
+
+        setStudyData(processedStudyData);
+        setStudyDays(Object.keys(studyDataByDate));
 
         // Fetch streak data
         const { data: streakData, error: streakError } = await supabase
@@ -149,7 +157,7 @@ export default function Dashboard() {
   ];
 
   return (
-    <main className=" bg-black min-h-screen flex justify-center flex-col p-10 xl:p-40">
+    <main className="bg-black min-h-screen flex justify-center flex-col p-10 xl:px-40 xl:py-4">
       {/* Overview section */}
       <div className="mb-12">
         {/* Welcome section */}
@@ -158,7 +166,7 @@ export default function Dashboard() {
             Welcome back <UnderlineLink href="/settings" className="text-pink inline">{username}</UnderlineLink>
           </h1>
 
-          {/* Streak display with calendar */}
+          {/* Streak display */}
           <StreakDisplay 
             currentStreak={currentStreak} 
             longestStreak={longestStreak} 
@@ -175,6 +183,9 @@ export default function Dashboard() {
           isBreak={isBreak}
           totalSessions={totalSessions}
         />
+
+        {/* Study plots section */}
+        <StudyPlots studyData={studyData} />
 
         <p className="text-xl text-pink-2 mt-8">
           Your personal study companion. Track, analyze, and achieve your learning goals.

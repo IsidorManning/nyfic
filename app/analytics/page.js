@@ -49,6 +49,7 @@ import InsightCard from '@/components/analytics/InsightCard';
 import TopicKnowledge from '@/components/analytics/TopicKnowledge';
 import LearningEfficiency from '@/components/analytics/LearningEfficiency';
 import GoalAnalytics from '@/components/analytics/GoalAnalytics';
+import AdvancedTopicAnalysis from '@/components/analytics/AdvancedTopicAnalysis';
 
 const COLORS = ['#CEABB1', '#6366f1', '#7DCEA0'];
 
@@ -517,14 +518,12 @@ export default function AnalyticsPage() {
                   <Typography className="text-white text-xl font-semibold">Topic Analysis</Typography>
                 </div>
                 <Typography className="text-gray-400 text-sm ml-9">
-                  Explore your learning progress and topic distribution across subjects
+                  Deep insights into your learning progress and topic mastery
                 </Typography>
               </div>
             </AccordionSummary>
             <AccordionDetails className="space-y-6">
-              <TopicDistribution data={topicDistributionData} />
-              <TopicKnowledge data={processTopicDataForKnowledge(topicData)} />
-              <LearningPath data={learningPathData} />
+              <AdvancedTopicAnalysis data={topicData} />
             </AccordionDetails>
           </Accordion>
 
