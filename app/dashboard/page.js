@@ -157,12 +157,12 @@ export default function Dashboard() {
   ];
 
   return (
-    <main className="bg-black min-h-screen flex justify-center flex-col p-10 xl:px-40 xl:py-4">
+    <main className="bg-black min-h-screen flex justify-center flex-col p-10 xl:px-40 xl:py-8">
       {/* Overview section */}
       <div className="mb-12">
         {/* Welcome section */}
-        <div className="flex justify-between items-center mb-4">
-          <h1 className="text-4xl font-bold text-white">
+        <div className="flex justify-left items-center mb-4">
+          <h1 className="text-4xl font-bold text-white mr-8">
             Welcome back <UnderlineLink href="/settings" className="text-pink inline">{username}</UnderlineLink>
           </h1>
 

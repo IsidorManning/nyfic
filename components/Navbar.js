@@ -13,6 +13,10 @@ import {
     IconBook,
     IconTarget,
     IconChartBar,
+    IconBug,
+    IconBulb,
+    IconMessage,
+    IconSend,
 } from "@tabler/icons-react";
 import { IconButton, Tooltip } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
@@ -28,13 +32,14 @@ const Navbar = () => {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
 
-  const navigation = [
+  const menuItems = [
     { name: 'Dashboard', href: '/dashboard', icon: IconDashboard },
     { name: 'Sessions', href: '/sessions', icon: IconClock },
     { name: 'Schedules', href: '/schedules', icon: IconCalendar },
     { name: 'Topics', href: '/topics', icon: IconBook },
     { name: 'Goals', href: '/goals', icon: IconTarget },
     { name: 'Analytics', href: '/analytics', icon: IconChartBar },
+    { name: "Feedback", href: '/feedback', icon: IconMessage},
   ];
 
   useEffect(() => {
@@ -100,7 +105,7 @@ const Navbar = () => {
   const renderNavItem = (item) => {
     const Icon = item.icon;
     return (
-      <Tooltip key={item.href} title={item.name} placement="bottom">
+      <Tooltip key={item.href} title={item.label} placement="bottom">
         <Link href={item.href}>
           <IconButton
             sx={{
@@ -132,7 +137,7 @@ const Navbar = () => {
         }`}
       >
         <Icon className="w-5 h-5 mr-2" stroke={1.5} />
-        <span className="ml-2">{item.name}</span>
+        <span className="ml-2">{item.label}</span>
       </Link>
     );
   };
@@ -162,7 +167,7 @@ const Navbar = () => {
 
             {/* Desktop Navigation */}
             <div className="flex items-center space-x-1 text-white">
-              {navigation.map(renderNavItem)}
+              {menuItems.map(renderNavItem)}
             </div>
 
             {/* User Menu */}
@@ -233,7 +238,7 @@ const Navbar = () => {
       {isMobileMenuOpen && (
         <div className="md:hidden fixed inset-0 z-40 bg-black-black">
           <div className="pt-20 pb-3 space-y-1">
-            {navigation.map(renderMobileNavItem)}
+            {menuItems.map(renderMobileNavItem)}
             <div className="border-t border-theme my-2"></div>
             <Link
               href="/settings"

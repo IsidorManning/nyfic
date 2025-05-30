@@ -14,6 +14,15 @@ const nextConfig = {
       }
     ],
   },
+  // Enable middleware and server actions
+  experimental: {
+    serverActions: true,
+  },
+  // Ensure middleware is enabled
+  middleware: {
+    // This ensures middleware runs on all routes
+    matcher: ['/((?!_next/static|_next/image|favicon.ico|public/).*)'],
+  },
 }
 
 module.exports = nextConfig 

@@ -1,5 +1,5 @@
 "use client"
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { IconBrandGoogle, IconBrandGithub } from '@tabler/icons-react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -12,11 +12,22 @@ const LoginForm = () => {
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { signIn } = useAuth();
+  const { signIn, session } = useAuth();
   const router = useRouter();
+
+  useEffect(() => {
+    console.log('🔄 LoginPage: Checking auth state');
+    console.log('📝 LoginPage: Session status:', session ? 'Authenticated' : 'Not authenticated');
+    
+    if (session) {
+      console.log('⚠️ LoginPage: User already authenticated, redirecting to dashboard');
+      router.push('/dashboard');
+    }
+  }, [session, router]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    console.log('📝 LoginPage: Attempting login for:', email);
     setError('');
     setLoading(true);
 
@@ -24,9 +35,10 @@ const LoginForm = () => {
       const { data, error } = await signIn({ email, password });
       if (error) throw error;
       
-      // Redirect to dashboard on successful login
-      router.push('/');
+      console.log('✅ LoginPage: Login successful');
+      router.push('/dashboard');
     } catch (error) {
+      console.error('❌ LoginPage: Login failed:', error);
       setError(error.message);
     } finally {
       setLoading(false);
@@ -34,15 +46,18 @@ const LoginForm = () => {
   };
 
   const handleSocialLogin = async (provider) => {
+    console.log('📝 LoginPage: Attempting social login with:', provider);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `/`
+          redirectTo: `${window.location.origin}/dashboard`
         }
       });
       if (error) throw error;
+      console.log('✅ LoginPage: Social login initiated');
     } catch (error) {
+      console.error('❌ LoginPage: Social login failed:', error);
       setError(error.message);
     }
   };
@@ -74,7 +89,7 @@ const LoginForm = () => {
               Welcome back
             </Typography>
             <Typography variant="body1" color="text.secondary">
-              Please sign in to your account
+              Sign in to continue tracking your study sessions
             </Typography>
           </Box>
 

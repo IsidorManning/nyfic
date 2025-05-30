@@ -1,26 +1,39 @@
+"use client"
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '../lib/AuthContext';
+import { useAuth } from '@/lib/AuthContext';
 
-const ProtectedRoute = ({ children }) => {
-  const { user, loading } = useAuth();
+export default function ProtectedRoute({ children }) {
+  const { session, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login');
+    console.log('🔄 ProtectedRoute: Checking auth state');
+    console.log('📝 ProtectedRoute: Loading state:', loading);
+    console.log('📝 ProtectedRoute: Session status:', session ? 'Authenticated' : 'Not authenticated');
+    
+    if (!loading && !session) {
+      console.log('⚠️ ProtectedRoute: No session found, redirecting to login');
+      router.replace('/login');
+    } else {
+      console.log('✅ ProtectedRoute: Auth check passed');
     }
-  }, [user, loading, router]);
+  }, [session, loading, router]);
 
   if (loading) {
+    console.log('⏳ ProtectedRoute: Still loading auth state');
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-theme"></div>
+      <div className="min-h-screen flex items-center justify-center bg-black">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-pink"></div>
       </div>
     );
   }
 
-  return user ? children : null;
-};
+  if (!session) {
+    console.log('❌ ProtectedRoute: No session, rendering nothing');
+    return null;
+  }
 
-export default ProtectedRoute; 
+  console.log('✅ ProtectedRoute: Rendering protected content');
+  return <>{children}</>;
+} 
