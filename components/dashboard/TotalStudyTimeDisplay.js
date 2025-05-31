@@ -1,8 +1,23 @@
 "use client"
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import UnderlineLink from '@/components/animations/UnderlineLink';
 
 const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, formatTime, isBreak, totalSessions }) => {
+  const [elapsedTime, setElapsedTime] = useState(0);
+
+  useEffect(() => {
+    if (!isRunning || isBreak) {
+      setElapsedTime(0);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setElapsedTime(prev => prev + 1);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isRunning, isBreak]);
+
   const formatStudyTimeReadable = (seconds) => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
@@ -20,13 +35,16 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
     return `${timeParts[0]}, ${timeParts[1]}, and ${timeParts[2]}`;
   };
 
+  const totalTimeWithElapsed = totalSeconds + elapsedTime;
+
   return (
     <div className="bg-black rounded-lg p-6 border border-theme mb-8">
       <div className="flex justify-between items-center">
         <div className="flex flex-col">
           <p className="text-2xl text-white">
-            <span className="text-pink font-semibold">{formatStudyTimeReadable(totalSeconds)}</span> of being curious
+            <span className="text-pink font-semibold">{formatStudyTimeReadable(totalTimeWithElapsed)}</span> of being curious
           </p>
+
           <p className="text-lg text-white/80 mt-1">
             <span className="text-pink font-semibold">{totalSessions}</span> {totalSessions === 1 ? 'session' : 'sessions'} completed
           </p>

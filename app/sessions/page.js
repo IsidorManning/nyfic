@@ -40,7 +40,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
     selectedTopic,
     setSelectedTopic,
     pomodoroSettings,
-    setPomodoroSettings
+    setPomodoroSettings,
+    addTime
   } = useTimer();
   
   const [isEditing, setIsEditing] = useState(false);
@@ -56,6 +57,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const [loading, setLoading] = useState(true);
   const [showPomodoroSettings, setShowPomodoroSettings] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
 
   const presets = [
     { label: '30 minutes', value: 30 * 60 },
@@ -122,6 +124,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
       console.log('Topic ID string representation:', String(selectedTopic?.id));
       setInitialTime(remainingTime);
       startTimer(remainingTime);
+      setHasStarted(true);
     }
   };
 
@@ -133,16 +136,20 @@ const Timer = ({ initialDuration, initialTopic }) => {
     resumeTimer();
   };
 
-  const handleAddTime = (seconds) => {
+  const handleAddTime = async (seconds) => {
+    console.log('handleAddTime called with seconds:', seconds);
+    console.log('Current state:', { isRunning, remainingTime });
+    
     if (isRunning) {
-      pauseTimer();
-      const newTime = remainingTime + seconds;
-      setInitialTime(newTime);
-      startTimer(newTime);
+      console.log('Timer is running, pausing first...');
+      await pauseTimer();
+      console.log('Adding time...');
+      await addTime(seconds);
+      console.log('Resuming timer...');
+      await resumeTimer();
     } else {
-      const newTime = remainingTime + seconds;
-      setInitialTime(newTime);
-      startTimer(newTime);
+      console.log('Timer is not running, adding time directly...');
+      await addTime(seconds);
     }
   };
 
@@ -153,10 +160,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   // Add effect to show celebration when timer naturally ends
   useEffect(() => {
-    if (remainingTime === 0 && initialTime > 0 && !isBreak && !isPomodoro) {
+    if (remainingTime === 0 && initialTime > 0 && !isBreak && !isPomodoro && hasStarted) {
       setShowCelebration(true);
     }
-  }, [remainingTime, initialTime, isBreak, isPomodoro]);
+  }, [remainingTime, initialTime, isBreak, isPomodoro, hasStarted]);
 
   const handleTimerClickEvent = () => {
     if (!isRunning && !isEditing) {
