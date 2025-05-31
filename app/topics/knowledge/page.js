@@ -3,22 +3,15 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { 
-  IconStar, 
-  IconStarFilled, 
   IconPlus, 
-  IconBook, 
-  IconLink,
-  IconNotes,
-  IconChevronDown,
-  IconChevronUp,
-  IconX,
-  IconSearch,
-  IconFilter
+  IconFilter,
 } from '@tabler/icons-react';
-import { Tooltip, Button, Menu, MenuItem, IconButton } from '@mui/material';
+import { Button, Menu, MenuItem, IconButton } from '@mui/material';
 import TopicSidebar from '@/components/topics/knowledge/TopicSidebar';
 import FieldSection from '@/components/topics/knowledge/FieldSection';
 import TopicOverview from '@/components/topics/knowledge/TopicOverview';
+import AnalysisLink from '@/components/AnalysisLink';
+import CustomTooltip from '@/components/CustomTooltip';
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
@@ -156,8 +149,15 @@ export default function TopicsKnowledgePage() {
             Track your knowledge level across different topics
           </p>
         </div>
+        <div className="mt-8 flex justify-center">
+          <AnalysisLink
+            analysisType="Advanced Topic"
+            href="/analytics/#topics"
+            tooltipText="View detailed topic analytics, knowledge graphs, and learning patterns"
+          />
+        </div>
         <div className="flex items-center gap-4">
-          <Tooltip title="Sort topics" placement="left">
+          <CustomTooltip title="Sort topics" placement="left">
             <IconButton
               onClick={(e) => setSortAnchorEl(e.currentTarget)}
               sx={{
@@ -170,7 +170,7 @@ export default function TopicsKnowledgePage() {
             >
               <IconFilter size={24} />
             </IconButton>
-          </Tooltip>
+          </CustomTooltip>
           <Menu
             anchorEl={sortAnchorEl}
             open={Boolean(sortAnchorEl)}
@@ -313,7 +313,7 @@ export default function TopicsKnowledgePage() {
               Learning Status (Z-A)
             </MenuItem>
           </Menu>
-          <Tooltip title="Add new topic" placement="left">
+          <CustomTooltip title="Add new topic" placement="left">
             <Button
               variant='text'
               onClick={() => setIsSidebarOpen(true)}
@@ -333,7 +333,7 @@ export default function TopicsKnowledgePage() {
             >
               <IconPlus size={24} className="text-white" />
             </Button>
-          </Tooltip>
+          </CustomTooltip>
         </div>
       </div>
 

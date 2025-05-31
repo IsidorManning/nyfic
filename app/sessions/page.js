@@ -9,7 +9,6 @@ import {
   IconClock,
   IconBook,
   IconChartBar,
-  IconBrain
 } from '@tabler/icons-react';
 import { useTimer } from '@/lib/TimerContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -18,8 +17,8 @@ import SessionSettingsButton from '@/components/sessions/SessionSettingsButton';
 import PomodoroSettings from '@/components/sessions/PomodoroSettings';
 import Celebration from '@/components/sessions/Celebration';
 import CircularProgress from '@/components/sessions/CircularProgress';
-import { Tooltip } from '@mui/material';
-import Link from 'next/link';
+import CustomTooltip from '@/components/CustomTooltip';
+import AnalysisLink from '@/components/AnalysisLink';
 
 const Timer = ({ initialDuration, initialTopic }) => {
   const { user } = useAuth();
@@ -46,18 +45,15 @@ const Timer = ({ initialDuration, initialTopic }) => {
   
   const [isEditing, setIsEditing] = useState(false);
   const [showPresets, setShowPresets] = useState(false);
-  const [showPomodoroTooltip, setShowPomodoroTooltip] = useState(false);
   const [inputTime, setInputTime] = useState('');
   const [rawInput, setRawInput] = useState('');
-  const [shouldStart, setShouldStart] = useState(false);
   const [initialTime, setInitialTime] = useState(initialDuration || 0);
   const [showTopicSelector, setShowTopicSelector] = useState(false);
   const [topics, setTopics] = useState([]);
-  const [showTopicTooltip, setShowTopicTooltip] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showPomodoroSettings, setShowPomodoroSettings] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
-  const [hasStarted, setHasStarted] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false)
 
   const presets = [
     { label: '30 minutes', value: 30 * 60 },
@@ -75,6 +71,25 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   useEffect(() => {
     if (user) {
+      const fetchTopics = async () => {
+        if (!user) return;
+        try {
+          const { data, error } = await supabase
+            .from('topics')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false });
+
+          if (error) throw error;
+          console.log('Fetched topics from database:', data);
+          setTopics(data || []);
+        } catch (error) {
+          console.error('Error fetching topics:', error);
+        } finally {
+          setLoading(false);
+        }
+      };
+      
       fetchTopics();
     }
   }, [user]);
@@ -90,31 +105,12 @@ const Timer = ({ initialDuration, initialTopic }) => {
     console.log('Timer component - selectedTopic changed:', selectedTopic);
   }, [selectedTopic]);
 
-  const fetchTopics = async () => {
-    if (!user) return;
-    try {
-      const { data, error } = await supabase
-        .from('topics')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      console.log('Fetched topics from database:', data);
-      setTopics(data || []);
-    } catch (error) {
-      console.error('Error fetching topics:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
     if (initialDuration) {
       setInitialTime(initialDuration);
       startTimer(initialDuration);
     }
-  }, [initialDuration]);
+  }, [initialDuration, startTimer]);
 
   const handleStart = () => {
     if (remainingTime > 0) {
@@ -130,10 +126,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   const handlePause = () => {
     pauseTimer();
-  };
-
-  const handleResume = () => {
-    resumeTimer();
   };
 
   const handleAddTime = async (seconds) => {
@@ -269,18 +261,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
     setShowTopicSelector(false);
   };
 
-  const pomodoroTooltip = (
-    <>
-      <h3 className="text-white font-bold mb-2">Pomodoro Technique</h3>
-      <p className="text-gray-300 text-sm">
-        A 2-hour session with:
-        <br />• 4 study blocks (25 min each)
-        <br />• 3 short breaks (5 min each)
-        <br />• 1 long break (15 min)
-      </p>
-    </>
-  );
-
   const presetsPanel = (
     <div className="w-48 p-3">
       <div className="mb-3">
@@ -367,11 +347,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
       <div className="w-[80vw] p-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
         <div className="bg-black rounded-3xl p-8 shadow-lg flex flex-col items-center ml-8">
 
-          {/* New prominent link to Time Analysis - Moved here */}
-          <Link href="/analytics/#time-analysis" passHref className="mb-4 flex items-center justify-center gap-2 text-white hover:text-pink transition-colors group">
-            <IconChartBar size={24} className="text-white group-hover:text-pink transition-colors" />
-            <span className="text-lg font-semibold">View Your Time Analysis</span>
-          </Link>
+          {/* Link to Time Analysis */}
+          <AnalysisLink
+            icon={IconChartBar}
+            analysisType="Time"
+            href="/analytics/#time-analysis"
+            className="mb-4"
+            tooltipText="View detailed insights about your study time patterns"
+          />
 
           <div className="text-center mb-4">
             <h2 className="text-2xl font-bold text-white">
@@ -455,7 +438,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                 </button>
               )}
               
-              <Tooltip 
+              <CustomTooltip 
                 title="Take a 5-minute break to refresh your mind"
                 arrow
                 placement="top"
@@ -483,7 +466,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                 >
                   <IconMoon size={24} className="text-white" />
                 </button>
-              </Tooltip>
+              </CustomTooltip>
 
               <button
                 onClick={handleExit}
@@ -494,7 +477,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
               {!isBreak && !isPomodoro && (
                 <>
-                  <Tooltip title="Start a Pomodoro session">
+                  <CustomTooltip title="Start a Pomodoro session">
                     <button
                       onClick={handlePomodoroClick}
                       className="w-auto px-4 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
@@ -502,7 +485,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                       <IconClock size={24} />
                       <span className="text-sm">Pomodoro</span>
                     </button>
-                  </Tooltip>
+                  </CustomTooltip>
 
                   <SessionSettingsButton
                     icon={IconList}
@@ -558,42 +541,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
 const SessionsPage = () => {
   const { user } = useAuth();
-  const [isSessionActive, setIsSessionActive] = useState(false);
-  const [sessionStartTime, setSessionStartTime] = useState(null);
-  const [sessionDuration, setSessionDuration] = useState(0);
   const [initialDuration, setInitialDuration] = useState(null); // Changed from 25 to null
-  const [breakDuration, setBreakDuration] = useState(5);
-  const [longBreakDuration, setLongBreakDuration] = useState(15);
-  const [sessionsBeforeLongBreak, setSessionsBeforeLongBreak] = useState(4);
-  const [currentSession, setCurrentSession] = useState(1);
-  const [isBreak, setIsBreak] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState(null);
-  const [showTopicSelector, setShowTopicSelector] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-  const [showTemplateSelector, setShowTemplateSelector] = useState(false);
-
-  // Handle template selection
-  const handleTemplateSelect = (settings) => {
-    setInitialDuration(settings.focusDuration);
-    setBreakDuration(settings.breakDuration);
-    setLongBreakDuration(settings.longBreakDuration);
-    setSessionsBeforeLongBreak(settings.sessionsBeforeLongBreak);
-    setShowTemplateSelector(false);
-  };
-
-  // Start a new session
-  const startSession = () => {
-    if (!selectedTopic) {
-      setShowTopicSelector(true);
-      return;
-    }
-
-    setIsSessionActive(true);
-    setSessionStartTime(new Date());
-    setSessionDuration(0);
-    setCurrentSession(1);
-    setIsBreak(false);
-  };
 
   // Handle navigation from schedules
   useEffect(() => {

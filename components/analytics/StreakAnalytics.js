@@ -10,25 +10,15 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import InsightCard from './InsightCard';
+import RechartCustomTooltip from './RechartCustomTooltip';
 
 const StreakAnalytics = ({ streakData }) => {
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-blackg-2 p-3 border border-theme rounded-lg">
-          <p className="text-white">Date: {label}</p>
-          <p className="text-white">Current Streak: {payload[0].value} days</p>
-          <p className="text-pink-3">Longest Streak: {payload[1].value} days</p>
-        </div>
-      );
-    }
-    return null;
-  };
+  const formatDays = (value) => `${value} days`;
 
   return (
     <InsightCard
-      title="Study Streaks"
-      description="Track your study consistency and achievements"
+      title="Streak Analytics"
+      description="Track your study streaks and maintain consistency"
       icon={IconFlame}
       dataExplanation={
         <div className="space-y-4">
@@ -36,16 +26,9 @@ const StreakAnalytics = ({ streakData }) => {
             <h4 className="text-white font-semibold mb-2">Data Structure</h4>
             <pre className="bg-black p-3 rounded-lg text-sm">
 {`{
-  currentStreak: number,
-  longestStreak: number,
-  totalStreakDays: number,
-  streakHistory: [
-    {
-      date: string,
-      currentStreak: number,
-      longestStreak: number
-    }
-  ]
+  date: string,           // Date of study session
+  currentStreak: number,  // Current streak length
+  longestStreak: number   // Longest streak achieved
 }`}
             </pre>
           </div>
@@ -53,37 +36,13 @@ const StreakAnalytics = ({ streakData }) => {
             <h4 className="text-white font-semibold mb-2">Visualization Details</h4>
             <ul className="list-disc pl-4 space-y-2">
               <li>Shows your current and longest study streaks</li>
-              <li>Helps track your consistency over time</li>
-              <li>Motivates you to maintain your streak</li>
+              <li>Helps maintain consistent study habits</li>
+              <li>Motivates through streak achievements</li>
             </ul>
           </div>
         </div>
       }
     >
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-black/50 p-4 rounded-lg border border-theme">
-          <div className="flex items-center gap-2 mb-2">
-            <IconFlame className="text-pink-3" size={20} />
-            <h4 className="text-white font-medium">Current Streak</h4>
-          </div>
-          <p className="text-2xl font-bold text-white">{streakData.currentStreak} days</p>
-        </div>
-        <div className="bg-black/50 p-4 rounded-lg border border-theme">
-          <div className="flex items-center gap-2 mb-2">
-            <IconTrophy className="text-yellow-400" size={20} />
-            <h4 className="text-white font-medium">Longest Streak</h4>
-          </div>
-          <p className="text-2xl font-bold text-white">{streakData.longestStreak} days</p>
-        </div>
-        <div className="bg-black/50 p-4 rounded-lg border border-theme">
-          <div className="flex items-center gap-2 mb-2">
-            <IconChartBar className="text-blue-400" size={20} />
-            <h4 className="text-white font-medium">Total Study Days</h4>
-          </div>
-          <p className="text-2xl font-bold text-white">{streakData.totalStreakDays} days</p>
-        </div>
-      </div>
-      
       <div className="h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={streakData.streakHistory} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
@@ -102,10 +61,11 @@ const StreakAnalytics = ({ streakData }) => {
                 style: { textAnchor: 'middle', fill: '#666' }
               }}
             />
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<RechartCustomTooltip formatter={formatDays} />} />
             <Line 
               type="monotone" 
               dataKey="currentStreak" 
+              name="Current Streak"
               stroke="#CEABB1" 
               strokeWidth={2}
               dot={false}
@@ -113,6 +73,7 @@ const StreakAnalytics = ({ streakData }) => {
             <Line 
               type="monotone" 
               dataKey="longestStreak" 
+              name="Longest Streak"
               stroke="#6366f1" 
               strokeWidth={2}
               dot={false}

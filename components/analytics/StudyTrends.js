@@ -11,22 +11,10 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import InsightCard from './InsightCard';
+import RechartCustomTooltip from './RechartCustomTooltip';
 
 const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-blackg-2 p-3 border border-theme rounded-lg">
-          <p className="text-white">Date: {label}</p>
-          <p className="text-white">Hours: {payload[0].value.toFixed(1)}</p>
-          {payload[1] && (
-            <p className="text-pink-3">Trend: {payload[1].value.toFixed(1)}</p>
-          )}
-        </div>
-      );
-    }
-    return null;
-  };
+  const formatHours = (value) => `${value.toFixed(1)} hours`;
 
   const formatMonth = (date) => {
     return date.toLocaleString('default', { month: 'long', year: 'numeric' });
@@ -35,7 +23,7 @@ const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
   return (
     <InsightCard
       title="Study Trends"
-      description="Track your daily study hours and identify patterns in your learning schedule"
+      description="Track your study patterns and progress over time"
       icon={IconTrendingUp}
       dataExplanation={
         <div className="space-y-4">
@@ -43,55 +31,53 @@ const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
             <h4 className="text-white font-semibold mb-2">Data Structure</h4>
             <pre className="bg-black p-3 rounded-lg text-sm">
 {`{
-  date: string,      // ISO date string (YYYY-MM-DD)
-  total_hours: number // Study hours for that day
+  date: string,    // Date of study session
+  hours: number,   // Hours studied
+  trend: number    // Moving average trend
 }`}
             </pre>
           </div>
           <div>
             <h4 className="text-white font-semibold mb-2">Visualization Details</h4>
             <ul className="list-disc pl-4 space-y-2">
-              <li>Shows daily study hours for the selected month</li>
-              <li>Bars represent actual study hours for each day</li>
-              <li>Trend line shows the overall study pattern throughout the month</li>
-              <li>Hover over any point to see exact hours and trend value</li>
+              <li>Daily study hours shown as bars</li>
+              <li>Trend line shows moving average</li>
+              <li>Helps identify patterns and consistency</li>
             </ul>
-          </div>
-          <div>
-            <h4 className="text-white font-semibold mb-2">Data Source</h4>
-            <p>Aggregates study sessions from the selected month, converting session durations to daily totals.</p>
           </div>
         </div>
       }
     >
       <div className="flex justify-between items-center mb-4">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => onMonthChange(-1)}
-            className="p-2 hover:bg-black rounded-lg transition-colors"
-          >
-            <IconChevronLeft className="text-white" />
-          </button>
-          <span className="text-white font-medium">{formatMonth(currentMonth)}</span>
-          <button
-            onClick={() => onMonthChange(1)}
-            className="p-2 hover:bg-black rounded-lg transition-colors"
-          >
-            <IconChevronRight className="text-white" />
-          </button>
-        </div>
+        <button
+          onClick={() => onMonthChange('prev')}
+          className="p-2 text-white hover:text-pink transition-colors"
+        >
+          <IconChevronLeft size={24} />
+        </button>
+        <h3 className="text-white font-medium">
+          {formatMonth(currentMonth)}
+        </h3>
+        <button
+          onClick={() => onMonthChange('next')}
+          className="p-2 text-white hover:text-pink transition-colors"
+        >
+          <IconChevronRight size={24} />
+        </button>
       </div>
-      <div className="h-[300px] mb-6">
+
+      <div className="h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
             <XAxis 
               dataKey="date" 
               stroke="#666"
-              tickFormatter={(date) => new Date(date).getDate()}
+              tick={{ fill: '#666' }}
             />
             <YAxis 
               stroke="#666"
+              tick={{ fill: '#666' }}
               label={{ 
                 value: 'Hours', 
                 angle: -90, 
@@ -99,11 +85,17 @@ const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
                 style: { textAnchor: 'middle', fill: '#666' }
               }}
             />
-            <Tooltip content={<CustomTooltip />} />
-            <Bar dataKey="total_hours" fill="#CEABB1" />
+            <Tooltip content={<RechartCustomTooltip formatter={formatHours} />} />
+            <Bar 
+              dataKey="hours" 
+              name="Study Hours"
+              fill="#CEABB1" 
+              radius={[4, 4, 0, 0]}
+            />
             <Line 
               type="monotone" 
               dataKey="trend" 
+              name="Trend"
               stroke="#6366f1" 
               strokeWidth={2}
               dot={false}

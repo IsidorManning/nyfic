@@ -2,419 +2,13 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
-import { IconX, IconPlus, IconEdit, IconTrash, IconFilter, IconSearch, IconCalendar, IconChartBar } from '@tabler/icons-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { IconPlus, IconEdit, IconTrash, IconFilter, IconSearch, IconCalendar, IconChartBar } from '@tabler/icons-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Button, IconButton, Tooltip } from '@mui/material';
-import SlideInSidebar from '@/components/SlideInSidebar';
-import { useRouter } from 'next/navigation';
+import { IconButton } from '@mui/material';
 import GoalCompletionMetrics from '@/components/goals/GoalCompletionMetrics';
-
-const GoalSidebar = ({ isOpen, onClose, onSave, editingGoal }) => {
-  const { user } = useAuth();
-  const [topics, setTopics] = useState([]);
-  const [error, setError] = useState(null);
-  const [challenges, setChallenges] = useState([]);
-  const [selectedChallenge, setSelectedChallenge] = useState(null);
-
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    goal_type: 'weekly_hours',
-    target_value: '',
-    start_date: new Date().toISOString().split('T')[0],
-    end_date: '',
-    goal_status: 'active',
-    streak_target: '',
-    topic: '',
-    topic_hours_theoretical: 0,
-    topic_hours_practical: 0,
-    topic_hours_problem_solving: 0,
-    habit_frequency: '',
-    challenge_requirements: '',
-    ...editingGoal
-  });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSave(formData);
-  };
-
-  const handleGoalTypeChange = (e) => {
-    const newType = e.target.value;
-    const today = new Date();
-    let endDate = '';
-
-    if (newType === 'daily_hours') {
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      endDate = tomorrow.toISOString().split('T')[0];
-    } else if (newType === 'weekly_hours') {
-      const nextWeek = new Date(today);
-      nextWeek.setDate(nextWeek.getDate() + 7);
-      endDate = nextWeek.toISOString().split('T')[0];
-    }
-
-    setFormData(prev => ({
-      ...prev,
-      goal_type: newType,
-      end_date: endDate
-    }));
-  };
-
-  const fetchTopics = async () => {
-    if (!user) {
-      console.log('No user found, skipping fetch');
-      return;
-    }
-
-    try {
-      setError(null);
-      console.log('Fetching topics for user:', user.id);
-      
-      const { data, error } = await supabase
-        .from('topics')
-        .select('*')
-        .eq('user_id', user.id);
-
-      if (error) {
-        console.error('Supabase error details:', {
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code
-        });
-        setError(error.message || 'Failed to fetch topics');
-        throw error;
-      }
-
-      console.log('Successfully fetched topics:', data);
-      setTopics(data || []);
-    } catch (error) {
-      console.error('Error fetching topics:', {
-        message: error.message,
-        details: error.details,
-        hint: error.hint,
-        code: error.code
-      });
-      setError(error.message || 'Failed to fetch topics');
-    }
-  };
-
-  const fetchChallenges = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('study_challenges')
-        .select('*')
-        .order('difficulty', { ascending: true });
-
-      if (error) throw error;
-      setChallenges(data || []);
-    } catch (error) {
-      console.error('Error fetching challenges:', error);
-      setError('Failed to fetch challenges');
-    }
-  };
-
-  useEffect(() => {
-    fetchTopics();
-    fetchChallenges();
-  }, [user]);
-
-  const handleChallengeSelect = (challenge) => {
-    setSelectedChallenge(challenge);
-    const today = new Date();
-    let endDate = new Date(today);
-
-    switch (challenge.time_frame) {
-      case '1_day':
-        endDate.setDate(today.getDate() + 1);
-        break;
-      case '2_days':
-        endDate.setDate(today.getDate() + 2);
-        break;
-      case '7_days':
-        endDate.setDate(today.getDate() + 7);
-        break;
-      case '30_days':
-        endDate.setDate(today.getDate() + 30);
-        break;
-      default:
-        endDate.setDate(today.getDate() + 7);
-    }
-
-    setFormData(prev => ({
-      ...prev,
-      title: challenge.title,
-      description: challenge.description,
-      goal_type: 'challenge',
-      target_value: challenge.target_value,
-      start_date: today.toISOString().split('T')[0],
-      end_date: endDate.toISOString().split('T')[0],
-      challenge_requirements: challenge.requirements
-    }));
-  };
-
-  return (
-    <SlideInSidebar
-      isOpen={isOpen}
-      onClose={onClose}
-      title={editingGoal ? "Edit Goal" : "Create Goal"}
-    >
-      {error && (
-        <div className="mb-4 p-4 bg-red-500/10 text-red-500 rounded-lg">
-          {error}
-        </div>
-      )}
-      <form onSubmit={handleSubmit} className="p-6 space-y-6">
-        <div className="space-y-4">
-          <div>
-            <label className="block text-white font-medium mb-2">
-              Title
-            </label>
-            <input
-              type="text"
-              value={formData.title}
-              onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-white font-medium mb-2">
-              Description
-            </label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-              rows="3"
-            />
-          </div>
-
-          <div>
-            <label className="block text-white font-medium mb-2">
-              Goal Type
-            </label>
-            <select
-              value={formData.goal_type}
-              onChange={handleGoalTypeChange}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-            >
-              <option value="weekly_hours">Weekly Study Hours</option>
-              <option value="daily_hours">Daily Study Hours</option>
-              <option value="streak">Study Streak</option>
-              <option value="topic_mastery">Topic Mastery</option>
-              <option value="challenge">Study Challenge</option>
-              <option value="habit">Habit Formation</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-white font-medium mb-2">
-              Target Value
-            </label>
-            <input
-              type="number"
-              value={formData.target_value}
-              onChange={(e) => setFormData(prev => ({ ...prev, target_value: e.target.value }))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-white font-medium mb-2">
-              Start Date
-            </label>
-            <input
-              type="date"
-              value={formData.start_date}
-              onChange={(e) => setFormData(prev => ({ ...prev, start_date: e.target.value }))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-              required
-            />
-          </div>
-
-          {(formData.goal_type === 'challenge' || formData.goal_type === 'topic_mastery') && (
-            <div>
-              <label className="block text-white font-medium mb-2">
-                End Date
-              </label>
-              <input
-                type="date"
-                value={formData.end_date}
-                onChange={(e) => setFormData(prev => ({ ...prev, end_date: e.target.value }))}
-                className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="block text-white font-medium mb-2">
-              Status
-            </label>
-            <select
-              value={formData.goal_status}
-              onChange={(e) => setFormData(prev => ({ ...prev, goal_status: e.target.value }))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-            >
-              <option value="active">Active</option>
-              <option value="completed">Completed</option>
-              <option value="paused">Paused</option>
-            </select>
-          </div>
-
-          {formData.goal_type === 'streak' && (
-            <div>
-              <label className="block text-white font-medium mb-2">
-                Target Streak (days)
-              </label>
-              <input
-                type="number"
-                value={formData.streak_target}
-                onChange={(e) => setFormData(prev => ({ ...prev, streak_target: e.target.value }))}
-                className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-                min="1"
-              />
-            </div>
-          )}
-
-          {formData.goal_type === 'topic_mastery' && (
-            <>
-              <div>
-                <label className="block text-white font-medium mb-2">
-                  Topic/Subject
-                </label>
-                <select
-                  value={formData.topic}
-                  onChange={(e) => setFormData(prev => ({ ...prev, topic: e.target.value }))}
-                  className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-                >
-                  <option value="">Select a topic</option>
-                  {topics.map(topic => (
-                    <option key={topic.id} value={topic.id}>
-                      {topic.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-white font-medium mb-2">
-                    Theoretical Study Hours
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.topic_hours_theoretical}
-                    onChange={(e) => setFormData(prev => ({ ...prev, topic_hours_theoretical: parseInt(e.target.value) || 0 }))}
-                    className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-                    min="0"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-white font-medium mb-2">
-                    Practical Study Hours
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.topic_hours_practical}
-                    onChange={(e) => setFormData(prev => ({ ...prev, topic_hours_practical: parseInt(e.target.value) || 0 }))}
-                    className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-                    min="0"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-white font-medium mb-2">
-                    Problem Solving Hours
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.topic_hours_problem_solving}
-                    onChange={(e) => setFormData(prev => ({ ...prev, topic_hours_problem_solving: parseInt(e.target.value) || 0 }))}
-                    className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-                    min="0"
-                  />
-                </div>
-              </div>
-            </>
-          )}
-
-          {formData.goal_type === 'habit' && (
-            <div>
-              <label className="block text-white font-medium mb-2">
-                Study Frequency
-              </label>
-              <select
-                value={formData.habit_frequency}
-                onChange={(e) => setFormData(prev => ({ ...prev, habit_frequency: e.target.value }))}
-                className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-              >
-                <option value="daily">Daily</option>
-                <option value="weekdays">Weekdays</option>
-                <option value="weekends">Weekends</option>
-                <option value="alternate">Alternate Days</option>
-              </select>
-            </div>
-          )}
-
-          {formData.goal_type === 'challenge' && (
-            <div className="space-y-4">
-              <label className="block text-white font-medium mb-2">
-                Select a Challenge
-              </label>
-              <div className="grid grid-cols-1 gap-4 max-h-96 overflow-y-auto">
-                {challenges.map((challenge) => (
-                  <div
-                    key={challenge.id}
-                    onClick={() => handleChallengeSelect(challenge)}
-                    className={`p-4 rounded-lg border cursor-pointer transition-all ${
-                      selectedChallenge?.id === challenge.id
-                        ? 'border-pink bg-pink/10'
-                        : 'border-theme hover:border-pink/50'
-                    }`}
-                  >
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="text-white font-medium">{challenge.title}</h4>
-                        <p className="text-acc-2 text-sm mt-1">{challenge.description}</p>
-                      </div>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        challenge.difficulty === 'extreme' ? 'bg-red-500/20 text-red-500' :
-                        challenge.difficulty === 'hard' ? 'bg-orange-500/20 text-orange-500' :
-                        'bg-green-500/20 text-green-500'
-                      }`}>
-                        {challenge.difficulty}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex items-center gap-4 text-sm text-acc-2">
-                      <span>Target: {challenge.target_value} hours</span>
-                      <span>Timeframe: {challenge.time_frame.replace('_', ' ')}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="pt-6">
-          <button
-            type="submit"
-            className="w-full py-3 px-6 rounded-lg bg-pink text-white font-medium hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
-          >
-            <IconCalendar size={20} />
-            {editingGoal ? "Update Goal" : "Create Goal"}
-          </button>
-        </div>
-      </form>
-    </SlideInSidebar>
-  );
-};
+import AnalysisLink from '@/components/AnalysisLink';
+import GoalsSidebar from '@/components/goals/GoalsSidebar';
+import CustomTooltip from '@/components/CustomTooltip';
 
 const DeleteConfirmationDialog = ({ isOpen, onClose, onConfirm, goalTitle }) => {
   return (
@@ -509,7 +103,7 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
             <p className="text-acc-2 text-sm mt-1">{goal.description}</p>
           </div>
           <div className="flex gap-2">
-            <Tooltip title="Edit Goal">
+            <CustomTooltip title="Edit Goal">
               <IconButton
                 onClick={() => onEdit(goal)}
                 sx={{ 
@@ -522,8 +116,8 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
               >
                 <IconEdit size={20} />
               </IconButton>
-            </Tooltip>
-            <Tooltip title="Delete Goal">
+            </CustomTooltip>
+            <CustomTooltip title="Delete Goal">
               <IconButton
                 onClick={handleDeleteClick}
                 sx={{ 
@@ -536,7 +130,7 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
               >
                 <IconTrash size={20} />
               </IconButton>
-            </Tooltip>
+            </CustomTooltip>
           </div>
         </div>
 
@@ -585,14 +179,13 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
 export default function GoalsPage() {
   const { user } = useAuth();
   const [goals, setGoals] = useState([]);
+  const [topics, setTopics] = useState([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [topics, setTopics] = useState([]);
-  const router = useRouter();
 
   const fetchGoals = async () => {
     if (!user) {
@@ -652,25 +245,14 @@ export default function GoalsPage() {
         .eq('user_id', user.id);
 
       if (error) {
-        console.error('Supabase error details:', {
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code
-        });
-        setError(error.message || 'Failed to fetch topics');
+        console.error('Supabase error:', error);
         throw error;
       }
 
       console.log('Successfully fetched topics:', data);
       setTopics(data || []);
     } catch (error) {
-      console.error('Error fetching topics:', {
-        message: error.message,
-        details: error.details,
-        hint: error.hint,
-        code: error.code
-      });
+      console.error('Error fetching topics:', error);
       setError(error.message || 'Failed to fetch topics');
     }
   };
@@ -798,22 +380,14 @@ export default function GoalsPage() {
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold text-white">Goals</h1>
           <div className="flex gap-4">
-            <Tooltip title="View Analytics">
-              <IconButton
-                onClick={() => router.push('/analytics')}
-                sx={{ 
-                  color: 'white',
-                  '&:hover': { 
-                    bgcolor: 'rgba(206, 171, 177, 0.1)',
-                    color: '#CEABB1',
-                    transform: 'scale(1.1)'
-                  }
-                }}
-              >
-                <IconChartBar size={20} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Create New Goal">
+            <AnalysisLink
+              analysisType="Goal"
+              href="/analytics/#goals"
+              className="ml-2"
+              iconSize={20}
+              tooltipText="View detailed goal analytics and progress"
+            />
+            <CustomTooltip title="Create New Goal">
               <IconButton
                 onClick={() => {
                   setEditingGoal(null);
@@ -830,7 +404,7 @@ export default function GoalsPage() {
               >
                 <IconPlus size={24} />
               </IconButton>
-            </Tooltip>
+            </CustomTooltip>
           </div>
         </div>
 
@@ -853,7 +427,7 @@ export default function GoalsPage() {
             <IconSearch className="absolute left-2 top-2.5 text-acc-2 group-focus-within:text-pink transition-colors" size={20} />
           </div>
           <div className="relative group">
-            <Tooltip title="Filter by Status">
+            <CustomTooltip title="Filter by Status">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -866,7 +440,7 @@ export default function GoalsPage() {
                 <option value="paused" style={{ color: 'white', backgroundColor: '#1a1a1a' }}>Paused</option>
                 <option value="cancelled" style={{ color: 'white', backgroundColor: '#1a1a1a' }}>Cancelled</option>
               </select>
-            </Tooltip>
+            </CustomTooltip>
             <IconFilter className="absolute left-2 top-2.5 text-acc-2 group-focus-within:text-pink transition-colors" size={20} />
           </div>
         </div>
@@ -889,7 +463,7 @@ export default function GoalsPage() {
           </div>
         </AnimatePresence>
 
-        <GoalSidebar
+        <GoalsSidebar
           isOpen={isSidebarOpen}
           onClose={() => {
             setIsSidebarOpen(false);

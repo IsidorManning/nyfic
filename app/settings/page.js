@@ -41,14 +41,21 @@ export default function SettingsPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [themeLoading, setThemeLoading] = useState(true);
+  const [userRole, setUserRole] = useState('');
 
   useEffect(() => {
     if (user) {
       setUsername(user.user_metadata?.username || user.user_metadata?.full_name || '');
       setEmail(user.email || '');
       fetchThemePreference();
+      fetchUserRole();
     }
   }, [user]);
+
+  // Debug log for userRole changes
+  useEffect(() => {
+    console.log('Current user role:', userRole);
+  }, [userRole]);
 
   const fetchThemePreference = async () => {
     try {
@@ -125,6 +132,55 @@ export default function SettingsPage() {
       });
     }
   };
+
+  const fetchUserRole = async () => {
+    try {
+      // Check if user exists
+      if (!user || !user.id) {
+        console.error('No user found. Please ensure you are logged in.');
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .single();
+      
+      if (error) {
+        if (error.code === 'PGRST116') {
+          console.error('No role found for this user');
+          // If no role exists, let's create a default role
+          const { data: insertData, error: insertError } = await supabase
+            .from('user_roles')
+            .insert([{ user_id: user.id, role: 'user' }])
+            .select()
+            .single();
+
+          if (insertError) {
+            console.error('Error creating default role:', insertError);
+            return;
+          }
+
+          console.log('Created default role:', insertData);
+          setUserRole(insertData.role);
+        } else {
+          console.error('Error fetching user role:', error.message);
+        }
+        return;
+      }
+
+      if (!data) {
+        console.error('No role data returned');
+        return;
+      }
+
+      setUserRole(data.role);
+      
+    } catch (error) {
+      console.error('Unexpected error fetching user role:', error);
+    }
+  }
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
@@ -568,6 +624,10 @@ export default function SettingsPage() {
               <strong>Last Sign In:</strong>{' '}
               {user?.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : 'N/A'}
             </Typography>
+            <Typography className="text-primary">
+              <strong>Role:</strong>{' '}
+              {userRole || 'Not set'}
+            </Typography>
           </Stack>
         </Paper>
 
@@ -586,7 +646,7 @@ export default function SettingsPage() {
             <IconTrash className="inline-block mr-2" size={20} />
             Danger Zone
           </Typography>
-          <Typography className="text-primary" paragraph>
+          <Typography className="text-primary">
             Once you delete your account, there is no going back. Please be certain.
           </Typography>
           <Button

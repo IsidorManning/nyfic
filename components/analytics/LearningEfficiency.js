@@ -12,6 +12,7 @@ import {
   Line
 } from 'recharts';
 import InsightCard from './InsightCard';
+import RechartCustomTooltip from './RechartCustomTooltip';
 
 const LearningEfficiency = ({ data }) => {
   // Calculate efficiency metrics with validation
@@ -51,26 +52,7 @@ const LearningEfficiency = ({ data }) => {
     ? efficiencyData.reduce((acc, curr) => acc + (curr.focusScore || 0), 0) / efficiencyData.length
     : 0;
 
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      return (
-        <div className="bg-black/80 p-3 border border-theme rounded-lg">
-          <p className="text-white font-medium">{label}</p>
-          <p className="text-white/60">
-            Efficiency: {data.efficiency.toFixed(2)} points/hour
-          </p>
-          <p className="text-white/60">
-            Time Spent: {data.timeSpent.toFixed(1)} hours
-          </p>
-          <p className="text-white/60">
-            Focus Score: {(data.focusScore * 100).toFixed(0)}%
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
+  const formatScore = (value) => `${value}%`;
 
   return (
     <InsightCard
@@ -140,7 +122,7 @@ const LearningEfficiency = ({ data }) => {
                 stroke="#666"
                 tick={{ fill: '#fff' }}
               />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={<RechartCustomTooltip formatter={formatScore} />} />
               <Line
                 type="monotone"
                 dataKey="efficiency"
@@ -168,7 +150,7 @@ const LearningEfficiency = ({ data }) => {
                 domain={[0, 1]}
                 tickFormatter={(value) => `${(value * 100).toFixed(0)}%`}
               />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={<RechartCustomTooltip formatter={formatScore} />} />
               <Bar dataKey="focusScore" fill="#6366f1" />
             </BarChart>
           </ResponsiveContainer>

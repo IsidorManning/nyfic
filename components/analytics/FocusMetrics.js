@@ -10,19 +10,10 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import InsightCard from './InsightCard';
+import RechartCustomTooltip from './RechartCustomTooltip';
 
 const FocusMetrics = ({ data }) => {
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-blackg-2 p-3 border border-theme rounded-lg">
-          <p className="text-white">Time: {label}</p>
-          <p className="text-white">Focus: {(payload[0].value * 100).toFixed(1)}%</p>
-        </div>
-      );
-    }
-    return null;
-  };
+  const formatFocusLevel = (value) => `${(value * 100).toFixed(0)}%`;
 
   return (
     <InsightCard
@@ -75,10 +66,11 @@ const FocusMetrics = ({ data }) => {
               domain={[0, 1]}
               tickFormatter={(value) => `${(value * 100).toFixed(0)}%`}
             />
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<RechartCustomTooltip formatter={formatFocusLevel} />} />
             <Area 
               type="monotone" 
               dataKey="focus" 
+              name="Focus Level"
               stroke="#7DCEA0" 
               fill="#7DCEA0" 
               fillOpacity={0.3}

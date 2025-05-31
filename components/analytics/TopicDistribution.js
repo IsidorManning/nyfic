@@ -10,25 +10,9 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import InsightCard from './InsightCard';
+import RechartCustomTooltip from './RechartCustomTooltip';
 
 const TopicDistribution = ({ data }) => {
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-black/80 p-3 border border-theme rounded-lg">
-          <p className="text-white font-medium">{label}</p>
-          <p className="text-white/60">
-            Study Time: {formatDuration(payload[0].value)}
-          </p>
-          <p className="text-white/60">
-            Sessions: {payload[0].payload.sessions}
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
-
   const formatDuration = (seconds) => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
@@ -87,9 +71,10 @@ const TopicDistribution = ({ data }) => {
               stroke="#666"
               width={150}
             />
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<RechartCustomTooltip formatter={formatDuration} />} />
             <Bar
               dataKey="studyTime"
+              name="Study Time"
               fill="#CEABB1"
               radius={[0, 4, 4, 0]}
             />

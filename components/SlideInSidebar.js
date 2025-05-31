@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { IconX } from '@tabler/icons-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Button, Typography } from '@mui/material';
 
 const SlideInSidebar = ({
   isOpen,
@@ -37,23 +38,6 @@ const SlideInSidebar = ({
     };
   }, [isOpen]);
 
-  // Handle click outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (sidebarRef.current && !sidebarRef.current.contains(event.target)) {
-        onClose();
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isOpen, onClose]);
-
   return (
     <AnimatePresence>
       {isOpen && (
@@ -63,7 +47,7 @@ const SlideInSidebar = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.5 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black z-40"
+            className="fixed inset-0 bg-black z-[100]"
             onClick={onClose}
           />
 
@@ -74,17 +58,23 @@ const SlideInSidebar = ({
             animate={{ x: 0 }}
             exit={{ x: position === "right" ? "100%" : "-100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className={`fixed top-0 ${position}-0 h-full ${width} bg-black border-l border-theme p-6 overflow-y-auto z-50`}
+            className={`fixed top-0 ${position}-0 h-full ${width} bg-black border-l border-theme p-6 overflow-y-auto z-[101]`}
+            onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-white">{title}</h2>
-              <button
+              <Typography variant="h5" sx={{ color: 'white', fontWeight: 'bold' }}>{title}</Typography>
+              <Button
                 onClick={onClose}
-                className="text-white hover:text-pink transition-colors"
+                sx={{
+                  color: 'white',
+                  '&:hover': { color: '#CEABB1' },
+                  minWidth: 'auto',
+                  p: 0.5
+                }}
               >
                 <IconX size={24} />
-              </button>
+              </Button>
             </div>
 
             {/* Content */}

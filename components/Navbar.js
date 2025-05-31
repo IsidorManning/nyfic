@@ -13,19 +13,17 @@ import {
     IconBook,
     IconTarget,
     IconChartBar,
-    IconBug,
-    IconBulb,
     IconMessage,
-    IconSend,
 } from "@tabler/icons-react";
-import { IconButton, Tooltip } from '@mui/material';
+import { IconButton } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
 import { useAuth } from '@/lib/AuthContext';
 import Link from 'next/link';
 import Image from 'next/image';
+import CustomTooltip from '@/components/CustomTooltip';
+
 
 const Navbar = () => {
-  const [isUserIconOpen, setIsSettingsOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -33,13 +31,48 @@ const Navbar = () => {
   const { user, signOut } = useAuth();
 
   const menuItems = [
-    { name: 'Dashboard', href: '/dashboard', icon: IconDashboard },
-    { name: 'Sessions', href: '/sessions', icon: IconClock },
-    { name: 'Schedules', href: '/schedules', icon: IconCalendar },
-    { name: 'Topics', href: '/topics', icon: IconBook },
-    { name: 'Goals', href: '/goals', icon: IconTarget },
-    { name: 'Analytics', href: '/analytics', icon: IconChartBar },
-    { name: "Feedback", href: '/feedback', icon: IconMessage},
+    { 
+      name: 'Dashboard', 
+      href: '/dashboard', 
+      icon: IconDashboard,
+      tooltip: 'View your study overview and recent activity'
+    },
+    { 
+      name: 'Sessions', 
+      href: '/sessions', 
+      icon: IconClock,
+      tooltip: 'Start a new study session or continue your current one'
+    },
+    { 
+      name: 'Schedules', 
+      href: '/schedules', 
+      icon: IconCalendar,
+      tooltip: 'Plan and manage your study schedule'
+    },
+    { 
+      name: 'Topics', 
+      href: '/topics', 
+      icon: IconBook,
+      tooltip: 'Organize and track your study topics'
+    },
+    { 
+      name: 'Goals', 
+      href: '/goals', 
+      icon: IconTarget,
+      tooltip: 'Set and monitor your study goals'
+    },
+    { 
+      name: 'Analytics', 
+      href: '/analytics', 
+      icon: IconChartBar,
+      tooltip: 'View detailed insights about your study patterns'
+    },
+    { 
+      name: "Feedback", 
+      href: '/feedback', 
+      icon: IconMessage,
+      tooltip: 'Share your thoughts and suggestions'
+    },
   ];
 
   useEffect(() => {
@@ -105,7 +138,7 @@ const Navbar = () => {
   const renderNavItem = (item) => {
     const Icon = item.icon;
     return (
-      <Tooltip key={item.href} title={item.label} placement="bottom">
+      <CustomTooltip key={item.href} title={item.tooltip} placement="bottom">
         <Link href={item.href}>
           <IconButton
             sx={{
@@ -120,7 +153,7 @@ const Navbar = () => {
             <Icon className="w-6 h-6" stroke={1.5} />
           </IconButton>
         </Link>
-      </Tooltip>
+      </CustomTooltip>
     );
   };
 
@@ -172,7 +205,7 @@ const Navbar = () => {
 
             {/* User Menu */}
             <div className="relative group">
-              <Tooltip title="Account" placement="bottom">
+              <CustomTooltip title="Account" placement="bottom">
                 <IconButton
                   sx={{
                     color: '#FFFFFF',
@@ -194,7 +227,7 @@ const Navbar = () => {
                     <IconUserCircle className="h-8 w-8 text-white transition-transform duration-200 group-hover:scale-110" stroke={1.5} />
                   )}
                 </IconButton>
-              </Tooltip>
+              </CustomTooltip>
                 
               {/* Dropdown Menu */}
               <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-black border border-theme opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ease-in-out transform origin-top-right">

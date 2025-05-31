@@ -12,6 +12,8 @@ import {
   Legend,
 } from 'recharts';
 import InsightCard from './InsightCard';
+import RechartCustomTooltip from './RechartCustomTooltip';
+
 
 const GoalAnalytics = ({ goals }) => {
   if (!goals || goals.length === 0) {
@@ -135,6 +137,8 @@ const GoalAnalytics = ({ goals }) => {
     return null;
   };
 
+  const formatProgress = (value) => `${value}%`;
+
   return (
     <div className="space-y-6">
       {/* Goal Completion Trends */}
@@ -232,6 +236,74 @@ const GoalAnalytics = ({ goals }) => {
                 dot={{ fill: '#CEABB1' }}
               />
             </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      </InsightCard>
+
+      {/* Goal Analytics */}
+      <InsightCard
+        title="Goal Analytics"
+        description="Track your progress towards study goals"
+        icon={IconTarget}
+        dataExplanation={
+          <div className="space-y-4">
+            <div>
+              <h4 className="text-white font-semibold mb-2">Data Structure</h4>
+              <pre className="bg-black p-3 rounded-lg text-sm">
+{`{
+  topic: string,          // Topic name
+  progress: number,       // Progress percentage (0-100)
+  target: number         // Target hours
+}`}
+              </pre>
+            </div>
+            <div>
+              <h4 className="text-white font-semibold mb-2">Visualization Details</h4>
+              <ul className="list-disc pl-4 space-y-2">
+                <li>Shows progress towards study goals</li>
+                <li>Compares current progress with targets</li>
+                <li>Helps prioritize study topics</li>
+              </ul>
+            </div>
+          </div>
+        }
+      >
+        <div className="h-[300px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={goals} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
+              <XAxis 
+                dataKey="topic" 
+                stroke="#666"
+                label={{ 
+                  value: 'Topics', 
+                  position: 'bottom',
+                  style: { fill: '#666' }
+                }}
+              />
+              <YAxis 
+                stroke="#666"
+                label={{ 
+                  value: 'Progress (%)', 
+                  angle: -90, 
+                  position: 'insideLeft',
+                  style: { textAnchor: 'middle', fill: '#666' }
+                }}
+              />
+              <Tooltip content={<RechartCustomTooltip formatter={formatProgress} />} />
+              <Bar 
+                dataKey="progress" 
+                name="Progress"
+                fill="#CEABB1" 
+                radius={[4, 4, 0, 0]}
+              />
+              <Bar 
+                dataKey="target" 
+                name="Target"
+                fill="#6366f1" 
+                radius={[4, 4, 0, 0]}
+              />
+            </BarChart>
           </ResponsiveContainer>
         </div>
       </InsightCard>

@@ -1,13 +1,17 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { IconClock, IconX, IconInfoCircle, IconPlay } from '@tabler/icons-react';
-import { Tooltip, IconButton, Button } from '@mui/material';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import InfoIcon from '@mui/icons-material/Info';
-import SettingsIcon from '@mui/icons-material/Settings';
-import { motion, AnimatePresence } from 'framer-motion';
+import { IconClock } from '@tabler/icons-react';
+import { 
+  Button,
+  TextField,
+  Box,
+  Stack,
+  Typography,
+  Paper
+} from '@mui/material';
 import SlideInSidebar from '@/components/SlideInSidebar';
+import CustomTooltip from '@/components/CustomTooltip';
 
 const PomodoroSettings = ({
   isOpen,
@@ -17,14 +21,17 @@ const PomodoroSettings = ({
   onStart
 }) => {
   const [localSettings, setLocalSettings] = useState(settings);
-  const [activeTab, setActiveTab] = useState('settings');
 
   useEffect(() => {
     setLocalSettings(settings);
   }, [settings]);
 
   const handleChange = (field, value) => {
-    const newSettings = { ...localSettings, [field]: value };
+    // Handle empty or NaN values
+    const parsedValue = value === '' ? '' : parseInt(value);
+    if (isNaN(parsedValue) && value !== '') return; // Don't update if NaN (except for empty string)
+
+    const newSettings = { ...localSettings, [field]: parsedValue };
     setLocalSettings(newSettings);
     onSettingsChange(newSettings);
   };
@@ -34,8 +41,26 @@ const PomodoroSettings = ({
     onStart();
   };
 
-  const handleInputClick = (e) => {
-    e.stopPropagation();
+  const textFieldStyles = {
+    '& .MuiOutlinedInput-root': {
+      '& fieldset': { borderColor: '#CEABB1' },
+      '&:hover fieldset': { borderColor: '#CEABB1' },
+      '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
+      bgcolor: 'black',
+    },
+    '& .MuiInputLabel-root': { 
+      color: 'white',
+      '&.Mui-focused': {
+        color: '#CEABB1',
+      },
+      '&.MuiFormLabel-filled': {
+        color: 'white',
+      },
+    },
+    '& .MuiInputBase-input': { color: 'white' },
+    '& .MuiInputLabel-shrink': {
+      bgcolor: 'transparent',
+    },
   };
 
   return (
@@ -44,87 +69,83 @@ const PomodoroSettings = ({
       onClose={onClose}
       title="Pomodoro Settings"
     >
-      <form onSubmit={handleSubmit} className="p-6 space-y-6" onClick={handleInputClick}>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-white font-medium mb-2">
-              Study Duration (minutes)
-            </label>
-            <input
-              type="number"
-              value={localSettings.studyDuration}
-              onChange={(e) => handleChange('studyDuration', parseInt(e.target.value))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-              min="1"
-              max="60"
-            />
-          </div>
+      <Box 
+        component="form" 
+        onSubmit={handleSubmit} 
+        sx={{ p: 2 }}
+      >
+        <Stack spacing={3}>
+          <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.1)' }}>
+            <Stack spacing={3}>
+              <CustomTooltip title="Set how long you want to study before taking a break">
+                <TextField
+                  label="Study Duration (minutes)"
+                  type="number"
+                  value={localSettings.studyDuration}
+                  onChange={(e) => handleChange('studyDuration', e.target.value)}
+                  fullWidth
+                  variant="outlined"
+                  inputProps={{ min: 1 }}
+                  sx={textFieldStyles}
+                />
+              </CustomTooltip>
 
-          <div>
-            <label className="block text-white font-medium mb-2">
-              Short Break Duration (minutes)
-            </label>
-            <input
-              type="number"
-              value={localSettings.shortBreakDuration}
-              onChange={(e) => handleChange('shortBreakDuration', parseInt(e.target.value))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-              min="1"
-              max="30"
-            />
-          </div>
+              <CustomTooltip title="Short breaks between study sessions to refresh your mind">
+                <TextField
+                  label="Short Break Duration (minutes)"
+                  type="number"
+                  value={localSettings.shortBreakDuration}
+                  onChange={(e) => handleChange('shortBreakDuration', e.target.value)}
+                  fullWidth
+                  variant="outlined"
+                  inputProps={{ min: 1, max: 30 }}
+                  sx={textFieldStyles}
+                />
+              </CustomTooltip>
 
-          <div>
-            <label className="block text-white font-medium mb-2">
-              Long Break Duration (minutes)
-            </label>
-            <input
-              type="number"
-              value={localSettings.longBreakDuration}
-              onChange={(e) => handleChange('longBreakDuration', parseInt(e.target.value))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-              min="1"
-              max="60"
-            />
-          </div>
+              <CustomTooltip title="Longer breaks after completing multiple study sessions">
+                <TextField
+                  label="Long Break Duration (minutes)"
+                  type="number"
+                  value={localSettings.longBreakDuration}
+                  onChange={(e) => handleChange('longBreakDuration', e.target.value)}
+                  fullWidth
+                  variant="outlined"
+                  inputProps={{ min: 1, max: 60 }}
+                  sx={textFieldStyles}
+                />
+              </CustomTooltip>
 
-          <div>
-            <label className="block text-white font-medium mb-2">
-              Number of Cycles
-            </label>
-            <input
-              type="number"
-              value={localSettings.cycles}
-              onChange={(e) => handleChange('cycles', parseInt(e.target.value))}
-              className="w-full p-3 rounded-lg bg-black-3 text-white border border-theme focus:border-pink focus:outline-none"
-              min="1"
-              max="10"
-            />
-          </div>
-        </div>
+              <CustomTooltip title="Number of study sessions before taking a long break">
+                <TextField
+                  label="Number of Cycles"
+                  type="number"
+                  value={localSettings.cycles}
+                  onChange={(e) => handleChange('cycles', e.target.value)}
+                  fullWidth
+                  variant="outlined"
+                  inputProps={{ min: 1, max: 10 }}
+                  sx={textFieldStyles}
+                />
+              </CustomTooltip>
+            </Stack>
+          </Paper>
 
-        <div className="pt-6">
           <Button
             type="submit"
             variant="contained"
             startIcon={<IconClock size={20} />}
             fullWidth
             sx={{
-              background: 'linear-gradient(to right, #CEABB1, #7DCEA0)',
-              color: 'white',
+              bgcolor: '#CEABB1',
+              '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 },
               py: 1.5,
-              '&:hover': {
-                background: 'linear-gradient(to right, #CEABB1, #7DCEA0)',
-                opacity: 0.9,
-                transform: 'scale(1.02)',
-              },
-              transition: 'all 0.2s ease-in-out',
             }}
           >
             Start Pomodoro Session
           </Button>
-        </div>
-      </form>
+        </Stack>
+      </Box>
     </SlideInSidebar>
   );
 };

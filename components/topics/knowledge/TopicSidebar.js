@@ -1,13 +1,24 @@
 "use client"
-import { useState, useEffect, useRef } from 'react';
-import { IconX } from '@tabler/icons-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useRef } from 'react';
+import { 
+  TextField, 
+  FormControl, 
+  InputLabel, 
+  Select, 
+  MenuItem, 
+  Button,
+  Box,
+  Typography,
+  Stack,
+  Paper
+} from '@mui/material';
 import FieldSelector from './FieldSelector';
 import KnowledgeAspect from './KnowledgeAspect';
 import ResourceItem from './ResourceItem';
+import SlideInSidebar from '@/components/SlideInSidebar';
 
 const TopicSidebar = ({ isOpen, onClose, onSave }) => {
-  const sidebarRef = useRef(null);
+  const formRef = useRef(null);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -56,197 +67,336 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
     }
   };
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (sidebarRef.current && !sidebarRef.current.contains(event.target)) {
-        onClose();
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isOpen, onClose]);
-
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.5 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black z-40"
-            onClick={onClose}
+    <SlideInSidebar
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Add New Topic"
+    >
+      <Box 
+        component="form" 
+        onSubmit={handleSubmit} 
+        sx={{ p: 2 }}
+        ref={formRef}
+      >
+        <Stack spacing={3}>
+          <TextField
+            label="Topic Name"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            required
+            fullWidth
+            variant="outlined"
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                '& fieldset': { borderColor: '#CEABB1' },
+                '&:hover fieldset': { borderColor: '#CEABB1' },
+                '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
+                bgcolor: 'black',
+              },
+              '& .MuiInputLabel-root': { 
+                color: 'white',
+                '&.Mui-focused': {
+                  color: '#CEABB1',
+                },
+                '&.MuiFormLabel-filled': {
+                  color: 'white',
+                },
+              },
+              '& .MuiInputBase-input': { color: 'white' },
+              '& .MuiInputLabel-shrink': {
+                bgcolor: 'transparent',
+              },
+            }}
           />
-          <motion.div
-            ref={sidebarRef}
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed top-0 right-0 h-full w-[480px] bg-black border-l border-theme p-6 overflow-y-auto z-50"
-          >
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-white">Add New Topic</h2>
-              <button
-                onClick={onClose}
-                className="text-white hover:text-pink transition-colors"
-              >
-                <IconX size={24} />
-              </button>
-            </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label className="block text-white mb-1">Topic Name</label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white"
-                  required
+          <TextField
+            label="Description"
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            multiline
+            rows={3}
+            fullWidth
+            variant="outlined"
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                '& fieldset': { borderColor: '#CEABB1' },
+                '&:hover fieldset': { borderColor: '#CEABB1' },
+                '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
+                bgcolor: 'black',
+              },
+              '& .MuiInputLabel-root': { 
+                color: 'white',
+                '&.Mui-focused': {
+                  color: '#CEABB1',
+                },
+                '&.MuiFormLabel-filled': {
+                  color: 'white',
+                },
+              },
+              '& .MuiInputBase-input': { color: 'white' },
+              '& .MuiInputLabel-shrink': {
+                bgcolor: 'transparent',
+              },
+            }}
+          />
+
+          <FormControl fullWidth>
+            <FieldSelector
+              value={formData.field}
+              onChange={(field) => setFormData({ ...formData, field })}
+              label="Field of Study"
+            />
+          </FormControl>
+
+          <FormControl fullWidth>
+            <InputLabel id="status-label" sx={{ 
+              color: 'white',
+              '&.Mui-focused': {
+                color: '#CEABB1',
+              },
+              '&.MuiFormLabel-filled': {
+                color: 'white',
+              },
+            }}>Learning Status</InputLabel>
+            <Select
+              labelId="status-label"
+              value={formData.status}
+              onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+              label="Learning Status"
+              sx={{
+                color: 'white',
+                bgcolor: 'black',
+                '& .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
+                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
+                '& .MuiSvgIcon-root': { color: 'white' },
+              }}
+              MenuProps={{
+                PaperProps: {
+                  sx: {
+                    bgcolor: 'black',
+                    color: 'white',
+                    '& .MuiMenuItem-root': {
+                      color: 'white',
+                      '&:hover': {
+                        bgcolor: 'rgba(206, 171, 177, 0.1)',
+                      },
+                      '&.Mui-selected': {
+                        bgcolor: 'rgba(206, 171, 177, 0.2)',
+                      },
+                    },
+                  },
+                },
+              }}
+            >
+              <MenuItem value="not_started">Not Started</MenuItem>
+              <MenuItem value="in_progress">In Progress</MenuItem>
+              <MenuItem value="reviewing">Reviewing</MenuItem>
+              <MenuItem value="mastered">Mastered</MenuItem>
+            </Select>
+          </FormControl>
+
+          <TextField
+            label="Target End Date"
+            type="date"
+            value={formData.end_date}
+            onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+            fullWidth
+            variant="outlined"
+            InputLabelProps={{ shrink: true }}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                '& fieldset': { borderColor: '#CEABB1' },
+                '&:hover fieldset': { borderColor: '#CEABB1' },
+                '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
+                bgcolor: 'black',
+              },
+              '& .MuiInputLabel-root': { 
+                color: 'white',
+                '&.Mui-focused': {
+                  color: '#CEABB1',
+                },
+                '&.MuiFormLabel-filled': {
+                  color: 'white',
+                },
+              },
+              '& .MuiInputBase-input': { color: 'white' },
+              '& .MuiInputLabel-shrink': {
+                bgcolor: 'transparent',
+              },
+            }}
+          />
+
+          <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.1)' }}>
+            <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>Knowledge Assessment</Typography>
+            <Stack spacing={2}>
+              <KnowledgeAspect
+                label="Theoretical Understanding"
+                value={formData.theoretical}
+                onChange={(value) => setFormData({ ...formData, theoretical: value })}
+              />
+              <KnowledgeAspect
+                label="Practical Application"
+                value={formData.practical}
+                onChange={(value) => setFormData({ ...formData, practical: value })}
+              />
+              <KnowledgeAspect
+                label="Problem-Solving Ability"
+                value={formData.problem_solving}
+                onChange={(value) => setFormData({ ...formData, problem_solving: value })}
+              />
+              <KnowledgeAspect
+                label="Recent Practice"
+                value={formData.recent_practice}
+                onChange={(value) => setFormData({ ...formData, recent_practice: value })}
+              />
+            </Stack>
+          </Paper>
+
+          <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.1)' }}>
+            <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>Learning Resources</Typography>
+            <Stack spacing={2}>
+              {formData.resources.map((resource) => (
+                <ResourceItem
+                  key={resource.id}
+                  resource={resource}
+                  onDelete={(id) => setFormData({
+                    ...formData,
+                    resources: formData.resources.filter(r => r.id !== id)
+                  })}
                 />
-              </div>
-
-              <div>
-                <label className="block text-white mb-1">Description</label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white"
-                  rows="3"
+              ))}
+              <Stack direction="row" spacing={2}>
+                <TextField
+                  placeholder="Resource title"
+                  value={newResource.title}
+                  onChange={(e) => setNewResource({ ...newResource, title: e.target.value })}
+                  fullWidth
+                  variant="outlined"
+                  size="small"
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      '& fieldset': { borderColor: '#CEABB1' },
+                      '&:hover fieldset': { borderColor: '#CEABB1' },
+                      '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
+                      bgcolor: 'black',
+                    },
+                    '& .MuiInputLabel-root': { 
+                      color: 'white',
+                      '&.Mui-focused': {
+                        color: '#CEABB1',
+                      },
+                      '&.MuiFormLabel-filled': {
+                        color: 'white',
+                      },
+                    },
+                    '& .MuiInputBase-input': { color: 'white' },
+                    '& .MuiInputLabel-shrink': {
+                      bgcolor: 'transparent',
+                    },
+                  }}
                 />
-              </div>
-
-              <div>
-                <label className="block text-white mb-1">Field of Study</label>
-                <FieldSelector
-                  value={formData.field}
-                  onChange={(field) => setFormData({ ...formData, field })}
-                />
-              </div>
-
-              <div>
-                <label className="block text-white mb-1">Learning Status</label>
-                <select
-                  value={formData.status}
-                  onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white"
+                <FormControl sx={{ minWidth: 120 }} size="small">
+                  <Select
+                    value={newResource.type}
+                    onChange={(e) => setNewResource({ ...newResource, type: e.target.value })}
+                    displayEmpty
+                    sx={{
+                      color: 'white',
+                      bgcolor: 'black',
+                      '& .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
+                      '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
+                      '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
+                      '& .MuiSvgIcon-root': { color: 'white' },
+                    }}
+                    MenuProps={{
+                      PaperProps: {
+                        sx: {
+                          bgcolor: 'black',
+                          color: 'white',
+                          '& .MuiMenuItem-root': {
+                            color: 'white',
+                            '&:hover': {
+                              bgcolor: 'rgba(206, 171, 177, 0.1)',
+                            },
+                            '&.Mui-selected': {
+                              bgcolor: 'rgba(206, 171, 177, 0.2)',
+                            },
+                          },
+                        },
+                      },
+                    }}
+                  >
+                    <MenuItem value="">Type</MenuItem>
+                    <MenuItem value="Book">Book</MenuItem>
+                    <MenuItem value="Course">Course</MenuItem>
+                    <MenuItem value="Paper">Paper</MenuItem>
+                    <MenuItem value="Video">Video</MenuItem>
+                    <MenuItem value="Other">Other</MenuItem>
+                  </Select>
+                </FormControl>
+                <Button
+                  variant="contained"
+                  onClick={addResource}
+                  sx={{
+                    bgcolor: '#CEABB1',
+                    '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 },
+                  }}
                 >
-                  <option value="not_started">Not Started</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="reviewing">Reviewing</option>
-                  <option value="mastered">Mastered</option>
-                </select>
-              </div>
+                  Add
+                </Button>
+              </Stack>
+            </Stack>
+          </Paper>
 
-              <div>
-                <label className="block text-white mb-1">Target End Date (Optional)</label>
-                <input
-                  type="date"
-                  value={formData.end_date}
-                  onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-                  className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white"
-                />
-              </div>
+          <TextField
+            label="Notes"
+            value={formData.notes}
+            onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+            multiline
+            rows={3}
+            fullWidth
+            variant="outlined"
+            placeholder="Add any notes about this topic..."
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                '& fieldset': { borderColor: '#CEABB1' },
+                '&:hover fieldset': { borderColor: '#CEABB1' },
+                '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
+                bgcolor: 'black',
+              },
+              '& .MuiInputLabel-root': { 
+                color: 'white',
+                '&.Mui-focused': {
+                  color: '#CEABB1',
+                },
+                '&.MuiFormLabel-filled': {
+                  color: 'white',
+                },
+              },
+              '& .MuiInputBase-input': { color: 'white' },
+              '& .MuiInputLabel-shrink': {
+                bgcolor: 'transparent',
+              },
+            }}
+          />
 
-              <div>
-                <label className="block text-white mb-1">Knowledge Assessment</label>
-                <div className="space-y-4 mt-2">
-                  <KnowledgeAspect
-                    label="Theoretical Understanding"
-                    value={formData.theoretical}
-                    onChange={(value) => setFormData({ ...formData, theoretical: value })}
-                  />
-                  <KnowledgeAspect
-                    label="Practical Application"
-                    value={formData.practical}
-                    onChange={(value) => setFormData({ ...formData, practical: value })}
-                  />
-                  <KnowledgeAspect
-                    label="Problem-Solving Ability"
-                    value={formData.problem_solving}
-                    onChange={(value) => setFormData({ ...formData, problem_solving: value })}
-                  />
-                  <KnowledgeAspect
-                    label="Recent Practice"
-                    value={formData.recent_practice}
-                    onChange={(value) => setFormData({ ...formData, recent_practice: value })}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-white mb-1">Learning Resources</label>
-                <div className="space-y-2">
-                  {formData.resources.map((resource) => (
-                    <ResourceItem
-                      key={resource.id}
-                      resource={resource}
-                      onDelete={(id) => setFormData({
-                        ...formData,
-                        resources: formData.resources.filter(r => r.id !== id)
-                      })}
-                    />
-                  ))}
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={newResource.title}
-                      onChange={(e) => setNewResource({ ...newResource, title: e.target.value })}
-                      placeholder="Resource title"
-                      className="flex-1 p-2 rounded-lg bg-mbg-2 border border-theme text-white"
-                    />
-                    <select
-                      value={newResource.type}
-                      onChange={(e) => setNewResource({ ...newResource, type: e.target.value })}
-                      className="w-32 p-2 rounded-lg bg-mbg-2 border border-theme text-white"
-                    >
-                      <option value="">Type</option>
-                      <option value="Book">Book</option>
-                      <option value="Course">Course</option>
-                      <option value="Paper">Paper</option>
-                      <option value="Video">Video</option>
-                      <option value="Other">Other</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={addResource}
-                      className="px-3 py-2 bg-pink text-white rounded-lg hover:bg-pink/80 transition-colors"
-                    >
-                      Add
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-white mb-1">Notes</label>
-                <textarea
-                  value={formData.notes}
-                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white"
-                  rows="3"
-                  placeholder="Add any notes about this topic..."
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full bg-pink text-white py-2 rounded-lg hover:bg-pink/80 transition-colors"
-              >
-                Add Topic
-              </button>
-            </form>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+          <Button
+            type="submit"
+            variant="contained"
+            fullWidth
+            sx={{
+              bgcolor: '#CEABB1',
+              '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 },
+              py: 1.5,
+            }}
+          >
+            Add Topic
+          </Button>
+        </Stack>
+      </Box>
+    </SlideInSidebar>
   );
 };
 

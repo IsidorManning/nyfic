@@ -4,13 +4,13 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { IconPlus, IconClock, IconBook, IconTarget, IconHistory, IconChartBar } from '@tabler/icons-react';
-import { Tooltip } from '@mui/material';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import ScheduleItem from '@/components/schedules/ScheduleItem';
 import ScheduleSidebar from '@/components/schedules/ScheduleSidebar';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from "@mui/material"
+import CustomTooltip from '@/components/CustomTooltip';
 
 const QuickTemplate = ({ title, duration, icon: Icon, onClick }) => (
   <Button
@@ -235,7 +235,7 @@ export default function SchedulesPage() {
         </div>
         <div className="flex items-center gap-4">
           {/* Button to open the sidebar */}
-          <Tooltip title="Add new schedule" placement="left">
+          <CustomTooltip title="Add new schedule" placement="left">
             <Button
               onClick={() => setIsSidebarOpen(true)}
               sx={{
@@ -254,7 +254,7 @@ export default function SchedulesPage() {
             >
               <IconPlus size={24} className="text-white" />
             </Button>
-          </Tooltip>
+          </CustomTooltip>
         </div>
       </div>
 

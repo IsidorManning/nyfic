@@ -391,8 +391,8 @@ export default function AnalyticsPage() {
                 onMonthChange={handleMonthChange} 
               />
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <ProductivityInsights data={productivityData} />
-                <WeeklyPatterns data={weeklyData} />
+                {/* <ProductivityInsights data={productivityData} /> */}
+                <WeeklyPatterns  data={weeklyData} />
               </div>
               <FocusMetrics data={focusData} />
             </AccordionDetails>

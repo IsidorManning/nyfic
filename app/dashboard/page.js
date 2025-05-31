@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useTimer } from '@/lib/TimerContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';
+import AnalysisLink from '@/components/AnalysisLink';
 
 const DashboardCard = ({ title, description, href, icon }) => (
   <Link href={href} className="group block">
@@ -39,13 +40,14 @@ const StreakDisplay = ({ currentStreak, longestStreak, studyDays }) => (
       <div className="text-white/60 text-sm mt-1">
         {currentStreak > 0 ? "Keep it up! 🔥" : "Start your streak today!"}
       </div>
-      <Link 
-        href="/analytics/#streaks" 
-        className="mt-2 flex items-center gap-1 text-pink hover:text-white transition-colors duration-200"
-      >
-        <IconChartBar size={16} />
-        <span className="text-sm">View streak analytics</span>
-      </Link>
+      <AnalysisLink
+        icon={IconChartBar}
+        analysisType="Streak"
+        href="/analytics/#streaks"
+        className="mt-2"
+        iconSize={16}
+        tooltipText="View detailed streak analytics and patterns"
+      />
     </div>
   </div>
 );

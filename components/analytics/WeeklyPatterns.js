@@ -10,19 +10,10 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import InsightCard from './InsightCard';
+import RechartCustomTooltip from './RechartCustomTooltip';
 
 const WeeklyPatterns = ({ data }) => {
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-blackg-2 p-3 border border-theme rounded-lg">
-          <p className="text-white">Day: {label}</p>
-          <p className="text-white">Hours: {payload[0].value.toFixed(1)}</p>
-        </div>
-      );
-    }
-    return null;
-  };
+  const formatHours = (value) => `${value.toFixed(1)} hours`;
 
   return (
     <InsightCard
@@ -65,8 +56,8 @@ const WeeklyPatterns = ({ data }) => {
                 style: { textAnchor: 'middle', fill: '#666' }
               }}
             />
-            <Tooltip content={<CustomTooltip />} />
-            <Bar dataKey="hours" fill="#6366f1" />
+            <Tooltip content={<RechartCustomTooltip formatter={formatHours} />} />
+            <Bar dataKey="hours" name="Study Hours" fill="#6366f1" />
           </BarChart>
         </ResponsiveContainer>
       </div>
