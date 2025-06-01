@@ -21,6 +21,7 @@ import { useAuth } from '@/lib/AuthContext';
 import Link from 'next/link';
 import Image from 'next/image';
 import CustomTooltip from '@/components/CustomTooltip';
+import { motion } from 'framer-motion';
 
 
 const Navbar = () => {
@@ -269,26 +270,48 @@ const Navbar = () => {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-40 bg-black-black">
-          <div className="pt-20 pb-3 space-y-1">
-            {menuItems.map(renderMobileNavItem)}
-            <div className="border-t border-theme my-2"></div>
+        <motion.div 
+          initial={{ opacity: 0, x: '100%' }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: '100%' }}
+          transition={{ type: "spring", damping: 25, stiffness: 200 }}
+          className="md:hidden fixed inset-0 z-40 bg-black"
+        >
+          <div className="pt-20 pb-3 space-y-1 px-4">
+            {menuItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center px-4 py-3 rounded-lg text-base font-medium ${
+                    pathname === item.href
+                      ? 'bg-black-2 text-pink'
+                      : 'text-white hover:bg-black-2 hover:text-pink'
+                  } transition-all duration-200`}
+                >
+                  <Icon className="w-5 h-5 mr-3" stroke={1.5} />
+                  <span>{item.name}</span>
+                </Link>
+              );
+            })}
+            <div className="border-t border-theme my-4"></div>
             <Link
               href="/settings"
-              className="flex items-center px-3 py-2 rounded-md text-base font-medium text-white hover:bg-black-mbg-black-3 hover:text-pink"
+              className="flex items-center px-4 py-3 rounded-lg text-base font-medium text-white hover:bg-black-2 hover:text-pink transition-all duration-200"
             >
-              <IconSettings className="w-5 h-5 mr-2" />
+              <IconSettings className="w-5 h-5 mr-3" />
               Settings
             </Link>
             <button
               onClick={handleSignOut}
-              className="flex items-center w-full text-left px-3 py-2 rounded-md text-base font-medium text-pink hover:bg-black-mbg-black-3 hover:text-pink"
+              className="flex items-center w-full text-left px-4 py-3 rounded-lg text-base font-medium text-pink hover:bg-black-2 transition-all duration-200"
             >
-              <IconLogout className="w-5 h-5 mr-2" />
+              <IconLogout className="w-5 h-5 mr-3" />
               Sign out
             </button>
           </div>
-        </div>
+        </motion.div>
       )}
     </>
   );

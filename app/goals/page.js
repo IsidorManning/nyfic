@@ -27,7 +27,7 @@ const DeleteConfirmationDialog = ({ isOpen, onClose, onConfirm, goalTitle }) => 
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", duration: 0.5 }}
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-mbg-2 p-6 rounded-lg shadow-xl z-50 w-full max-w-md"
+            className="fixed left-1/2 top-1/2 bg-black -translate-x-1/2 -translate-y-1/2 bg-mbg-2 p-6 rounded-lg shadow-xl z-50 w-full max-w-md"
           >
             <h3 className="text-xl font-semibold text-white mb-4">Delete Goal</h3>
             <p className="text-acc-2 mb-6">
@@ -382,7 +382,7 @@ export default function GoalsPage() {
           <div className="flex gap-4">
             <AnalysisLink
               analysisType="Goal"
-              href="/analytics/#goals"
+              href="/analytics/#goal-analysis"
               className="ml-2"
               iconSize={20}
               tooltipText="View detailed goal analytics and progress"

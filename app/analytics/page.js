@@ -66,24 +66,25 @@ export default function AnalyticsPage() {
   const [learningPathData, setLearningPathData] = useState([]);
   const [topicDistributionData, setTopicDistributionData] = useState([]);
   const [goalsData, setGoalsData] = useState([]);
+  const [expandedSection, setExpandedSection] = useState('time-analysis');
 
   // Add hash navigation handling
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.slice(1);
       if (hash) {
+        setExpandedSection(hash);
         const element = document.getElementById(hash);
         if (element) {
           element.scrollIntoView({ behavior: 'smooth' });
-          const accordion = element.closest('.MuiAccordion-root');
-          if (accordion && !accordion.classList.contains('Mui-expanded')) {
-            accordion.querySelector('.MuiAccordionSummary-root').click();
-          }
         }
       }
     };
 
+    // Handle initial hash
     handleHashChange();
+
+    // Listen for hash changes
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
@@ -330,14 +331,14 @@ export default function AnalyticsPage() {
 
   if (loading) {
     return (
-      <div className="p-8 pt-24">
+      <div className="p-2 sm:p-8 pt-24">
         <div className="text-white">Loading analytics...</div>
       </div>
     );
   }
 
   return (
-    <div className="p-8 pt-24 min-h-screen bg-black">
+    <div className="p-2 sm:p-8  pt-24 min-h-screen bg-black">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-white">Analytics</h1>
@@ -349,7 +350,13 @@ export default function AnalyticsPage() {
         <div className="space-y-4 bg-black">
           {/* Time Analysis Section */}
           <Accordion 
-            defaultExpanded
+            expanded={expandedSection === 'time-analysis'}
+            onChange={(_, isExpanded) => {
+              setExpandedSection(isExpanded ? 'time-analysis' : '');
+              if (isExpanded) {
+                window.location.hash = 'time-analysis';
+              }
+            }}
             sx={{
               backgroundColor: 'transparent',
               '&:before': {
@@ -361,12 +368,10 @@ export default function AnalyticsPage() {
                 '&:hover': {
                   backgroundColor: '#151515',
                 },
-                padding: '20px 24px',
               },
               '& .MuiAccordionDetails-root': {
                 backgroundColor: '#0a0a0a',
                 borderRadius: '0 0 8px 8px',
-                padding: '24px',
               },
             }}
           >
@@ -391,8 +396,8 @@ export default function AnalyticsPage() {
                 onMonthChange={handleMonthChange} 
               />
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* <ProductivityInsights data={productivityData} /> */}
-                <WeeklyPatterns  data={weeklyData} />
+                <ProductivityInsights data={productivityData} />
+                <WeeklyPatterns data={weeklyData} />
               </div>
               <FocusMetrics data={focusData} />
             </AccordionDetails>
@@ -400,6 +405,13 @@ export default function AnalyticsPage() {
 
           {/* Streak & Consistency Section */}
           <Accordion
+            expanded={expandedSection === 'streak-consistency'}
+            onChange={(_, isExpanded) => {
+              setExpandedSection(isExpanded ? 'streak-consistency' : '');
+              if (isExpanded) {
+                window.location.hash = 'streak-consistency';
+              }
+            }}
             sx={{
               backgroundColor: 'transparent',
               '&:before': {
@@ -411,12 +423,10 @@ export default function AnalyticsPage() {
                 '&:hover': {
                   backgroundColor: '#151515',
                 },
-                padding: '20px 24px',
               },
               '& .MuiAccordionDetails-root': {
                 backgroundColor: '#0a0a0a',
                 borderRadius: '0 0 8px 8px',
-                padding: '24px',
               },
             }}
           >
@@ -447,6 +457,13 @@ export default function AnalyticsPage() {
 
           {/* Learning Efficiency Section */}
           <Accordion
+            expanded={expandedSection === 'learning-efficiency'}
+            onChange={(_, isExpanded) => {
+              setExpandedSection(isExpanded ? 'learning-efficiency' : '');
+              if (isExpanded) {
+                window.location.hash = 'learning-efficiency';
+              }
+            }}
             sx={{
               backgroundColor: 'transparent',
               '&:before': {
@@ -458,12 +475,10 @@ export default function AnalyticsPage() {
                 '&:hover': {
                   backgroundColor: '#151515',
                 },
-                padding: '20px 24px',
               },
               '& .MuiAccordionDetails-root': {
                 backgroundColor: '#0a0a0a',
                 borderRadius: '0 0 8px 8px',
-                padding: '24px',
               },
             }}
           >
@@ -488,6 +503,13 @@ export default function AnalyticsPage() {
 
           {/* Topic Analysis Section */}
           <Accordion
+            expanded={expandedSection === 'topic-analysis'}
+            onChange={(_, isExpanded) => {
+              setExpandedSection(isExpanded ? 'topic-analysis' : '');
+              if (isExpanded) {
+                window.location.hash = 'topic-analysis';
+              }
+            }}
             sx={{
               backgroundColor: 'transparent',
               '&:before': {
@@ -499,12 +521,10 @@ export default function AnalyticsPage() {
                 '&:hover': {
                   backgroundColor: '#151515',
                 },
-                padding: '20px 24px',
               },
               '& .MuiAccordionDetails-root': {
                 backgroundColor: '#0a0a0a',
                 borderRadius: '0 0 8px 8px',
-                padding: '24px',
               },
             }}
           >
@@ -523,12 +543,24 @@ export default function AnalyticsPage() {
               </div>
             </AccordionSummary>
             <AccordionDetails className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <TopicDistribution data={topicDistributionData} />
+                <TopicKnowledge data={topicData} />
+              </div>
+              <LearningPath data={learningPathData} />
               <AdvancedTopicAnalysis data={topicData} />
             </AccordionDetails>
           </Accordion>
 
           {/* Goal Analysis Section */}
           <Accordion
+            expanded={expandedSection === 'goal-analysis'}
+            onChange={(_, isExpanded) => {
+              setExpandedSection(isExpanded ? 'goal-analysis' : '');
+              if (isExpanded) {
+                window.location.hash = 'goal-analysis';
+              }
+            }}
             sx={{
               backgroundColor: 'transparent',
               '&:before': {
@@ -540,12 +572,10 @@ export default function AnalyticsPage() {
                 '&:hover': {
                   backgroundColor: '#151515',
                 },
-                padding: '20px 24px',
               },
               '& .MuiAccordionDetails-root': {
                 backgroundColor: '#0a0a0a',
                 borderRadius: '0 0 8px 8px',
-                padding: '24px',
               },
             }}
           >

@@ -141,22 +141,20 @@ export default function TopicsKnowledgePage() {
   }
 
   return (
-    <main className="bg-black min-h-screen p-10 xl:p-40">
-      <div className="flex justify-between items-center mb-8">
+    <main className="bg-black min-h-screen p-4 sm:p-6 md:p-8 lg:p-10 xl:p-20">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 sm:mb-8">
         <div>
-          <h1 className="text-4xl font-bold text-white mb-2">Topic Knowledge</h1>
-          <p className="text-white/60">
+          <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2">Topic Knowledge</h1>
+          <p className="text-white/60 text-sm sm:text-base">
             Track your knowledge level across different topics
           </p>
         </div>
-        <div className="mt-8 flex justify-center">
+        <div className="flex items-center gap-4">
           <AnalysisLink
             analysisType="Advanced Topic"
-            href="/analytics/#topics"
+            href="/analytics/#topic-analysis"
             tooltipText="View detailed topic analytics, knowledge graphs, and learning patterns"
           />
-        </div>
-        <div className="flex items-center gap-4">
           <CustomTooltip title="Sort topics" placement="left">
             <IconButton
               onClick={(e) => setSortAnchorEl(e.currentTarget)}
@@ -171,189 +169,40 @@ export default function TopicsKnowledgePage() {
               <IconFilter size={24} />
             </IconButton>
           </CustomTooltip>
-          <Menu
-            anchorEl={sortAnchorEl}
-            open={Boolean(sortAnchorEl)}
-            onClose={() => setSortAnchorEl(null)}
-            PaperProps={{
-              sx: {
-                bgcolor: 'black',
-                color: 'white',
-                border: '1px solid #CEABB1',
-                borderRadius: '8px',
-                mt: 1,
-                '& .MuiMenuItem-root': {
-                  color: 'white',
-                  fontSize: '0.875rem',
-                  py: 1.5,
-                  px: 2,
-                  '&:hover': {
-                    bgcolor: '#CEABB1',
-                    color: 'white',
-                  },
-                  '&:not(:last-child)': {
-                    borderBottom: '1px solid rgba(206, 171, 177, 0.1)',
-                  },
-                },
-              },
-            }}
-            transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-            anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-          >
-            <MenuItem 
-              onClick={() => handleSort('created_at', 'desc')}
-              sx={{
-                bgcolor: sortConfig.field === 'created_at' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Date Created (Newest)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('created_at', 'asc')}
-              sx={{
-                bgcolor: sortConfig.field === 'created_at' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Date Created (Oldest)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('name', 'asc')}
-              sx={{
-                bgcolor: sortConfig.field === 'name' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Topic Name (A-Z)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('name', 'desc')}
-              sx={{
-                bgcolor: sortConfig.field === 'name' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Topic Name (Z-A)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('theoretical', 'asc')}
-              sx={{
-                bgcolor: sortConfig.field === 'theoretical' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Theoretical Rating (Lowest)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('theoretical', 'desc')}
-              sx={{
-                bgcolor: sortConfig.field === 'theoretical' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Theoretical Rating (Highest)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('practical', 'asc')}
-              sx={{
-                bgcolor: sortConfig.field === 'practical' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Practical Rating (Lowest)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('practical', 'desc')}
-              sx={{
-                bgcolor: sortConfig.field === 'practical' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Practical Rating (Highest)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('problem_solving', 'asc')}
-              sx={{
-                bgcolor: sortConfig.field === 'problem_solving' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Problem-Solving Rating (Lowest)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('problem_solving', 'desc')}
-              sx={{
-                bgcolor: sortConfig.field === 'problem_solving' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Problem-Solving Rating (Highest)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('recent_practice', 'asc')}
-              sx={{
-                bgcolor: sortConfig.field === 'recent_practice' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Recent Practice Rating (Lowest)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('recent_practice', 'desc')}
-              sx={{
-                bgcolor: sortConfig.field === 'recent_practice' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Recent Practice Rating (Highest)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('status', 'asc')}
-              sx={{
-                bgcolor: sortConfig.field === 'status' && sortConfig.direction === 'asc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Learning Status (A-Z)
-            </MenuItem>
-            <MenuItem 
-              onClick={() => handleSort('status', 'desc')}
-              sx={{
-                bgcolor: sortConfig.field === 'status' && sortConfig.direction === 'desc' ? '#CEABB1' : 'transparent',
-              }}
-            >
-              Learning Status (Z-A)
-            </MenuItem>
-          </Menu>
-          <CustomTooltip title="Add new topic" placement="left">
-            <Button
-              variant='text'
-              onClick={() => setIsSidebarOpen(true)}
-              sx={{
-                minWidth: 'auto',
-                p: 1,
-                borderRadius: '8px',
-                backgroundColor: 'transparent',
-                '&:hover': {
-                  backgroundColor: '#CEABB1',
-                  '& .MuiSvgIcon-root': {
-                    color: 'white',
-                  },
-                },
-                transition: 'all 0.2s ease-in-out',
-              }}
-            >
-              <IconPlus size={24} className="text-white" />
-            </Button>
-          </CustomTooltip>
         </div>
       </div>
 
-      {sortConfig.field !== 'created_at' && (
-        <div className="mb-4 text-white/60 text-sm">
-          Sorted by: {getSortLabel()}
-        </div>
-      )}
-
       <TopicOverview topics={topics} />
 
-      <div className="space-y-8">
-        {Object.entries(topicsByField).map(([field, fieldTopics]) => (
-          <FieldSection
-            key={field}
-            field={field}
-            topics={fieldTopics}
-            onUpdate={handleUpdateTopic}
-          />
-        ))}
+      <div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
+        <div className="w-full sm:w-1/4">
+          <Button
+            variant="contained"
+            startIcon={<IconPlus size={20} />}
+            onClick={() => setIsSidebarOpen(true)}
+            sx={{
+              backgroundColor: '#CEABB1',
+              color: 'white',
+              '&:hover': {
+                backgroundColor: '#b88d93',
+              },
+              width: '100%',
+              py: 1.5,
+            }}
+          >
+            Add Topic
+          </Button>
+        </div>
+        <div className="w-full sm:w-3/4">
+          {Object.entries(topicsByField).map(([field, fieldTopics]) => (
+            <FieldSection
+              key={field}
+              field={field}
+              topics={fieldTopics}
+              onUpdateTopic={handleUpdateTopic}
+            />
+          ))}
+        </div>
       </div>
 
       <TopicSidebar

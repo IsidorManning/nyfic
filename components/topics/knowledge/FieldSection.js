@@ -16,14 +16,16 @@ const FieldSection = ({ field, topics, onUpdate }) => {
         onClick={() => setIsExpanded(!isExpanded)}
         className="w-full flex items-center justify-between p-4 bg-black-3 rounded-lg mb-4 hover:bg-black-4 transition-colors"
       >
-        <div className="flex items-center gap-4">
-          <h2 className="text-xl font-semibold text-white">{field}</h2>
-          <div className="px-3 py-1 rounded-full text-sm font-medium bg-black-2">
-            {topics.length} topics
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
+            <h2 className="text-xl font-semibold text-white">{field}</h2>
+            <div className="px-3 py-1 rounded-full text-sm font-medium bg-black-2">
+              {topics.length} topics
+            </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 text-sm">
             <span className="text-white/60">Avg. Knowledge:</span>
-            <span className="text-white">{averageRating.toFixed(1)}/5</span>
+            <span className="text-white font-medium">{averageRating.toFixed(1)}/5</span>
           </div>
         </div>
         {isExpanded ? <IconChevronUp size={24} className="text-white/60" /> : <IconChevronDown size={24} className="text-white/60" />}

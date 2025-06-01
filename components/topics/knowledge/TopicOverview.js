@@ -69,18 +69,18 @@ const TopicOverview = ({ topics }) => {
   }, 0) / topics.length;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
       {/* Study Time Distribution */}
-      <div className="bg-black-2 rounded-lg border border-theme p-6">
+      <div className="bg-black-2 rounded-lg border border-theme p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-4">
           <IconClock className="text-pink" size={20} />
-          <h3 className="text-white font-semibold">Study Time Distribution</h3>
+          <h3 className="text-white font-semibold text-base sm:text-lg">Study Time Distribution</h3>
         </div>
-        <div className="h-[300px]">
+        <div className="h-[250px] sm:h-[300px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={studyTimeData}
-              margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+              margin={{ top: 20, right: 20, left: 20, bottom: 5 }}
               layout="vertical"
             >
               <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
@@ -88,18 +88,25 @@ const TopicOverview = ({ topics }) => {
                 type="number"
                 stroke="#666"
                 tickFormatter={(value) => formatDuration(value)}
+                tick={{ fontSize: 12 }}
+                axisLine={{ stroke: '#666' }}
+                tickLine={{ stroke: '#666' }}
               />
               <YAxis
                 type="category"
                 dataKey="name"
                 stroke="#666"
-                width={150}
+                width={100}
+                tick={{ fontSize: 12 }}
+                axisLine={{ stroke: '#666' }}
+                tickLine={{ stroke: '#666' }}
               />
               <Tooltip content={<CustomTooltip />} />
               <Bar
                 dataKey="studyTime"
                 fill="#CEABB1"
                 radius={[0, 4, 4, 0]}
+                maxBarSize={40}
               />
             </BarChart>
           </ResponsiveContainer>
@@ -107,20 +114,20 @@ const TopicOverview = ({ topics }) => {
       </div>
 
       {/* Status Distribution */}
-      <div className="bg-black-2 rounded-lg border border-theme p-6">
+      <div className="bg-black-2 rounded-lg border border-theme p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-4">
           <IconBook className="text-pink" size={20} />
-          <h3 className="text-white font-semibold">Learning Status</h3>
+          <h3 className="text-white font-semibold text-base sm:text-lg">Learning Status</h3>
         </div>
-        <div className="h-[300px]">
+        <div className="h-[250px] sm:h-[300px]">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
                 data={pieData}
                 cx="50%"
                 cy="50%"
-                innerRadius={60}
-                outerRadius={80}
+                innerRadius={50}
+                outerRadius={70}
                 paddingAngle={5}
                 dataKey="value"
               >
@@ -146,34 +153,34 @@ const TopicOverview = ({ topics }) => {
             </PieChart>
           </ResponsiveContainer>
         </div>
-        <div className="flex justify-center gap-4 mt-4">
+        <div className="flex flex-wrap justify-center gap-3 mt-4">
           {pieData.map((entry, index) => (
             <div key={entry.name} className="flex items-center gap-2">
               <div
-                className="w-3 h-3 rounded-full"
+                className="w-2 h-2 sm:w-3 sm:h-3 rounded-full"
                 style={{ backgroundColor: COLORS[index % COLORS.length] }}
               />
-              <span className="text-white/60 text-sm">{entry.name}</span>
+              <span className="text-white/60 text-xs sm:text-sm">{entry.name}</span>
             </div>
           ))}
         </div>
       </div>
 
       {/* Knowledge Level Summary */}
-      <div className="bg-black-2 rounded-lg border border-theme p-6 md:col-span-2">
+      <div className="bg-black-2 rounded-lg border border-theme p-4 sm:p-6 lg:col-span-2">
         <div className="flex items-center gap-2 mb-4">
           <IconBrain className="text-pink" size={20} />
-          <h3 className="text-white font-semibold">Knowledge Level Summary</h3>
+          <h3 className="text-white font-semibold text-base sm:text-lg">Knowledge Level Summary</h3>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {['theoretical', 'practical', 'problem_solving', 'recent_practice'].map((aspect) => {
             const avg = topics.reduce((sum, topic) => sum + (topic[aspect] || 0), 0) / topics.length;
             return (
               <div key={aspect} className="text-center">
-                <div className="text-2xl font-bold text-white mb-1">
+                <div className="text-xl sm:text-2xl font-bold text-white mb-1">
                   {avg.toFixed(1)}
                 </div>
-                <div className="text-white/60 text-sm">
+                <div className="text-white/60 text-xs sm:text-sm">
                   {aspect.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
                 </div>
               </div>

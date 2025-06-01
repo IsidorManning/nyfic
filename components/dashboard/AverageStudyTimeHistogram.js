@@ -1,5 +1,5 @@
 "use client"
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import {
@@ -11,9 +11,11 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { IconButton, Button } from '@mui/material';
+import { Button } from '@mui/material';
 import { IconArrowRight } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
+import ResponsiveText from '@/components/ResponsiveText';
+import RechartCustomTooltip from '../analytics/RechartCustomTooltip';
 
 const AverageStudyTimeHistogram = () => {
   const { user } = useAuth();
@@ -22,11 +24,7 @@ const AverageStudyTimeHistogram = () => {
   const [loading, setLoading] = useState(true);
   const [showWeek, setShowWeek] = useState(true);
 
-  useEffect(() => {
-    fetchData();
-  }, [user, showWeek]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
 
@@ -38,6 +36,58 @@ const AverageStudyTimeHistogram = () => {
 
       if (error) throw error;
 
+      const processData = (sessions) => {
+        const dayMap = new Map();
+        const weekMap = new Map();
+
+        sessions.forEach(session => {
+          const date = new Date(session.start_time);
+          const dayOfWeek = date.getDay();
+          const hourOfDay = date.getHours();
+          
+          // Process by day of week
+          if (!dayMap.has(dayOfWeek)) {
+            dayMap.set(dayOfWeek, { total: 0, count: 0 });
+          }
+          const dayData = dayMap.get(dayOfWeek);
+          dayData.total += session.duration_seconds;
+          dayData.count += 1;
+
+          // Process by hour of day
+          if (!weekMap.has(hourOfDay)) {
+            weekMap.set(hourOfDay, { total: 0, count: 0 });
+          }
+          const hourData = weekMap.get(hourOfDay);
+          hourData.total += session.duration_seconds;
+          hourData.count += 1;
+        });
+
+        const formatData = (map, isWeek) => {
+          const result = [];
+          const labels = isWeek 
+            ? Array.from({ length: 24 }, (_, i) => `${i}:00`)
+            : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+          for (let i = 0; i < labels.length; i++) {
+            const data = map.get(isWeek ? i : i);
+            if (data) {
+              result.push({
+                name: labels[i],
+                average: Math.round((data.total / data.count) / 60) // Convert to minutes
+              });
+            } else {
+              result.push({
+                name: labels[i],
+                average: 0
+              });
+            }
+          }
+          return result;
+        };
+
+        return showWeek ? formatData(weekMap, true) : formatData(dayMap, false);
+      };
+
       const processedData = processData(sessions);
       setData(processedData);
     } catch (error) {
@@ -45,59 +95,11 @@ const AverageStudyTimeHistogram = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, showWeek]);
 
-  const processData = (sessions) => {
-    const dayMap = new Map();
-    const weekMap = new Map();
-
-    sessions.forEach(session => {
-      const date = new Date(session.start_time);
-      const dayOfWeek = date.getDay();
-      const hourOfDay = date.getHours();
-      
-      // Process by day of week
-      if (!dayMap.has(dayOfWeek)) {
-        dayMap.set(dayOfWeek, { total: 0, count: 0 });
-      }
-      const dayData = dayMap.get(dayOfWeek);
-      dayData.total += session.duration_seconds;
-      dayData.count += 1;
-
-      // Process by hour of day
-      if (!weekMap.has(hourOfDay)) {
-        weekMap.set(hourOfDay, { total: 0, count: 0 });
-      }
-      const hourData = weekMap.get(hourOfDay);
-      hourData.total += session.duration_seconds;
-      hourData.count += 1;
-    });
-
-    const formatData = (map, isWeek) => {
-      const result = [];
-      const labels = isWeek 
-        ? Array.from({ length: 24 }, (_, i) => `${i}:00`)
-        : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-      for (let i = 0; i < labels.length; i++) {
-        const data = map.get(isWeek ? i : i);
-        if (data) {
-          result.push({
-            name: labels[i],
-            average: Math.round((data.total / data.count) / 60) // Convert to minutes
-          });
-        } else {
-          result.push({
-            name: labels[i],
-            average: 0
-          });
-        }
-      }
-      return result;
-    };
-
-    return showWeek ? formatData(weekMap, true) : formatData(dayMap, false);
-  };
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const handleAnalyticsClick = () => {
     router.push('/analytics');
@@ -105,11 +107,11 @@ const AverageStudyTimeHistogram = () => {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-4">
-        <h3 className="text-lg font-semibold text-primary">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4">
+        <ResponsiveText variant="h5" className="text-primary font-semibold pb-2">
           {showWeek ? 'Average Study Time by Hour' : 'Average Study Time by Day'}
-        </h3>
-        <div className="flex gap-2">
+        </ResponsiveText>
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outlined"
             size="small"
@@ -123,7 +125,9 @@ const AverageStudyTimeHistogram = () => {
               },
             }}
           >
-            {showWeek ? 'Show by Day' : 'Show by Hour'}
+            <ResponsiveText variant="button">
+              {showWeek ? 'Show by Day' : 'Show by Hour'}
+            </ResponsiveText>
           </Button>
           <Button
             variant="outlined"
@@ -139,13 +143,15 @@ const AverageStudyTimeHistogram = () => {
               },
             }}
           >
-            Advanced Analytics
+            <ResponsiveText variant="button">
+              Advanced Analytics
+            </ResponsiveText>
           </Button>
         </div>
       </div>
-      <div className="h-[200px]">
+      <div className="h-[200px] sm:h-[250px] md:h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data}>
+          <BarChart data={data} margin={{ top: 10, bottom: 0 }}>
             <CartesianGrid 
               strokeDasharray="3 3" 
               stroke="var(--color-border)"
@@ -154,24 +160,28 @@ const AverageStudyTimeHistogram = () => {
             <XAxis 
               dataKey="name" 
               stroke="var(--color-text-tertiary)"
-              tick={{ fill: 'var(--color-text-tertiary)' }}
+              tick={{ 
+                fill: 'var(--color-text-tertiary)', 
+                fontSize: 8
+              }}
+              interval={showWeek ? 2 : 0}
+              height={showWeek ? 60 : 30}
             />
             <YAxis 
               stroke="var(--color-text-tertiary)"
-              tick={{ fill: 'var(--color-text-tertiary)' }}
-              label={{ 
-                value: 'Minutes', 
-                angle: -90, 
-                position: 'insideLeft',
-                fill: 'var(--color-text-tertiary)'
+              tick={{ 
+                fill: 'var(--color-text-tertiary)', 
+                fontSize: 10
               }}
+              
             />
             <Tooltip
               contentStyle={{
                 backgroundColor: 'var(--color-bg-secondary)',
                 border: '1px solid var(--color-border)',
                 borderRadius: '4px',
-                color: 'var(--color-text-primary)'
+                color: 'var(--color-text-primary)',
+                fontSize: 10
               }}
               formatter={(value) => [`${value} minutes`, 'Average']}
             />

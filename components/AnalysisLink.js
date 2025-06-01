@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import CustomTooltip from './CustomTooltip';
 import { IconChartBar } from '@tabler/icons-react';
+import ResponsiveText from './ResponsiveText';
 
 const AnalysisLink = ({ 
   analysisType, 
@@ -21,9 +22,9 @@ const AnalysisLink = ({
           size={iconSize} 
           className="text-white group-hover:text-[#CEABB1] transition-all duration-200 ease-in-out" 
         />
-        <span className="text-lg font-semibold">
+        <ResponsiveText variant="p" className="text-lg font-semibold">
           View Your {analysisType} Analysis
-        </span>
+        </ResponsiveText>
       </Link>
     </CustomTooltip>
   );

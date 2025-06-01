@@ -1,6 +1,7 @@
 "use client"
 import React, { useState, useEffect } from 'react';
 import UnderlineLink from '@/components/animations/UnderlineLink';
+import ResponsiveText from '@/components/ResponsiveText';
 
 const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, formatTime, isBreak, totalSessions }) => {
   const [elapsedTime, setElapsedTime] = useState(0);
@@ -38,20 +39,22 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
   const totalTimeWithElapsed = totalSeconds + elapsedTime;
 
   return (
-    <div className="bg-black rounded-lg p-6 border border-theme mb-8">
-      <div className="flex justify-between items-center">
+    <div className="bg-black rounded-lg p-4 sm:p-6 border border-theme mb-8">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div className="flex flex-col">
-          <p className="text-2xl text-white">
+          <ResponsiveText variant="h4" className="text-white">
             <span className="text-pink font-semibold">{formatStudyTimeReadable(totalTimeWithElapsed)}</span> of being curious
-          </p>
+          </ResponsiveText>
 
-          <p className="text-lg text-white/80 mt-1">
+          <ResponsiveText variant="h6" className="text-white/80 mt-2 pt-2">
             <span className="text-pink font-semibold">{totalSessions}</span> {totalSessions === 1 ? 'session' : 'sessions'} completed
-          </p>
+          </ResponsiveText>
         </div>
         {isRunning && (
-          <UnderlineLink href="/sessions" className="text-xl text-white hover:text-pink transition-colors duration-200">
-            {isBreak ? 'Break' : 'Current session'}: <span className="text-pink font-semibold">{formatTime(currentSessionTime)}</span>
+          <UnderlineLink href="/sessions" className="text-white hover:text-pink transition-colors duration-200">
+            <ResponsiveText variant="h6">
+              {isBreak ? 'Break' : 'Current session'}: <span className="text-pink font-semibold">{formatTime(currentSessionTime)}</span>
+            </ResponsiveText>
           </UnderlineLink>
         )}
       </div>

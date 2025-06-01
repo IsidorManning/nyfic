@@ -343,9 +343,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center bg-black justify-center p-4">
-      <div className="w-[80vw] p-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
-        <div className="bg-black rounded-3xl p-8 shadow-lg flex flex-col items-center ml-8">
+    <div className="min-h-screen flex items-center bg-black justify-center px-4">
+      <div className="w-[80vw] px-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
+        <div className="bg-black rounded-3xl p-8 justify-center shadow-lg flex flex-col items-center sm:ml-8">
 
           {/* Link to Time Analysis */}
           <AnalysisLink
@@ -369,14 +369,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
             )}
           </div>
 
-          <div className="relative flex items-center justify-center" onClick={handleTimerClickEvent}>
+          <div className="relative flex items-center justify-center h-[100px] sm:h-[180px] md:h-[200px]" onClick={handleTimerClickEvent}>
             {isEditing ? (
               <form onSubmit={handleTimeSubmit} className="text-center">
                 <input
                   type="text"
                   value={inputTime}
                   onChange={handleInputChange}
-                  className="w-full h-[120px] text-[50px] sm:text-[70px] md:text-[80px] xl:text-[100px] font-bold text-center bg-transparent text-white focus:outline-none appearance-none"
+                  className="w-full h-[100px] text-[50px] sm:text-[70px] md:text-[80px] xl:text-[100px] font-bold text-center bg-transparent text-white focus:outline-none appearance-none"
                   placeholder="0:00:00"
                   autoFocus
                 />
@@ -408,7 +408,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
           <div className="flex flex-col items-center gap-4">
             {!isBreak && !isPomodoro && (
-              <div className="flex gap-2 mb-4">
+              <div className="flex flex-wrap justify-center gap-2 mb-4">
                 {quickAddTimes.map(({ label, value }) => (
                   <button
                     key={value}
@@ -421,7 +421,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
               </div>
             )}
 
-            <div className="flex justify-center items-center gap-4 relative">
+            <div className="flex flex-wrap justify-center items-center gap-4 relative w-full max-w-md mx-auto">
               {!isRunning ? (
                 <button
                   onClick={handleStart}
@@ -476,7 +476,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
               </button>
 
               {!isBreak && !isPomodoro && (
-                <>
+                <div className="flex flex-wrap justify-center gap-2 mt-4 sm:mt-0">
                   <CustomTooltip title="Start a Pomodoro session">
                     <button
                       onClick={handlePomodoroClick}
@@ -505,7 +505,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                     alignLeft={true}
                     label="Topic"
                   />
-                </>
+                </div>
               )}
             </div>
           </div>
@@ -576,7 +576,7 @@ const SessionsPage = () => {
   }, [user]);
 
   return (
-    <main className="min-h-screen bg-black flex flex-col items-center justify-center p-4 relative">
+    <main className="min-h-screen bg-black flex flex-col items-center justify-center px-2">
       {/* Celebration Modal */}
       <Celebration />
 
@@ -585,7 +585,6 @@ const SessionsPage = () => {
         initialDuration={initialDuration} 
         initialTopic={selectedTopic} 
       />
-
     </main>
   );
 };

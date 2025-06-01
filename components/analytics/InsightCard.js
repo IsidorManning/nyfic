@@ -16,7 +16,7 @@ const InsightCard = ({ title, description, icon: Icon, children, dataExplanation
       {children}
       {dataExplanation && (
         <div>
-          <Accordion className="!bg-transparent !shadow-none !border-0">
+          <Accordion className="!bg-transparent !shadow-none !border-0 !p-0">
             <AccordionSummary
               expandIcon={<IconChevronDown className="text-white transition-transform duration-200" />}
               className="!min-h-0 !p-0 hover:!bg-transparent"

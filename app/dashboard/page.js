@@ -25,10 +25,10 @@ const DashboardCard = ({ title, description, href, icon }) => (
 );
 
 const StreakDisplay = ({ currentStreak, longestStreak, studyDays }) => (
-  <div className="flex items-center gap-6">
-    <div className="relative w-[120px] h-[120px] flex items-center justify-center">
+  <div className="flex items-center gap-8 py-2">
+    <div className="relative w-[150px] h-[150px] flex items-center justify-center">
       <div className="absolute inset-0 flex items-center justify-center">
-        <IconFlame className="w-[120px] h-[120px] text-orange-500 animate-pulse" />
+        <IconFlame className="w-[150px] h-[150px] text-orange-500 animate-pulse" />
       </div>
       <div className="relative z-10 text-3xl font-bold text-white">
         {currentStreak}
@@ -43,7 +43,7 @@ const StreakDisplay = ({ currentStreak, longestStreak, studyDays }) => (
       <AnalysisLink
         icon={IconChartBar}
         analysisType="Streak"
-        href="/analytics/#streaks"
+        href="/analytics/#streak-consistency"
         className="mt-2"
         iconSize={16}
         tooltipText="View detailed streak analytics and patterns"
@@ -168,13 +168,15 @@ export default function Dashboard() {
             Welcome back <UnderlineLink href="/settings" className="text-pink inline">{username}</UnderlineLink>
           </h1>
 
-          {/* Streak display */}
-          <StreakDisplay 
-            currentStreak={currentStreak} 
-            longestStreak={longestStreak} 
-            studyDays={studyDays}
-          />
+
         </div>
+
+        {/* Streak display */}
+        <StreakDisplay 
+          currentStreak={currentStreak} 
+          longestStreak={longestStreak} 
+          studyDays={studyDays}
+        />
 
         {/* Total study time with current session */}
         <TotalStudyTimeDisplay 

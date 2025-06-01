@@ -18,20 +18,34 @@ const SessionSettingsButton = ({
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
-    timeoutRef.current = setTimeout(() => {
-      setIsHovered(true);
-      onMouseEnter();
-    }, 100); // Small delay to prevent accidental triggers
+    setIsHovered(true);
+    onMouseEnter();
   };
 
   const handleMouseLeave = () => {
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
+    setIsHovered(false);
+    onMouseLeave();
+  };
+
+  const handleTouchStart = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    setIsHovered(true);
+    onMouseEnter();
+  };
+
+  const handleTouchEnd = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
     timeoutRef.current = setTimeout(() => {
       setIsHovered(false);
       onMouseLeave();
-    }, 100);
+    }, 1000); // Longer delay for touch devices
   };
 
   useEffect(() => {
@@ -48,6 +62,8 @@ const SessionSettingsButton = ({
       className="relative inline-block"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
     >
       <button
         className="w-auto px-4 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
@@ -79,9 +95,11 @@ const SessionSettingsButton = ({
               stiffness: 300,
               damping: 30
             }}
-            className={`absolute bottom-full mb-2 ${alignLeft ? 'right-0' : 'left-0'} z-50`}
+            className={`absolute bottom-full mb-2 ${alignLeft ? 'right-0' : 'left-0'} z-50 w-[280px] sm:w-[320px]`}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
           >
             <div className="bg-black rounded-lg shadow-xl border border-theme overflow-hidden">
               {panelContent}

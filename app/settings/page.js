@@ -281,7 +281,7 @@ export default function SettingsPage() {
           Settings
         </Typography>
 
-        {/* Theme Section */}
+        {/* Theme Section (removed fornow)
         <Paper 
           elevation={3} 
           sx={{ 
@@ -328,6 +328,7 @@ export default function SettingsPage() {
             </Box>
           </Stack>
         </Paper>
+          */}
 
         {/* Profile Section */}
         <Paper 

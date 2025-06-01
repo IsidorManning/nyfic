@@ -10,7 +10,7 @@ const SlideInSidebar = ({
   onClose,
   title,
   children,
-  width = "w-[480px]",
+  width = "w-full md:w-[480px]",
   position = "right"
 }) => {
   const sidebarRef = useRef(null);
@@ -58,12 +58,12 @@ const SlideInSidebar = ({
             animate={{ x: 0 }}
             exit={{ x: position === "right" ? "100%" : "-100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className={`fixed top-0 ${position}-0 h-full ${width} bg-black border-l border-theme p-6 overflow-y-auto z-[101]`}
+            className={`fixed top-0 ${position}-0 h-full ${width} bg-black border-l border-theme p-4 md:p-6 overflow-y-auto z-[101]`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex justify-between items-center mb-6">
-              <Typography variant="h5" sx={{ color: 'white', fontWeight: 'bold' }}>{title}</Typography>
+            <div className="flex justify-between items-center mb-4 md:mb-6">
+              <Typography variant="h5" sx={{ color: 'white', fontWeight: 'bold', fontSize: { xs: '1.25rem', md: '1.5rem' } }}>{title}</Typography>
               <Button
                 onClick={onClose}
                 sx={{

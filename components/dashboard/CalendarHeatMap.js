@@ -56,12 +56,12 @@ const CalendarHeatMap = ({ studyData }) => {
       days.push(
         <div
           key={day}
-          className={`w-15 h-15 rounded-sm flex flex-col items-center justify-center text-[10px]
+          className={`w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-sm flex flex-col items-center justify-center
             ${hasStudied ? 'bg-pink text-white' : 'bg-secondary text-tertiary'}`}
           title={`${dateString}: ${hasStudied ? `${studyHours}h studied` : 'No study'}`}
         >
-          <span>{day}</span>
-          <span className="text-[12px] mt-0.5">{studyHours}h</span>
+          <span className="text-[10px] sm:text-xs md:text-sm">{day}</span>
+          <span className="text-[8px] sm:text-[10px] md:text-xs mt-0.5">{studyHours}h</span>
         </div>
       );
     }
@@ -70,8 +70,8 @@ const CalendarHeatMap = ({ studyData }) => {
   };
 
   return (
-    <div className="flex flex-col items-end">
-      <div className="flex items-center gap-2 mb-1">
+    <div className="flex flex-col items-end w-full">
+      <div className="flex items-center gap-2 mb-2">
         <IconButton
           onClick={handlePrevMonth}
           size="small"
@@ -86,10 +86,10 @@ const CalendarHeatMap = ({ studyData }) => {
           <IconChevronLeft size={16} />
         </IconButton>
         <div className="flex flex-col items-center">
-          <h3 className="text-sm font-medium text-primary">
+          <h3 className="text-sm sm:text-base font-medium text-primary">
             {currentDate.toLocaleString('default', { month: 'short' })}
           </h3>
-          <span className="text-[10px] text-tertiary">
+          <span className="text-[10px] sm:text-xs text-tertiary">
             {currentDate.getFullYear()}
           </span>
         </div>
@@ -107,7 +107,7 @@ const CalendarHeatMap = ({ studyData }) => {
           <IconChevronRight size={16} />
         </IconButton>
       </div>
-      <div className="grid grid-cols-7 gap-0.5">
+      <div className="grid grid-cols-7 gap-0.5 w-full">
         {renderCalendar()}
       </div>
     </div>

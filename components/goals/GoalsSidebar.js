@@ -26,12 +26,17 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal }) => {
   const [challenges, setChallenges] = useState([]);
   const [selectedChallenge, setSelectedChallenge] = useState(null);
 
+  const formatDateForInput = (dateString) => {
+    if (!dateString) return '';
+    return new Date(dateString).toISOString().split('T')[0];
+  };
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     goal_type: 'weekly_hours',
     target_value: '',
-    start_date: new Date().toISOString().split('T')[0],
+    start_date: formatDateForInput(new Date().toISOString()),
     end_date: '',
     goal_status: 'active',
     streak_target: '',
@@ -46,7 +51,29 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave(formData);
+    const formattedData = {
+      ...formData,
+      start_date: formData.start_date ? new Date(formData.start_date).toISOString() : null,
+      end_date: formData.end_date ? new Date(formData.end_date).toISOString() : null
+    };
+
+    if (formData.goal_type !== 'habit') {
+      delete formattedData.habit_frequency;
+    }
+    if (formData.goal_type !== 'streak') {
+      delete formattedData.streak_target;
+    }
+    if (formData.goal_type !== 'topic_mastery') {
+      delete formattedData.topic;
+      delete formattedData.topic_hours_theoretical;
+      delete formattedData.topic_hours_practical;
+      delete formattedData.topic_hours_problem_solving;
+    }
+    if (formData.goal_type !== 'challenge') {
+      delete formattedData.challenge_requirements;
+    }
+
+    onSave(formattedData);
   };
 
   const handleGoalTypeChange = (e) => {
@@ -54,18 +81,29 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal }) => {
     const today = new Date();
     let endDate = '';
 
+    const resetFields = {
+      streak_target: '',
+      topic: '',
+      topic_hours_theoretical: 0,
+      topic_hours_practical: 0,
+      topic_hours_problem_solving: 0,
+      habit_frequency: '',
+      challenge_requirements: ''
+    };
+
     if (newType === 'daily_hours') {
       const tomorrow = new Date(today);
       tomorrow.setDate(tomorrow.getDate() + 1);
-      endDate = tomorrow.toISOString().split('T')[0];
+      endDate = formatDateForInput(tomorrow.toISOString());
     } else if (newType === 'weekly_hours') {
       const nextWeek = new Date(today);
       nextWeek.setDate(nextWeek.getDate() + 7);
-      endDate = nextWeek.toISOString().split('T')[0];
+      endDate = formatDateForInput(nextWeek.toISOString());
     }
 
     setFormData(prev => ({
       ...prev,
+      ...resetFields,
       goal_type: newType,
       end_date: endDate
     }));
@@ -135,8 +173,8 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal }) => {
       description: challenge.description,
       goal_type: 'challenge',
       target_value: challenge.target_value,
-      start_date: today.toISOString().split('T')[0],
-      end_date: endDate.toISOString().split('T')[0],
+      start_date: formatDateForInput(today.toISOString()),
+      end_date: formatDateForInput(endDate.toISOString()),
       challenge_requirements: challenge.requirements
     }));
   };
