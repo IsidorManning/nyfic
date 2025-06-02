@@ -114,7 +114,7 @@ const GoalCompletionMetrics = ({ goals }) => {
         className="bg-black-2 p-6 rounded-lg"
       >
         <div className="flex items-center gap-4">
-          <IconFlame className="text-white w-8 h-8" />
+        <IconFlame className="w-8 h-8] text-orange-500 animate-pulse" />
           <div>
             <h3 className="text-white font-medium">Current Streak</h3>
             <p className="text-white/60 text-sm">

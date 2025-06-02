@@ -59,12 +59,12 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const progress = (goal.current_value / goal.target_value) * 100;
-  const daysRepinking = Math.ceil((new Date(goal.end_date) - new Date()) / (1000 * 60 * 60 * 24));
+  const daysRemaining = Math.ceil((new Date(goal.end_date) - new Date()) / (1000 * 60 * 60 * 24));
 
   const getStatusColor = (status) => {
     switch (status) {
       case 'active':
-        return 'bg-green-500/20 text-green-500';
+        return 'bg-pink text-black';
       case 'completed':
         return 'bg-blue-500/20 text-blue-500';
       case 'paused':
@@ -159,9 +159,9 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
           </span>
         </div>
 
-        {daysRepinking > 0 && (
+        {daysRemaining > 0 && (
           <div className="mt-2 text-sm text-acc-2">
-            {daysRepinking} days repinking
+            {daysRemaining} days remaining
           </div>
         )}
       </motion.div>

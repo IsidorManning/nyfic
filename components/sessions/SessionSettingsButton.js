@@ -101,7 +101,7 @@ const SessionSettingsButton = ({
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
-            <div className="bg-black rounded-lg shadow-xl border border-theme overflow-hidden">
+            <div className="bg-black rounded-lg shadow-xl border border-theme overflow-y-auto overflow-x-hidden max-h-[80vh]">
               {panelContent}
             </div>
           </motion.div>

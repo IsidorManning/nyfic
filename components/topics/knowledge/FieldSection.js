@@ -4,7 +4,7 @@ import { IconChevronUp, IconChevronDown } from '@tabler/icons-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopicCard from './TopicCard';
 
-const FieldSection = ({ field, topics, onUpdate }) => {
+const FieldSection = ({ field, topics, onUpdateTopic }) => {
   const [isExpanded, setIsExpanded] = useState(true);
   const averageRating = topics.reduce((acc, topic) => {
     return acc + (topic.theoretical + topic.practical + topic.problem_solving + topic.recent_practice) / 4;
@@ -42,9 +42,9 @@ const FieldSection = ({ field, topics, onUpdate }) => {
           >
             {topics.map((topic) => (
               <TopicCard
-                key={topic.id}
                 topic={topic}
-                onUpdate={onUpdate}
+                onUpdateTopic={onUpdateTopic}
+                key={field}
               />
             ))}
           </motion.div>

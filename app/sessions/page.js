@@ -124,8 +124,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
     }
   };
 
-  const handlePause = () => {
-    pauseTimer();
+  const handlePause = async () => {
+    console.log('handlePause: Starting pause operation');
+    await pauseTimer();
+  };
+
+  const handleResume = async () => {
+    console.log('handleResume: Starting resume operation');
+    await resumeTimer();
   };
 
   const handleAddTime = async (seconds) => {
@@ -230,8 +236,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   const handleBreakToggle = () => {
     if (isBreak) {
+      console.log('handleBreakToggle: Ending break');
       handleBreakEnd();
     } else {
+      console.log('handleBreakToggle: Starting break');
       startBreak();
     }
   };
@@ -291,7 +299,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
           Choose a topic to track
         </p>
       </div>
-      <div className="space-y-1 max-h-[200px] overflow-y-auto">
+      <div className="no-scrollbar space-y-1 max-h-[200px]">
         {loading ? (
           <div className="px-3 py-2 text-white/60 text-center text-sm">
             Loading topics...
@@ -321,12 +329,20 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   const handleStartPomodoro = async () => {
-    if (!selectedTopic) {
-      alert('Please select a topic before starting a Pomodoro session');
-      return;
-    }
     try {
-      await startPomodoro(pomodoroSettings);
+      // Convert minutes to seconds for the timer
+      const settingsInSeconds = {
+        ...pomodoroSettings,
+        studyDuration: pomodoroSettings.studyDuration * 60,
+        shortBreakDuration: pomodoroSettings.shortBreakDuration * 60,
+        longBreakDuration: pomodoroSettings.longBreakDuration * 60
+      };
+      const result = await startPomodoro(settingsInSeconds);
+      if (result) {
+        setInitialTime(result.remainingTime);
+        startTimer(result.remainingTime);
+        setHasStarted(true);
+      }
       setShowPomodoroSettings(false);
     } catch (error) {
       console.error('Error starting Pomodoro:', error);
@@ -343,18 +359,18 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center bg-black justify-center px-4">
+    <div className="min-h-screen flex items-center flex-col bg-black justify-center px-4">
+      {/* Link to Time Analysis */}
+      <AnalysisLink
+        icon={IconChartBar}
+        analysisType="Time"
+        href="/analytics/#time-analysis"
+        className="mb-4 z-[50]"
+        tooltipText="View detailed insights about your study time patterns"
+      />
       <div className="w-[80vw] px-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
+        
         <div className="bg-black rounded-3xl p-8 justify-center shadow-lg flex flex-col items-center sm:ml-8">
-
-          {/* Link to Time Analysis */}
-          <AnalysisLink
-            icon={IconChartBar}
-            analysisType="Time"
-            href="/analytics/#time-analysis"
-            className="mb-4"
-            tooltipText="View detailed insights about your study time patterns"
-          />
 
           <div className="text-center mb-4">
             <h2 className="text-2xl font-bold text-white">
@@ -421,23 +437,27 @@ const Timer = ({ initialDuration, initialTopic }) => {
               </div>
             )}
 
+          
             <div className="flex flex-wrap justify-center items-center gap-4 relative w-full max-w-md mx-auto">
-              {!isRunning ? (
-                <button
-                  onClick={handleStart}
-                  className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
-                >
-                  <IconPlayerPlay size={24} />
-                </button>
-              ) : (
-                <button
-                  onClick={handlePause}
-                  className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
-                >
-                  <IconPlayerPause size={24} />
-                </button>
+              {!isBreak && !isPomodoro && (
+                <div>
+                {!isRunning ? (
+                  <button
+                    onClick={handleStart}
+                    className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
+                  >
+                    <IconPlayerPlay size={24} />
+                  </button>
+                ) : (
+                  <button
+                    onClick={handlePause}
+                    className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
+                  >
+                    <IconPlayerPause size={24} />
+                  </button>
+                )}
+                </div>
               )}
-              
               <CustomTooltip 
                 title="Take a 5-minute break to refresh your mind"
                 arrow

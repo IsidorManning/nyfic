@@ -637,17 +637,17 @@ export default function SettingsPage() {
           elevation={3} 
           sx={{ 
             p: 4, 
-            bgcolor: 'var(--color-bg-secondary)',
+            bgcolor: 'red',
             borderRadius: 2,
             border: '1px solid',
             borderColor: 'var(--color-border)'
           }}
         >
-          <Typography variant="h6" className="text-pink" gutterBottom>
+          <Typography variant="h6" className="text-white" gutterBottom>
             <IconTrash className="inline-block mr-2" size={20} />
             Danger Zone
           </Typography>
-          <Typography className="text-primary">
+          <Typography className="text-white">
             Once you delete your account, there is no going back. Please be certain.
           </Typography>
           <Button
@@ -655,11 +655,11 @@ export default function SettingsPage() {
             onClick={handleDeleteAccount}
             disabled={loading}
             sx={{
-              color: 'var(--color-pink)',
-              borderColor: 'var(--color-pink)',
+              marginTop: "7px",
+              color: 'white',
+              borderColor: 'white',
               '&:hover': {
-                borderColor: 'var(--color-pink)',
-                bgcolor: 'var(--color-pink)',
+                borderColor: 'var(--color-black)',
                 color: 'var(--color-black)',
                 opacity: 0.9,
                 transform: 'scale(1.02)',

@@ -20,6 +20,8 @@ const TopicOverview = ({ topics }) => {
   const formatDuration = (seconds) => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
+
+    console.log(hours, minutes)
     return `${hours}h ${minutes}m`;
   };
 
@@ -44,7 +46,7 @@ const TopicOverview = ({ topics }) => {
       studyTime: topic.total_study_time || 0
     }))
     .sort((a, b) => b.studyTime - a.studyTime)
-    .slice(0, 5);
+    .slice(0, 10);
 
   // Process data for the pie chart (status distribution)
   const statusData = topics.reduce((acc, topic) => {

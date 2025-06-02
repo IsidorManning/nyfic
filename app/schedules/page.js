@@ -3,29 +3,13 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
-import { IconPlus, IconClock, IconBook, IconTarget, IconHistory, IconChartBar } from '@tabler/icons-react';
-import SlideInSidebar from '@/components/SlideInSidebar';
+import { IconPlus, IconClock, IconBook, IconTarget, IconChartBar } from '@tabler/icons-react';
 import ScheduleItem from '@/components/schedules/ScheduleItem';
 import ScheduleSidebar from '@/components/schedules/ScheduleSidebar';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from "@mui/material"
 import CustomTooltip from '@/components/CustomTooltip';
-
-const QuickTemplate = ({ title, duration, icon: Icon, onClick }) => (
-  <Button
-    onClick={onClick}
-    className="flex items-center gap-3 p-4 bg-black-2 rounded-lg hover:bg-black-3 transition-all duration-200"
-  >
-    <div className="p-2 bg-pink/10 rounded-lg">
-      <Icon size={24} className="text-pink" />
-    </div>
-    <div className="text-left">
-      <h3 className="text-white font-medium">{title}</h3>
-      <p className="text-white/60 text-sm">{duration} minutes</p>
-    </div>
-  </Button>
-);
 
 const RecentSession = ({ session, onClick }) => (
   <Button

@@ -85,7 +85,6 @@ const PomodoroSettings = ({
                   onChange={(e) => handleChange('studyDuration', e.target.value)}
                   fullWidth
                   variant="outlined"
-                  inputProps={{ min: 1 }}
                   sx={textFieldStyles}
                 />
               </CustomTooltip>
@@ -98,7 +97,6 @@ const PomodoroSettings = ({
                   onChange={(e) => handleChange('shortBreakDuration', e.target.value)}
                   fullWidth
                   variant="outlined"
-                  inputProps={{ min: 1, max: 30 }}
                   sx={textFieldStyles}
                 />
               </CustomTooltip>
@@ -111,7 +109,6 @@ const PomodoroSettings = ({
                   onChange={(e) => handleChange('longBreakDuration', e.target.value)}
                   fullWidth
                   variant="outlined"
-                  inputProps={{ min: 1, max: 60 }}
                   sx={textFieldStyles}
                 />
               </CustomTooltip>
@@ -124,7 +121,6 @@ const PomodoroSettings = ({
                   onChange={(e) => handleChange('cycles', e.target.value)}
                   fullWidth
                   variant="outlined"
-                  inputProps={{ min: 1, max: 10 }}
                   sx={textFieldStyles}
                 />
               </CustomTooltip>

@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from './KnowledgeAspect';
 import ResourceItem from './ResourceItem';
 
-const TopicCard = ({ topic, onUpdate }) => {
+const TopicCard = ({ topic, onUpdateTopic }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({
@@ -96,7 +96,7 @@ const TopicCard = ({ topic, onUpdate }) => {
       if (updateError) throw updateError;
 
       // Call the parent's onUpdate with the updated data
-      await onUpdate(topic.id, {
+      await onUpdateTopic(topic.id, {
         ...topic,
         ...updateData,
       });
@@ -126,7 +126,7 @@ const TopicCard = ({ topic, onUpdate }) => {
 
       if (error) throw error;
 
-      await onUpdate(topic.id, {
+      await onUpdateTopic(topic.id, {
         ...topic,
         resources: updatedResources
       });

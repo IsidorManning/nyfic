@@ -15,7 +15,6 @@ import { Button } from '@mui/material';
 import { IconArrowRight } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import ResponsiveText from '@/components/ResponsiveText';
-import RechartCustomTooltip from '../analytics/RechartCustomTooltip';
 
 const AverageStudyTimeHistogram = () => {
   const { user } = useAuth();

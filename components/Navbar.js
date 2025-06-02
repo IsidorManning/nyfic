@@ -44,12 +44,12 @@ const Navbar = () => {
       icon: IconClock,
       tooltip: 'Start a new study session or continue your current one'
     },
-    { 
+    /* { 
       name: 'Schedules', 
       href: '/schedules', 
       icon: IconCalendar,
       tooltip: 'Plan and manage your study schedule'
-    },
+    },*/
     { 
       name: 'Topics', 
       href: '/topics', 
@@ -158,24 +158,6 @@ const Navbar = () => {
     );
   };
 
-  const renderMobileNavItem = (item) => {
-    const Icon = item.icon;
-    return (
-      <Link
-        key={item.href}
-        href={item.href}
-        className={`flex items-center px-3 py-2 rounded-md text-base font-medium ${
-          pathname === item.href
-            ? 'bg-black-black text-white'
-            : 'text-white hover:bg-black-black hover:text-pink'
-        }`}
-      >
-        <Icon className="w-5 h-5 mr-2" stroke={1.5} />
-        <span className="ml-2">{item.label}</span>
-      </Link>
-    );
-  };
-
   return (
     <>
       {/* Desktop Navbar */}
@@ -206,29 +188,27 @@ const Navbar = () => {
 
             {/* User Menu */}
             <div className="relative group">
-              <CustomTooltip title="Account" placement="bottom">
-                <IconButton
-                  sx={{
-                    color: '#FFFFFF',
-                    '&:hover': {
-                      backgroundColor: 'transparent'
-                    }
-                  }}
-                  className="focus:outline-none"
-                >
-                  {getAvatarUrl() ? (
-                    <Image
-                      src={getAvatarUrl()}
-                      alt="Account"
-                      width={32}
-                      height={32}
-                      className="rounded-full object-cover transition-transform duration-200 group-hover:scale-110"
-                    />
-                  ) : (
-                    <IconUserCircle className="h-8 w-8 text-white transition-transform duration-200 group-hover:scale-110" stroke={1.5} />
-                  )}
-                </IconButton>
-              </CustomTooltip>
+              <IconButton
+                sx={{
+                  color: '#FFFFFF',
+                  '&:hover': {
+                    backgroundColor: 'transparent'
+                  }
+                }}
+                className="focus:outline-none"
+              >
+                {getAvatarUrl() ? (
+                  <Image
+                    src={getAvatarUrl()}
+                    alt="Account"
+                    width={32}
+                    height={32}
+                    className="rounded-full object-cover transition-transform duration-200 group-hover:scale-110"
+                  />
+                ) : (
+                  <IconUserCircle className="h-8 w-8 text-white transition-transform duration-200 group-hover:scale-110" stroke={1.5} />
+                )}
+              </IconButton>
                 
               {/* Dropdown Menu */}
               <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-black border border-theme opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ease-in-out transform origin-top-right">
@@ -243,10 +223,10 @@ const Navbar = () => {
                   </Link>
                   <button
                     onClick={handleSignOut}
-                    className="flex items-center w-full text-left px-4 py-2 text-sm text-white hover:bg-black-2 transition-colors duration-200"
+                    className="flex items-center hover:cursor-pointer w-full text-left px-4 py-2 text-sm text-white hover:bg-black-2 transition-colors duration-200"
                     role="menuitem"
                   >
-                    <IconLogout className="w-4 h-4 mr-2" />
+                    <IconLogout className="w-4 h-4 mr-2 hover:cursor-pointer" />
                     Sign out
                   </button>
                 </div>
@@ -298,14 +278,14 @@ const Navbar = () => {
             <div className="border-t border-theme my-4"></div>
             <Link
               href="/settings"
-              className="flex items-center px-4 py-3 rounded-lg text-base font-medium text-white hover:bg-black-2 hover:text-pink transition-all duration-200"
+              className="flex items-center px-4 py-3 rounded-lg text-base font-medium text-white hover:brightness-[0.8] hover:text-pink transition-all duration-200"
             >
               <IconSettings className="w-5 h-5 mr-3" />
               Settings
             </Link>
             <button
               onClick={handleSignOut}
-              className="flex items-center w-full text-left px-4 py-3 rounded-lg text-base font-medium text-pink hover:bg-black-2 transition-all duration-200"
+              className="flex items-center w-full text-left px-4 py-3 rounded-lg text-base font-medium text-pink hover:brightness-[0.8] transition-all duration-200"
             >
               <IconLogout className="w-5 h-5 mr-3" />
               Sign out

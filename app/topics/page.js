@@ -1,65 +1,215 @@
 "use client"
-import Link from 'next/link';
-import { IconBrain, IconGitBranch, IconChartBar } from '@tabler/icons-react';
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/lib/AuthContext';
+import { supabase } from '@/lib/supabaseClient';
+import { 
+  IconPlus, 
+  IconFilter,
+} from '@tabler/icons-react';
+import { Button, Menu, MenuItem, IconButton } from '@mui/material';
+import TopicSidebar from '@/components/topics/knowledge/TopicSidebar';
+import FieldSection from '@/components/topics/knowledge/FieldSection';
+import TopicOverview from '@/components/topics/knowledge/TopicOverview';
 import AnalysisLink from '@/components/AnalysisLink';
+import CustomTooltip from '@/components/CustomTooltip';
 
-export default function TopicsPage() {
-  const features = [
-    {
-      title: 'Knowledge Tracking',
-      description: 'Track your knowledge level across different topics using a 1-5 star rating system. Monitor your progress and identify areas that need more focus.',
-      icon: IconBrain,
-      href: '/topics/knowledge',
-      color: 'bg-pink'
-    },
-    {
-      title: 'Topic Trees',
-      description: 'Explore the relationships between different fields of study. Understand how topics are connected and build a comprehensive knowledge map.',
-      icon: IconGitBranch,
-      href: '/topics/trees',
-      color: 'bg-blue-500'
+export default function TopicsKnowledgePage() {
+  const { user } = useAuth();
+  const [topics, setTopics] = useState([]);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [sortAnchorEl, setSortAnchorEl] = useState(null);
+  const [sortConfig, setSortConfig] = useState({
+    field: 'created_at',
+    direction: 'desc'
+  });
+
+  useEffect(() => {
+    if (user) {
+      fetchTopics();
     }
-  ];
+  }, [user]);
+
+  const fetchTopics = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('topics')
+        .select('*')
+        .eq('user_id', user.id)
+        .order(sortConfig.field, { ascending: sortConfig.direction === 'asc' });
+
+      if (error) throw error;
+      setTopics(data || []);
+    } catch (error) {
+      console.error('Error fetching topics:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSort = (field, direction) => {
+    setSortConfig({ field, direction });
+    setSortAnchorEl(null);
+    fetchTopics();
+  };
+
+  const getSortLabel = () => {
+    const labels = {
+      created_at: 'Date Created',
+      name: 'Topic Name',
+      theoretical: 'Theoretical Rating',
+      practical: 'Practical Rating',
+      problem_solving: 'Problem-Solving Rating',
+      recent_practice: 'Recent Practice Rating',
+      status: 'Learning Status'
+    };
+    return `${labels[sortConfig.field]} (${sortConfig.direction === 'asc' ? 'Ascending' : 'Descending'})`;
+  };
+
+  const handleSaveTopic = async (topicData) => {
+    try {
+      const transformedData = {
+        user_id: user.id,
+        name: topicData.name,
+        description: topicData.description,
+        field: topicData.field,
+        status: topicData.status,
+        theoretical: topicData.theoretical,
+        practical: topicData.practical,
+        problem_solving: topicData.problem_solving,
+        recent_practice: topicData.recent_practice,
+        resources: topicData.resources || [],
+        notes: topicData.notes,
+        end_date: topicData.end_date || null,
+      };
+
+      const { error } = await supabase
+        .from('topics')
+        .insert([transformedData]);
+
+      if (error) throw error;
+      setIsSidebarOpen(false);
+      fetchTopics();
+    } catch (error) {
+      console.error('Error saving topic:', error);
+    }
+  };
+
+  const handleUpdateTopic = async (topicId, updatedData) => {
+    try {
+      const transformedData = {
+        name: updatedData.name,
+        description: updatedData.description,
+        field: updatedData.field,
+        status: updatedData.status,
+        theoretical: updatedData.theoretical,
+        practical: updatedData.practical,
+        problem_solving: updatedData.problem_solving,
+        recent_practice: updatedData.recent_practice,
+        resources: updatedData.resources || [],
+        notes: updatedData.notes,
+        end_date: updatedData.end_date || null,
+      };
+
+      const { error } = await supabase
+        .from('topics')
+        .update(transformedData)
+        .eq('id', topicId)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+      fetchTopics();
+    } catch (error) {
+      console.error('Error updating topic:', error);
+    }
+  };
+
+  const topicsByField = topics.reduce((acc, topic) => {
+    if (!acc[topic.field]) {
+      acc[topic.field] = [];
+    }
+    acc[topic.field].push(topic);
+    return acc;
+  }, {});
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-white">Loading...</div>
+      </div>
+    );
+  }
 
   return (
     <main className="bg-black min-h-screen p-4 sm:p-6 md:p-8 lg:p-10 xl:p-20">
-      <div className="mb-6 sm:mb-8">
-        <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2">Topics</h1>
-        <p className="text-white/60 text-sm sm:text-base">
-          Manage and visualize your knowledge across different fields of study
-        </p>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 sm:mb-8">
+        <div>
+          <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2">Topic Knowledge</h1>
+          <p className="text-white/60 text-sm sm:text-base">
+            Track your knowledge level across different topics
+          </p>
+        </div>
+        <div className="flex items-center gap-4">
+          <AnalysisLink
+            analysisType="Advanced Topic"
+            href="/analytics/#topic-analysis"
+            tooltipText="View detailed topic analytics, knowledge graphs, and learning patterns"
+          />
+          <CustomTooltip title="Sort topics" placement="left">
+            <IconButton
+              onClick={(e) => setSortAnchorEl(e.currentTarget)}
+              sx={{
+                color: 'white',
+                '&:hover': {
+                  backgroundColor: '#CEABB1',
+                  color: 'white',
+                },
+              }}
+            >
+              <IconFilter size={24} />
+            </IconButton>
+          </CustomTooltip>
+        </div>
       </div>
 
-      <div className="mt-6 sm:mt-8 flex justify-center">
-        <AnalysisLink
-          icon={IconChartBar}
-          analysisType="Advanced Topic"
-          href="/analytics/#topic-analysis"
-          tooltipText="View detailed topic analytics, knowledge graphs, and learning patterns"
-        />
-      </div>
+      <TopicOverview topics={topics} />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mt-6 sm:mt-8">
-        {features.map((feature) => (
-          <Link
-            key={feature.href}
-            href={feature.href}
-            className="group"
+      <div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
+        <div className="w-full sm:w-1/4">
+          <Button
+            variant="contained"
+            startIcon={<IconPlus size={20} />}
+            onClick={() => setIsSidebarOpen(true)}
+            sx={{
+              backgroundColor: '#CEABB1',
+              color: 'white',
+              '&:hover': {
+                backgroundColor: '#b88d93',
+              },
+              width: '100%',
+              py: 1.5,
+            }}
           >
-            <div className="bg-black-2 rounded-lg p-4 sm:p-6 border border-theme h-full transition-all duration-200 hover:border-pink">
-              <div className={`${feature.color} w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center mb-3 sm:mb-4`}>
-                <feature.icon className="text-white" size={20} />
-              </div>
-              <h2 className="text-xl sm:text-2xl font-semibold text-white mb-2 group-hover:text-pink transition-colors">
-                {feature.title}
-              </h2>
-              <p className="text-white/60 text-sm sm:text-base">
-                {feature.description}
-              </p>
-            </div>
-          </Link>
-        ))}
+            Add Topic
+          </Button>
+        </div>
+        <div className="w-full sm:w-3/4">
+          {Object.entries(topicsByField).map(([field, fieldTopics]) => (
+            <FieldSection
+              key={field}
+              field={field}
+              topics={fieldTopics}
+              onUpdateTopic={handleUpdateTopic}
+            />
+          ))}
+        </div>
       </div>
+
+      <TopicSidebar
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+        onSave={handleSaveTopic}
+      />
     </main>
   );
 } 
