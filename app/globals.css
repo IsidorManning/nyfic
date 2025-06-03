@@ -39,6 +39,32 @@
   body {
     @apply bg-[var(--color-bg-primary)] text-[var(--color-text-primary)];
   }
+
+  /* 1. The track (background behind the thumb) */
+  html::-webkit-scrollbar-track {
+    background-color: rgba(255, 255, 255, 0.25);  /* Track background */
+  }
+
+  /* 3. The draggable “thumb” */
+  html::-webkit-scrollbar-thumb {
+    background-color: #0a0a0a;     /* Thumb color */
+    border-radius: 6px;         /* Rounded corners */
+    border: 3px solid #666666;  /* Creates padding between thumb and track */
+  }
+
+  /* 4. Optional: Hover state on thumb */
+  html::-webkit-scrollbar-thumb:hover {
+    background-color: #CEABB1;     /* Darker on hover */
+  }
+
+  /* 5. Firefox scrollbar styling (limited): */
+  /*    scrollbar-color: thumb track; */
+  /*    scrollbar-width: auto | thin | none; */
+  /*    “auto” = default width, “thin” = slimmer, “none” = hidden. */
+  html {
+    scrollbar-width: thin;           /* Makes Firefox scrollbars thinner */
+    scrollbar-color: #888  rgba(255, 255, 255, 0.25);   /* thumb color = #888, track color = #F0F0F0 */
+  }
 }
 
 @layer utilities {

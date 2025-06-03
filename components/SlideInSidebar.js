@@ -58,7 +58,7 @@ const SlideInSidebar = ({
             animate={{ x: 0 }}
             exit={{ x: position === "right" ? "100%" : "-100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className={`fixed top-0 ${position}-0 h-full ${width} bg-black border-l border-theme p-4 md:p-6 overflow-y-auto z-[101]`}
+            className={`fixed top-0 ${position}-0 h-full ${width} bg-black border-l border-theme p-4 md:p-6 overflow-y-auto z-[105]`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}

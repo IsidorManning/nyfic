@@ -19,6 +19,7 @@ import Celebration from '@/components/sessions/Celebration';
 import CircularProgress from '@/components/sessions/CircularProgress';
 import CustomTooltip from '@/components/CustomTooltip';
 import AnalysisLink from '@/components/AnalysisLink';
+import next from 'next';
 
 const Timer = ({ initialDuration, initialTopic }) => {
   const { user } = useAuth();
@@ -114,24 +115,27 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   const handleStart = () => {
     if (remainingTime > 0) {
+      setHasStarted(true);
       console.log('Starting timer with topic:', selectedTopic);
       console.log('Topic ID type:', typeof selectedTopic?.id);
       console.log('Topic ID value:', selectedTopic?.id);
       console.log('Topic ID string representation:', String(selectedTopic?.id));
       setInitialTime(remainingTime);
-      startTimer(remainingTime);
-      setHasStarted(true);
+      startTimer(remainingTime, isBreak);
     }
   };
+
+  const handlePlayButtonClick = () => {
+    if (hasStarted == false) {
+      handleTimeSubmit();
+    } else {
+      handleStart();
+    }
+  }
 
   const handlePause = async () => {
     console.log('handlePause: Starting pause operation');
     await pauseTimer();
-  };
-
-  const handleResume = async () => {
-    console.log('handleResume: Starting resume operation');
-    await resumeTimer();
   };
 
   const handleAddTime = async (seconds) => {
@@ -152,16 +156,38 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   const handleExit = () => {
+    console.log("ending session")
     handleTimerEnd(true);
     setShowCelebration(true);
   };
 
-  // Add effect to show celebration when timer naturally ends
+  // Functionality for when timer naturally hits 0
   useEffect(() => {
-    if (remainingTime === 0 && initialTime > 0 && !isBreak && !isPomodoro && hasStarted) {
-      setShowCelebration(true);
+    if (remainingTime === 0 && !isBreak && hasStarted) {
+      if (isPomodoro) {
+        handlePomodoroCases()
+      } else {
+        handleExit()
+      }
     }
-  }, [remainingTime, initialTime, isBreak, isPomodoro, hasStarted]);
+  }, [remainingTime, initialTime, isBreak, isPomodoro, hasStarted, handleTimerEnd]);
+
+  const handlePomodoroCases = () => {
+    /* (handlePomodoroCycleEnd return data)
+      shouldEnd: false,
+      isBreak: true,
+      duration: pomodoroSettings.shortBreakDuration * 60
+    */
+    const next_cycle_data = handlePomodoroCycleEnd()
+
+    if (next_cycle_data.shouldEnd == true) {
+      handleExit()
+    } else if (next_cycle_data.shouldEnd == false && next_cycle_data.isBreak == true) {
+      startTimer(next_cycle_data.duration, true)
+    } else if (next_cycle_data.shouldEnd == false && next_cycle_data.isBreak == false) {
+      startTimer(next_cycle_data.duration, false)
+    }
+  }
 
   const handleTimerClickEvent = () => {
     if (!isRunning && !isEditing) {
@@ -185,9 +211,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
     setInputTime(formatted);
   };
 
-  const handleTimeSubmit = (e) => {
-    e.preventDefault();
-    
+  const handleTimeSubmit = () => { 
+
     if (!rawInput) {
       setIsEditing(false);
       return;
@@ -216,6 +241,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     const total = hours * 3600 + minutes * 60 + seconds;
 
     if (total > 0) {
+      setHasStarted(true)
       setInitialTime(total);
       startTimer(total);
       setIsEditing(false);
@@ -365,7 +391,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
         icon={IconChartBar}
         analysisType="Time"
         href="/analytics/#time-analysis"
-        className="mb-4 z-[50]"
+        className="ml-4 z-[30]"
         tooltipText="View detailed insights about your study time patterns"
       />
       <div className="w-[80vw] px-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
@@ -422,7 +448,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
           <div className="h-px bg-black mb-8 border-theme"></div>
 
-          <div className="flex flex-col items-center gap-4">
+          <div className="flex flex-col items-center gap-4 z-[30]">
             {!isBreak && !isPomodoro && (
               <div className="flex flex-wrap justify-center gap-2 mb-4">
                 {quickAddTimes.map(({ label, value }) => (
@@ -443,7 +469,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                 <div>
                 {!isRunning ? (
                   <button
-                    onClick={handleStart}
+                    onClick={handlePlayButtonClick}
                     className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
                   >
                     <IconPlayerPlay size={24} />
@@ -535,7 +561,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
       {/* Pomodoro Settings Sidebar */}
       {showPomodoroSettings && (
         <div 
-          className="fixed inset-0 bg-black/50 z-40"
+          className="fixed inset-0 bg-black/50 z-[40]"
           onClick={() => setShowPomodoroSettings(false)}
         >
           <PomodoroSettings
