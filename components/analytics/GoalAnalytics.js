@@ -257,16 +257,25 @@ const GoalAnalytics = ({ goals }) => {
 }`}
               </pre>
             </div>
-            <div>
-              <h4 className="text-white font-semibold mb-2">Visualization Details</h4>
-              <ul className="list-disc pl-4 space-y-2">
-                <li>Shows progress towards study goals</li>
-                <li>Compares current progress with targets</li>
-                <li>Helps prioritize study topics</li>
-              </ul>
-            </div>
+          <div>
+            <h4 className="text-white font-semibold mb-2">Visualization Details</h4>
+            <ul className="list-disc pl-4 space-y-2">
+              <li>Shows progress towards study goals</li>
+              <li>Compares current progress with targets</li>
+              <li>Helps prioritize study topics</li>
+            </ul>
           </div>
-        }
+          <div>
+            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <p className="text-white/60 text-sm">
+              Each bar displays how far you have progressed toward a specific
+              goal. Bars reaching or surpassing the target line indicate
+              completion. Focus on goals with the smallest percentages to stay
+              on track.
+            </p>
+          </div>
+        </div>
+      }
       >
         <div className="h-[300px]">
           <ResponsiveContainer width="100%" height="100%">

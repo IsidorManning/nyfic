@@ -39,6 +39,14 @@ const FocusMetrics = ({ data }) => {
               <li>Useful for scheduling important study sessions</li>
             </ul>
           </div>
+          <div>
+            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <p className="text-white/60 text-sm">
+              The curve indicates how focused you typically are at each hour.
+              Schedule demanding tasks during peaks and plan breaks when the
+              focus line dips.
+            </p>
+          </div>
         </div>
       }
     >

@@ -22,7 +22,12 @@ import {
   IconTimeDuration30,
   IconBook
 } from '@tabler/icons-react';
+<<<<<<< HEAD
 import { Accordion, AccordionSummary, AccordionDetails, Typography, Switch, FormControlLabel }  from '@mui/material';
+=======
+import { Typography, Switch, FormControlLabel } from '@mui/material';
+import CustomAccordion from '@/components/CustomAccordion';
+>>>>>>> b2e8785948352f685f6a1ce147421af4301afb31
 import StudyTrends from '@/components/analytics/StudyTrends';
 import ProductivityInsights from '@/components/analytics/ProductivityInsights';
 import WeeklyPatterns from '@/components/analytics/WeeklyPatterns';
@@ -204,32 +209,15 @@ export default function AnalyticsPage() {
         </div>
         <div className="space-y-4 bg-black">
           {/* Time Analysis Section */}
-          <Accordion 
-            expanded={expandedSection === 'time-analysis'}
-            onChange={(_, isExpanded) => {
-              setExpandedSection(isExpanded ? 'time-analysis' : '');
-              if (isExpanded) {
-                window.location.hash = 'time-analysis';
-              }
-            }}
-            sx={{
-              backgroundColor: 'transparent',
-              '&:before': {
-                display: 'none',
-              },
-              '& .MuiAccordionSummary-root': {
-                backgroundColor: '#0a0a0a',
-                borderRadius: '8px 8px 0 0',
-                '&:hover': {
-                  backgroundColor: '#151515',
-                },
-              },
-              '& .MuiAccordionDetails-root': {
-                backgroundColor: '#0a0a0a',
-                borderRadius: '0 0 8px 8px',
-              },
-            }}
+          <CustomAccordion
+            id="time-analysis"
+            title="Time Analysis"
+            subtitle="Track your study time, breaks, and focus patterns throughout the day"
+            icon={IconTimeDuration30}
+            expandedSection={expandedSection}
+            setExpandedSection={setExpandedSection}
           >
+<<<<<<< HEAD
             <AccordionSummary
               expandIcon={<IconChevronDown className="text-white" />}
               id="time-analysis"
@@ -258,207 +246,84 @@ export default function AnalyticsPage() {
               <EfficiencyMetrics data={efficiencyMetrics} />
             </AccordionDetails>
           </Accordion>
+=======
+            <StudyTrends
+              data={timeSpentThisMonth}
+              currentMonth={currentMonth}
+              onMonthChange={handleMonthChange}
+            />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <ProductivityInsights data={productivityData} />
+              <WeeklyPatterns data={weeklyData} />
+            </div>
+            <FocusMetrics data={focusData} />
+          </CustomAccordion>
+>>>>>>> b2e8785948352f685f6a1ce147421af4301afb31
 
           {/* Streak & Consistency Section */}
-          <Accordion
-            expanded={expandedSection === 'streak-consistency'}
-            onChange={(_, isExpanded) => {
-              setExpandedSection(isExpanded ? 'streak-consistency' : '');
-              if (isExpanded) {
-                window.location.hash = 'streak-consistency';
-              }
-            }}
-            sx={{
-              backgroundColor: 'transparent',
-              '&:before': {
-                display: 'none',
-              },
-              '& .MuiAccordionSummary-root': {
-                backgroundColor: '#0a0a0a',
-                borderRadius: '8px 8px 0 0',
-                '&:hover': {
-                  backgroundColor: '#151515',
-                },
-              },
-              '& .MuiAccordionDetails-root': {
-                backgroundColor: '#0a0a0a',
-                borderRadius: '0 0 8px 8px',
-              },
-            }}
+          <CustomAccordion
+            id="streak-consistency"
+            title="Streak & Consistency"
+            subtitle="Monitor your study habits and maintain your momentum with streak tracking"
+            icon={IconFlame}
+            expandedSection={expandedSection}
+            setExpandedSection={setExpandedSection}
           >
-            <AccordionSummary
-              expandIcon={<IconChevronDown className="text-white" />}
-              id="streak-consistency"
-            >
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <IconFlame className="text-white w-6 h-6" />
-                  <Typography className="text-white text-xl font-semibold">Streak & Consistency</Typography>
-                </div>
-                <Typography className="text-gray-400 text-sm ml-9">
-                  Monitor your study habits and maintain your momentum with streak tracking
-                </Typography>
-              </div>
-            </AccordionSummary>
-            <AccordionDetails>
-              {streakData && typeof streakData === 'object' && streakData.streakHistory ? (
+            {streakData && typeof streakData === 'object' && streakData.streakHistory ? (
                 <StreakAnalytics streakData={streakData} />
               ) : (
                 <div className="text-white text-center py-4">
                   No streak data available. Start studying to track your streaks!
                 </div>
               )}
-            </AccordionDetails>
-          </Accordion>
+          </CustomAccordion>
 
           {/* Learning Efficiency Section */}
-          <Accordion
-            expanded={expandedSection === 'learning-efficiency'}
-            onChange={(_, isExpanded) => {
-              setExpandedSection(isExpanded ? 'learning-efficiency' : '');
-              if (isExpanded) {
-                window.location.hash = 'learning-efficiency';
-              }
-            }}
-            sx={{
-              backgroundColor: 'transparent',
-              '&:before': {
-                display: 'none',
-              },
-              '& .MuiAccordionSummary-root': {
-                backgroundColor: '#0a0a0a',
-                borderRadius: '8px 8px 0 0',
-                '&:hover': {
-                  backgroundColor: '#151515',
-                },
-              },
-              '& .MuiAccordionDetails-root': {
-                backgroundColor: '#0a0a0a',
-                borderRadius: '0 0 8px 8px',
-              },
-            }}
+          <CustomAccordion
+            id="learning-efficiency"
+            title="Learning Efficiency"
+            subtitle="Track how effectively youre learning and optimize your study sessions"
+            icon={IconBrain}
+            expandedSection={expandedSection}
+            setExpandedSection={setExpandedSection}
           >
-            <AccordionSummary
-              expandIcon={<IconChevronDown className="text-white" />}
-              id="learning-efficiency"
-            >
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <IconBrain className="text-white w-6 h-6" />
-                  <Typography className="text-white text-xl font-semibold">Learning Efficiency</Typography>
-                </div>
-                <Typography className="text-gray-400 text-sm ml-9">
-                  Track how effectively youre learning and optimize your study sessions
-                </Typography>
-              </div>
-            </AccordionSummary>
-            <AccordionDetails>
-              <LearningEfficiency data={monthlyData} />
-            </AccordionDetails>
-          </Accordion>
+            <LearningEfficiency data={monthlyData} />
+          </CustomAccordion>
 
           {/* Topic Analysis Section */}
-          <Accordion
-            expanded={expandedSection === 'topic-analysis'}
-            onChange={(_, isExpanded) => {
-              setExpandedSection(isExpanded ? 'topic-analysis' : '');
-              if (isExpanded) {
-                window.location.hash = 'topic-analysis';
-              }
-            }}
-            sx={{
-              backgroundColor: 'transparent',
-              '&:before': {
-                display: 'none',
-              },
-              '& .MuiAccordionSummary-root': {
-                backgroundColor: '#0a0a0a',
-                borderRadius: '8px 8px 0 0',
-                '&:hover': {
-                  backgroundColor: '#151515',
-                },
-              },
-              '& .MuiAccordionDetails-root': {
-                backgroundColor: '#0a0a0a',
-                borderRadius: '0 0 8px 8px',
-              },
-            }}
+          <CustomAccordion
+            id="topic-analysis"
+            title="Topic Analysis"
+            subtitle="Deep insights into your learning progress and topic mastery"
+            icon={IconBook}
+            expandedSection={expandedSection}
+            setExpandedSection={setExpandedSection}
           >
-            <AccordionSummary
-              expandIcon={<IconChevronDown className="text-white" />}
-              id="topic-analysis"
-            >
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <IconBook className="text-white w-6 h-6" />
-                  <Typography className="text-white text-xl font-semibold">Topic Analysis</Typography>
-                </div>
-                <Typography className="text-gray-400 text-sm ml-9">
-                  Deep insights into your learning progress and topic mastery
-                </Typography>
-              </div>
-            </AccordionSummary>
-            <AccordionDetails className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <TopicDistribution data={topicDistributionData} />
                 <TopicKnowledge data={topicData} />
               </div>
               <LearningPath data={learningPathData} />
               <AdvancedTopicAnalysis data={topicData} />
-            </AccordionDetails>
-          </Accordion>
+          </CustomAccordion>
 
           {/* Goal Analysis Section */}
-          <Accordion
-            expanded={expandedSection === 'goal-analysis'}
-            onChange={(_, isExpanded) => {
-              setExpandedSection(isExpanded ? 'goal-analysis' : '');
-              if (isExpanded) {
-                window.location.hash = 'goal-analysis';
-              }
-            }}
-            sx={{
-              backgroundColor: 'transparent',
-              '&:before': {
-                display: 'none',
-              },
-              '& .MuiAccordionSummary-root': {
-                backgroundColor: '#0a0a0a',
-                borderRadius: '8px 8px 0 0',
-                '&:hover': {
-                  backgroundColor: '#151515',
-                },
-              },
-              '& .MuiAccordionDetails-root': {
-                backgroundColor: '#0a0a0a',
-                borderRadius: '0 0 8px 8px',
-              },
-            }}
+          <CustomAccordion
+            id="goal-analysis"
+            title="Goal Analysis"
+            subtitle="Visualize your study goals and track your progress"
+            icon={IconTarget}
+            expandedSection={expandedSection}
+            setExpandedSection={setExpandedSection}
           >
-            <AccordionSummary
-              expandIcon={<IconChevronDown className="text-white" />}
-              id="goal-analysis"
-            >
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <IconTarget className="text-white w-6 h-6" />
-                  <Typography className="text-white text-xl font-semibold">Goal Analysis</Typography>
-                </div>
-                <Typography className="text-gray-400 text-sm ml-9">
-                  Visualize your study goals and track your progress
-                </Typography>
-              </div>
-            </AccordionSummary>
-            <AccordionDetails>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <GoalCompletionRate goals={goalsData} />
                 <GoalTypeDistribution goals={goalsData} />
                 <AverageCompletionTime goals={goalsData} />
                 <StreakAnalysis goals={goalsData} />
               </div>
               <GoalAnalytics goalsData={goalsData} />
-            </AccordionDetails>
-          </Accordion>
+          </CustomAccordion>
         </div>
       </div>
     </div>

@@ -32,7 +32,7 @@ const InsightCard = ({ title, description, icon: Icon, children, dataExplanation
             >
               <div className="flex items-center gap-2">
                 <IconInfoCircle className="text-white" size={20} />
-                <Typography className="text-white">Data Details</Typography>
+                <Typography className="text-white">How to use this plot?</Typography>
               </div>
             </AccordionSummary>
             <AccordionDetails className="!p-0 !mt-2">

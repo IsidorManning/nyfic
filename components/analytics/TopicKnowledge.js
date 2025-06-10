@@ -60,6 +60,14 @@ const TopicKnowledge = ({ data }) => {
               <li>Helps identify areas that need more focus (e.g., strong theoretically but weak in problem solving).</li>
             </ul>
           </div>
+          <div>
+            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <p className="text-white/60 text-sm">
+              Check the height of each bar to gauge overall understanding.
+              Hovering shows separate scores so you can pinpoint whether theory
+              or practice needs attention.
+            </p>
+          </div>
         </div>
       }
     >

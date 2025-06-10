@@ -39,6 +39,14 @@ const WeeklyPatterns = ({ data }) => {
               <li>Useful for planning your study schedule</li>
             </ul>
           </div>
+          <div>
+            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <p className="text-white/60 text-sm">
+              Higher bars highlight the days you usually study the most. Compare
+              weekdays and weekends to balance your routine. Aim for consistency
+              by reducing large differences between days.
+            </p>
+          </div>
         </div>
       }
     >

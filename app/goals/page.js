@@ -183,6 +183,7 @@ export default function GoalsPage() {
   const [topics, setTopics] = useState([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState(null);
+  const [preselectedChallenge, setPreselectedChallenge] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -360,6 +361,12 @@ export default function GoalsPage() {
     }
   };
 
+  const handleChallengeClick = (challenge) => {
+    setPreselectedChallenge(challenge);
+    setEditingGoal(null);
+    setIsSidebarOpen(true);
+  };
+
   const filteredGoals = goals.filter(goal => {
     const matchesSearch = goal.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          goal.description.toLowerCase().includes(searchTerm.toLowerCase());
@@ -378,8 +385,12 @@ export default function GoalsPage() {
   return (
     <div className="p-8 bg-black pt-24 min-h-screen">
       <div className="max-w-7xl mx-auto">
+<<<<<<< HEAD
         <StudyChallengesDisplay />
         
+=======
+        <StudyChallengesDisplay onSelect={handleChallengeClick} />
+>>>>>>> b2e8785948352f685f6a1ce147421af4301afb31
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold text-white">Goals</h1>
           <div className="flex gap-4">
@@ -471,9 +482,11 @@ export default function GoalsPage() {
           onClose={() => {
             setIsSidebarOpen(false);
             setEditingGoal(null);
+            setPreselectedChallenge(null);
           }}
           onSave={handleSaveGoal}
           editingGoal={editingGoal}
+          preselectedChallenge={preselectedChallenge}
         />
       </div>
     </div>

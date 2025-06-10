@@ -40,6 +40,14 @@ const StreakAnalytics = ({ streakData }) => {
               <li>Motivates through streak achievements</li>
             </ul>
           </div>
+          <div>
+            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <p className="text-white/60 text-sm">
+              Each line represents your running streak and your personal best.
+              Try to keep the current streak line climbing toward the longest
+              streak to build consistent habits.
+            </p>
+          </div>
         </div>
       }
     >

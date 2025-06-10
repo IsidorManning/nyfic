@@ -45,6 +45,15 @@ const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
               <li>Helps identify patterns and consistency</li>
             </ul>
           </div>
+          <div>
+            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <p className="text-white/60 text-sm">
+              Each bar represents the time you studied on that day. Use the
+              arrows above the chart to change months. Watch the trend line to
+              see whether your overall study time is rising or falling and look
+              for gaps that might indicate missed days.
+            </p>
+          </div>
         </div>
       }
     >
