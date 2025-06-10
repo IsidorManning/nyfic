@@ -35,6 +35,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     handleBreakEnd,
     isPomodoro,
     startPomodoro,
+    handlePomodoroCycleEnd,
     getPomodoroStatus,
     selectedTopic,
     setSelectedTopic,
