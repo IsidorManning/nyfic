@@ -68,6 +68,14 @@ const LearningEfficiency = ({ data }) => {
               Higher values indicate more effective learning sessions.
             </p>
           </div>
+          <div>
+            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <p className="text-white/60 text-sm">
+              The line chart tracks efficiency for each session while the bars
+              compare focus levels. Look for spikes that coincide with high
+              focus to understand what conditions help you learn faster.
+            </p>
+          </div>
         </div>
       }
     >

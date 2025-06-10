@@ -40,6 +40,15 @@ const ProductivityInsights = ({ productivityData }) => {
               <li>Tracks study hours distribution</li>
             </ul>
           </div>
+          <div>
+            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <p className="text-white/60 text-sm">
+              The bars display how focused you were each hour alongside the
+              number of hours studied. Compare the heights to discover when you
+              tend to work best. Schedule challenging tasks during the hours
+              with the highest productivity scores.
+            </p>
+          </div>
         </div>
       }
     >

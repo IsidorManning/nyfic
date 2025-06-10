@@ -49,6 +49,14 @@ const TopicDistribution = ({ data }) => {
               <li>Helps identify focus areas and gaps</li>
             </ul>
           </div>
+          <div>
+            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <p className="text-white/60 text-sm">
+              Longer bars mean you have spent more time on that topic. Hover a
+              bar to see the exact duration. Use this view to balance your study
+              time across subjects.
+            </p>
+          </div>
         </div>
       }
     >
