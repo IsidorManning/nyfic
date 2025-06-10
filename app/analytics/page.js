@@ -12,6 +12,7 @@ import {
   fetchLearningPathData,
   fetchTopicDistributionData,
   fetchGoalsData,
+  fetchEfficiencyMetrics,
 } from '@/lib/utils/analyticsUtils';
 import { 
   IconTarget,
@@ -21,11 +22,7 @@ import {
   IconTimeDuration30,
   IconBook
 } from '@tabler/icons-react';
-<<<<<<< HEAD
-import { Accordion, AccordionSummary, AccordionDetails, Typography } from '@mui/material';
-=======
-import { Tooltip as Accordion, AccordionSummary, AccordionDetails, Typography, Switch, FormControlLabel } from '@mui/material';
->>>>>>> 44f45c9107ffbba2994db9e28aaab2ca8791a152
+import { Accordion, AccordionSummary, AccordionDetails, Typography, Switch, FormControlLabel }  from '@mui/material';
 import StudyTrends from '@/components/analytics/StudyTrends';
 import ProductivityInsights from '@/components/analytics/ProductivityInsights';
 import WeeklyPatterns from '@/components/analytics/WeeklyPatterns';
@@ -42,6 +39,8 @@ import GoalCompletionRate from '@/components/analytics/GoalCompletionRate';
 import GoalTypeDistribution from '@/components/analytics/GoalTypeDistribution';
 import AverageCompletionTime from '@/components/analytics/AverageCompletionTime';
 import StreakAnalysis from '@/components/analytics/StreakAnalysis';
+import EfficiencyMetrics from '@/components/analytics/EfficiencyMetrics';
+
 import {
   generateDummyStudyTrendsData,
   generateDummyProductivityData,
@@ -69,6 +68,7 @@ export default function AnalyticsPage() {
   const [learningPathData, setLearningPathData] = useState([]);
   const [topicDistributionData, setTopicDistributionData] = useState([]);
   const [goalsData, setGoalsData] = useState([]);
+  const [efficiencyMetrics, setEfficiencyMetrics] = useState(null);
   const [expandedSection, setExpandedSection] = useState('time-analysis');
   const [useDummyData, setUseDummyData] = useState(false);
 
@@ -135,6 +135,9 @@ export default function AnalyticsPage() {
           const topics = await fetchTopicData(uid);
           setTopicData(topics);
 
+          const efficiency = await fetchEfficiencyMetrics(uid);
+          setEfficiencyMetrics(efficiency);
+
           const topicDist = await fetchTopicDistributionData(uid, topics);
           setTopicDistributionData(topicDist);
 
@@ -196,7 +199,7 @@ export default function AnalyticsPage() {
                 }}
               />
             }
-            label={<Typography className="text-white text-sm">Use Dummy Data</Typography>}
+            label={<Typography className="text-white text-sm">Use Dummy Data!</Typography>}
           />
         </div>
         <div className="space-y-4 bg-black">
@@ -252,6 +255,7 @@ export default function AnalyticsPage() {
                 <WeeklyPatterns data={weeklyData} />
               </div>
               <FocusMetrics data={focusData} />
+              <EfficiencyMetrics data={efficiencyMetrics} />
             </AccordionDetails>
           </Accordion>
 

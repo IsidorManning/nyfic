@@ -13,6 +13,41 @@ const StudyChallengesDisplay = () => {
   const [challenges, setChallenges] = useState([]);
   const { user } = useAuth();
   const [error, setError] = useState(null);
+  const [selectedChallenge, setSelectedChallenge] = useState(null);
+
+  const handleChallengeSelect = (challenge) => {
+    setSelectedChallenge(challenge);
+    const today = new Date();
+    let endDate = new Date(today);
+
+    switch (challenge.time_frame) {
+      case '1_day':
+        endDate.setDate(today.getDate() + 1);
+        break;
+      case '2_days':
+        endDate.setDate(today.getDate() + 2);
+        break;
+      case '7_days':
+        endDate.setDate(today.getDate() + 7);
+        break;
+      case '30_days':
+        endDate.setDate(today.getDate() + 30);
+        break;
+      default:
+        endDate.setDate(today.getDate() + 7);
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      title: challenge.title,
+      description: challenge.description,
+      goal_type: 'challenge',
+      target_value: challenge.target_value,
+      start_date: formatDateForInput(today.toISOString()),
+      end_date: formatDateForInput(endDate.toISOString()),
+      challenge_requirements: challenge.requirements
+    }));
+  };
 
   const fetchChallenges = async () => {
     try {
