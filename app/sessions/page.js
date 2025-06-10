@@ -109,21 +109,21 @@ const Timer = ({ initialDuration, initialTopic }) => {
     }
   }, [initialDuration, startTimer]);
 
-  const handleStart = () => {
+  const handleStart = async () => {
     if (remainingTime > 0) {
-      setInitialTime(remainingTime);
-      startTimer(remainingTime, isBreak);
+      await startTimer(remainingTime, isBreak);
       setHasStarted(true);
+      setInitialTime(remainingTime);
     }
   };
 
-  const handlePlayButtonClick = () => {
-    if (hasStarted == false) {
-      handleTimeSubmit();
+  const handlePlayButtonClick = async () => {
+    if (hasStarted === false) {
+      await handleTimeSubmit();
     } else {
-      handleStart();
+      await handleStart();
     }
-  }
+  };
 
   const handlePause = async () => {
     await pauseTimer();
@@ -156,8 +156,13 @@ const Timer = ({ initialDuration, initialTopic }) => {
   }, [remainingTime]);
 
   const handlePomodoroCases = async () => {
+    /* (handlePomodoroCycleEnd return data)
+      shouldEnd: false,
+      isBreak: true,
+      duration: pomodoroSettings.shortBreakDuration * 60
+    */
     const next_cycle_data = await handlePomodoroCycleEnd();
-  
+
     if (next_cycle_data.shouldEnd === true) {
       handleExit();
     } else if (next_cycle_data.shouldEnd === false && next_cycle_data.isBreak === true) {
@@ -190,7 +195,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     setInputTime(formatted);
   };
 
-  const handleTimeSubmit = () => { 
+  const handleTimeSubmit = async () => {
 
     if (!rawInput) {
       setIsEditing(false);
@@ -220,16 +225,17 @@ const Timer = ({ initialDuration, initialTopic }) => {
     const total = hours * 3600 + minutes * 60 + seconds;
 
     if (total > 0) {
+      await startTimer(total);
+      setHasStarted(true);
       setInitialTime(total);
-      startTimer(total);
       setIsEditing(false);
       setHasStarted(true)
     }
   };
 
-  const handlePresetSelect = (sec) => {
+  const handlePresetSelect = async (sec) => {
+    await startTimer(sec);
     setInitialTime(sec);
-    startTimer(sec);
     setShowPresets(false);
     setIsEditing(false);
   };
@@ -343,8 +349,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
       };
       const result = await startPomodoro(settingsInSeconds);
       if (result) {
+        await startTimer(result.remainingTime);
         setInitialTime(result.remainingTime);
-        startTimer(result.remainingTime);
+        setHasStarted(true);
       }
       setShowPomodoroSettings(false);
       setHasStarted(true);
