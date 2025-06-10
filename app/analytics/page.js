@@ -21,7 +21,11 @@ import {
   IconTimeDuration30,
   IconBook
 } from '@tabler/icons-react';
+<<<<<<< HEAD
 import { Accordion, AccordionSummary, AccordionDetails, Typography } from '@mui/material';
+=======
+import { Tooltip as Accordion, AccordionSummary, AccordionDetails, Typography, Switch, FormControlLabel } from '@mui/material';
+>>>>>>> 44f45c9107ffbba2994db9e28aaab2ca8791a152
 import StudyTrends from '@/components/analytics/StudyTrends';
 import ProductivityInsights from '@/components/analytics/ProductivityInsights';
 import WeeklyPatterns from '@/components/analytics/WeeklyPatterns';
@@ -38,6 +42,18 @@ import GoalCompletionRate from '@/components/analytics/GoalCompletionRate';
 import GoalTypeDistribution from '@/components/analytics/GoalTypeDistribution';
 import AverageCompletionTime from '@/components/analytics/AverageCompletionTime';
 import StreakAnalysis from '@/components/analytics/StreakAnalysis';
+import {
+  generateDummyStudyTrendsData,
+  generateDummyProductivityData,
+  generateDummyWeeklyData,
+  generateDummyFocusData,
+  generateDummyStreakData,
+  generateDummyTopics,
+  generateDummySessions,
+  generateDummyGoalsData,
+  generateDummyTopicDistribution,
+  generateDummyLearningPathData,
+} from '@/lib/utils/dummyAnalyticsData';
 
 export default function AnalyticsPage() {
   const { user } = useAuth();
@@ -54,6 +70,7 @@ export default function AnalyticsPage() {
   const [topicDistributionData, setTopicDistributionData] = useState([]);
   const [goalsData, setGoalsData] = useState([]);
   const [expandedSection, setExpandedSection] = useState('time-analysis');
+  const [useDummyData, setUseDummyData] = useState(false);
 
   // Add hash navigation handling
   useEffect(() => {
@@ -78,42 +95,55 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     const loadData = async () => {
-      if (!user) return;
       setLoading(true);
       try {
-        const uid = user.id;
+        if (useDummyData) {
+          const sessions = generateDummySessions(currentMonth);
+          setMonthlyData(sessions);
+          settimeSpentThisMonth(generateDummyStudyTrendsData(currentMonth));
+          setProductivityData(generateDummyProductivityData());
+          setWeeklyData(generateDummyWeeklyData());
+          setFocusData(generateDummyFocusData());
+          setStreakData(generateDummyStreakData());
+          const topics = generateDummyTopics();
+          setTopicData(topics);
+          setTopicDistributionData(generateDummyTopicDistribution());
+          setGoalsData(generateDummyGoalsData());
+          setLearningPathData(generateDummyLearningPathData());
+        } else {
+          if (!user) return;
+          const uid = user.id;
 
-        const monthly = await fetchMonthlyData(uid, currentMonth);
-        setMonthlyData(monthly);
+          const monthly = await fetchMonthlyData(uid, currentMonth);
+          setMonthlyData(monthly);
 
-        const timeStudiedThisMonth = await fetchMonthlyStudyTime(uid, currentMonth);
-        settimeSpentThisMonth(timeStudiedThisMonth);
+          const timeStudiedThisMonth = await fetchMonthlyStudyTime(uid, currentMonth);
+          settimeSpentThisMonth(timeStudiedThisMonth);
 
-        fetchMonthlyStudyTime
+          const productivity = await fetchProductivityData(uid);
+          setProductivityData(productivity);
 
-        const productivity = await fetchProductivityData(uid);
-        setProductivityData(productivity);
+          const weekly = await fetchWeeklyData(uid);
+          setWeeklyData(weekly);
 
-        const weekly = await fetchWeeklyData(uid);
-        setWeeklyData(weekly);
+          const focus = await fetchFocusData(uid);
+          setFocusData(focus);
 
-        const focus = await fetchFocusData(uid);
-        setFocusData(focus);
+          const streak = await fetchStreakData(uid);
+          setStreakData(streak);
 
-        const streak = await fetchStreakData(uid);
-        setStreakData(streak);
+          const topics = await fetchTopicData(uid);
+          setTopicData(topics);
 
-        const topics = await fetchTopicData(uid);
-        setTopicData(topics);
+          const topicDist = await fetchTopicDistributionData(uid, topics);
+          setTopicDistributionData(topicDist);
 
-        const topicDist = await fetchTopicDistributionData(uid, topics);
-        setTopicDistributionData(topicDist);
+          const goals = await fetchGoalsData(uid);
+          setGoalsData(goals);
 
-        const goals = await fetchGoalsData(uid);
-        setGoalsData(goals);
-
-        const learningPath = fetchLearningPathData(topics);
-        setLearningPathData(learningPath);
+          const learningPath = fetchLearningPathData(topics);
+          setLearningPathData(learningPath);
+        }
       } catch (error) {
         console.error('Error loading analytics data:', error);
       } finally {
@@ -122,7 +152,7 @@ export default function AnalyticsPage() {
     };
 
     loadData();
-  }, [currentMonth, user]);
+  }, [currentMonth, user, useDummyData]);
 
   useEffect(() => {
     if (topicData.length > 0) {
@@ -153,6 +183,21 @@ export default function AnalyticsPage() {
           <p className="text-white mt-2">
             Gain insights into your study patterns and optimize your learning journey
           </p>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={useDummyData}
+                onChange={(e) => setUseDummyData(e.target.checked)}
+                sx={{
+                  '& .MuiSwitch-switchBase.Mui-checked': {
+                    color: '#CEABB1',
+                    '& + .MuiSwitch-track': { backgroundColor: '#CEABB1' },
+                  },
+                }}
+              />
+            }
+            label={<Typography className="text-white text-sm">Use Dummy Data</Typography>}
+          />
         </div>
         <div className="space-y-4 bg-black">
           {/* Time Analysis Section */}
