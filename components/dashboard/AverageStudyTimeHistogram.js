@@ -49,7 +49,7 @@ const AverageStudyTimeHistogram = () => {
             dayMap.set(dayOfWeek, { total: 0, count: 0 });
           }
           const dayData = dayMap.get(dayOfWeek);
-          dayData.total += session.duration_seconds;
+          dayData.total += session.total_seconds;
           dayData.count += 1;
 
           // Process by hour of day
@@ -57,7 +57,7 @@ const AverageStudyTimeHistogram = () => {
             weekMap.set(hourOfDay, { total: 0, count: 0 });
           }
           const hourData = weekMap.get(hourOfDay);
-          hourData.total += session.duration_seconds;
+          hourData.total += session.total_seconds;
           hourData.count += 1;
         });
 

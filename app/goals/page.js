@@ -9,6 +9,7 @@ import GoalCompletionMetrics from '@/components/goals/GoalCompletionMetrics';
 import AnalysisLink from '@/components/AnalysisLink';
 import GoalsSidebar from '@/components/goals/GoalsSidebar';
 import CustomTooltip from '@/components/CustomTooltip';
+import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
 
 const DeleteConfirmationDialog = ({ isOpen, onClose, onConfirm, goalTitle }) => {
   return (
@@ -377,6 +378,7 @@ export default function GoalsPage() {
   return (
     <div className="p-8 bg-black pt-24 min-h-screen">
       <div className="max-w-7xl mx-auto">
+        <StudyChallengesDisplay />
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold text-white">Goals</h1>
           <div className="flex gap-4">

@@ -24,6 +24,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const { user } = useAuth();
   const { 
     remainingTime, 
+    totalStudyTime,
     isRunning, 
     formatTime, 
     startTimer, 
@@ -41,7 +42,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     setSelectedTopic,
     pomodoroSettings,
     setPomodoroSettings,
-    addTime
+    addTime,
   } = useTimer();
   
   const [isEditing, setIsEditing] = useState(false);
@@ -110,9 +111,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   const handleStart = () => {
     if (remainingTime > 0) {
-      setHasStarted(true);
       setInitialTime(remainingTime);
       startTimer(remainingTime, isBreak);
+      setHasStarted(true);
     }
   };
 
@@ -145,31 +146,27 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   // Functionality for when timer naturally hits 0
   useEffect(() => {
-    if (remainingTime === 0 && !isBreak && hasStarted) {
+    if (remainingTime === 0 && !isBreak && hasStarted && totalStudyTime > 0) {
       if (isPomodoro) {
         handlePomodoroCases()
       } else {
         handleExit()
       }
     }
-  }, [remainingTime, initialTime, isBreak, isPomodoro, hasStarted, handleTimerEnd]);
+  }, [remainingTime]);
 
-  const handlePomodoroCases = () => {
-    /* (handlePomodoroCycleEnd return data)
-      shouldEnd: false,
-      isBreak: true,
-      duration: pomodoroSettings.shortBreakDuration * 60
-    */
-    const next_cycle_data = handlePomodoroCycleEnd()
-
-    if (next_cycle_data.shouldEnd == true) {
-      handleExit()
-    } else if (next_cycle_data.shouldEnd == false && next_cycle_data.isBreak == true) {
-      startTimer(next_cycle_data.duration, true)
-    } else if (next_cycle_data.shouldEnd == false && next_cycle_data.isBreak == false) {
-      startTimer(next_cycle_data.duration, false)
+  const handlePomodoroCases = async () => {
+    const next_cycle_data = await handlePomodoroCycleEnd();
+  
+    if (next_cycle_data.shouldEnd === true) {
+      handleExit();
+    } else if (next_cycle_data.shouldEnd === false && next_cycle_data.isBreak === true) {
+      await startTimer(next_cycle_data.duration, true);
+    } else if (next_cycle_data.shouldEnd === false && next_cycle_data.isBreak === false) {
+      await startTimer(next_cycle_data.duration, false);
     }
-  }
+  };
+  
 
   const handleTimerClickEvent = () => {
     if (!isRunning && !isEditing) {
@@ -223,10 +220,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
     const total = hours * 3600 + minutes * 60 + seconds;
 
     if (total > 0) {
-      setHasStarted(true)
       setInitialTime(total);
       startTimer(total);
       setIsEditing(false);
+      setHasStarted(true)
     }
   };
 
@@ -335,6 +332,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   const handleStartPomodoro = async () => {
+
     try {
       // Convert minutes to seconds for the timer
       const settingsInSeconds = {
@@ -347,9 +345,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
       if (result) {
         setInitialTime(result.remainingTime);
         startTimer(result.remainingTime);
-        setHasStarted(true);
       }
       setShowPomodoroSettings(false);
+      setHasStarted(true);
     } catch (error) {
       console.error('Error starting Pomodoro:', error);
       alert('Failed to start Pomodoro session. Please try again.');
