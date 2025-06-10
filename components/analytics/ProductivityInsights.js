@@ -25,11 +25,11 @@ const ProductivityInsights = ({ productivityData }) => {
           <div>
             <h4 className="text-white font-semibold mb-2">Data Structure</h4>
             <pre className="bg-black p-3 rounded-lg text-sm">
-{`{
-  hour: number,           // Hour of the day (0-23)
-  productivity: number,   // Productivity score (0-100)
-  studyHours: number     // Hours studied
-}`}
+              {`{
+                hour: number,           // Hour of the day (0-23)
+                productivity: number,   // Productivity score (0-100)
+                studyHours: number     // Hours studied
+              }`}
             </pre>
           </div>
           <div>

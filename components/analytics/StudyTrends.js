@@ -50,7 +50,7 @@ const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
     >
       <div className="flex justify-between items-center mb-4">
         <button
-          onClick={() => onMonthChange('prev')}
+          onClick={() => onMonthChange(-1)}
           className="p-2 text-white hover:text-pink transition-colors"
         >
           <IconChevronLeft size={24} />
@@ -59,7 +59,7 @@ const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
           {formatMonth(currentMonth)}
         </h3>
         <button
-          onClick={() => onMonthChange('next')}
+          onClick={() => onMonthChange(+1)}
           className="p-2 text-white hover:text-pink transition-colors"
         >
           <IconChevronRight size={24} />

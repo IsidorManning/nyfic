@@ -21,7 +21,7 @@ import {
   IconTimeDuration30,
   IconBook
 } from '@tabler/icons-react';
-import { Tooltip as Accordion, AccordionSummary, AccordionDetails, Typography} from '@mui/material';
+import { Accordion, AccordionSummary, AccordionDetails, Typography } from '@mui/material';
 import StudyTrends from '@/components/analytics/StudyTrends';
 import ProductivityInsights from '@/components/analytics/ProductivityInsights';
 import WeeklyPatterns from '@/components/analytics/WeeklyPatterns';
@@ -203,7 +203,7 @@ export default function AnalyticsPage() {
                 onMonthChange={handleMonthChange} 
               />
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <ProductivityInsights data={productivityData} />
+                <ProductivityInsights productivityData={productivityData} />                
                 <WeeklyPatterns data={weeklyData} />
               </div>
               <FocusMetrics data={focusData} />
