@@ -108,16 +108,24 @@ const AdvancedTopicAnalysis = ({ data }) => {
 }`}
               </pre>
             </div>
-            <div>
-              <h4 className="text-white font-semibold mb-2">Visualization Details</h4>
-              <ul className="list-disc pl-4 space-y-2">
-                <li>Shows topic mastery levels</li>
-                <li>Tracks confidence scores</li>
-                <li>Analyzes study time distribution</li>
-              </ul>
-            </div>
+          <div>
+            <h4 className="text-white font-semibold mb-2">Visualization Details</h4>
+            <ul className="list-disc pl-4 space-y-2">
+              <li>Shows topic mastery levels</li>
+              <li>Tracks confidence scores</li>
+              <li>Analyzes study time distribution</li>
+            </ul>
           </div>
-        }
+          <div>
+            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <p className="text-white/60 text-sm">
+              Compare the bars to see which aspects of a topic are strongest.
+              The average line gives an overall picture of mastery. Focus on
+              topics where the bars are uneven or the average is low.
+            </p>
+          </div>
+        </div>
+      }
       >
         <div className="h-[300px]">
           <ResponsiveContainer width="100%" height="100%">

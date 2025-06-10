@@ -100,6 +100,14 @@ const LearningPath = ({ data }) => {
               Historical topics are preserved in your topic list but not shown here to keep the focus on your current learning journey.
             </p>
           </div>
+          <div>
+            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <p className="text-white/60 text-sm">
+              Status icons indicate your progress for each topic. Follow the
+              progress bars to see which subjects are close to completion and
+              which ones need more time.
+            </p>
+          </div>
         </div>
       }
     >
