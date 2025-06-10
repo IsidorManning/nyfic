@@ -30,11 +30,11 @@ const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
           <div>
             <h4 className="text-white font-semibold mb-2">Data Structure</h4>
             <pre className="bg-black p-3 rounded-lg text-sm">
-{`{
-  date: string,    // Date of study session
-  hours: number,   // Hours studied
-  trend: number    // Moving average trend
-}`}
+              {`{
+                date: string,    // Date of study session
+                hours: number,   // Hours studied
+                trend: number    // Moving average trend
+              }`}
             </pre>
           </div>
           <div>
