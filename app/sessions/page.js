@@ -19,7 +19,6 @@ import Celebration from '@/components/sessions/Celebration';
 import CircularProgress from '@/components/sessions/CircularProgress';
 import CustomTooltip from '@/components/CustomTooltip';
 import AnalysisLink from '@/components/AnalysisLink';
-import next from 'next';
 
 const Timer = ({ initialDuration, initialTopic }) => {
   const { user } = useAuth();
@@ -36,6 +35,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     handleBreakEnd,
     isPomodoro,
     startPomodoro,
+    handlePomodoroCycleEnd,
     getPomodoroStatus,
     selectedTopic,
     setSelectedTopic,
@@ -82,7 +82,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
             .order('created_at', { ascending: false });
 
           if (error) throw error;
-          console.log('Fetched topics from database:', data);
           setTopics(data || []);
         } catch (error) {
           console.error('Error fetching topics:', error);
@@ -97,14 +96,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   useEffect(() => {
     if (initialTopic) {
-      console.log('Setting initial topic:', initialTopic);
       setSelectedTopic(initialTopic);
     }
   }, [initialTopic, setSelectedTopic]);
 
-  useEffect(() => {
-    console.log('Timer component - selectedTopic changed:', selectedTopic);
-  }, [selectedTopic]);
 
   useEffect(() => {
     if (initialDuration) {
@@ -116,10 +111,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const handleStart = () => {
     if (remainingTime > 0) {
       setHasStarted(true);
-      console.log('Starting timer with topic:', selectedTopic);
-      console.log('Topic ID type:', typeof selectedTopic?.id);
-      console.log('Topic ID value:', selectedTopic?.id);
-      console.log('Topic ID string representation:', String(selectedTopic?.id));
       setInitialTime(remainingTime);
       startTimer(remainingTime, isBreak);
     }
@@ -134,29 +125,20 @@ const Timer = ({ initialDuration, initialTopic }) => {
   }
 
   const handlePause = async () => {
-    console.log('handlePause: Starting pause operation');
     await pauseTimer();
   };
 
   const handleAddTime = async (seconds) => {
-    console.log('handleAddTime called with seconds:', seconds);
-    console.log('Current state:', { isRunning, remainingTime });
-    
     if (isRunning) {
-      console.log('Timer is running, pausing first...');
       await pauseTimer();
-      console.log('Adding time...');
       await addTime(seconds);
-      console.log('Resuming timer...');
       await resumeTimer();
     } else {
-      console.log('Timer is not running, adding time directly...');
       await addTime(seconds);
     }
   };
 
   const handleExit = () => {
-    console.log("ending session")
     handleTimerEnd(true);
     setShowCelebration(true);
   };
@@ -262,10 +244,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   const handleBreakToggle = () => {
     if (isBreak) {
-      console.log('handleBreakToggle: Ending break');
       handleBreakEnd();
     } else {
-      console.log('handleBreakToggle: Starting break');
       startBreak();
     }
   };
