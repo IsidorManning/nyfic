@@ -1,7 +1,7 @@
 import { Inter } from "next/font/google";
 import "./globals.css";
-import Footer from "@/components/Footer"
-import Navbar from "@/components/Navbar"
+import Footer from "@/components/Footer";
+import NavbarWrapper from "@/components/NavbarWrapper";
 import { AuthProvider } from '@/lib/AuthContext';
 import { TimerProvider } from '@/lib/TimerContext';
 import ThemeRegistry from '@/components/ThemeRegistry';
@@ -22,8 +22,7 @@ export default function RootLayout({ children }) {
         <AuthProvider>
           <TimerProvider>
             <ThemeRegistry>
-              <Navbar />
-              <div className="h-0 sm:h-[65px]"></div>
+              <NavbarWrapper />
               <main className="px-4 sm:px-6 md:px-8 lg:px-10 xl:px-40 py-6 md:py-8 lg:py-10">
                 {children}
               </main>

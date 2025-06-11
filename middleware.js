@@ -2,10 +2,10 @@ import { createMiddlewareClient } from '@supabase/auth-helpers-nextjs';
 import { NextResponse } from 'next/server';
 
 // Log when the middleware file loads so we know it's being executed
-console.log('🔄 Middleware file loaded');
+console.log('Middleware file loaded');
 
 export async function middleware(req) {
-  console.log('🔒 Middleware executing for path:', req.nextUrl.pathname);
+  console.log('Middleware executing for path:', req.nextUrl.pathname);
 
   // Skip middleware for static files and public assets
   if (
@@ -14,7 +14,7 @@ export async function middleware(req) {
     req.nextUrl.pathname.startsWith('/favicon.ico') ||
     req.nextUrl.pathname.startsWith('/public')
   ) {
-    console.log('⏭️ Skipping middleware for static file');
+    console.log('Skipping middleware for static file');
     return NextResponse.next();
   }
 
@@ -30,7 +30,7 @@ export async function middleware(req) {
     const { data: { user }, error } = await supabase.auth.getUser();
 
     if (error) {
-      console.error('❌ Error getting user:', error);
+      console.error('Error getting user:', error);
       return res;
     }
 
@@ -39,21 +39,21 @@ export async function middleware(req) {
     const isPublicRoute = publicRoutes.some((route) => req.nextUrl.pathname.startsWith(route));
     // Redirect authenticated users away from public pages
     if (user && isPublicRoute) {
-      console.log('➡️ Authenticated user on public route, redirecting to dashboard');
+      console.log('Authenticated user on public route, redirecting to dashboard');
       return NextResponse.redirect(new URL('/dashboard', req.url));
     }
 
 
     // If user is not signed in and trying to access a protected route
     if (!user && !isPublicRoute) {
-      console.log('⚠️ Unauthenticated user trying to access protected route, redirecting to landing');
+      console.log('Unauthenticated user trying to access protected route, redirecting to landing');
       return NextResponse.redirect(new URL('/', req.url));
     }
 
 
     // If user is not signed in and trying to access a protected route
     if (!session && !isPublicRoute) {
-      console.log('⚠️ Unauthenticated user trying to access protected route, redirecting to landing');
+      console.log('Unauthenticated user trying to access protected route, redirecting to landing');
       return NextResponse.redirect(new URL('/', req.url));
     }
 

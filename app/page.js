@@ -3,23 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import Link from 'next/link';
-<<<<<<< HEAD
-import {
-  IconClock,
-  IconChartBar,
-  IconTarget,
-  IconBook,
-  IconCalendar,
-  IconArrowDown,
-  IconArrowLeft,
-  IconArrowRight,
-  IconBrain,
-} from '@tabler/icons-react';
-import { Button } from '@mui/material';;
-=======
 import { IconBrandGoogle, IconBrandGithub, IconClock, IconChartBar, IconTarget, IconBook, IconCalendar, IconArrowDown } from '@tabler/icons-react';
 import { Button } from '@mui/material';
->>>>>>> 968729f5daa8a041ed24a63a6a4d405e7f7b7d33
 
 export default function Home() {
   const { session, loading } = useAuth();
