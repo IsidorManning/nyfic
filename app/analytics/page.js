@@ -17,17 +17,12 @@ import {
 import { 
   IconTarget,
   IconBrain,
-  IconChevronDown,
   IconFlame,
   IconTimeDuration30,
   IconBook
 } from '@tabler/icons-react';
-<<<<<<< HEAD
-import { Accordion, AccordionSummary, AccordionDetails, Typography, Switch, FormControlLabel }  from '@mui/material';
-=======
 import { Typography, Switch, FormControlLabel } from '@mui/material';
 import CustomAccordion from '@/components/CustomAccordion';
->>>>>>> b2e8785948352f685f6a1ce147421af4301afb31
 import StudyTrends from '@/components/analytics/StudyTrends';
 import ProductivityInsights from '@/components/analytics/ProductivityInsights';
 import WeeklyPatterns from '@/components/analytics/WeeklyPatterns';
@@ -217,36 +212,6 @@ export default function AnalyticsPage() {
             expandedSection={expandedSection}
             setExpandedSection={setExpandedSection}
           >
-<<<<<<< HEAD
-            <AccordionSummary
-              expandIcon={<IconChevronDown className="text-white" />}
-              id="time-analysis"
-            >
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <IconTimeDuration30 className="text-white w-6 h-6" />
-                  <Typography className="text-white text-xl font-semibold">Time Analysis</Typography>
-                </div>
-                <Typography className="text-gray-400 text-sm ml-9">
-                  Track your study time, breaks, and focus patterns throughout the day
-                </Typography>
-              </div>
-            </AccordionSummary>
-            <AccordionDetails>
-              <StudyTrends 
-                data={timeSpentThisMonth} 
-                currentMonth={currentMonth} 
-                onMonthChange={handleMonthChange} 
-              />
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <ProductivityInsights productivityData={productivityData} />                
-                <WeeklyPatterns data={weeklyData} />
-              </div>
-              <FocusMetrics data={focusData} />
-              <EfficiencyMetrics data={efficiencyMetrics} />
-            </AccordionDetails>
-          </Accordion>
-=======
             <StudyTrends
               data={timeSpentThisMonth}
               currentMonth={currentMonth}
@@ -257,8 +222,8 @@ export default function AnalyticsPage() {
               <WeeklyPatterns data={weeklyData} />
             </div>
             <FocusMetrics data={focusData} />
+            <EfficiencyMetrics data={efficiencyMetrics}/>
           </CustomAccordion>
->>>>>>> b2e8785948352f685f6a1ce147421af4301afb31
 
           {/* Streak & Consistency Section */}
           <CustomAccordion

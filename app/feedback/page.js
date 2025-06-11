@@ -54,7 +54,7 @@ export default function Feedback() {
     <ProtectedRoute>
       <div className="min-h-screen bg-black text-white py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto">
-          <div className="bg-gray-900/50 backdrop-blur-sm shadow-xl sm:rounded-lg border border-gray-800">
+          <div className="bg-black backdrop-blur-sm shadow-xl sm:rounded-lg border border-gray-800">
             <div className="px-4 py-5 sm:p-6">
               <h3 className="text-2xl font-bold text-pink mb-2">
                 Send Feedback
@@ -129,7 +129,7 @@ export default function Feedback() {
                   <button
                     type="submit"
                     disabled={status.loading}
-                    className={`inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-pink hover:bg-pink/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink focus:ring-offset-gray-900 ${
+                    className={`inline-flex hover:cursor-pointer items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-pink hover:bg-pink/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink focus:ring-offset-gray-900 ${
                       status.loading ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
                   >

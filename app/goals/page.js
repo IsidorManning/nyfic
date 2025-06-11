@@ -385,12 +385,6 @@ export default function GoalsPage() {
   return (
     <div className="p-8 bg-black pt-24 min-h-screen">
       <div className="max-w-7xl mx-auto">
-<<<<<<< HEAD
-        <StudyChallengesDisplay />
-        
-=======
-        <StudyChallengesDisplay onSelect={handleChallengeClick} />
->>>>>>> b2e8785948352f685f6a1ce147421af4301afb31
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold text-white">Goals</h1>
           <div className="flex gap-4">
@@ -476,6 +470,10 @@ export default function GoalsPage() {
             ))}
           </div>
         </AnimatePresence>
+
+        <div className='p-2'>
+          <StudyChallengesDisplay onSelect={handleChallengeClick} />
+        </div>
 
         <GoalsSidebar
           isOpen={isSidebarOpen}
