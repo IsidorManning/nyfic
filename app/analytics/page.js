@@ -252,7 +252,11 @@ export default function AnalyticsPage() {
             expandedSection={expandedSection}
             setExpandedSection={setExpandedSection}
           >
-            <LearningEfficiency data={monthlyData} />
+            <LearningEfficiency
+              sessions={monthlyData}
+              topics={topicData}
+              currentMonth={currentMonth}
+            />
           </CustomAccordion>
 
           {/* Topic Analysis Section */}
