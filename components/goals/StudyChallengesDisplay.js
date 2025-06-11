@@ -1,15 +1,15 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Box, Stack, Paper, Typography } from '@mui/material';
+import { 
+  Box,
+  Stack,
+  Paper,
+  Typography,
+} from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
 
-const StudyChallengesDisplay = ({
-  selectedChallengeId,
-  onSelect,
-  title = 'Up for a challenge?'
-}) => {
+const StudyChallengesDisplay = () => {
   const [challenges, setChallenges] = useState([]);
   const { user } = useAuth();
   const [error, setError] = useState(null);
@@ -68,25 +68,22 @@ const StudyChallengesDisplay = ({
   }, [user]);
 
   return (
-    <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.1)' }}>
-      <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>{title}</Typography>
-      {error && (
-        <Typography variant="body2" sx={{ color: '#EF4444', mb: 2 }}>{error}</Typography>
-      )}
+    <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.05)' }}>
+      <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>Up for a challenge?</Typography>
       <Stack spacing={2} sx={{ maxHeight: '300px', overflowY: 'auto' }}>
         {challenges.map((challenge) => (
           <Paper
             key={challenge.id}
-            onClick={() => onSelect && onSelect(challenge)}
+            onClick={() => handleChallengeSelect(challenge)}
             elevation={0}
             sx={{
               p: 2,
-              cursor: onSelect ? 'pointer' : 'default',
-              bgcolor: selectedChallengeId === challenge.id ? 'rgba(206, 171, 177, 0.2)' : 'rgba(206, 171, 177, 0.1)',
+              cursor: 'pointer',
+              bgcolor: selectedChallenge?.id === challenge.id ? 'rgba(206, 171, 177, 0.2)' : 'rgba(206, 171, 177, 0.1)',
               border: '1px solid',
-              borderColor: selectedChallengeId === challenge.id ? '#CEABB1' : 'transparent',
+              borderColor: selectedChallenge?.id === challenge.id ? '#CEABB1' : 'transparent',
               '&:hover': {
-                bgcolor: onSelect ? 'rgba(206, 171, 177, 0.15)' : 'rgba(206, 171, 177, 0.1)',
+                bgcolor: 'rgba(206, 171, 177, 0.15)',
               },
             }}
           >
@@ -128,7 +125,7 @@ const StudyChallengesDisplay = ({
         ))}
       </Stack>
     </Paper>
-  );
-};
+  )
+}
 
-export default StudyChallengesDisplay;
+export default StudyChallengesDisplay

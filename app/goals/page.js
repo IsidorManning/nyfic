@@ -471,7 +471,7 @@ export default function GoalsPage() {
           </div>
         </AnimatePresence>
 
-        <div className='p-2'>
+        <div className='mt-8'>
           <StudyChallengesDisplay onSelect={handleChallengeClick} />
         </div>
 

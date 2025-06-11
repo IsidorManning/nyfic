@@ -6,7 +6,7 @@ import {
   IconPlus, 
   IconFilter,
 } from '@tabler/icons-react';
-import { Button, Menu, MenuItem, IconButton } from '@mui/material';
+import { Button, IconButton } from '@mui/material';
 import TopicSidebar from '@/components/topics/knowledge/TopicSidebar';
 import FieldSection from '@/components/topics/knowledge/FieldSection';
 import TopicOverview from '@/components/topics/knowledge/TopicOverview';
@@ -81,6 +81,7 @@ export default function TopicsKnowledgePage() {
         resources: topicData.resources || [],
         notes: topicData.notes,
         end_date: topicData.end_date || null,
+        average_knowledge: ((topicData.theoretical + topicData.practical + topicData.problem_solving + topicData.recent_practice) / 4).toFixed(2)
       };
 
       const { error } = await supabase
@@ -109,6 +110,7 @@ export default function TopicsKnowledgePage() {
         resources: updatedData.resources || [],
         notes: updatedData.notes,
         end_date: updatedData.end_date || null,
+        average_knowledge: ((updatedData.theoretical + updatedData.practical + updatedData.problem_solving + updatedData.recent_practice) / 4).toFixed(2)
       };
 
       const { error } = await supabase

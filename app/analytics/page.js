@@ -106,8 +106,8 @@ export default function AnalyticsPage() {
           setFocusData(generateDummyFocusData());
           setEfficiencyMetrics(generateDummyEfficiencyData())
           setStreakData(generateDummyStreakData());
-          const topics = generateDummyTopics();
-          setTopicData(topics);
+          const dummyTopics = generateDummyTopics();
+          setTopicData(dummyTopics);
           setTopicDistributionData(generateDummyTopicDistribution());
           setGoalsData(generateDummyGoalsData());
           setLearningPathData(generateDummyLearningPathData());
@@ -270,12 +270,10 @@ export default function AnalyticsPage() {
             expandedSection={expandedSection}
             setExpandedSection={setExpandedSection}
           >
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <TopicDistribution data={topicDistributionData} />
-                <TopicKnowledge data={topicData} />
-              </div>
-              <LearningPath data={learningPathData} />
-              <AdvancedTopicAnalysis data={topicData} />
+            <TopicDistribution data={topicDistributionData} />
+            <TopicKnowledge data={topicData} />
+            <LearningPath data={learningPathData} />
+            <AdvancedTopicAnalysis data={topicData} />
           </CustomAccordion>
 
           {/* Goal Analysis Section */}

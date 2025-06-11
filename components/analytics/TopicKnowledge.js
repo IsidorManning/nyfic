@@ -15,14 +15,16 @@ const TopicKnowledge = ({ data }) => {
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       const topicData = payload[0].payload;
+
       return (
-        <div className="bg-blackg-2 p-3 border border-theme rounded-lg">
+        <div className="bg-blackg-2 p-3 border border-theme rounded-lg bg-black">
           <p className="text-white font-semibold">Topic: {label}</p>
-          <p className="text-white">Average Rating: {topicData.rating.toFixed(1)}/5</p>
-          <div className="mt-2 text-gray-400 text-sm">
+          <p className="text-white text-sm">Average Knowledge {topicData.average_knowledge}</p>
+          <div className="mt-2 text-pink text-sm">
             {topicData.theoretical != null && <p>Theoretical: {topicData.theoretical}/5</p>}
             {topicData.practical != null && <p>Practical: {topicData.practical}/5</p>}
-            {topicData.problemSolving != null && <p>Problem Solving: {topicData.problemSolving}/5</p>}
+            {topicData.problem_solving != null && <p>Problem Solving: {topicData.problem_solving}/5</p>}
+            {topicData.recent_practice != null && <p>Recent Practice: {topicData.recent_practice}/5</p>}
             {/* Add other relevant topic details if available and desired */}
           </div>
         </div>
@@ -87,7 +89,7 @@ const TopicKnowledge = ({ data }) => {
               domain={[0, 5]} // Assuming ratings are out of 5
               ticks={[1, 2, 3, 4, 5]}
               label={{
-                value: 'Knowledge Level',
+                value: 'Average Knowledge Level',
                 angle: -90,
                 position: 'insideLeft',
                 style: { textAnchor: 'middle', fill: '#666' }
@@ -95,7 +97,7 @@ const TopicKnowledge = ({ data }) => {
             />
             <Tooltip content={<CustomTooltip />} />
             <Bar 
-              dataKey="rating" 
+              dataKey="average_knowledge" 
               fill="#FCD34D" 
               radius={[4, 4, 0, 0]}
             />
