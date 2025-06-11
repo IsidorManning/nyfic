@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import Link from 'next/link';
+<<<<<<< HEAD
 import {
   IconClock,
   IconChartBar,
@@ -15,6 +16,10 @@ import {
   IconBrain,
 } from '@tabler/icons-react';
 import { Button } from '@mui/material';;
+=======
+import { IconBrandGoogle, IconBrandGithub, IconClock, IconChartBar, IconTarget, IconBook, IconCalendar, IconArrowDown } from '@tabler/icons-react';
+import { Button } from '@mui/material';
+>>>>>>> 968729f5daa8a041ed24a63a6a4d405e7f7b7d33
 
 export default function Home() {
   const { session, loading } = useAuth();
@@ -154,8 +159,129 @@ export default function Home() {
               </Button>
             </Link>
           </div>
+          <div className="mt-8 flex justify-center">
+            <button onClick={() => featuresRef.current?.scrollIntoView({behavior: 'smooth'})} aria-label="scroll">
+              <IconArrowDown className="w-8 h-8 text-pink animate-bounce" />
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Feature Icons */}
+      <section ref={featuresRef} className="py-16 px-4 text-center">
+        <h2 className="text-3xl md:text-4xl font-bold mb-12">What you can do</h2>
+        <div className="grid gap-8 md:grid-cols-5">
+          {features.map((feature) => (
+            <div key={feature.title} className="flex flex-col items-center">
+              {feature.icon}
+              <h3 className="mt-4 text-xl font-semibold">{feature.title}</h3>
+              <p className="mt-2 text-sm text-grey-2 text-center">
+                {feature.shortDescription}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Feature Screens */}
+      <FeatureScreens />
+
+      {/* Quote section */}
+      <section className="py-16 text-center">
+        <p className="text-2xl md:text-3xl italic max-w-2xl mx-auto mb-8">
+          &quot;You learn so you can help us.&quot;
+        </p>
+        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <Link href="/signup">
+            <Button
+              variant="contained"
+              sx={{
+                bgcolor: 'text.pink',
+                '&:hover': { bgcolor: 'text.pink', opacity: 0.9 },
+                px: 4,
+                py: 1.5,
+                textTransform: 'none',
+                fontSize: '1.1rem'
+              }}
+            >
+              Sign Up
+            </Button>
+          </Link>
+          <Link href="/login">
+            <Button
+              variant="outlined"
+              sx={{
+                borderColor: 'text.pink',
+                color: 'text.pink',
+                '&:hover': { borderColor: 'text.pink', bgcolor: 'rgba(206, 171, 177, 0.1)' },
+                px: 4,
+                py: 1.5,
+                textTransform: 'none',
+                fontSize: '1.1rem'
+              }}
+            >
+              Log In
+            </Button>
+          </Link>
+        </div>
+      </section>
     </div>
+  );
+}
+
+function FeatureScreens() {
+  const screens = [
+    {
+      title: 'Dashboard',
+      description: 'Overview of your study progress and recent activity.',
+      placeholder: 'Dashboard screenshot'
+    },
+    {
+      title: 'Sessions',
+      description: 'Start and track focused study sessions.',
+      placeholder: 'Sessions screenshot'
+    },
+    {
+      title: 'Topics',
+      description: 'Organize subjects and monitor mastery.',
+      placeholder: 'Topics screenshot'
+    },
+    {
+      title: 'Goals',
+      description: 'Set personal learning goals and streaks.',
+      placeholder: 'Goals screenshot'
+    },
+    {
+      title: 'Analytics',
+      description: 'Gain insight from detailed analytics.',
+      placeholder: 'Analytics screenshot'
+    }
+  ];
+
+  const [index, setIndex] = useState(0);
+
+  const prev = () => setIndex((index - 1 + screens.length) % screens.length);
+  const next = () => setIndex((index + 1) % screens.length);
+
+  const current = screens[index];
+
+  return (
+    <section className="py-16 text-center">
+      <h2 className="text-3xl md:text-4xl font-bold mb-4">{current.title}</h2>
+      <p className="mb-8 text-grey-2 max-w-xl mx-auto">{current.description}</p>
+      <div className="relative h-64 md:h-96 bg-grey-2 rounded-lg overflow-hidden mb-6">
+        <div className="absolute inset-0 flex items-center justify-center text-black text-xl">
+          {current.placeholder}
+        </div>
+      </div>
+      <div className="flex justify-center gap-4">
+        <Button variant="outlined" onClick={prev} sx={{borderColor: 'text.pink', color:'text.pink'}}>
+          Previous
+        </Button>
+        <Button variant="contained" onClick={next} sx={{bgcolor: 'text.pink', '&:hover':{bgcolor:'text.pink', opacity:0.9}}}>
+          Next
+        </Button>
+      </div>
+    </section>
   );
 }
