@@ -7,13 +7,14 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer
+  ResponsiveContainer,
+  Bar
 } from 'recharts';
 import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
 
 const FocusMetrics = ({ data }) => {
-  const formatFocusLevel = (value) => `${(value * 100).toFixed(0)}%`;
+  const formatFocusLevel = (value) => `${(value * 100).toFixed(0)}`;
 
   return (
     <InsightCard
@@ -72,17 +73,25 @@ const FocusMetrics = ({ data }) => {
                 style: { textAnchor: 'middle', fill: '#666' }
               }}
               domain={[0, 1]}
-              tickFormatter={(value) => `${(value * 100).toFixed(0)}%`}
+              tickFormatter={(value) => `${(value * 100).toFixed(0)}`}
             />
             <Tooltip content={<RechartCustomTooltip formatter={formatFocusLevel} />} />
             <Area 
               type="monotone" 
-              dataKey="focus" 
-              name="Focus Level"
+              dataKey="avgFocusRatio" 
+              name="Avgerage Focus Ratio"
               stroke="#7DCEA0" 
               fill="#7DCEA0" 
-              fillOpacity={0.3}
+              fillOpacity={0.6}
             />
+            <Area
+              type="monotone" 
+              dataKey="avgFocusHours" 
+              name="Avgerage Focus Hours / Session"
+              stroke="#CEABB1" 
+              fill="#CEABB1" 
+              fillOpacity={0.2}
+            />  
           </AreaChart>
         </ResponsiveContainer>
       </div>

@@ -30,7 +30,6 @@ import FocusMetrics from '@/components/analytics/FocusMetrics';
 import StreakAnalytics from '@/components/analytics/StreakAnalytics';
 import LearningPath from '@/components/analytics/LearningPath';
 import TopicDistribution from '@/components/analytics/TopicDistribution';
-import InsightCard from '@/components/analytics/InsightCard';
 import TopicKnowledge from '@/components/analytics/TopicKnowledge';
 import LearningEfficiency from '@/components/analytics/LearningEfficiency';
 import GoalAnalytics from '@/components/analytics/GoalAnalytics';
@@ -46,6 +45,7 @@ import {
   generateDummyProductivityData,
   generateDummyWeeklyData,
   generateDummyFocusData,
+  generateDummyEfficiencyData,
   generateDummyStreakData,
   generateDummyTopics,
   generateDummySessions,
@@ -104,12 +104,14 @@ export default function AnalyticsPage() {
           setProductivityData(generateDummyProductivityData());
           setWeeklyData(generateDummyWeeklyData());
           setFocusData(generateDummyFocusData());
+          setEfficiencyMetrics(generateDummyEfficiencyData())
           setStreakData(generateDummyStreakData());
           const topics = generateDummyTopics();
           setTopicData(topics);
           setTopicDistributionData(generateDummyTopicDistribution());
           setGoalsData(generateDummyGoalsData());
           setLearningPathData(generateDummyLearningPathData());
+
         } else {
           if (!user) return;
           const uid = user.id;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconBrain, IconClock, IconChartBar } from '@tabler/icons-react';
+import { IconBrain } from '@tabler/icons-react';
 import {
   BarChart,
   Bar,
@@ -12,7 +12,7 @@ import {
 import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
 
-const ProductivityInsights = ({ productivityData }) => {
+const ProductivityInsights = ({ data }) => {
   const formatHours = (value) => `${value} hours`;
 
   return (
@@ -54,7 +54,7 @@ const ProductivityInsights = ({ productivityData }) => {
     >
       <div className="h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={productivityData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+          <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
             <XAxis 
               dataKey="hour" 
@@ -77,7 +77,7 @@ const ProductivityInsights = ({ productivityData }) => {
             <Tooltip content={<RechartCustomTooltip formatter={formatHours} />} />
             <Bar 
               dataKey="effectiveHours" 
-              name="Productivity Score"
+              name="Effective Hours"
               fill="#CEABB1" 
               radius={[4, 4, 0, 0]}
             />
