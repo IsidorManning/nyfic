@@ -49,17 +49,23 @@ export async function middleware(req) {
     console.log('Final condition (!session && !isPublicRoute):', !session && !isPublicRoute);
     console.log('===================');
 
+    // Redirect authenticated users away from public pages
+    if (session && isPublicRoute) {
+      console.log('➡️ Authenticated user on public route, redirecting to dashboard');
+      return NextResponse.redirect(new URL('/dashboard', req.url));
+    }
+
     // If user is not signed in and trying to access a protected route
-    if (false) {
-      console.log('⚠️ Unauthenticated user trying to access protected route, redirecting to login');
-      return NextResponse.redirect(new URL('/login', req.url));
+    if (!session && !isPublicRoute) {
+      console.log('⚠️ Unauthenticated user trying to access protected route, redirecting to landing');
+      return NextResponse.redirect(new URL('/', req.url));
     }
 
     // For all other cases (logged in users or public routes), allow the request
-    console.log('✅ Middleware check passed, proceeding with request');
+    console.log('Middleware check passed, proceeding with request');
     return res;
   } catch (error) {
-    console.error('❌ Middleware error:', error);
+    console.error('Middleware error:', error);
     // In case of error, allow the request to proceed
     return NextResponse.next();
   }

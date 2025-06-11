@@ -4,19 +4,12 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import Link from 'next/link';
 import { IconBrandGoogle, IconBrandGithub, IconClock, IconChartBar, IconTarget, IconBook, IconCalendar, IconArrowDown } from '@tabler/icons-react';
-import { Button } from '@mui/material';
-import { motion, useScroll, useTransform, useInView } from 'framer-motion';
-import Image from 'next/image';
+import { Button } from '@mui/material';;
 
 export default function Home() {
   const { session, loading } = useAuth();
   const router = useRouter();
-  const [activeFeature, setActiveFeature] = useState(0);
   const featuresRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: featuresRef,
-    offset: ["start end", "end start"]
-  });
 
   useEffect(() => {
     if (!loading && session) {
@@ -152,89 +145,7 @@ export default function Home() {
             </Link>
           </div>
         </div>
-        
-        {/* Scroll Indicator */}
-        <motion.div 
-          className="absolute bottom-24 left-1/2 transform -translate-x-1/2 z-20"
-          animate={{ y: [0, 10, 0] }}
-          transition={{ duration: 1.5, repeat: Infinity }}
-        >
-          <IconArrowDown className="w-8 h-8 text-pink" />
-        </motion.div>
-      </div>
-
-      {/* Features Section */}
-      <div ref={featuresRef} className="py-20 px-4 md:px-8 relative">
-        <h2 className="text-3xl md:text-4xl font-bold text-center mb-16">
-          Everything you need to excel in your studies
-        </h2>
-        
-
-        {/* Features Container */}
-        <div className="max-w-4xl mx-auto space-y-8">
-          {features.map((feature, index) => (
-            <FeatureCard key={index} feature={feature} index={index} />
-          ))}
-        </div>
       </div>
     </div>
   );
 }
-
-const FeatureCard = ({ feature, index }) => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { margin: "-100px 0px" });
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start end", "end start"]
-  });
-
-  const y = useTransform(scrollYProgress, [0, 1], [100, -100]);
-  const opacity = useTransform(scrollYProgress, [0, 0.5, 1], [0, 1, 0]);
-
-  return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 100 }}
-      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 100 }}
-      transition={{ duration: 0.8, delay: index * 0.2 }}
-      className="relative"
-    >
-      <motion.div
-        style={{ y, opacity }}
-        className="p-8 rounded-lg border border-pink/20 hover:border-pink/40 transition-all duration-300 bg-black/50 backdrop-blur-sm"
-      >
-        <div className="flex flex-col md:flex-row gap-8 items-start">
-          <div className="flex-1">
-            <div className="mb-4">{feature.icon}</div>
-            <h3 className="text-2xl font-semibold mb-4">{feature.title}</h3>
-            <p className="text-gray-400 mb-4">{feature.shortDescription}</p>
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={isInView ? { height: "auto", opacity: 1 } : { height: 0, opacity: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="overflow-hidden"
-            >
-              <ul className="list-none space-y-2 mb-6">
-                {feature.bulletPoints.map((point, idx) => (
-                  <li key={idx} className="flex items-start">
-                    <span className="text-pink mr-2">•</span>
-                    <span className="text-gray-300">{point}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="relative w-full h-64 rounded-lg overflow-hidden bg-pink/10">
-                <Image
-                  src=""
-                  alt={feature.imageAlt}
-                  fill
-                  className="object-cover"
-                />
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-};
