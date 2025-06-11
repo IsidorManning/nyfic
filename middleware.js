@@ -1,7 +1,7 @@
 import { createMiddlewareClient } from '@supabase/auth-helpers-nextjs';
 import { NextResponse } from 'next/server';
 
-// Add a test log at the very start
+// Log when the middleware file loads so we know it's being executed
 console.log('🔄 Middleware file loaded');
 
 export async function middleware(req) {
@@ -25,35 +25,31 @@ export async function middleware(req) {
     // Create Supabase client
     const supabase = createMiddlewareClient({ req, res });
     
-    // Get the session
-    const { data: { session }, error } = await supabase.auth.getSession();
+    // Attempt to fetch the current user. This works even if the session
+    // object fails to load for some reason.
+    const { data: { user }, error } = await supabase.auth.getUser();
 
     if (error) {
-      console.error('❌ Error getting session:', error);
+      console.error('❌ Error getting user:', error);
       return res;
     }
 
     // Define public routes that don't require authentication
     const publicRoutes = ['/', '/login', '/signup'];
-    const isPublicRoute = publicRoutes.includes(req.nextUrl.pathname);
-
-    // Debug logging
-    console.log('=== DEBUG VALUES ===');
-    console.log('Session object:', JSON.stringify(session, null, 2));
-    console.log('Is session null?', session === null);
-    console.log('Is session undefined?', session === undefined);
-    console.log('Current path:', req.nextUrl.pathname);
-    console.log('Is public route?', isPublicRoute);
-    console.log('!session value:', !session);
-    console.log('!isPublicRoute value:', !isPublicRoute);
-    console.log('Final condition (!session && !isPublicRoute):', !session && !isPublicRoute);
-    console.log('===================');
-
+    const isPublicRoute = publicRoutes.some((route) => req.nextUrl.pathname.startsWith(route));
     // Redirect authenticated users away from public pages
-    if (session && isPublicRoute) {
+    if (user && isPublicRoute) {
       console.log('➡️ Authenticated user on public route, redirecting to dashboard');
       return NextResponse.redirect(new URL('/dashboard', req.url));
     }
+
+
+    // If user is not signed in and trying to access a protected route
+    if (!user && !isPublicRoute) {
+      console.log('⚠️ Unauthenticated user trying to access protected route, redirecting to landing');
+      return NextResponse.redirect(new URL('/', req.url));
+    }
+
 
     // If user is not signed in and trying to access a protected route
     if (!session && !isPublicRoute) {

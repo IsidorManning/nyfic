@@ -3,7 +3,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import Link from 'next/link';
-import { IconBrandGoogle, IconBrandGithub, IconClock, IconChartBar, IconTarget, IconBook, IconCalendar, IconArrowDown } from '@tabler/icons-react';
+import {
+  IconClock,
+  IconChartBar,
+  IconTarget,
+  IconBook,
+  IconCalendar,
+  IconArrowDown,
+  IconArrowLeft,
+  IconArrowRight,
+  IconBrain,
+} from '@tabler/icons-react';
 import { Button } from '@mui/material';;
 
 export default function Home() {
@@ -92,7 +102,7 @@ export default function Home() {
       imageAlt: "Analytics dashboard showing study patterns"
     }
   ];
-
+  
   return (
     <div className="min-h-screen bg-black text-white">
       {/* Hero Section */}
