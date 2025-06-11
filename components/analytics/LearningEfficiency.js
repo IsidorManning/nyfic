@@ -1,86 +1,134 @@
 import React from 'react';
-import { IconBrain, IconClock, IconTarget, IconChartBar } from '@tabler/icons-react';
+import { IconBrain, IconClock, IconChartBar } from '@tabler/icons-react';
 import {
-  BarChart,
-  Bar,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  LineChart,
-  Line
+  BarChart,
+  Bar,
 } from 'recharts';
 import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
 
-const LearningEfficiency = ({ data }) => {
-  // Calculate efficiency metrics with validation
-  const calculateEfficiency = (sessions) => {
-    if (!sessions || sessions.length === 0) return [];
-
-    return sessions.map(session => {
-      const timeSpent = session.duration ? session.duration / 3600 : 0; // Convert to hours
-      const knowledgeGained = session.knowledge_gained || 0;
-      const efficiency = timeSpent > 0 ? knowledgeGained / timeSpent : 0;
-      const focusScore = session.focus_score || 0;
-
-      return {
-        date: new Date(session.start_time).toLocaleDateString(),
-        efficiency: isNaN(efficiency) ? 0 : efficiency,
-        timeSpent: isNaN(timeSpent) ? 0 : timeSpent,
-        knowledgeGained: isNaN(knowledgeGained) ? 0 : knowledgeGained,
-        focusScore: isNaN(focusScore) ? 0 : focusScore
-      };
-    });
+/**
+ * LearningEfficiency
+ *
+ * This component calculates learning efficiency based on study sessions and
+ * knowledge ratings from the topics table. Efficiency is defined as the average
+ * topic rating gained for each hour studied during the month.
+ */
+const LearningEfficiency = ({ sessions = [], topics = [], currentMonth }) => {
+  const getHours = (session) => {
+    if (session.total_seconds != null) return session.total_seconds / 3600;
+    if (session.duration != null) return session.duration / 3600;
+    if (session.hours != null) return session.hours;
+    return 0;
   };
 
-  const efficiencyData = calculateEfficiency(data);
+  const calcTopicRating = (topic) => {
+    const scores = [
+      topic.theoretical,
+      topic.practical,
+      topic.problem_solving,
+      topic.recent_practice,
+    ].filter((v) => typeof v === 'number');
+    return scores.length > 0
+      ? scores.reduce((a, b) => a + b, 0) / scores.length
+      : 0;
+  };
 
-  // Calculate average efficiency with validation
-  const averageEfficiency = efficiencyData.length > 0
-    ? efficiencyData.reduce((acc, curr) => acc + (curr.efficiency || 0), 0) / efficiencyData.length
-    : 0;
+  const averageTopicRating =
+    topics.length > 0
+      ? topics.reduce((sum, t) => sum + calcTopicRating(t), 0) / topics.length
+      : 0;
 
-  // Calculate best study duration with validation
-  const bestDuration = efficiencyData.reduce((best, curr) => {
-    return (curr.efficiency || 0) > (best.efficiency || 0) ? curr : best;
-  }, { efficiency: 0, timeSpent: 0 });
+  const startOfMonth = new Date(
+    currentMonth.getFullYear(),
+    currentMonth.getMonth(),
+    1
+  );
+  const endOfMonth = new Date(
+    currentMonth.getFullYear(),
+    currentMonth.getMonth() + 1,
+    0
+  );
 
-  // Calculate average focus score with validation
-  const averageFocusScore = efficiencyData.length > 0
-    ? efficiencyData.reduce((acc, curr) => acc + (curr.focusScore || 0), 0) / efficiencyData.length
-    : 0;
+  const daysInMonth = endOfMonth.getDate();
 
-  const formatScore = (value) => `${value}%`;
+  // Aggregate study hours per day
+  const dailyStudy = Array.from({ length: daysInMonth }, (_, i) => {
+    const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), i + 1);
+    const dateStr = date.toISOString().split('T')[0];
+    const daySessions = sessions.filter((s) => s.start_time && s.start_time.startsWith(dateStr));
+    const hours = daySessions.reduce((acc, s) => acc + getHours(s), 0);
+    return { date: date.toLocaleDateString(), hours };
+  });
+
+  // Efficiency = average topic rating per hour studied on that day
+  const efficiencyData = dailyStudy.map((d) => ({
+    date: d.date,
+    efficiency: d.hours > 0 ? averageTopicRating / d.hours : 0,
+    hours: d.hours,
+    rating: averageTopicRating,
+  }));
+
+  const averageEfficiency =
+    efficiencyData.length > 0
+      ? efficiencyData.reduce((sum, d) => sum + d.efficiency, 0) / efficiencyData.length
+      : 0;
+
+  const averageStudyPerDay =
+    dailyStudy.length > 0
+      ? dailyStudy.reduce((sum, d) => sum + d.hours, 0) / dailyStudy.length
+      : 0;
+
+  const longestSessionAll = sessions.reduce(
+    (max, s) => Math.max(max, getHours(s)),
+    0
+  );
+
+  const longestSessionMonth = sessions
+    .filter((s) => {
+      const start = new Date(s.start_time);
+      return start >= startOfMonth && start <= endOfMonth;
+    })
+    .reduce((max, s) => Math.max(max, getHours(s)), 0);
+
+  const formatHours = (h) => `${h.toFixed(1)}h`;
+  const formatEfficiency = (e) => e.toFixed(2);
+  const formatRating = (r) => r.toFixed(2);
 
   return (
     <InsightCard
       title="Learning Efficiency"
-      description="Track how effectively you're learning"
+      description="Relates study time to your average topic ratings"
       icon={IconBrain}
       dataExplanation={
         <div className="space-y-4">
           <div>
-            <h4 className="text-white font-semibold mb-2">Efficiency Metrics</h4>
-            <p className="text-white/60 text-sm">
-              This chart shows your learning efficiency over time, calculated as knowledge gained per hour of study.
-              Higher values indicate more effective learning sessions.
-            </p>
+            <h4 className="text-white font-semibold mb-2">Metrics</h4>
+            <ul className="list-disc pl-4 space-y-2 text-white/60 text-sm">
+              <li>Efficiency = average topic rating / hours studied</li>
+              <li>Average study time per day this month</li>
+              <li>Longest session overall and for the current month</li>
+            </ul>
           </div>
           <div>
-            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+            <h4 className="text-white font-semibold mb-2">Using the Plots</h4>
             <p className="text-white/60 text-sm">
-              The line chart tracks efficiency for each session while the bars
-              compare focus levels. Look for spikes that coincide with high
-              focus to understand what conditions help you learn faster.
+              The line chart shows efficiency for each day. The bar chart below
+              illustrates how your overall knowledge rating has stayed or
+              changed through the month.
             </p>
           </div>
         </div>
       }
     >
       <div className="space-y-6">
-        {/* Key Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-black-2 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
@@ -88,78 +136,52 @@ const LearningEfficiency = ({ data }) => {
               <h4 className="text-white font-medium">Average Efficiency</h4>
             </div>
             <p className="text-2xl font-bold text-white">
-              {averageEfficiency.toFixed(2)}
+              {formatEfficiency(averageEfficiency)}
             </p>
-            <p className="text-white/60 text-sm">points/hour</p>
+            <p className="text-white/60 text-sm">rating/hour</p>
           </div>
-
           <div className="bg-black-2 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <IconClock className="text-white w-5 h-5" />
-              <h4 className="text-white font-medium">Best Duration</h4>
+              <h4 className="text-white font-medium">Avg. Study/Day</h4>
             </div>
             <p className="text-2xl font-bold text-white">
-              {bestDuration.timeSpent.toFixed(1)}h
+              {formatHours(averageStudyPerDay)}
             </p>
-            <p className="text-white/60 text-sm">for optimal learning</p>
+            <p className="text-white/60 text-sm">this month</p>
           </div>
-
           <div className="bg-black-2 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
-              <IconTarget className="text-white w-5 h-5" />
-              <h4 className="text-white font-medium">Focus Impact</h4>
+              <IconClock className="text-white w-5 h-5" />
+              <h4 className="text-white font-medium">Longest Session</h4>
             </div>
             <p className="text-2xl font-bold text-white">
-              {(averageFocusScore * 100).toFixed(0)}%
+              {formatHours(longestSessionAll)}
             </p>
-            <p className="text-white/60 text-sm">average focus</p>
+            <p className="text-white/60 text-sm">all time / {formatHours(longestSessionMonth)} this month</p>
           </div>
         </div>
 
-        {/* Efficiency Chart */}
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={efficiencyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-              <XAxis 
-                dataKey="date" 
-                stroke="#666"
-                tick={{ fill: '#fff' }}
-              />
-              <YAxis 
-                stroke="#666"
-                tick={{ fill: '#fff' }}
-              />
-              <Tooltip content={<RechartCustomTooltip formatter={formatScore} />} />
-              <Line
-                type="monotone"
-                dataKey="efficiency"
-                stroke="#6366f1"
-                strokeWidth={2}
-                dot={{ fill: '#6366f1' }}
-              />
+              <XAxis dataKey="date" stroke="#666" tick={{ fill: '#fff' }} />
+              <YAxis stroke="#666" tick={{ fill: '#fff' }} />
+              <Tooltip content={<RechartCustomTooltip formatter={formatEfficiency} />} />
+              <Line type="monotone" dataKey="efficiency" stroke="#6366f1" strokeWidth={2} dot={{ fill: '#6366f1' }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
 
-        {/* Focus vs Efficiency */}
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={efficiencyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-              <XAxis 
-                dataKey="date" 
-                stroke="#666"
-                tick={{ fill: '#fff' }}
-              />
-              <YAxis 
-                stroke="#666"
-                tick={{ fill: '#fff' }}
-                domain={[0, 1]}
-                tickFormatter={(value) => `${(value * 100).toFixed(0)}%`}
-              />
-              <Tooltip content={<RechartCustomTooltip formatter={formatScore} />} />
-              <Bar dataKey="focusScore" fill="#6366f1" />
+              <XAxis dataKey="date" stroke="#666" tick={{ fill: '#fff' }} />
+              <YAxis stroke="#666" tick={{ fill: '#fff' }} domain={[0, 5]} tickFormatter={formatRating} />
+              <Tooltip content={<RechartCustomTooltip formatter={formatRating} />} />
+              <Bar dataKey="rating" fill="#6366f1" />
             </BarChart>
           </ResponsiveContainer>
         </div>
