@@ -10,7 +10,7 @@ import {
   IconBook,
   IconChartBar,
 } from '@tabler/icons-react';
-import { useTimer } from '@/lib/TimerContext';
+import { useTimerContext } from '@/lib/TimerContext';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import SessionSettingsButton from '@/components/sessions/SessionSettingsButton';
@@ -44,7 +44,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     setPomodoroSettings,
     addTime,
     addStudyTime,
-  } = useTimer();
+  } = useTimerContext();
   
   const [isEditing, setIsEditing] = useState(false);
   const [showPresets, setShowPresets] = useState(false);

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import UnderlineLink from '@/components/animations/UnderlineLink';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
-import { useTimer } from '@/lib/TimerContext';
+import { useTimerContext } from '@/lib/TimerContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';
 import AnalysisLink from '@/components/AnalysisLink';
@@ -61,13 +61,13 @@ export default function Dashboard() {
   const [studyData, setStudyData] = useState([]);
   const [totalSessions, setTotalSessions] = useState(0);
   const username = user?.user_metadata?.username || 'there';
-  const { 
-    time, 
-    isRunning, 
-    totalStudyTime: currentSessionTotalTime, 
-    formatTime, 
-    isBreak 
-  } = useTimer();
+  const {
+    time,
+    isRunning,
+    totalStudyTime: currentSessionTotalTime,
+    formatTime,
+    isBreak
+  } = useTimerContext();
 
   useEffect(() => {
     const fetchUserData = async () => {
