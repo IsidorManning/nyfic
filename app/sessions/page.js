@@ -43,6 +43,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     pomodoroSettings,
     setPomodoroSettings,
     addTime,
+    addStudyTime,
   } = useTimer();
   
   const [isEditing, setIsEditing] = useState(false);
@@ -146,11 +147,15 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   // Functionality for when timer naturally hits 0
   useEffect(() => {
-    if (remainingTime === 0 && !isBreak && hasStarted && totalStudyTime > 0) {
+    if (remainingTime === 0 && hasStarted && totalStudyTime > 0) {
       if (isPomodoro) {
-        handlePomodoroCases()
+        if (isBreak) {
+          handleBreakEnd();
+        } else {
+          handlePomodoroCases();
+        }
       } else {
-        handleExit()
+        handleExit();
       }
     }
   }, [remainingTime]);
@@ -161,6 +166,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
       isBreak: true,
       duration: pomodoroSettings.shortBreakDuration * 60
     */
+    await addStudyTime(initialTime);
     const next_cycle_data = await handlePomodoroCycleEnd();
 
     if (next_cycle_data.shouldEnd === true) {

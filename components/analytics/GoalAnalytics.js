@@ -2,6 +2,7 @@ import React from 'react';
 import { IconTarget, IconChartBar, IconTrendingUp } from '@tabler/icons-react';
 import {
   ComposedChart,
+  BarChart,
   Bar,
   Line,
   XAxis,
