@@ -119,10 +119,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   const handlePlayButtonClick = async () => {
+    console.log("here", hasStarted)
     if (hasStarted === false) {
       await handleTimeSubmit();
     } else {
-      console.log("handling start")
       await handleStart();
     }
   };
@@ -203,6 +203,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   const handleTimeSubmit = async () => {
+    setHasStarted(true);
 
     if (!rawInput) {
       setIsEditing(false);
@@ -233,10 +234,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
     if (total > 0) {
       await startTimer(total);
-      setHasStarted(true);
       setInitialTime(total);
       setIsEditing(false);
-      setHasStarted(true)
     }
   };
 
@@ -393,7 +392,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
           <div className="text-center mb-4">
             <h2 className="text-2xl font-bold text-white">
               {isPomodoro 
-                ? `Pomodoro ${pomodoroStatus?.cycle}/${pomodoroStatus?.totalCycles} - ${pomodoroStatus?.isStudy ? 'Study' : pomodoroStatus?.isLongBreak ? 'Long Break' : 'Short Break'}`
+                ? `Pomodoro ${pomodoroStatus?.cycle + 1}/${pomodoroStatus?.totalCycles + 1} - ${pomodoroStatus?.isStudy ? 'Study' : pomodoroStatus?.isLongBreak ? 'Long Break' : 'Short Break'}`
                 : isBreak 
                   ? 'Break Time' 
                   : 'Study Time'}
@@ -461,14 +460,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
                 <div>
                 {!isRunning ? (
                   <button
-                    onClick={handlePause}
+                    onClick={handlePlayButtonClick}
                     className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
                   >
                     <IconPlayerPlay size={24} />
                   </button>
                 ) : (
                   <button
-                    onClick={handlePlayButtonClick}
+                    onClick={handlePause}
                     className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
                   >
                     <IconPlayerPause size={24} />
