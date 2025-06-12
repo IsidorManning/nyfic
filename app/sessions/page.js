@@ -122,6 +122,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     if (hasStarted === false) {
       await handleTimeSubmit();
     } else {
+      console.log("handling start")
       await handleStart();
     }
   };
@@ -460,14 +461,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
                 <div>
                 {!isRunning ? (
                   <button
-                    onClick={handlePlayButtonClick}
+                    onClick={handlePause}
                     className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
                   >
                     <IconPlayerPlay size={24} />
                   </button>
                 ) : (
                   <button
-                    onClick={handlePause}
+                    onClick={handlePlayButtonClick}
                     className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
                   >
                     <IconPlayerPause size={24} />
