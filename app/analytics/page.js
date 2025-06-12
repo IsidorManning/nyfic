@@ -13,6 +13,8 @@ import {
   fetchTopicDistributionData,
   fetchGoalsData,
   fetchEfficiencyMetrics,
+  fetchAddedTimeData,
+  processAddedTimeData,
 } from '@/lib/utils/analyticsUtils';
 import { 
   IconTarget,
@@ -39,6 +41,7 @@ import GoalTypeDistribution from '@/components/analytics/GoalTypeDistribution';
 import AverageCompletionTime from '@/components/analytics/AverageCompletionTime';
 import StreakAnalysis from '@/components/analytics/StreakAnalysis';
 import EfficiencyMetrics from '@/components/analytics/EfficiencyMetrics';
+import AddedTimeAnalytics from '@/components/analytics/AddedTimeAnalytics';
 
 import {
   generateDummyStudyTrendsData,
@@ -62,6 +65,7 @@ export default function AnalyticsPage() {
   const [productivityData, setProductivityData] = useState(null);
   const [weeklyData, setWeeklyData] = useState([]);
   const [focusData, setFocusData] = useState([]);
+  const [addedTimeData, setAddedTimeData] = useState([])
   const [streakData, setStreakData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [topicData, setTopicData] = useState([]);
@@ -111,6 +115,7 @@ export default function AnalyticsPage() {
           setTopicDistributionData(generateDummyTopicDistribution());
           setGoalsData(generateDummyGoalsData());
           setLearningPathData(generateDummyLearningPathData());
+          setAddedTimeData(processAddedTimeData(sessions));
 
         } else {
           if (!user) return;
@@ -124,12 +129,15 @@ export default function AnalyticsPage() {
 
           const productivity = await fetchProductivityData(uid);
           setProductivityData(productivity);
-
+          
           const weekly = await fetchWeeklyData(uid);
           setWeeklyData(weekly);
 
           const focus = await fetchFocusData(uid);
           setFocusData(focus);
+
+          const addedTime = await fetchAddedTimeData(uid);
+          setAddedTimeData(addedTime);
 
           const streak = await fetchStreakData(uid);
           setStreakData(streak);
@@ -225,6 +233,7 @@ export default function AnalyticsPage() {
             </div>
             <FocusMetrics data={focusData} />
             <EfficiencyMetrics data={efficiencyMetrics}/>
+            <AddedTimeAnalytics data={addedTimeData} />
           </CustomAccordion>
 
           {/* Streak & Consistency Section */}
