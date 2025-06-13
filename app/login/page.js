@@ -16,6 +16,14 @@ const LoginForm = () => {
   const router = useRouter();
 
   useEffect(() => {
+    const savedEmail = localStorage.getItem('rememberEmail');
+    if (savedEmail) {
+      setEmail(savedEmail);
+      setRememberMe(true);
+    }
+  }, []);
+
+  useEffect(() => {
     console.log('🔄 LoginPage: Checking auth state');
     console.log('📝 LoginPage: Session status:', session ? 'Authenticated' : 'Not authenticated');
     
@@ -34,7 +42,13 @@ const LoginForm = () => {
     try {
       const { data, error } = await signIn({ email, password });
       if (error) throw error;
-      
+
+      if (rememberMe) {
+        localStorage.setItem('rememberEmail', email);
+      } else {
+        localStorage.removeItem('rememberEmail');
+      }
+
       console.log('✅ LoginPage: Login successful');
       router.push('/dashboard');
     } catch (error) {
@@ -216,7 +230,13 @@ const LoginForm = () => {
                 control={
                   <Checkbox
                     checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setRememberMe(checked);
+                      if (!checked) {
+                        localStorage.removeItem('rememberEmail');
+                      }
+                    }}
                     sx={{
                       color: 'text.pink',
                       '&.Mui-checked': {

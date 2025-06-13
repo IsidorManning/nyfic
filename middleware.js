@@ -24,12 +24,20 @@ export async function middleware(req) {
     
     // Create Supabase client
     const supabase = createMiddlewareClient({ req, res });
-    
-    // Attempt to fetch the current user. This works even if the session
-    // object fails to load for some reason.
-    const { data: { user }, error } = await supabase.auth.getUser();
 
-    if (error) {
+    // Attempt to fetch the current session and user
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+
+    if (error && error.name !== 'AuthSessionMissingError') {
+      // Supabase throws an AuthSessionMissingError when no session cookie is
+      // present. This is expected for logged out users, so don't treat it as an
+      // error. Only log unexpected errors.
       console.error('Error getting user:', error);
       return res;
     }
