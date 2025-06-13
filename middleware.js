@@ -52,8 +52,8 @@ export async function middleware(req) {
     }
 
 
-    // If there is no active session and the route is protected, redirect to landing
-    if (!session && !isPublicRoute) {
+    // If user is not signed in and trying to access a protected route
+    if (!user && !isPublicRoute) {
       console.log('Unauthenticated user trying to access protected route, redirecting to landing');
       return NextResponse.redirect(new URL('/', req.url));
     }
