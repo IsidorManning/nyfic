@@ -24,10 +24,15 @@ export async function middleware(req) {
     
     // Create Supabase client
     const supabase = createMiddlewareClient({ req, res });
-    
-    // Attempt to fetch the current user. This works even if the session
-    // object fails to load for some reason.
-    const { data: { user }, error } = await supabase.auth.getUser();
+
+    // Attempt to fetch the current session and user
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
 
     if (error && error.name !== 'AuthSessionMissingError') {
       // Supabase throws an AuthSessionMissingError when no session cookie is
@@ -47,14 +52,7 @@ export async function middleware(req) {
     }
 
 
-    // If user is not signed in and trying to access a protected route
-    if (!user && !isPublicRoute) {
-      console.log('Unauthenticated user trying to access protected route, redirecting to landing');
-      return NextResponse.redirect(new URL('/', req.url));
-    }
-
-
-    // If user is not signed in and trying to access a protected route
+    // If there is no active session and the route is protected, redirect to landing
     if (!session && !isPublicRoute) {
       console.log('Unauthenticated user trying to access protected route, redirecting to landing');
       return NextResponse.redirect(new URL('/', req.url));
