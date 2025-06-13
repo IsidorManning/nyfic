@@ -29,7 +29,10 @@ export async function middleware(req) {
     // object fails to load for some reason.
     const { data: { user }, error } = await supabase.auth.getUser();
 
-    if (error) {
+    if (error && error.name !== 'AuthSessionMissingError') {
+      // Supabase throws an AuthSessionMissingError when no session cookie is
+      // present. This is expected for logged out users, so don't treat it as an
+      // error. Only log unexpected errors.
       console.error('Error getting user:', error);
       return res;
     }
