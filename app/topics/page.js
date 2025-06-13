@@ -6,7 +6,7 @@ import {
   IconPlus, 
   IconFilter,
 } from '@tabler/icons-react';
-import { Button, IconButton } from '@mui/material';
+import { Button, IconButton, Menu, MenuItem } from '@mui/material';
 import TopicSidebar from '@/components/topics/knowledge/TopicSidebar';
 import FieldSection from '@/components/topics/knowledge/FieldSection';
 import TopicOverview from '@/components/topics/knowledge/TopicOverview';
@@ -23,6 +23,20 @@ export default function TopicsKnowledgePage() {
     field: 'created_at',
     direction: 'desc'
   });
+
+  const menuProps = {
+    PaperProps: {
+      sx: {
+        bgcolor: 'black',
+        color: 'white',
+        '& .MuiMenuItem-root': {
+          color: 'white',
+          '&:hover': { bgcolor: 'rgba(206, 171, 177, 0.1)' },
+          '&.Mui-selected': { bgcolor: 'rgba(206, 171, 177, 0.2)' }
+        }
+      }
+    }
+  };
 
   useEffect(() => {
     if (user) {
@@ -157,20 +171,6 @@ export default function TopicsKnowledgePage() {
             href="/analytics/#topic-analysis"
             tooltipText="View detailed topic analytics, knowledge graphs, and learning patterns"
           />
-          <CustomTooltip title="Sort topics" placement="left">
-            <IconButton
-              onClick={(e) => setSortAnchorEl(e.currentTarget)}
-              sx={{
-                color: 'white',
-                '&:hover': {
-                  backgroundColor: '#CEABB1',
-                  color: 'white',
-                },
-              }}
-            >
-              <IconFilter size={24} />
-            </IconButton>
-          </CustomTooltip>
         </div>
       </div>
 
@@ -194,8 +194,43 @@ export default function TopicsKnowledgePage() {
           >
             Add Topic
           </Button>
+          <CustomTooltip title="Sort topics" placement="right">
+            <IconButton
+              onClick={(e) => setSortAnchorEl(e.currentTarget)}
+              sx={{
+                color: 'white',
+                '&:hover': {
+                  backgroundColor: '#CEABB1',
+                  color: 'white',
+                },
+                marginTop: "4px",
+              }}
+            >
+              <IconFilter size={24} />
+            </IconButton>
+          </CustomTooltip>
+          <Menu
+            anchorEl={sortAnchorEl}
+            open={Boolean(sortAnchorEl)}
+            onClose={() => setSortAnchorEl(null)}
+            PaperProps={menuProps.PaperProps}
+          >
+            <MenuItem onClick={() => handleSort('created_at', 'desc')} selected={sortConfig.field === 'created_at' && sortConfig.direction === 'desc'}>
+              Date Created (Newest)
+            </MenuItem>
+            <MenuItem onClick={() => handleSort('created_at', 'asc')} selected={sortConfig.field === 'created_at' && sortConfig.direction === 'asc'}>
+              Date Created (Oldest)
+            </MenuItem>
+            <MenuItem onClick={() => handleSort('name', 'asc')} selected={sortConfig.field === 'name' && sortConfig.direction === 'asc'}>
+              Topic Name (A-Z)
+            </MenuItem>
+            <MenuItem onClick={() => handleSort('name', 'desc')} selected={sortConfig.field === 'name' && sortConfig.direction === 'desc'}>
+              Topic Name (Z-A)
+            </MenuItem>
+          </Menu>
         </div>
         <div className="w-full sm:w-3/4">
+
           {Object.entries(topicsByField).map(([field, fieldTopics]) => (
             <FieldSection
               key={field}

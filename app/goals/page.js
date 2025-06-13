@@ -37,13 +37,13 @@ const DeleteConfirmationDialog = ({ isOpen, onClose, onConfirm, goalTitle }) => 
             <div className="flex justify-end gap-4">
               <button
                 onClick={onClose}
-                className="px-4 py-2 text-acc-2 hover:text-white transition-colors"
+                className="hover:cursor-pointer px-4 py-2 text-acc-2 hover:text-white transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={onConfirm}
-                className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                className="hover:cursor-pointer px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
               >
                 Delete
               </button>
@@ -70,7 +70,7 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
         return 'bg-blue-500/20 text-blue-500';
       case 'paused':
         return 'bg-yellow-500/20 text-yellow-500';
-      case 'cancelled':
+      case 'failed':
         return 'bg-red-500/20 text-red-500';
       default:
         return 'bg-gray-500/20 text-gray-500';
@@ -153,7 +153,7 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
 
         <div className="mt-4 flex items-center justify-between">
           <div className="text-sm text-acc-2">
-            {goal.current_value} / {goal.target_value} hours
+            {goal.current_value.toFixed(2)} / {goal.target_value} hours
           </div>
           <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(goal.goal_status)}`}>
             {goal.goal_status.charAt(0).toUpperCase() + goal.goal_status.slice(1)}
@@ -446,7 +446,7 @@ export default function GoalsPage() {
                 <option value="active" style={{ color: 'white', backgroundColor: '#1a1a1a' }}>Active</option>
                 <option value="completed" style={{ color: 'white', backgroundColor: '#1a1a1a' }}>Completed</option>
                 <option value="paused" style={{ color: 'white', backgroundColor: '#1a1a1a' }}>Paused</option>
-                <option value="cancelled" style={{ color: 'white', backgroundColor: '#1a1a1a' }}>Cancelled</option>
+                <option value="failed" style={{ color: 'white', backgroundColor: '#1a1a1a' }}>Failed</option>
               </select>
             </CustomTooltip>
             <IconFilter className="absolute left-2 top-2.5 text-acc-2 group-focus-within:text-pink transition-colors" size={20} />

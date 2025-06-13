@@ -8,6 +8,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
+import { supabase } from '@/lib/supabaseClient';
 
 const StudyChallengesDisplay = () => {
   const [challenges, setChallenges] = useState([]);

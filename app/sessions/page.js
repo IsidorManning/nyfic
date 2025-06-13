@@ -1,5 +1,6 @@
 "use client"
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   IconPlayerPlay,
   IconPlayerPause,
@@ -9,6 +10,7 @@ import {
   IconClock,
   IconBook,
   IconChartBar,
+  IconArrowRight,
 } from '@tabler/icons-react';
 import { useTimerContext } from '@/lib/TimerContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -17,6 +19,10 @@ import SessionSettingsButton from '@/components/sessions/SessionSettingsButton';
 import PomodoroSettings from '@/components/sessions/PomodoroSettings';
 import Celebration from '@/components/sessions/Celebration';
 import CircularProgress from '@/components/sessions/CircularProgress';
+import AnimatedTimerText from '@/components/sessions/AnimatedTimerText';
+import QuickAddButtons from '@/components/sessions/QuickAddButtons';
+import PresetsPanel from '@/components/sessions/PresetsPanel';
+import TopicPanel from '@/components/sessions/TopicPanel';
 import CustomTooltip from '@/components/CustomTooltip';
 import AnalysisLink from '@/components/AnalysisLink';
 
@@ -29,7 +35,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
     formatTime, 
     startTimer, 
     pauseTimer, 
-    resumeTimer, 
     handleTimerEnd,
     isBreak,
     startBreak,
@@ -57,6 +62,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const [showPomodoroSettings, setShowPomodoroSettings] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [hasStarted, setHasStarted] = useState(false)
+  const [showTopicReminder, setShowTopicReminder] = useState(false)
+  const [hasShownTopicRemainder, setHasShownTopicRemainder] = useState(false)
 
   const presets = [
     { label: '30 minutes', value: 30 * 60 },
@@ -97,6 +104,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
   }, [user]);
 
   useEffect(() => {
+    if (isRunning) {
+      setShowPresets(false);
+      setShowTopicSelector(false);
+      setShowPomodoroSettings(false);
+    }
+  }, [isRunning]);
+
+  useEffect(() => {
     if (initialTopic) {
       setSelectedTopic(initialTopic);
     }
@@ -111,6 +126,12 @@ const Timer = ({ initialDuration, initialTopic }) => {
   }, [initialDuration, startTimer]);
 
   const handleStart = async () => {
+    if (!selectedTopic && !hasShownTopicRemainder) {
+      setShowTopicReminder(true);
+      setTimeout(() => setShowTopicReminder(false), 5000);
+      setHasShownTopicRemainder(true)
+      return
+    } 
     if (remainingTime > 0) {
       await startTimer(remainingTime, isBreak);
       setHasStarted(true);
@@ -119,10 +140,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   const handlePlayButtonClick = async () => {
-    console.log("here", hasStarted)
-    if (hasStarted === false) {
-      await handleTimeSubmit();
-    } else {
+    if (!hasStarted) {
+      if (isEditing || remainingTime === 0) {
+        await handleTimeSubmit();
+      } else {
+        await handleStart();
+      }
+    }
+    else {
       await handleStart();
     }
   };
@@ -132,13 +157,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   const handleAddTime = async (seconds) => {
-    if (isRunning) {
-      await pauseTimer();
-      await addTime(seconds);
-      await resumeTimer();
-    } else {
-      await addTime(seconds);
-    }
+    await addTime(seconds);
   };
 
   const handleExit = () => {
@@ -148,7 +167,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   // Functionality for when timer naturally hits 0
   useEffect(() => {
-    if (remainingTime === 0 && hasStarted && totalStudyTime > 0) {
+    if (remainingTime === 0 && hasStarted) {
       if (isPomodoro) {
         if (isBreak) {
           handleBreakEnd();
@@ -202,7 +221,18 @@ const Timer = ({ initialDuration, initialTopic }) => {
     setInputTime(formatted);
   };
 
-  const handleTimeSubmit = async () => {
+  const handleTimeSubmit = async (e) => {
+    if (e && e.preventDefault) {
+      e.preventDefault();
+    }
+
+    if (!selectedTopic && !hasShownTopicRemainder) {
+      setShowTopicReminder(true);
+      setTimeout(() => setShowTopicReminder(false), 5000);
+      setHasShownTopicRemainder(true)
+      return
+    } 
+
     setHasStarted(true);
 
     if (!rawInput) {
@@ -233,6 +263,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     const total = hours * 3600 + minutes * 60 + seconds;
 
     if (total > 0) {
+      
       await startTimer(total);
       setInitialTime(total);
       setIsEditing(false);
@@ -240,6 +271,13 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   const handlePresetSelect = async (sec) => {
+    if (!selectedTopic && !hasShownTopicRemainder) {
+      setShowTopicReminder(true);
+      setTimeout(() => setShowTopicReminder(false), 5000);
+      setHasShownTopicRemainder(true)
+      return
+    } 
+
     await startTimer(sec);
     setInitialTime(sec);
     setShowPresets(false);
@@ -283,61 +321,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
     setSelectedTopic(selectedTopic);
     setShowTopicSelector(false);
   };
-
-  const presetsPanel = (
-    <div className="w-48 p-3">
-      <div className="mb-3">
-        <h3 className="text-white font-bold text-sm mb-1">Select Duration</h3>
-        <p className="text-white/60 text-xs">
-          Choose a preset duration
-        </p>
-      </div>
-      <div className="space-y-1">
-        {presets.map((p) => (
-          <button
-            key={p.value}
-            onClick={() => handlePresetSelect(p.value)}
-            className="w-full px-3 py-2 text-left text-white hover:bg-white/5 rounded-lg transition-all duration-200 ease-in-out hover:scale-[1.02] cursor-pointer"
-          >
-            <div className="font-medium text-sm">{p.label}</div>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-
-  const topicPanel = (
-    <div className="w-56 p-3">
-      <div className="mb-3">
-        <h3 className="text-white font-bold text-sm mb-1">Select Topic</h3>
-        <p className="text-white/60 text-xs">
-          Choose a topic to track
-        </p>
-      </div>
-      <div className="no-scrollbar space-y-1 max-h-[200px]">
-        {loading ? (
-          <div className="px-3 py-2 text-white/60 text-center text-sm">
-            Loading topics...
-          </div>
-        ) : topics.length === 0 ? (
-          <div className="px-3 py-2 text-white/60 text-center text-sm">
-            No topics found
-          </div>
-        ) : (
-          topics.map((topic) => (
-            <button
-              key={topic.id}
-              onClick={() => handleTopicSelect(topic)}
-              className="w-full px-3 py-2 text-left text-white hover:bg-white/5 rounded-lg transition-all duration-200 ease-in-out hover:scale-[1.02] cursor-pointer"
-            >
-              <div className="font-medium text-sm">{topic.name}</div>
-              <div className="text-xs text-white/60">{topic.field}</div>
-            </button>
-          ))
-        )}
-      </div>
-    </div>
-  );
 
   const handlePomodoroSettingsChange = (newSettings) => {
     setPomodoroSettings(newSettings);
@@ -429,9 +412,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   isBreak={isBreak}
                 />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-[50px] sm:text-[70px] md:text-[80px] xl:text-[100px] font-bold text-white">
-                    {formatTime(remainingTime)}
-                  </div>
+                  <AnimatedTimerText
+                    timeString={formatTime(remainingTime)}
+                    className="text-[50px] sm:text-[70px] md:text-[80px] xl:text-[100px] font-bold text-white"
+                  />
                 </div>
               </div>
             )}
@@ -441,17 +425,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
           <div className="flex flex-col items-center gap-4 z-[30]">
             {!isBreak && !isPomodoro && (
-              <div className="flex flex-wrap justify-center gap-2 mb-4">
-                {quickAddTimes.map(({ label, value }) => (
-                  <button
-                    key={value}
-                    onClick={() => handleAddTime(value)}
-                    className="px-4 py-2 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer text-sm"
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <QuickAddButtons 
+                times={quickAddTimes} 
+                onAdd={handleAddTime} 
+              />
             )}
 
           
@@ -475,35 +452,46 @@ const Timer = ({ initialDuration, initialTopic }) => {
                 )}
                 </div>
               )}
-              <CustomTooltip 
-                title="Take a 5-minute break to refresh your mind"
-                arrow
-                placement="top"
-                sx={{
-                  '& .MuiTooltip-tooltip': {
-                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                    color: 'white',
-                    fontSize: '0.875rem',
-                    padding: '8px 12px',
-                    borderRadius: '4px',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                  },
-                  '& .MuiTooltip-arrow': {
-                    color: 'rgba(0, 0, 0, 0.8)',
-                  },
-                }}
-              >
-                <button
-                  onClick={handleBreakToggle}
-                  className={`w-12 h-12 rounded-full transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center ${
-                    isBreak 
-                      ? 'bg-gradient-to-r from-[#4A90E2] to-[#9B51E0]' 
-                      : 'bg-black hover:bg-black'
-                  }`}
-                >
-                  <IconMoon size={24} className="text-white" />
-                </button>
-              </CustomTooltip>
+              <AnimatePresence>
+                {isRunning && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <CustomTooltip
+                      title="Take a 5-minute break to refresh your mind"
+                      arrow
+                      placement="top"
+                      sx={{
+                        '& .MuiTooltip-tooltip': {
+                          backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                          color: 'white',
+                          fontSize: '0.875rem',
+                          padding: '8px 12px',
+                          borderRadius: '4px',
+                          border: '1px solid rgba(255, 255, 255, 0.1)',
+                        },
+                        '& .MuiTooltip-arrow': {
+                          color: 'rgba(0, 0, 0, 0.8)',
+                        },
+                      }}
+                    >
+                      <button
+                        onClick={handleBreakToggle}
+                        className={`w-12 h-12 rounded-full transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center ${
+                          isBreak
+                            ? 'bg-gradient-to-r from-[#4A90E2] to-[#9B51E0]'
+                            : 'bg-black hover:bg-black'
+                        }`}
+                      >
+                        <IconMoon size={24} className="text-white" />
+                      </button>
+                    </CustomTooltip>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <button
                 onClick={handleExit}
@@ -512,38 +500,78 @@ const Timer = ({ initialDuration, initialTopic }) => {
                 <IconX size={24} />
               </button>
 
-              {!isBreak && !isPomodoro && (
-                <div className="flex flex-wrap justify-center gap-2 mt-4 sm:mt-0">
-                  <CustomTooltip title="Start a Pomodoro session">
-                    <button
-                      onClick={handlePomodoroClick}
-                      className="w-auto px-4 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
-                    >
-                      <IconClock size={24} />
-                      <span className="text-sm">Pomodoro</span>
-                    </button>
-                  </CustomTooltip>
+              <AnimatePresence>
+                {!isBreak && !isPomodoro && !isRunning && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 10 }}
+                    transition={{ duration: 0.2 }}
+                    className="flex flex-wrap justify-center gap-2 mt-4 sm:mt-0"
+                  >
+                    <CustomTooltip title="Start a Pomodoro session">
+                      <button
+                        onClick={handlePomodoroClick}
+                        className="w-auto px-4 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
+                      >
+                        <IconClock size={24} />
+                        <span className="text-sm">Pomodoro</span>
+                      </button>
+                    </CustomTooltip>
 
-                  <SessionSettingsButton
-                    icon={IconList}
-                    showPanel={showPresets}
-                    onMouseEnter={() => setShowPresets(true)}
-                    onMouseLeave={() => setShowPresets(false)}
-                    panelContent={presetsPanel}
-                    label="Duration"
-                  />
+                    <SessionSettingsButton
+                      icon={IconList}
+                      showPanel={showPresets}
+                      onMouseEnter={() => setShowPresets(true)}
+                      onMouseLeave={() => setShowPresets(false)}
+                      panelContent={
+                        <PresetsPanel
+                          presets={presets}
+                          onSelect={handlePresetSelect}
+                        />
+                      }
+                      label="Duration"
+                    />
 
-                  <SessionSettingsButton
-                    icon={IconBook}
-                    showPanel={showTopicSelector}
-                    onMouseEnter={() => setShowTopicSelector(true)}
-                    onMouseLeave={() => setShowTopicSelector(false)}
-                    panelContent={topicPanel}
-                    alignLeft={true}
-                    label="Topic"
-                  />
-                </div>
-              )}
+                    <div className="relative">
+                    {showTopicReminder && (
+                      <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-50">
+                        <div className="w-40 relative bg-black text-white p-3 rounded-lg border border-theme text-sm text-center">
+                          <p>Track your topics here :)</p>
+                          {topics.length === 0 && (
+                            <div className="mt-2 flex flex-col items-center">
+                              <AnalysisLink
+                                href='/topics'
+                                icon={IconArrowRight}
+                                text='Add topics'
+                                iconSize={16}
+                                tooltipText='Create topics to track'
+                              />
+                              <span className="text-xs text-white/60 mt-1">Add some topics!</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    <SessionSettingsButton
+                      icon={IconBook}
+                      showPanel={showTopicSelector}
+                      onMouseEnter={() => setShowTopicSelector(true)}
+                      onMouseLeave={() => setShowTopicSelector(false)}
+                      panelContent={
+                        <TopicPanel 
+                          topics={topics}
+                          loading={loading}
+                          onSelect={handleTopicSelect}
+                        />
+                      }
+                      alignLeft={true}
+                      label="Topic"
+                    />
+                  </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>

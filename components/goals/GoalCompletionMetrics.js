@@ -11,7 +11,7 @@ const GoalCompletionMetrics = ({ goals }) => {
   // Calculate metrics
   const totalGoals = goals.length;
   const completedGoals = goals.filter(goal => goal.goal_status === 'completed').length;
-  const activeGoals = goals.filter(goal => goal.goal_status === 'in_progress').length;
+  const activeGoals = goals.filter(goal => goal.goal_status === 'active').length;
   const completionRate = (completedGoals / totalGoals) * 100;
 
   // Calculate average completion time for completed goals
@@ -27,16 +27,8 @@ const GoalCompletionMetrics = ({ goals }) => {
       }, 0) / completedGoalsWithDates.length
     : 0;
 
-  // Calculate current streak
-  const streakGoals = goals.filter(goal => 
-    goal.goal_type === 'streak' && goal.goal_status === 'in_progress'
-  );
-  const currentStreak = streakGoals.length > 0
-    ? Math.max(...streakGoals.map(goal => goal.current_value || 0))
-    : 0;
-
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
       {/* Overall Completion Rate */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -101,24 +93,6 @@ const GoalCompletionMetrics = ({ goals }) => {
             <h3 className="text-white font-medium">Avg. Completion Time</h3>
             <p className="text-white/60 text-sm">
               {Math.round(averageCompletionTime)} days
-            </p>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Current Streak */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="bg-black-2 p-6 rounded-lg"
-      >
-        <div className="flex items-center gap-4">
-        <IconFlame className="w-8 h-8] text-orange-500 animate-pulse" />
-          <div>
-            <h3 className="text-white font-medium">Current Streak</h3>
-            <p className="text-white/60 text-sm">
-              {currentStreak} days
             </p>
           </div>
         </div>
