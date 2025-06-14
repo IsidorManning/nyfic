@@ -14,10 +14,6 @@ const StudyChallengesDisplay = ({ onSelect, selectedChallengeId, title }) => {
   const [challenges, setChallenges] = useState([]);
   const { user } = useAuth();
   const [error, setError] = useState(null);
-<<<<<<< HEAD
-  const [selectedChallenge, setSelectedChallenge] = useState(null);
-=======
->>>>>>> 7a122e105232bba25b9bd8821199fd1bb42ce807
   const [selectedId, setSelectedId] = useState(selectedChallengeId || null);
 
   useEffect(() => {
@@ -29,12 +25,8 @@ const StudyChallengesDisplay = ({ onSelect, selectedChallengeId, title }) => {
     if (onSelect) {
       onSelect(challenge);
     }
-<<<<<<< HEAD
-  }
-=======
   };
 
->>>>>>> 7a122e105232bba25b9bd8821199fd1bb42ce807
   const fetchChallenges = async () => {
     try {
       const { data, error } = await supabase
