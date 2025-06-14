@@ -14,7 +14,10 @@ const StudyChallengesDisplay = ({ onSelect, selectedChallengeId, title }) => {
   const [challenges, setChallenges] = useState([]);
   const { user } = useAuth();
   const [error, setError] = useState(null);
+<<<<<<< HEAD
   const [selectedChallenge, setSelectedChallenge] = useState(null);
+=======
+>>>>>>> 7a122e105232bba25b9bd8821199fd1bb42ce807
   const [selectedId, setSelectedId] = useState(selectedChallengeId || null);
 
   useEffect(() => {
@@ -26,7 +29,12 @@ const StudyChallengesDisplay = ({ onSelect, selectedChallengeId, title }) => {
     if (onSelect) {
       onSelect(challenge);
     }
+<<<<<<< HEAD
   }
+=======
+  };
+
+>>>>>>> 7a122e105232bba25b9bd8821199fd1bb42ce807
   const fetchChallenges = async () => {
     try {
       const { data, error } = await supabase
@@ -47,7 +55,7 @@ const StudyChallengesDisplay = ({ onSelect, selectedChallengeId, title }) => {
 
   return (
     <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.05)' }}>
-      <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>Up for a challenge?</Typography>
+      <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>{title || 'Up for a challenge?'}</Typography>
       <Stack spacing={2} sx={{ maxHeight: '300px', overflowY: 'auto' }}>
         {challenges.map((challenge) => (
           <Paper
@@ -105,4 +113,4 @@ const StudyChallengesDisplay = ({ onSelect, selectedChallengeId, title }) => {
   )
 }
 
-export default StudyChallengesDisplay
+export default StudyChallengesDisplay;

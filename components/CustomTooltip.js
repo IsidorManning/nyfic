@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 "use client"
+=======
+"use client";
+>>>>>>> 7a122e105232bba25b9bd8821199fd1bb42ce807
 
 import { Tooltip } from '@mui/material';
 import { styled } from '@mui/material/styles';
