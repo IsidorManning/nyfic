@@ -22,7 +22,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import CustomTooltip from '@/components/CustomTooltip';
 import { motion } from 'framer-motion';
-
+import DonationButton from './DonationsButton';
 
 const Navbar = () => {
   const [isVisible, setIsVisible] = useState(true);
@@ -177,17 +177,20 @@ const Navbar = () => {
                 href="/" 
                 textColor="text-white"
               >
-                Stydis
+                Nyfic
               </UnderlineLink>
             </div>
 
             {/* Desktop Navigation */}
             <div className="flex items-center space-x-1 text-white">
               {menuItems.map(renderNavItem)}
+              <DonationButton className="w-full mb-1" showBorder={false} />
+
             </div>
 
             {/* User Menu */}
             <div className="relative group">
+
               <IconButton
                 sx={{
                   color: '#FFFFFF',
@@ -276,6 +279,7 @@ const Navbar = () => {
               );
             })}
             <div className="border-t border-theme my-4"></div>
+            <DonationButton showBorder={false} className="flex items-center w-full text-left px-4 py-3 rounded-lg text-base font-medium text-white hover:bg-black-2 hover:text-pink transition-all duration-200 mb-1" />
             <Link
               href="/settings"
               className="flex items-center px-4 py-3 rounded-lg text-base font-medium text-white hover:brightness-[0.8] hover:text-pink transition-all duration-200"

@@ -11,8 +11,8 @@ const inter = Inter({
 });
 
 export const metadata = {
-  title: "Study Session",
-  description: "Track your study sessions and progress",
+  title: "Nyfic",
+  description: "Track your study sessions and learning",
 };
 
 export default function RootLayout({ children }) {

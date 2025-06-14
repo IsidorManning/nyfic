@@ -100,7 +100,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-b from-black to-black/80 z-10"></div>
         <div className="relative z-20 text-center px-4">
           <h1 className="text-6xl md:text-8xl font-black text-pink mb-6 tracking-wider">
-            STYDIS
+            Nyfic
           </h1>
           <p className="text-xl md:text-2xl mb-8 max-w-2xl mx-auto">
             Your personal study companion. Track, analyze, and achieve your learning goals.

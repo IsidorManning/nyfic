@@ -1,4 +1,5 @@
 import React from 'react';
+import DonationButton from './DonationsButton';
 
 const Footer = () => {
   return (
@@ -22,7 +23,9 @@ const Footer = () => {
         </p>
       </div>
       
-      {/* Copyright text */}
+      <div className="mt-8">
+        <DonationButton />
+      </div>
 
     </footer>
   );
