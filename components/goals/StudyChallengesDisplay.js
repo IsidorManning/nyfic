@@ -10,44 +10,21 @@ import {
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 
-const StudyChallengesDisplay = () => {
+const StudyChallengesDisplay = ({ onSelect, selectedChallengeId, title }) => {
   const [challenges, setChallenges] = useState([]);
   const { user } = useAuth();
   const [error, setError] = useState(null);
-  const [selectedChallenge, setSelectedChallenge] = useState(null);
+  const [selectedId, setSelectedId] = useState(selectedChallengeId || null);
+
+  useEffect(() => {
+    setSelectedId(selectedChallengeId || null);
+  }, [selectedChallengeId]);
 
   const handleChallengeSelect = (challenge) => {
-    setSelectedChallenge(challenge);
-    const today = new Date();
-    let endDate = new Date(today);
-
-    switch (challenge.time_frame) {
-      case '1_day':
-        endDate.setDate(today.getDate() + 1);
-        break;
-      case '2_days':
-        endDate.setDate(today.getDate() + 2);
-        break;
-      case '7_days':
-        endDate.setDate(today.getDate() + 7);
-        break;
-      case '30_days':
-        endDate.setDate(today.getDate() + 30);
-        break;
-      default:
-        endDate.setDate(today.getDate() + 7);
+    setSelectedId(challenge.id);
+    if (onSelect) {
+      onSelect(challenge);
     }
-
-    setFormData(prev => ({
-      ...prev,
-      title: challenge.title,
-      description: challenge.description,
-      goal_type: 'challenge',
-      target_value: challenge.target_value,
-      start_date: formatDateForInput(today.toISOString()),
-      end_date: formatDateForInput(endDate.toISOString()),
-      challenge_requirements: challenge.requirements
-    }));
   };
 
   const fetchChallenges = async () => {
@@ -70,7 +47,7 @@ const StudyChallengesDisplay = () => {
 
   return (
     <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.05)' }}>
-      <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>Up for a challenge?</Typography>
+      <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>{title || 'Up for a challenge?'}</Typography>
       <Stack spacing={2} sx={{ maxHeight: '300px', overflowY: 'auto' }}>
         {challenges.map((challenge) => (
           <Paper
@@ -80,9 +57,9 @@ const StudyChallengesDisplay = () => {
             sx={{
               p: 2,
               cursor: 'pointer',
-              bgcolor: selectedChallenge?.id === challenge.id ? 'rgba(206, 171, 177, 0.2)' : 'rgba(206, 171, 177, 0.1)',
+              bgcolor: selectedId === challenge.id ? 'rgba(206, 171, 177, 0.2)' : 'rgba(206, 171, 177, 0.1)',
               border: '1px solid',
-              borderColor: selectedChallenge?.id === challenge.id ? '#CEABB1' : 'transparent',
+              borderColor: selectedId === challenge.id ? '#CEABB1' : 'transparent',
               '&:hover': {
                 bgcolor: 'rgba(206, 171, 177, 0.15)',
               },
@@ -129,4 +106,4 @@ const StudyChallengesDisplay = () => {
   )
 }
 
-export default StudyChallengesDisplay
+export default StudyChallengesDisplay;
