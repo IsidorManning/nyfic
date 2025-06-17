@@ -129,7 +129,6 @@ const Navbar = () => {
       console.log(signOut)
       await signOut();
       // Close any open menus
-      setIsSettingsOpen(false);
       setIsMobileMenuOpen(false);
     } catch (error) {
       console.error('Error signing out:', error);

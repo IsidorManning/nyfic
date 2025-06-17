@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import { Button, TextField, Checkbox, FormControlLabel, Box, Typography, Container, Paper } from '@mui/material';
+import Link from 'next/link';
 
 const LoginForm = () => {
   const [email, setEmail] = useState('');
@@ -65,7 +66,8 @@ const LoginForm = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}/dashboard`
+          redirectTo: `${window.location.origin}/dashboard`,
+          scopes: provider === 'google' ? 'openid email profile' : undefined
         }
       });
       if (error) throw error;
@@ -93,8 +95,10 @@ const LoginForm = () => {
           sx={{
             p: 4,
             width: '100%',
-            bgcolor: 'background.paper',
             borderRadius: 2,
+            bgcolor: 'background.paper',
+            border: '1px solid',
+            borderColor: 'text.pink',
           }}
         >
           {/* Header */}
@@ -305,6 +309,11 @@ const LoginForm = () => {
                   Sign up
                 </Button>
               </Typography>
+            </Box>
+            <Box sx={{ textAlign: 'center', mt: 2 }}>
+              <Link href="/privacy" className="underline" style={{ color: 'inherit' }}>
+                Privacy Policy
+              </Link>
             </Box>
           </Box>
         </Paper>

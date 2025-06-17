@@ -17,7 +17,7 @@ const theme = createTheme({
     },
     background: {
       default: '#0a0a0a', // Your dark background
-      paper: '#fff3f3', // Your slightly lighter background
+      paper: '#0a0a0a', // Match login and signup backgrounds
       pink: "#CEABB1",
     },
     text: {

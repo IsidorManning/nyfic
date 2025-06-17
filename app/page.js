@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import Link from 'next/link';
 import { IconBrandGoogle, IconBrandGithub, IconClock, IconChartBar, IconTarget, IconBook, IconCalendar, IconArrowDown } from '@tabler/icons-react';
 import { Button } from '@mui/material';
+import Image from 'next/image';
 
 export default function Home() {
   const { session, loading } = useAuth();
@@ -37,9 +38,8 @@ export default function Home() {
         "View detailed session history",
         "Build consistent study habits"
       ],
-      imageAlt: "Study session tracking interface"
     },
-    {
+    /*{
       icon: <IconCalendar className="w-8 h-8 text-pink" />,
       title: "Create your own schedules",
       shortDescription: "Plan your study time effectively with customizable schedules.",
@@ -50,8 +50,9 @@ export default function Home() {
         "Balance multiple subjects",
         "Adapt to your learning style"
       ],
+      src: "/study_sessions.png",
       imageAlt: "Creating schedules"
-    },
+    },*/
     {
       icon: <IconBook className="w-8 h-8 text-pink" />,
       title: "Topic mastery",
@@ -63,7 +64,6 @@ export default function Home() {
         "Focus on weak areas",
         "Build a comprehensive knowledge map"
       ],
-      imageAlt: "Topic mastery tracking interface"
     },
     {
       icon: <IconTarget className="w-8 h-8 text-pink" />,
@@ -76,7 +76,6 @@ export default function Home() {
         "Complete learning challenges",
         "Track progress and celebrate wins"
       ],
-      imageAlt: "Goal setting and tracking interface"
     },
     {
       icon: <IconChartBar className="w-8 h-8 text-pink" />,
@@ -89,7 +88,6 @@ export default function Home() {
         "Understand your productive times",
         "Make data-driven study decisions"
       ],
-      imageAlt: "Analytics dashboard showing study patterns"
     }
   ];
   
@@ -155,7 +153,7 @@ export default function Home() {
       {/* Feature Icons */}
       <section ref={featuresRef} className="py-16 px-4 text-center">
         <h2 className="text-3xl md:text-4xl font-bold mb-12">What you can do</h2>
-        <div className="grid gap-8 md:grid-cols-5">
+        <div className="grid gap-8 md:grid-cols-4">
           {features.map((feature) => (
             <div key={feature.title} className="flex flex-col items-center">
               {feature.icon}
@@ -219,27 +217,51 @@ function FeatureScreens() {
     {
       title: 'Dashboard',
       description: 'Overview of your study progress and recent activity.',
-      placeholder: 'Dashboard screenshot'
+      placeholder: 'Dashboard screenshot',
+      src: "/dashboard.png",
+      imageAlt: "Dashboard tracking interface"
     },
     {
       title: 'Sessions',
       description: 'Start and track focused study sessions.',
-      placeholder: 'Sessions screenshot'
+      placeholder: 'Sessions screenshot',
+      src: "/study_sessions.png",
+      imageAlt: "Study session tracking interface"
     },
     {
       title: 'Topics',
       description: 'Organize subjects and monitor mastery.',
-      placeholder: 'Topics screenshot'
+      placeholder: 'Topics screenshot',
+      src: "/topics.png",
+      imageAlt: "Topic mastery tracking interface"
     },
     {
       title: 'Goals',
       description: 'Set personal learning goals and streaks.',
-      placeholder: 'Goals screenshot'
+      placeholder: 'Goals screenshot',
+      src: "/goals.png",
+      imageAlt: "Goal setting and tracking interface"
     },
     {
-      title: 'Analytics',
-      description: 'Gain insight from detailed analytics.',
-      placeholder: 'Analytics screenshot'
+      title: 'Time Analysis',
+      description: 'Track all of your study time.',
+      placeholder: 'Analytics screenshot',
+      src: "/analytics_1.png",
+      imageAlt: "Analytics dashboard showing time distributions"
+    },
+    {
+      title: 'Pattern Analysis',
+      description: 'Recognize patterns & Streamline',
+      placeholder: 'Analytics screenshot',
+      src: "/analytics_2.png",
+      imageAlt: "Analytics dashboard showing study patterns"
+    },
+    {
+      title: 'Topic Analysis',
+      description: 'Track your knowledge grow.',
+      placeholder: 'Analytics screenshot',
+      src: "/analytics_3.png",
+      imageAlt: "Analytics dashboard showing topic patterns"
     }
   ];
 
@@ -251,13 +273,16 @@ function FeatureScreens() {
   const current = screens[index];
 
   return (
-    <section className="py-16 text-center">
+    <section className="py-16 text-center flex flex-col justify-center items-center">
       <h2 className="text-3xl md:text-4xl font-bold mb-4">{current.title}</h2>
       <p className="mb-8 text-grey-2 max-w-xl mx-auto">{current.description}</p>
-      <div className="relative h-64 md:h-96 bg-grey-2 rounded-lg overflow-hidden mb-6">
-        <div className="absolute inset-0 flex items-center justify-center text-black text-xl">
-          {current.placeholder}
-        </div>
+      <div className="f w-screen border-2 border-pink relative max-w-[1200px] max-h-[800px] bg-grey-2 rounded-lg overflow-hidden mb-6">
+        <Image 
+          src={current.src}
+          alt={current.imageAlt}
+          width={1920}
+          height={1080}
+        />
       </div>
       <div className="flex justify-center gap-4">
         <Button variant="outlined" onClick={prev} sx={{borderColor: 'text.pink', color:'text.pink'}}>

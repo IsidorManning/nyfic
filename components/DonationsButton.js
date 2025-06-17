@@ -18,7 +18,7 @@ const DonationButton = ({
         rel="noopener noreferrer"
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
-        className={`flex items-center gap-2 px-3 py-2 rounded-md ${showBorder ? 'border border-pink' : ''} text-white hover:bg-pink hover:text-black transition-colors duration-200 ${className}`}
+        className={`flex items-center gap-2 px-3 py-2 rounded-md ${showBorder ? 'border border-pink' : ''} text-white hover:bg-pink hover:text-pink transition-colors duration-200 ${className}`}
       >
         <span role="img" aria-label="donate">💖</span>
         <span className="font-semibold">{text}</span>

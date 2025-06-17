@@ -1,10 +1,13 @@
 "use client";
 import { usePathname } from 'next/navigation';
 import Navbar from './Navbar';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function NavbarWrapper() {
+  const { user } = useAuth();
+
   const pathname = usePathname();
-  if (pathname === '/') {
+  if (!user && pathname === '/' || pathname === '/login' || pathname === '/signup' || pathname === '/privacy' ) {
     return null;
   }
   return (

@@ -12,6 +12,9 @@ import FieldSection from '@/components/topics/knowledge/FieldSection';
 import TopicOverview from '@/components/topics/knowledge/TopicOverview';
 import AnalysisLink from '@/components/AnalysisLink';
 import CustomTooltip from '@/components/CustomTooltip';
+import { applySpacedRepetitionDecay } from '@/lib/utils/spacedRepetitionUtils';
+import CustomAccordion from '@/components/CustomAccordion';
+import { IconInfoCircle } from '@tabler/icons-react';
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
@@ -19,6 +22,7 @@ export default function TopicsKnowledgePage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sortAnchorEl, setSortAnchorEl] = useState(null);
+  const [expandedSection, setExpandedSection] = useState('');
   const [sortConfig, setSortConfig] = useState({
     field: 'created_at',
     direction: 'desc'
@@ -53,7 +57,8 @@ export default function TopicsKnowledgePage() {
         .order(sortConfig.field, { ascending: sortConfig.direction === 'asc' });
 
       if (error) throw error;
-      setTopics(data || []);
+      const processed = applySpacedRepetitionDecay(data || []);
+      setTopics(processed);
     } catch (error) {
       console.error('Error fetching topics:', error);
     } finally {
@@ -240,6 +245,31 @@ export default function TopicsKnowledgePage() {
             />
           ))}
         </div>
+      </div>
+
+      <div className="mt-6">
+        <CustomAccordion
+          id="knowledge-decay"
+          title="How Does Knowledge Decay Work?"
+          subtitle="Why your scores change over time"
+          icon={IconInfoCircle}
+          expandedSection={expandedSection}
+          setExpandedSection={setExpandedSection}
+        >
+          <div className="prose prose-invert max-w-none text-white text-sm">
+            <p>
+              Each topic stores the date you last reviewed it and the interval for
+              the next review. If you go past that interval, your knowledge scores
+              slowly drop by <code>0.1</code> for every day overdue (up to four
+              points). Reviewing a topic resets the timer and extends the interval
+              based on its ease factor.
+            </p>
+            <p>
+              This decay encourages regular reviews so that the knowledge level you
+              see reflects how fresh the material is in your memory.
+            </p>
+          </div>
+        </CustomAccordion>
       </div>
 
       <TopicSidebar

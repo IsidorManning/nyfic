@@ -160,6 +160,14 @@ const TopicCard = ({ topic, onUpdateTopic }) => {
             <div className="text-white/60 text-sm mt-2">
               Study Time: {formatStudyTime(totalStudyTime)}
             </div>
+            {topic.next_review && (
+              <div className="text-white/60 text-sm mt-1">
+                Next Review: {new Date(topic.next_review).toLocaleDateString()}
+                {topic.overdueDays > 0 && (
+                  <span className="text-red-500 ml-2">(Overdue {topic.overdueDays}d)</span>
+                )}
+              </div>
+            )}
           </div>
           <button
             onClick={() => setIsExpanded(!isExpanded)}
@@ -173,7 +181,7 @@ const TopicCard = ({ topic, onUpdateTopic }) => {
           <div className="flex-1">
             <div className="flex justify-between text-sm mb-1">
               <span className="text-acc-2">Overall Knowledge</span>
-              <span className="text-white">{averageRating}/5</span>
+              <span className="text-white">{averageRating}/10</span>
             </div>
             <div className="w-full bg-mbg-3 rounded-full h-2">
               <motion.div
@@ -343,19 +351,19 @@ const TopicCard = ({ topic, onUpdateTopic }) => {
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
                             <span className="text-white/60">Theoretical</span>
-                            <span className="text-white">{topic.theoretical}/5</span>
+                            <span className="text-white">{topic.theoretical}/10</span>
                           </div>
                           <div className="flex justify-between text-sm">
                             <span className="text-white/60">Practical</span>
-                            <span className="text-white">{topic.practical}/5</span>
+                            <span className="text-white">{topic.practical}/10</span>
                           </div>
                           <div className="flex justify-between text-sm">
                             <span className="text-white/60">Problem-Solving</span>
-                            <span className="text-white">{topic.problem_solving}/5</span>
+                            <span className="text-white">{topic.problem_solving}/10</span>
                           </div>
                           <div className="flex justify-between text-sm">
                             <span className="text-white/60">Recent Practice</span>
-                            <span className="text-white">{topic.recent_practice}/5</span>
+                            <span className="text-white">{topic.recent_practice}/10</span>
                           </div>
                         </div>
                         <button

@@ -43,12 +43,13 @@ export async function middleware(req) {
     }
 
     // Define public routes that don't require authentication
-    const publicRoutes = ['/', '/login', '/signup'];
+    const publicRoutes = ['/', '/login', '/signup', '/privacy'];
     const isPublicRoute = publicRoutes.some((route) => req.nextUrl.pathname.startsWith(route));
     // Redirect authenticated users away from public pages
     if (user && isPublicRoute) {
-      console.log('Authenticated user on public route, redirecting to dashboard');
-      return NextResponse.redirect(new URL('/dashboard', req.url));
+      const lastPage = req.cookies.get('lastVisited')?.value || '/';
+      console.log('Unauthenticated user trying to access protected route, redirecting to last visited:', lastPage);
+      return NextResponse.redirect(new URL(lastPage, req.url));
     }
 
 

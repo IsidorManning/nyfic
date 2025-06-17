@@ -107,7 +107,7 @@ const CalendarHeatMap = ({ studyData }) => {
           <IconChevronRight size={16} />
         </IconButton>
       </div>
-      <div className="grid grid-cols-7 gap-0.5 w-full">
+      <div className="grid grid-cols-10 lg:grid-cols-7 gap-0.5 w-full">
         {renderCalendar()}
       </div>
     </div>

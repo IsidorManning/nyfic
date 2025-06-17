@@ -30,7 +30,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const { user } = useAuth();
   const { 
     remainingTime, 
-    totalStudyTime,
     isRunning, 
     formatTime, 
     startTimer, 
@@ -49,6 +48,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     setPomodoroSettings,
     addTime,
     addStudyTime,
+    activeSessionId,
   } = useTimerContext();
   
   const [isEditing, setIsEditing] = useState(false);
@@ -119,12 +119,22 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
 
   useEffect(() => {
-    if (initialDuration) {
+    if (initialDuration && !activeSessionId) {
       setInitialTime(initialDuration);
       startTimer(initialDuration);
     }
-  }, [initialDuration, startTimer]);
+  }, [initialDuration, startTimer, activeSessionId]);
 
+  // When reloading the page during an active session, the initial time
+  // used for progress may be lost. If there is remaining time but the
+  // initial time hasn't been set, initialize it so the progress circle
+  // starts from the current remaining time.
+  useEffect(() => {
+    if (remainingTime > 0 && initialTime === 0) {
+      setInitialTime(remainingTime);
+    }
+  }, [remainingTime, initialTime]);
+  
   const handleStart = async () => {
     if (!selectedTopic && !hasShownTopicRemainder) {
       setShowTopicReminder(true);
@@ -163,6 +173,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const handleExit = () => {
     handleTimerEnd(true);
     setShowCelebration(true);
+    setHasStarted(false)
   };
 
   // Functionality for when timer naturally hits 0
@@ -190,8 +201,11 @@ const Timer = ({ initialDuration, initialTopic }) => {
     const next_cycle_data = await handlePomodoroCycleEnd();
 
     if (next_cycle_data.shouldEnd === true) {
-      handleExit();
-    } else if (next_cycle_data.shouldEnd === false && next_cycle_data.isBreak === true) {
+      // End Pomodoro without marking it as interrupted
+      handleTimerEnd(false);
+      setShowCelebration(true);    
+    }
+    else if (next_cycle_data.shouldEnd === false && next_cycle_data.isBreak === true) {
       await startTimer(next_cycle_data.duration, true);
     } else if (next_cycle_data.shouldEnd === false && next_cycle_data.isBreak === false) {
       await startTimer(next_cycle_data.duration, false);
@@ -338,7 +352,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
       };
       const result = await startPomodoro(settingsInSeconds);
       if (result) {
-        await startTimer(result.remainingTime);
         setInitialTime(result.remainingTime);
         setHasStarted(true);
       }
@@ -359,18 +372,18 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center flex-col bg-black justify-center px-4">
+    <div className="min-h-screen flex items-center flex-col bg-black justify-center mt-[-20px]">
       {/* Link to Time Analysis */}
       <AnalysisLink
         icon={IconChartBar}
         analysisType="Time"
         href="/analytics/#time-analysis"
-        className="ml-4 z-[30]"
+        className="ml-4 z-[30] absolute top-[120px]"
         tooltipText="View detailed insights about your study time patterns"
       />
       <div className="w-[80vw] px-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
         
-        <div className="bg-black rounded-3xl p-8 justify-center shadow-lg flex flex-col items-center sm:ml-8">
+        <div className="bg-black rounded-3xl justify-center shadow-lg flex flex-col items-center sm:ml-8">
 
           <div className="text-center mb-4">
             <h2 className="text-2xl font-bold text-white">
@@ -421,7 +434,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
             )}
           </div>
 
-          <div className="h-px bg-black mb-8 border-theme"></div>
+          <div className="h-px bg-transparent mb-8 border-theme"></div>
 
           <div className="flex flex-col items-center gap-4 z-[30]">
             {!isBreak && !isPomodoro && (
@@ -641,7 +654,7 @@ const SessionsPage = () => {
   }, [user]);
 
   return (
-    <main className="min-h-screen bg-black flex flex-col items-center justify-center px-2">
+    <main className="min-h-screen bg-main mainflex flex-col items-center justify-center px-2">
       {/* Celebration Modal */}
       <Celebration />
 

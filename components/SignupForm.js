@@ -4,6 +4,14 @@ import { supabase } from '@/lib/supabaseClient';
 import { IconBrandGoogle, IconBrandGithub } from '@tabler/icons-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useRouter } from 'next/navigation';
+import {
+  Box,
+  Button,
+  Container,
+  Paper,
+  TextField,
+  Typography,
+} from '@mui/material';
 import Link from 'next/link';
 
 const SignupForm = () => {
@@ -71,7 +79,8 @@ const SignupForm = () => {
           queryParams: {
             access_type: 'offline',
             prompt: 'consent',
-          }
+          },
+          scopes: provider === 'google' ? 'openid email profile' : undefined          
         }
       });
       if (error) throw error;
@@ -81,137 +90,270 @@ const SignupForm = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-black-1 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        {/* Header */}
-        <div className="text-center">
-          <h2 className="mt-6 text-3xl font-bold text-white">
-            Create your account
-          </h2>
-          <p className="mt-2 text-sm text-pink">
-            Join us to start tracking your study sessions
-          </p>
-        </div>
+    <Container maxWidth="sm">
+      <Box
+        sx={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          py: 4,
+        }}
+        className="rounded-xl"
+      >
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
+            width: '100%',
+            bgcolor: 'background.paper',
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'text.pink',
+          }}
+        >
+          {/* Header */}
+          <Box sx={{ textAlign: 'center', mb: 4 }}>
+            <Typography variant="h4" component="h1" color="pink" gutterBottom>
+              Create your account
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              Join us to start tracking your study sessions
+            </Typography>
+          </Box>
 
-        {/* Error Message */}
-        {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
-            <span className="block sm:inline">{error}</span>
-          </div>
-        )}
+          {/* Error Message */}
+          {error && (
+            <Box sx={{ bgcolor: 'error.light', p: 2, borderRadius: 1, mb: 2 }}>
+              <Typography color="error">{error}</Typography>
+            </Box>
+          )}
 
-        {/* Social Signup Buttons */}
-        <div className="flex flex-col space-y-4">
-          <div className="flex items-center justify-center space-x-4">
-            <button
-              type="button"
+          {/* Social Signup Buttons */}
+          <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<IconBrandGoogle sx={{ color: 'text.pink' }} />}
               onClick={() => handleSocialSignup('google')}
-              className="flex items-center justify-center w-full px-4 py-2 text-sm font-medium text-white bg-black-2 rounded-lg hover:bg-black-3 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-main transition-colors"
+              sx={{
+                textTransform: 'none',
+                color: 'text.pink',
+                borderColor: 'text.pink',
+                '&:hover': {
+                  backgroundColor: 'background.secondary',
+                  opacity: 0.9,
+                },
+              }}
             >
-              <IconBrandGoogle className="w-5 h-5 mr-2" />
               Sign up with Google
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<IconBrandGithub sx={{ color: 'text.pink' }} />}
               onClick={() => handleSocialSignup('github')}
-              className="flex items-center justify-center w-full px-4 py-2 text-sm font-medium text-white bg-black-2 rounded-lg hover:bg-black-3 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-main transition-colors"
+              sx={{
+                textTransform: 'none',
+                color: 'text.pink',
+                borderColor: 'text.pink',
+                '&:hover': {
+                  backgroundColor: 'background.secondary',
+                  opacity: 0.9,
+                },
+              }}
             >
-              <IconBrandGithub className="w-5 h-5 mr-2" />
               Sign up with GitHub
-            </button>
-          </div>
+            </Button>
+          </Box>
 
-          <div className="relative">
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-black-1 text-pink">Or sign up with email:</span>
-            </div>
-          </div>
-        </div>
+          <Box sx={{ textAlign: 'center', my: 2 }}>
+            <Typography variant="body2" color="text.secondary">
+              Or sign up with email:
+            </Typography>
+          </Box>
 
-        {/* Signup Form */}
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="rounded-md shadow-sm space-y-4">
-            <div>
-              <label htmlFor="email" className="sr-only">Email address</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="appearance-none relative block w-full px-3 py-2 border border-theme placeholder-acc-2 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-main focus:border-transparent bg-black-2"
-                placeholder="Email address"
-              />
-            </div>
-            <div>
-              <label htmlFor="username" className="sr-only">Username</label>
-              <input
-                id="username"
-                name="username"
-                type="text"
-                autoComplete="username"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="appearance-none relative block w-full px-3 py-2 border border-theme placeholder-acc-2 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-main focus:border-transparent bg-black-2"
-                placeholder="Username"
-              />
-            </div>
-            <div>
-              <label htmlFor="password" className="sr-only">Password</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="appearance-none relative block w-full px-3 py-2 border border-theme placeholder-acc-2 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-main focus:border-transparent bg-black-2"
-                placeholder="Password"
-              />
-            </div>
-            <div>
-              <label htmlFor="confirm-password" className="sr-only">Confirm Password</label>
-              <input
-                id="confirm-password"
-                name="confirm-password"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="appearance-none relative block w-full px-3 py-2 border border-theme placeholder-acc-2 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-main focus:border-transparent bg-black-2"
-                placeholder="Confirm Password"
-              />
-            </div>
-          </div>
+          {/* Signup Form */}
+          <Box component="form" onSubmit={handleSubmit} sx={{ mt: 2 }}>
+            <TextField
+              fullWidth
+              label="Email address"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              margin="normal"
+              required
+              autoComplete="email"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  '& fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                  '&:hover fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                },
+                '& .MuiInputLabel-root': {
+                  color: 'text.pink',
+                },
+                '& .MuiInputLabel-root.Mui-focused': {
+                  color: 'text.pink',
+                },
+                '& .MuiInputBase-input': {
+                  color: 'text.pink',
+                },
+              }}
+            />
+            <TextField
+              fullWidth
+              label="Username"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              margin="normal"
+              required
+              autoComplete="username"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  '& fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                  '&:hover fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                },
+                '& .MuiInputLabel-root': {
+                  color: 'text.pink',
+                },
+                '& .MuiInputLabel-root.Mui-focused': {
+                  color: 'text.pink',
+                },
+                '& .MuiInputBase-input': {
+                  color: 'text.pink',
+                },
+              }}
+            />
+            <TextField
+              fullWidth
+              label="Password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              margin="normal"
+              required
+              autoComplete="new-password"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  '& fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                  '&:hover fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                },
+                '& .MuiInputLabel-root': {
+                  color: 'text.pink',
+                },
+                '& .MuiInputLabel-root.Mui-focused': {
+                  color: 'text.pink',
+                },
+                '& .MuiInputBase-input': {
+                  color: 'text.pink',
+                },
+              }}
+            />
+            <TextField
+              fullWidth
+              label="Confirm Password"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              margin="normal"
+              required
+              autoComplete="new-password"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  '& fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                  '&:hover fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: 'text.pink',
+                  },
+                },
+                '& .MuiInputLabel-root': {
+                  color: 'text.pink',
+                },
+                '& .MuiInputLabel-root.Mui-focused': {
+                  color: 'text.pink',
+                },
+                '& .MuiInputBase-input': {
+                  color: 'text.pink',
+                },
+              }}
+            />
 
-          <div>
-            <button
+            <Button
+              fullWidth
+              variant="contained"
               type="submit"
               disabled={loading}
-              className={`group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-lg text-bg1 bg-black hover:bg-opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-main transition-colors ${
-                loading ? 'opacity-50 cursor-not-allowed' : ''
-              }`}
+              sx={{
+                mt: 3,
+                mb: 2,
+                py: 1.5,
+                bgcolor: 'text.pink',
+                '&:hover': {
+                  bgcolor: 'text.pink',
+                  opacity: 0.9,
+                },
+                '&:disabled': {
+                  bgcolor: 'text.pink',
+                  opacity: 0.5,
+                },
+              }}
             >
               {loading ? 'Creating account...' : 'Create account'}
-            </button>
-          </div>
+            </Button>
 
-          <div className="text-center">
-            <p className="text-sm text-pink">
-              Already have an account?{' '}
-              <Link href="/login" className="font-medium text-white hover:text-pink transition-colors">
-                Sign in
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="body2" color="text.secondary">
+                Already have an account?{' '}
+                <Button
+                  href="/login"
+                  sx={{
+                    textTransform: 'none',
+                    color: 'text.pink',
+                    '&:hover': {
+                      backgroundColor: 'background.secondary',
+                      opacity: 0.9,
+                    },
+                  }}
+                >
+                  Sign in
+                </Button>
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={{ textAlign: 'center', mt: 2 }}>
+              <Link href="/privacy" className="underline" style={{ color: 'inherit' }}>
+                Privacy Policy
               </Link>
-            </p>
-          </div>
-        </form>
-      </div>
-    </div>
+            </Box>
+        </Paper>
+      </Box>
+    </Container>
   );
 };
 

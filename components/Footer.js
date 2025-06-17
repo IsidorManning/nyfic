@@ -1,5 +1,6 @@
 import React from 'react';
 import DonationButton from './DonationsButton';
+import Link from 'next/link';
 
 const Footer = () => {
   return (
@@ -8,10 +9,10 @@ const Footer = () => {
       {/* Large STYDIS text */}
       <div className="flex inset-0 flex w-screen flex-col md:flex-row items-center justify-center">
         <h1 className="text-[20vw] tracking-widest font-black text-pink select-none">
-          STYDIS
+          NYFIC
         </h1>
         <div className="mr-2 text-white text-sm">
-          © 2025 Stydis. 
+          © 2025 NYFIC. 
         </div>
       </div>
 
@@ -25,6 +26,12 @@ const Footer = () => {
       
       <div className="mt-8">
         <DonationButton />
+      </div>
+
+      <div className="mt-4 text-sm">
+        <Link href="/privacy" className="underline text-pink">
+          Privacy Policy &amp; Terms
+        </Link>
       </div>
 
     </footer>
