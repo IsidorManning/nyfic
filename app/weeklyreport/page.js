@@ -9,13 +9,12 @@ import {
   fetchTopicData,
   fetchTopicDistributionData,
   fetchGoalsData,
+  fetchStudySessions,
 } from "@/lib/utils/analyticsUtils";
 import StudyTrends from "@/components/analytics/StudyTrends";
 import WeeklyPatterns from "@/components/analytics/WeeklyPatterns";
 import FocusMetrics from "@/components/analytics/FocusMetrics";
-import StreakAnalytics from "@/components/analytics/StreakAnalytics";
 import TopicDistribution from "@/components/analytics/TopicDistribution";
-import GoalAnalytics from "@/components/analytics/GoalAnalytics";
 
 export default function SmartReportPage() {
   const { user } = useAuth();
@@ -26,6 +25,11 @@ export default function SmartReportPage() {
   const [topicData, setTopicData] = useState([]);
   const [topicDist, setTopicDist] = useState([]);
   const [goalsData, setGoalsData] = useState([]);
+  const [goalStats, setGoalStats] = useState({
+    completed: 0,
+    perHour: 0,
+    perSession: 0,
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -48,6 +52,31 @@ export default function SmartReportPage() {
         setTopicDist(dist);
         const goals = await fetchGoalsData(uid);
         setGoalsData(goals);
+
+        const endDate = new Date();
+        const startDate = new Date();
+        startDate.setDate(endDate.getDate() - 6);
+        const sessions = await fetchStudySessions(uid, { startDate, endDate });
+        const completedGoals = goals.filter(
+          (g) =>
+            g.goal_status === "completed" &&
+            g.end_date &&
+            new Date(g.end_date) >= startDate &&
+            new Date(g.end_date) <= endDate
+        ).length;
+        const totalHoursWeek = sessions.reduce(
+          (s, sess) =>
+            s + ((sess.total_seconds ?? sess.duration ?? 0) / 3600),
+          0
+        );
+        const perHour = totalHoursWeek > 0 ? completedGoals / totalHoursWeek : 0;
+        const perSession = sessions.length > 0 ? completedGoals / sessions.length : 0;
+        setGoalStats({
+          completed: completedGoals,
+          perHour,
+          perSession,
+        });
+
       } catch (err) {
         console.error("Error loading weekly report:", err);
       } finally {
@@ -70,6 +99,9 @@ export default function SmartReportPage() {
     ? ((focusData.reduce((s, d) => s + d.avgFocusRatio, 0) / focusData.length) * 100).toFixed(0)
     : 0;
   const topicsCount = topicDist.length;
+  const goalsCompleted = goalStats.completed;
+  const goalsPerHour = goalStats.perHour.toFixed(2);
+  const goalsPerSession = goalStats.perSession.toFixed(2);
 
   return (
     <div className="p-2 sm:p-8 pt-24 min-h-screen bg-black">
@@ -93,6 +125,22 @@ export default function SmartReportPage() {
             <p className="text-2xl font-bold text-white">{topicsCount}</p>
           </div>
         </div>
+        
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="bg-black-2 p-4 rounded-lg">
+            <h4 className="text-white text-sm mb-1">Goals Completed</h4>
+            <p className="text-2xl font-bold text-white">{goalsCompleted}</p>
+          </div>
+          <div className="bg-black-2 p-4 rounded-lg">
+            <h4 className="text-white text-sm mb-1">Goals/Hour</h4>
+            <p className="text-2xl font-bold text-white">{goalsPerHour}</p>
+          </div>
+          <div className="bg-black-2 p-4 rounded-lg">
+            <h4 className="text-white text-sm mb-1">Goals/Session</h4>
+            <p className="text-2xl font-bold text-white">{goalsPerSession}</p>
+          </div>
+        </div>
+
         <StudyTrends data={trendData} currentMonth={new Date()} onMonthChange={() => {}} />
         <WeeklyPatterns data={weeklyData} />
         <FocusMetrics data={focusData} />

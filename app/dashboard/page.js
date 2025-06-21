@@ -10,6 +10,7 @@ import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay'
 import StudyPlots from '@/components/dashboard/StudyPlots';
 import AnalysisLink from '@/components/AnalysisLink';
 import WeeklyReportCard from '@/components/dashboard/WeeklyReportCard';
+import { fetchStreakData } from '@/lib/utils/analyticsUtils';
 
 const DashboardCard = ({ title, description, href, icon }) => (
   <Link href={href} className="group block">
@@ -106,17 +107,10 @@ export default function Dashboard() {
         setStudyData(processedStudyData);
         setStudyDays(Object.keys(studyDataByDate));
 
-        // Fetch streak data
-        const { data: streakData, error: streakError } = await supabase
-          .from('user_streaks')
-          .select('current_streak, longest_streak')
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-        if (streakError && streakError.code !== 'PGRST116') throw streakError;
-
-        setCurrentStreak(streakData?.current_streak || 0);
-        setLongestStreak(streakData?.longest_streak || 0);
+        // Fetch streak data directly from study sessions
+        const streakData = await fetchStreakData(user.id);
+        setCurrentStreak(streakData?.currentStreak || 0);
+        setLongestStreak(streakData?.longestStreak || 0);
 
       } catch (error) {
         console.error('Error fetching user data:', error);
