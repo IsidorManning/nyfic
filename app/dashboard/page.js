@@ -9,7 +9,7 @@ import { useTimerContext } from '@/lib/TimerContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';
 import AnalysisLink from '@/components/AnalysisLink';
-import SmartReportCard from '@/components/dashboard/SmartReportCard';
+import WeeklyReportCard from '@/components/dashboard/WeeklyReportCard';
 
 const DashboardCard = ({ title, description, href, icon }) => (
   <Link href={href} className="group block">
@@ -197,7 +197,7 @@ export default function Dashboard() {
 
         {/* Study plots section */}
         <StudyPlots studyData={studyData} />
-        <SmartReportCard />
+        <WeeklyReportCard />
       </div>
 
       {/* Grid Section */}

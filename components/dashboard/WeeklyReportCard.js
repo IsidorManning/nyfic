@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useAuth } from "@/lib/AuthContext";
 import { fetchWeeklySummary } from "@/lib/utils/analyticsUtils";
 import ResponsiveText from "@/components/ResponsiveText";
+import { IconArrowRight } from "@tabler/icons-react";
 
-const SmartReportCard = () => {
+const WeeklyReportCard = () => {
   const { user } = useAuth();
   const [summary, setSummary] = useState(null);
 
@@ -29,8 +30,8 @@ const SmartReportCard = () => {
   const { totalHours, mostStudiedTopic, focusAvg } = summary;
 
   return (
-    <Link href="/smartreport" className="group block py-8">
-      <div className="h-full p-6 rounded-lg border border-theme bg-black hover:bg-black transition-all duration-300 transform hover:scale-[1.02]">
+    <Link href="/weeklyreport" className="group block py-8">
+      <div className="h-full relative p-6 rounded-lg border border-theme bg-black hover:bg-black transition-all duration-300 transform hover:scale-[1.02]">
         <ResponsiveText variant="h5" className="text-white mb-4 group-hover:text-pink">
           Weekly Report
         </ResponsiveText>
@@ -39,9 +40,16 @@ const SmartReportCard = () => {
           <p>Top Topic: <span className="text-pink">{mostStudiedTopic || 'N/A'}</span></p>
           <p>Focus Avg: <span className="text-pink">{(focusAvg * 100).toFixed(0)}%</span></p>
         </div>
+
+        <div className="absolute right-10 bottom-5 flex">
+          <h1 className="mr-[4px]">
+            Click to see your full weekly report
+          </h1>
+          <IconArrowRight/>
+        </div>
       </div>
     </Link>
   );
 };
 
-export default SmartReportCard;
+export default WeeklyReportCard;

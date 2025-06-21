@@ -49,7 +49,7 @@ export default function SmartReportPage() {
         const goals = await fetchGoalsData(uid);
         setGoalsData(goals);
       } catch (err) {
-        console.error("Error loading smart report:", err);
+        console.error("Error loading weekly report:", err);
       } finally {
         setLoading(false);
       }
@@ -74,7 +74,7 @@ export default function SmartReportPage() {
   return (
     <div className="p-2 sm:p-8 pt-24 min-h-screen bg-black">
       <div className="max-w-7xl mx-auto space-y-8">
-        <h1 className="text-4xl font-bold text-white">Weekly Smart Report</h1>
+        <h1 className="text-4xl font-bold text-white">Weekly Report</h1>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="bg-black-2 p-4 rounded-lg">
             <h4 className="text-white text-sm mb-1">Hours Studied</h4>
