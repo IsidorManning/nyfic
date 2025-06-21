@@ -73,7 +73,7 @@ const TopicKnowledge = ({ data }) => {
         </div>
       }
     >
-      <div className="h-[300px] mb-6">
+      <div className="h-[300px] mb-6 p-8">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
             <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />

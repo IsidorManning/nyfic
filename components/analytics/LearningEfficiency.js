@@ -162,7 +162,7 @@ const LearningEfficiency = ({ sessions = [], topics = [], currentMonth }) => {
           </div>
         </div>
 
-        <div className="h-64">
+        <div className="h-64 p-8">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={efficiencyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#333" />
@@ -174,7 +174,7 @@ const LearningEfficiency = ({ sessions = [], topics = [], currentMonth }) => {
           </ResponsiveContainer>
         </div>
 
-        <div className="h-64">
+        <div className="h-64 p-8">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={efficiencyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#333" />

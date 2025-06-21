@@ -60,7 +60,7 @@ const TopicDistribution = ({ data }) => {
         </div>
       }
     >
-      <div className="h-[400px]">
+      <div className="h-[400px] p-8">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}

@@ -148,7 +148,7 @@ const GoalAnalytics = ({ goals }) => {
         description="Track your goal completion success rate over time"
         icon={<IconTrendingUp className="w-6 h-6" />}
       >
-        <div className="h-[300px]">
+        <div className="h-[300px] p-8">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={completionTrends}>
               <CartesianGrid strokeDasharray="3 3" stroke="#333" />

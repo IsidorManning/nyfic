@@ -9,7 +9,6 @@ import {
     IconLogout,
     IconDashboard,
     IconClock,
-    IconCalendar,
     IconBook,
     IconTarget,
     IconChartBar,

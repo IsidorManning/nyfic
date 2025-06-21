@@ -34,7 +34,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     formatTime, 
     startTimer, 
     pauseTimer, 
-    handleTimerEnd,
+    endTimer,
     isBreak,
     startBreak,
     handleBreakEnd,
@@ -171,7 +171,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   const handleExit = () => {
-    handleTimerEnd(true);
+    endTimer(true);
     setShowCelebration(true);
     setHasStarted(false)
   };
@@ -202,7 +202,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
     if (next_cycle_data.shouldEnd === true) {
       // End Pomodoro without marking it as interrupted
-      handleTimerEnd(false);
+      endTimer(false);
       setShowCelebration(true);    
     }
     else if (next_cycle_data.shouldEnd === false && next_cycle_data.isBreak === true) {
@@ -367,7 +367,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     if (!isPomodoro) {
       setShowPomodoroSettings(true);
     } else {
-      handleTimerEnd(false);
+      endTimer(false);
     }
   };
 
@@ -388,7 +388,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
           <div className="text-center mb-4">
             <h2 className="text-2xl font-bold text-white">
               {isPomodoro 
-                ? `Pomodoro ${pomodoroStatus?.cycle + 1}/${pomodoroStatus?.totalCycles + 1} - ${pomodoroStatus?.isStudy ? 'Study' : pomodoroStatus?.isLongBreak ? 'Long Break' : 'Short Break'}`
+                ? `Pomodoro ${pomodoroStatus?.cycle + 1}/${pomodoroStatus?.totalCycles} - ${pomodoroStatus?.isStudy ? 'Study' : pomodoroStatus?.isLongBreak ? 'Long Break' : 'Short Break'}`
                 : isBreak 
                   ? 'Break Time' 
                   : 'Study Time'}
@@ -418,12 +418,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
               </form>
             ) : (
               <div className="text-center relative">
-                <CircularProgress 
-                  progress={calculateProgress()} 
-                  size={500}
-                  strokeWidth={16}
-                  isBreak={isBreak}
-                />
+                {!isPomodoro && (
+                  <CircularProgress 
+                    progress={calculateProgress()} 
+                    size={500}
+                    strokeWidth={16}
+                    isBreak={isBreak}
+                  />
+                )}
                 <div className="absolute inset-0 flex items-center justify-center">
                   <AnimatedTimerText
                     timeString={formatTime(remainingTime)}

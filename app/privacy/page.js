@@ -10,7 +10,7 @@ export default function PrivacyPolicy() {
       <div className="max-w-3xl mx-auto space-y-6">
         <h1 className="text-3xl font-bold text-pink">Privacy Policy & Terms of Service</h1>
         <p className='text-sm font-bold'>
-          Last Updated: 6 June 2025 (06-21-2025)
+          Last Updated: 21 June 2025 (06-21-2025)
         </p>
         <p>
           We use Sign in with Google and Github to authenticate users. We only access your name and

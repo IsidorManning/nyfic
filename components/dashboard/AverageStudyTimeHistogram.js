@@ -12,7 +12,8 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { Button } from '@mui/material';
-import { IconArrowRight } from '@tabler/icons-react';
+import { IconArrowRight, IconInfoCircle } from '@tabler/icons-react';
+import CustomAccordion from '@/components/CustomAccordion';
 import { useRouter } from 'next/navigation';
 import ResponsiveText from '@/components/ResponsiveText';
 
@@ -22,6 +23,7 @@ const AverageStudyTimeHistogram = () => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showWeek, setShowWeek] = useState(true);
+  const [expandedSection, setExpandedSection] = useState('');
 
   const fetchData = useCallback(async () => {
     if (!user) return;
@@ -191,6 +193,24 @@ const AverageStudyTimeHistogram = () => {
             />
           </BarChart>
         </ResponsiveContainer>
+      </div>
+      <div className="mt-4">
+        <CustomAccordion
+          id="avg-study-time-help"
+          title="How to use this plot?"
+          icon={IconInfoCircle}
+          expandedSection={expandedSection}
+          setExpandedSection={setExpandedSection}
+        >
+          <div className="prose prose-invert max-w-none text-white text-sm">
+            <p>
+              Higher bars highlight the times you usually study the most. Toggle
+              between “Show by Day” and “Show by Hour” to explore your habits.
+              Aim for consistency by reducing large differences between days or
+              hours.
+            </p>
+          </div>
+        </CustomAccordion>
       </div>
     </div>
   );

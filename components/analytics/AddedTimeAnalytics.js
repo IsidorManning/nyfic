@@ -5,15 +5,8 @@ import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
 
 const AddedTimeAnalytics = ({ data }) => {
-  if (!data) return null;
-
-  const average_added_minutes = () => {
-    const sum = 0
-    for (const session in data) {
-      sum += session.added_time
-    }
-    return sum / data.length
-  }
+  // Render nothing until valid analytics data is provided
+  if (!data || typeof data.avgAddedMinutes !== 'number') return null;
 
   const COLORS = ['#6366f1', '#CEABB1'];
 
@@ -53,7 +46,7 @@ const AddedTimeAnalytics = ({ data }) => {
           </div>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="h-64">
+          <div className="h-64 p-8">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -73,7 +66,7 @@ const AddedTimeAnalytics = ({ data }) => {
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <div className="h-64">
+          <div className="h-64 p-8">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.histogram} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />

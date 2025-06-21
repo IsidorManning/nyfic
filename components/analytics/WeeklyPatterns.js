@@ -50,7 +50,7 @@ const WeeklyPatterns = ({ data }) => {
         </div>
       }
     >
-      <div className="h-[300px]">
+      <div className="h-[300px] p-8">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />

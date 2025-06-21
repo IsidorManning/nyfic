@@ -48,7 +48,7 @@ const AdvancedTopicAnalysis = ({ data }) => {
         description="Analyze how effectively you're learning each topic"
         icon={IconChartBar}
       >
-        <div className="h-[400px]">
+        <div className="h-[400px] p-8">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={efficiencyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />

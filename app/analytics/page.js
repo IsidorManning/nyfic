@@ -65,7 +65,7 @@ export default function AnalyticsPage() {
   const [productivityData, setProductivityData] = useState(null);
   const [weeklyData, setWeeklyData] = useState([]);
   const [focusData, setFocusData] = useState([]);
-  const [addedTimeData, setAddedTimeData] = useState([])
+  const [addedTimeData, setAddedTimeData] = useState(null);
   const [streakData, setStreakData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [topicData, setTopicData] = useState([]);

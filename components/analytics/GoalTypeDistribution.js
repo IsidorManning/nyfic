@@ -20,7 +20,7 @@ const GoalTypeDistribution = ({ goals }) => {
   return (
     <div className="bg-black p-6 rounded-lg">
       <h3 className="text-xl font-semibold text-white mb-4">Goal Type Distribution</h3>
-      <div className="h-64">
+      <div className="h-64 p-8">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie

@@ -68,7 +68,7 @@ const EfficiencyMetrics = ({ data }) => {
             </p>
           </div>
         </div>
-        <div className="h-64">
+        <div className="h-64 p-8">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie

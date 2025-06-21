@@ -44,7 +44,6 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
     topic_hours_theoretical: 0,
     topic_hours_practical: 0,
     topic_hours_problem_solving: 0,
-    habit_frequency: '',
     challenge_requirements: '',
     ...editingGoal
   });
@@ -57,9 +56,6 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
       end_date: formData.end_date ? new Date(formData.end_date).toISOString() : null
     };
 
-    if (formData.goal_type !== 'habit') {
-      delete formattedData.habit_frequency;
-    }
     if (formData.goal_type !== 'streak') {
       delete formattedData.streak_target;
     }
@@ -87,7 +83,6 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
       topic_hours_theoretical: 0,
       topic_hours_practical: 0,
       topic_hours_problem_solving: 0,
-      habit_frequency: '',
       challenge_requirements: ''
     };
 
@@ -397,24 +392,6 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
                 </Stack>
               </Paper>
             </>
-          )}
-
-          {formData.goal_type === 'habit' && (
-            <FormControl fullWidth>
-              <InputLabel sx={{ color: 'white' }}>Study Frequency</InputLabel>
-              <Select
-                value={formData.habit_frequency}
-                onChange={(e) => setFormData(prev => ({ ...prev, habit_frequency: e.target.value }))}
-                label="Study Frequency"
-                sx={selectStyles}
-                MenuProps={menuProps}
-              >
-                <MenuItem value="daily">Daily</MenuItem>
-                <MenuItem value="weekdays">Weekdays</MenuItem>
-                <MenuItem value="weekends">Weekends</MenuItem>
-                <MenuItem value="alternate">Alternate Days</MenuItem>
-              </Select>
-            </FormControl>
           )}
 
           {formData.goal_type === 'challenge' && (
