@@ -258,7 +258,7 @@ function FeatureScreens() {
     },
     {
       title: 'Topic Analysis',
-      description: 'Track your knowledge grow.',
+      description: 'Track your knowledge growth.',
       placeholder: 'Analytics screenshot',
       src: "/analytics_3.png",
       imageAlt: "Analytics dashboard showing topic patterns"

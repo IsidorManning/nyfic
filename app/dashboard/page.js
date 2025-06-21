@@ -9,6 +9,7 @@ import { useTimerContext } from '@/lib/TimerContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';
 import AnalysisLink from '@/components/AnalysisLink';
+import SmartReportCard from '@/components/dashboard/SmartReportCard';
 
 const DashboardCard = ({ title, description, href, icon }) => (
   <Link href={href} className="group block">
@@ -156,6 +157,12 @@ export default function Dashboard() {
       href: "/analytics",
       icon: "🔍",
     },
+    {
+      title: "Smart Report (coming soon)",
+      description: "AI-powered summaries of your study performance.",
+      href: "/",
+      icon: "📊",
+    },
   ];
 
   return (
@@ -190,10 +197,7 @@ export default function Dashboard() {
 
         {/* Study plots section */}
         <StudyPlots studyData={studyData} />
-
-        <p className="text-xl text-pink-2 mt-8">
-          Your personal study companion. Track, analyze, and achieve your learning goals.
-        </p>
+        <SmartReportCard />
       </div>
 
       {/* Grid Section */}
