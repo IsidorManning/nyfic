@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
+import { useTopics } from '@/lib/hooks/useTopics';
 import { IconCalendar } from '@tabler/icons-react';
 import { 
   Box,
@@ -14,7 +14,6 @@ import {
   Button,
   Stack,
   Paper,
-  Typography,
   Alert
 } from '@mui/material';
 import SlideInSidebar from '@/components/SlideInSidebar';
@@ -22,8 +21,7 @@ import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
 
 const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallenge }) => {
   const { user } = useAuth();
-  const [topics, setTopics] = useState([]);
-  const [error, setError] = useState(null);
+  const [topics, setTopics] = useTopics(user);
   const [selectedChallenge, setSelectedChallenge] = useState(null);
 
   const formatDateForInput = (dateString) => {
@@ -103,27 +101,6 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
       end_date: endDate
     }));
   };
-
-  const fetchTopics = async () => {
-    if (!user) return;
-
-    try {
-      setError(null);
-      const { data, error } = await supabase
-        .from('topics')
-        .select('*')
-        .eq('user_id', user.id);
-
-      if (error) throw error;
-      setTopics(data || []);
-    } catch (error) {
-      setError(error.message || 'Failed to fetch topics');
-    }
-  };
-
-  useEffect(() => {
-    fetchTopics();
-  }, [user]);
 
   useEffect(() => {
     if (preselectedChallenge) {

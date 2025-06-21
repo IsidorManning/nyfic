@@ -15,6 +15,7 @@ import {
 import { useTimerContext } from '@/lib/TimerContext';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
+import { useTopics } from '@/lib/hooks/useTopics';
 import SessionSettingsButton from '@/components/sessions/SessionSettingsButton';
 import PomodoroSettings from '@/components/sessions/PomodoroSettings';
 import Celebration from '@/components/sessions/Celebration';
@@ -57,8 +58,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const [rawInput, setRawInput] = useState('');
   const [initialTime, setInitialTime] = useState(initialDuration || 0);
   const [showTopicSelector, setShowTopicSelector] = useState(false);
-  const [topics, setTopics] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { topics, loading: topicsLoading } = useTopics(user);
   const [showPomodoroSettings, setShowPomodoroSettings] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [hasStarted, setHasStarted] = useState(false)
@@ -78,30 +78,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
     { label: '+20m', value: 20 * 60 },
     { label: '+40m', value: 40 * 60 },
   ];
-
-  useEffect(() => {
-    if (user) {
-      const fetchTopics = async () => {
-        if (!user) return;
-        try {
-          const { data, error } = await supabase
-            .from('topics')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false });
-
-          if (error) throw error;
-          setTopics(data || []);
-        } catch (error) {
-          console.error('Error fetching topics:', error);
-        } finally {
-          setLoading(false);
-        }
-      };
-      
-      fetchTopics();
-    }
-  }, [user]);
 
   useEffect(() => {
     if (isRunning) {
@@ -576,7 +552,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                       panelContent={
                         <TopicPanel 
                           topics={topics}
-                          loading={loading}
+                          loading={topicsLoading}
                           onSelect={handleTopicSelect}
                         />
                       }

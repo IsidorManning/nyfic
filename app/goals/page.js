@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { IconPlus, IconEdit, IconTrash, IconFilter, IconSearch, IconCalendar, IconChartBar } from '@tabler/icons-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTopics } from '@/lib/hooks/useTopics';
 import { IconButton } from '@mui/material';
 import GoalCompletionMetrics from '@/components/goals/GoalCompletionMetrics';
 import AnalysisLink from '@/components/AnalysisLink';
@@ -180,7 +181,7 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
 export default function GoalsPage() {
   const { user } = useAuth();
   const [goals, setGoals] = useState([]);
-  const [topics, setTopics] = useState([]);
+  const { topics, fetchTopics } = useTopics(user);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState(null);
   const [preselectedChallenge, setPreselectedChallenge] = useState(null);
@@ -228,34 +229,6 @@ export default function GoalsPage() {
       setError(error.message || 'Failed to fetch goals');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchTopics = async () => {
-    if (!user) {
-      console.log('No user found, skipping fetch');
-      return;
-    }
-
-    try {
-      setError(null);
-      console.log('Fetching topics for user:', user.id);
-      
-      const { data, error } = await supabase
-        .from('topics')
-        .select('*')
-        .eq('user_id', user.id);
-
-      if (error) {
-        console.error('Supabase error:', error);
-        throw error;
-      }
-
-      console.log('Successfully fetched topics:', data);
-      setTopics(data || []);
-    } catch (error) {
-      console.error('Error fetching topics:', error);
-      setError(error.message || 'Failed to fetch topics');
     }
   };
 

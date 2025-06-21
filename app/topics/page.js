@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
+import { useTopics } from '@/lib/hooks/useTopics';
 import { 
   IconPlus, 
   IconFilter,
@@ -18,9 +19,8 @@ import { IconInfoCircle } from '@tabler/icons-react';
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
-  const [topics, setTopics] = useState([]);
+  const { topics, loading, error, fetchTopics } = useTopics(user);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [sortAnchorEl, setSortAnchorEl] = useState(null);
   const [expandedSection, setExpandedSection] = useState('');
   const [sortConfig, setSortConfig] = useState({
@@ -44,32 +44,14 @@ export default function TopicsKnowledgePage() {
 
   useEffect(() => {
     if (user) {
-      fetchTopics();
+      fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     }
   }, [user]);
-
-  const fetchTopics = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('topics')
-        .select('*')
-        .eq('user_id', user.id)
-        .order(sortConfig.field, { ascending: sortConfig.direction === 'asc' });
-
-      if (error) throw error;
-      const processed = applySpacedRepetitionDecay(data || []);
-      setTopics(processed);
-    } catch (error) {
-      console.error('Error fetching topics:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSort = (field, direction) => {
     setSortConfig({ field, direction });
     setSortAnchorEl(null);
-    fetchTopics();
+    fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
   };
 
   const getSortLabel = () => {
@@ -109,7 +91,7 @@ export default function TopicsKnowledgePage() {
 
       if (error) throw error;
       setIsSidebarOpen(false);
-      fetchTopics();
+      fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     } catch (error) {
       console.error('Error saving topic:', error);
     }
@@ -139,7 +121,7 @@ export default function TopicsKnowledgePage() {
         .eq('user_id', user.id);
 
       if (error) throw error;
-      fetchTopics();
+      fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     } catch (error) {
       console.error('Error updating topic:', error);
     }
