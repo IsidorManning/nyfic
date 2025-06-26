@@ -1,5 +1,6 @@
-"use client"
-import { useState } from 'react';
+"use client";
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/lib/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { IconSend } from '@tabler/icons-react';
 
@@ -14,6 +15,13 @@ export default function Feedback() {
     success: false,
     error: null,
   });
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (user) {
+      setFormData(prev => ({ ...prev, email: user.email || '' }));
+    }
+  }, [user]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -54,7 +62,7 @@ export default function Feedback() {
     <ProtectedRoute>
       <div className="min-h-screen bg-black text-white py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto">
-          <div className="bg-black backdrop-blur-sm shadow-xl sm:rounded-lg border border-gray-800">
+          <div className="bg-black backdrop-blur-sm shadow-xl sm:rounded-lg">
             <div className="px-4 py-5 sm:p-6">
               <h3 className="text-2xl font-bold text-pink mb-2">
                 Send Feedback
@@ -76,7 +84,7 @@ export default function Feedback() {
                     required
                     value={formData.name}
                     onChange={handleChange}
-                    className="mt-1 block w-full bg-black/50 border border-gray-800 rounded-md shadow-sm py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink focus:border-pink sm:text-sm"
+                    className="mt-1 block w-full bg-black/50 border border-pink rounded-md shadow-sm py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink focus:border-pink sm:text-sm"
                     placeholder="Your name"
                   />
                 </div>
@@ -92,7 +100,7 @@ export default function Feedback() {
                     required
                     value={formData.email}
                     onChange={handleChange}
-                    className="mt-1 block w-full bg-black/50 border border-gray-800 rounded-md shadow-sm py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink focus:border-pink sm:text-sm"
+                    className="mt-1 block w-full bg-black/50 border border-pink rounded-md shadow-sm py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink focus:border-pink sm:text-sm"
                     placeholder="your.email@example.com"
                   />
                 </div>
@@ -108,7 +116,7 @@ export default function Feedback() {
                     required
                     value={formData.message}
                     onChange={handleChange}
-                    className="mt-1 block w-full bg-black/50 border border-gray-800 rounded-md shadow-sm py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink focus:border-pink sm:text-sm"
+                    className="mt-1 block w-full bg-black/50 border border-pink rounded-md shadow-sm py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink focus:border-pink sm:text-sm"
                     placeholder="Tell us what's on your mind..."
                   />
                 </div>

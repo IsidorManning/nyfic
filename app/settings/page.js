@@ -28,6 +28,7 @@ import {
   IconSun,
   IconMoon
 } from '@tabler/icons-react';
+import ConfirmDialog from '@/components/ConfirmDialog';
 
 export default function SettingsPage() {
   const { user } = useAuth();
@@ -42,6 +43,7 @@ export default function SettingsPage() {
   const [isDark, setIsDark] = useState(true);
   const [themeLoading, setThemeLoading] = useState(true);
   const [userRole, setUserRole] = useState('');
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -135,46 +137,13 @@ export default function SettingsPage() {
 
   const fetchUserRole = async () => {
     try {
-      // Check if user exists
-      if (!user || !user.id) {
-        console.error('No user found. Please ensure you are logged in.');
-        return;
-      }
-
       const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
         .single();
       
-      if (error) {
-        if (error.code === 'PGRST116') {
-          console.error('No role found for this user');
-          // If no role exists, let's create a default role
-          const { data: insertData, error: insertError } = await supabase
-            .from('user_roles')
-            .insert([{ user_id: user.id, role: 'user' }])
-            .select()
-            .single();
-
-          if (insertError) {
-            console.error('Error creating default role:', insertError);
-            return;
-          }
-
-          console.log('Created default role:', insertData);
-          setUserRole(insertData.role);
-        } else {
-          console.error('Error fetching user role:', error.message);
-        }
-        return;
-      }
-
-      if (!data) {
-        console.error('No role data returned');
-        return;
-      }
-
+      if (error) throw error
       setUserRole(data.role);
       
     } catch (error) {
@@ -212,7 +181,8 @@ export default function SettingsPage() {
 
     try {
       const { error } = await supabase.auth.updateUser({
-        email: email
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` }
       });
 
       if (error) throw error;
@@ -254,24 +224,23 @@ export default function SettingsPage() {
   };
 
   const handleDeleteAccount = async () => {
-    if (!window.confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
-      return;
-    }
-
     setLoading(true);
     setMessage({ type: '', text: '' });
 
     try {
-      const { error } = await supabase.auth.admin.deleteUser(user.id);
+      await supabase.rpc('delete_user');
       if (error) throw error;
 
-      // Sign out the user after successful deletion
       await supabase.auth.signOut();
       window.location.href = '/';
-    } catch (error) {
-      setMessage({ type: 'error', text: error.message });
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
       setLoading(false);
     }
+  };
+  
+  const openDeleteDialog = () => {
+    setShowDeleteDialog(true);
   };
 
   return (
@@ -652,7 +621,7 @@ export default function SettingsPage() {
           </Typography>
           <Button
             variant="outlined"
-            onClick={handleDeleteAccount}
+            onClick={openDeleteDialog}
             disabled={loading}
             sx={{
               marginTop: "7px",
@@ -669,6 +638,13 @@ export default function SettingsPage() {
           >
             Delete Account
           </Button>
+          <ConfirmDialog
+            isOpen={showDeleteDialog}
+            onClose={() => setShowDeleteDialog(false)}
+            onConfirm={handleDeleteAccount}
+            title="Delete Account"
+            message="Are you sure you want to delete your account? This action cannot be undone."
+          />
         </Paper>
       </Box>
     </Box>

@@ -21,7 +21,7 @@ import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
 
 const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallenge }) => {
   const { user } = useAuth();
-  const [topics, setTopics] = useTopics(user);
+  const { topics, error } = useTopics(user);
   const [selectedChallenge, setSelectedChallenge] = useState(null);
 
   const formatDateForInput = (dateString) => {
@@ -244,7 +244,6 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
               <MenuItem value="streak">Study Streak</MenuItem>
               <MenuItem value="topic_mastery">Topic Mastery</MenuItem>
               <MenuItem value="challenge">Study Challenge</MenuItem>
-              <MenuItem value="habit">Habit Formation</MenuItem>
             </Select>
           </FormControl>
 

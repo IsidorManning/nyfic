@@ -1,11 +1,55 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IconTrophy, IconX } from '@tabler/icons-react';
-import { IconButton } from '@mui/material';
+import { IconButton, Button, Stack } from '@mui/material';
+import { useAuth } from '@/lib/AuthContext';
+import { supabase } from '@/lib/supabaseClient';
+import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
 
-const Celebration = ({ isVisible, onClose }) => {
+const Celebration = ({ isVisible, onClose, topic }) => {
+  const { user } = useAuth();
+  const [showUpdate, setShowUpdate] = useState(false);
+  const [values, setValues] = useState({
+    theoretical: topic?.theoretical || 1,
+    practical: topic?.practical || 1,
+    problem_solving: topic?.problem_solving || 1,
+    recent_practice: topic?.recent_practice || 1,
+  });
+  const [saving, setSaving] = useState(false);
+
+  const handleChange = (field) => (val) => {
+    setValues((prev) => ({ ...prev, [field]: val }));
+  };
+
+  const handleSave = async () => {
+    if (!user || !topic) return;
+    setSaving(true);
+    const updates = {
+      ...values,
+      average_knowledge: (
+        (values.theoretical +
+          values.practical +
+          values.problem_solving +
+          values.recent_practice) /
+        4
+      ).toFixed(2),
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await supabase
+      .from('topics')
+      .update(updates)
+      .eq('id', topic.id)
+      .eq('user_id', user.id);
+    setSaving(false);
+    if (!error) {
+      setShowUpdate(false);
+    } else {
+      console.error('Failed to update topic knowledge:', error);
+    }
+  };
+
   return (
     <AnimatePresence mode="wait">
       {isVisible && (
@@ -89,6 +133,19 @@ const Celebration = ({ isVisible, onClose }) => {
               }}
               className="flex justify-center gap-4"
             >
+              {topic && !showUpdate && (
+                <Button
+                  variant="contained"
+                  onClick={() => setShowUpdate(true)}
+                  sx={{
+                    bgcolor: '#CEABB1',
+                    '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 },
+                  }}
+                >
+                  Update Knowledge
+                </Button>
+              )}
+
               <IconButton
                 onClick={onClose}
                 sx={{
@@ -104,6 +161,34 @@ const Celebration = ({ isVisible, onClose }) => {
                 <IconX size={24} />
               </IconButton>
             </motion.div>
+            {topic && showUpdate && (
+              <motion.div
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 20, opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                className="mt-6 bg-black/80 border border-[#CEABB1] rounded-lg p-4"
+              >
+                <h3 className="text-white text-lg mb-4">Update Knowledge</h3>
+                <Stack spacing={2}>
+                  <KnowledgeAspect label="Theoretical Understanding" value={values.theoretical} onChange={handleChange('theoretical')} />
+                  <KnowledgeAspect label="Practical Application" value={values.practical} onChange={handleChange('practical')} />
+                  <KnowledgeAspect label="Problem-Solving Ability" value={values.problem_solving} onChange={handleChange('problem_solving')} />
+                  <KnowledgeAspect label="Recent Practice" value={values.recent_practice} onChange={handleChange('recent_practice')} />
+                </Stack>
+                <div className="flex justify-end gap-2 mt-4">
+                  <Button variant="text" onClick={() => setShowUpdate(false)} sx={{ color: 'white' }}>Cancel</Button>
+                  <Button
+                    variant="contained"
+                    onClick={handleSave}
+                    disabled={saving}
+                    sx={{ bgcolor: '#CEABB1', '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 } }}
+                  >
+                    {saving ? 'Saving...' : 'Save'}
+                  </Button>
+                </div>
+              </motion.div>
+            )}
           </motion.div>
         </motion.div>
       )}

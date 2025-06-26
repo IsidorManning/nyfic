@@ -64,7 +64,11 @@ export default function Signup() {
       // Redirect to dashboard on successful signup
       router.push('/');
     } catch (error) {
-      setError(error.message);
+      if (error.message && error.message.toLowerCase().includes('registered')) {
+        setError('An account with this email already exists. Please sign in or use a different email.');
+      } else {
+        setError(error.message);
+      }    
     } finally {
       setLoading(false);
     }

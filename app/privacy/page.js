@@ -18,14 +18,14 @@ export default function PrivacyPolicy() {
         </p>
         <h2 className="text-2xl font-semibold">Acceptance of Terms</h2>
         <ul className="list-disc list-outside space-y-2">
-          <li>By accessing or using Nyfic.io (the “Service”), whether through the website on your desktop, mobile, or any related software, you (“you” or “User”) agree to be bound by these Terms of Service (“Terms”). If you do not agree to all of these Terms, you may not access or use the Service.</li>
+          <li>By accessing or using Nyfic.app (the “Service”), whether through the website on your desktop, mobile, or any related software, you (“you” or “User”) agree to be bound by these Terms of Service (“Terms”). If you do not agree to all of these Terms, you may not access or use the Service.</li>
           <li>We may modify these Terms at any time. When changes are made, we’ll update the “Last Updated” date above and notify you. Continued use of the Service after notice constitutes acceptance of the revised Terms.</li>
         </ul>
         
         <h3 className="text-xl font-semibold">Age Requirement & Parental Consent</h3>
         <ul className="list-disc list-outside space-y-2">
           <li>If you are under 13 (U.S.) or under 16 (EU/EEA), you must obtain verifiable parental permission before providing us with any personal data.</li>
-          <li>Parents may review or delete their child’s data by contacting us at contact@nyfic.io.</li>
+          <li>Parents may review or delete their child’s data by contacting us at contact@nyfic.app.</li>
         </ul>
         <h2 className="text-2xl font-semibold">Data We Collect</h2>
         <ul className="list-disc list-outside space-y-2">
@@ -57,7 +57,7 @@ export default function PrivacyPolicy() {
           <li><strong>Portability:</strong> You may receive your data in a structured, machine-readable format.</li>
           <li><strong>Withdraw Consent:</strong> If processing is based on consent, you can withdraw it anytime.</li>
           <li><strong>Opt-out of Sale:</strong> We do <em>not</em> sell your data; if we ever do, you’ll be able to opt out.</li>
-          <li><strong>How to Exercise Rights:</strong> Email <a href="mailto:contact@nyfic.io">contact@nyfic.io</a> with “Privacy Request” in the subject. We’ll verify your identity (e.g. sending a confirmation link) and respond within 30 calendar days.</li>
+          <li><strong>How to Exercise Rights:</strong> Email <a href="mailto:contact@nyfic.app">contact@nyfic.app</a> with “Privacy Request” in the subject. We’ll verify your identity (e.g. sending a confirmation link) and respond within 30 calendar days.</li>
         </ul>
 
         <h2 className="text-2xl font-semibold">Security Measures</h2>
@@ -71,8 +71,8 @@ export default function PrivacyPolicy() {
         </ul>
         <h2 className="text-2xl font-semibold">Contact Us</h2>
         <p>
-          Reach us at <a href="mailto:contact@nyfic.io" className="underline text-pink">contact@nyfic.io</a>
-          {" "}with any questions about your data. To exercise any of your rights as a user, please email us at contact@nyfic.io with the subject ‘Data Request’. We may ask you to verify your identity; we’ll respond within 30 calendar days.
+          Reach us at <a href="mailto:contact@nyfic.app" className="underline text-pink">contact@nyfic.app</a>
+          {" "}with any questions about your data. To exercise any of your rights as a user, please email us at contact@nyfic.app with the subject ‘Data Request’. We may ask you to verify your identity; we’ll respond within 30 calendar days.
         </p>
 
         <p className="text-sm">

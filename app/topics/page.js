@@ -54,19 +54,6 @@ export default function TopicsKnowledgePage() {
     fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
   };
 
-  const getSortLabel = () => {
-    const labels = {
-      created_at: 'Date Created',
-      name: 'Topic Name',
-      theoretical: 'Theoretical Rating',
-      practical: 'Practical Rating',
-      problem_solving: 'Problem-Solving Rating',
-      recent_practice: 'Recent Practice Rating',
-      status: 'Learning Status'
-    };
-    return `${labels[sortConfig.field]} (${sortConfig.direction === 'asc' ? 'Ascending' : 'Descending'})`;
-  };
-
   const handleSaveTopic = async (topicData) => {
     try {
       const transformedData = {
@@ -127,6 +114,22 @@ export default function TopicsKnowledgePage() {
     }
   };
 
+  const handleDeleteTopic = async (topicId) => {
+    try {
+      const { error } = await supabase
+        .from('topics')
+        .delete()
+        .eq('id', topicId)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
+    } catch (error) {
+      console.error('Error deleting topic:', error);
+    }
+  };
+
   const topicsByField = topics.reduce((acc, topic) => {
     if (!acc[topic.field]) {
       acc[topic.field] = [];
@@ -161,7 +164,9 @@ export default function TopicsKnowledgePage() {
         </div>
       </div>
 
-      <TopicOverview topics={topics} />
+      {topics.length !== 0 &&
+        <TopicOverview topics={topics} />
+      }
 
       <div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
         <div className="w-full sm:w-1/4">
@@ -224,6 +229,7 @@ export default function TopicsKnowledgePage() {
               field={field}
               topics={fieldTopics}
               onUpdateTopic={handleUpdateTopic}
+              onDeleteTopic={handleDeleteTopic}
             />
           ))}
         </div>

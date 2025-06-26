@@ -589,6 +589,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
           isVisible={showCelebration}
           onClose={() => setShowCelebration(false)}
           duration={initialTime - remainingTime}
+          topic={selectedTopic}
         />
       )}
     </div>
