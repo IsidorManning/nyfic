@@ -228,7 +228,7 @@ export default function SettingsPage() {
     setMessage({ type: '', text: '' });
 
     try {
-      await supabase.rpc('delete_user');
+      const { error } = await supabase.rpc('delete_user');
       if (error) throw error;
 
       await supabase.auth.signOut();
