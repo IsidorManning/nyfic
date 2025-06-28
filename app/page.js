@@ -171,9 +171,6 @@ export default function Home() {
 
       {/* Quote section */}
       <section className="py-16 text-center">
-        <p className="text-2xl md:text-3xl italic max-w-2xl mx-auto mb-8">
-          &quot;You learn so you can help us.&quot;
-        </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Link href="/signup">
             <Button

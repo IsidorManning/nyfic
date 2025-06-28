@@ -19,7 +19,6 @@ const Footer = () => {
       {/* Vision text */}
       <div className=" w-full text-center">
         <p className="text-pink text-lg md:text-xl font-light tracking-wide max-w-3xl mx-auto px-4 leading-relaxed">
-          I study physics, computer science, and mathematics, and I&apos;ve built this tool to help you track you learning. 
           True learning is about understanding the beautiful patterns of our world. Be curious.
         </p>
       </div>
