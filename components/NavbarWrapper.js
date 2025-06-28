@@ -7,7 +7,7 @@ export default function NavbarWrapper() {
   const { user } = useAuth();
 
   const pathname = usePathname();
-  if (!user && pathname === '/' || pathname === '/login' || pathname === '/signup' || pathname === '/privacy' ) {
+  if (!user && pathname === '/' || pathname === '/login' || pathname === '/signup' || pathname === '/privacy' || pathname === '/forgot-password' || pathname ===  '/reset-password' ) {
     return null;
   }
   return (

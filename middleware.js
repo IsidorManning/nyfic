@@ -43,7 +43,7 @@ export async function middleware(req) {
     }
 
     // Define public routes that don't require authentication
-    const publicRoutes = ['/', '/login', '/signup', '/privacy'];
+    const publicRoutes = ['/', '/login', '/signup', '/privacy', '/forgot-password', '/reset-password'];
     const isPublicRoute = publicRoutes.some((route) => req.nextUrl.pathname.startsWith(route));
     // Redirect authenticated users away from public pages
     if (user && isPublicRoute) {

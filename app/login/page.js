@@ -256,6 +256,7 @@ const LoginForm = () => {
                 }
               />
               <Button 
+                href="/forgot-password"
                 sx={{ 
                   textTransform: 'none',
                   color: 'text.pink',
