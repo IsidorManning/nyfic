@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IconTrophy, IconX } from '@tabler/icons-react';
 import { IconButton, Button, Stack } from '@mui/material';
@@ -37,10 +37,11 @@ const Celebration = ({ isVisible, onClose, topic }) => {
       ).toFixed(2),
       updated_at: new Date().toISOString(),
     };
+
     const { error } = await supabase
       .from('topics')
       .update(updates)
-      .eq('id', topic.id)
+      .eq('topic_id', topic.id)
       .eq('user_id', user.id);
     setSaving(false);
     if (!error) {
@@ -49,6 +50,10 @@ const Celebration = ({ isVisible, onClose, topic }) => {
       console.error('Failed to update topic knowledge:', error);
     }
   };
+
+  useEffect(() => {
+    console.log(topic)
+  }, [topic]);
 
   return (
     <AnimatePresence mode="wait">
@@ -75,9 +80,9 @@ const Celebration = ({ isVisible, onClose, topic }) => {
             initial={{ scale: 0.8, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.8, opacity: 0, y: 20 }}
-            transition={{ 
-              type: "spring", 
-              damping: 20, 
+            transition={{
+              type: "spring",
+              damping: 20,
               stiffness: 300,
               duration: 0.3
             }}
@@ -87,8 +92,8 @@ const Celebration = ({ isVisible, onClose, topic }) => {
               initial={{ y: -20, opacity: 0, scale: 0.5 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ y: -20, opacity: 0, scale: 0.5 }}
-              transition={{ 
-                delay: 0.2, 
+              transition={{
+                delay: 0.2,
                 type: "spring",
                 duration: 0.3
               }}
@@ -101,7 +106,7 @@ const Celebration = ({ isVisible, onClose, topic }) => {
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 20, opacity: 0 }}
-              transition={{ 
+              transition={{
                 delay: 0.3,
                 duration: 0.3
               }}
@@ -114,7 +119,7 @@ const Celebration = ({ isVisible, onClose, topic }) => {
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 20, opacity: 0 }}
-              transition={{ 
+              transition={{
                 delay: 0.4,
                 duration: 0.3
               }}
@@ -127,7 +132,7 @@ const Celebration = ({ isVisible, onClose, topic }) => {
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 20, opacity: 0 }}
-              transition={{ 
+              transition={{
                 delay: 0.5,
                 duration: 0.3
               }}
