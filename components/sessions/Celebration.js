@@ -37,6 +37,7 @@ const Celebration = ({ isVisible, onClose, topic }) => {
       ).toFixed(2),
       updated_at: new Date().toISOString(),
     };
+
     const { error } = await supabase
       .from('topics')
       .update(updates)
