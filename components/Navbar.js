@@ -23,11 +23,13 @@ import Image from 'next/image';
 import CustomTooltip from '@/components/CustomTooltip';
 import { motion } from 'framer-motion';
 import DonationButton from './DonationsButton';
+import Popup from './Popup';
 
 const Navbar = () => {
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [showFeedbackPopup, setShowFeedbackPopup] = useState(false);
   const pathname = usePathname();
   const { user, signOut } = useAuth();
 
@@ -116,6 +118,15 @@ const Navbar = () => {
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
+  // Show feedback popup on dashboard load
+  useEffect(() => {
+    if (pathname === '/dashboard') {
+      setShowFeedbackPopup(true);
+      const t = setTimeout(() => setShowFeedbackPopup(false), 5000);
+      return () => clearTimeout(t);
+    }
+  }, [pathname]);
+
   // Get user's avatar URL from auth provider
   const getAvatarUrl = () => {
     if (!user) return null;
@@ -146,23 +157,39 @@ const Navbar = () => {
 
   const renderNavItem = (item) => {
     const Icon = item.icon;
+    const isFeedback = item.href === '/feedback';
     return (
-      <CustomTooltip key={item.href} title={item.tooltip} placement="bottom">
-        <Link href={item.href}>
-          <IconButton
-            sx={{
-              color: pathname === item.href ? '#CEABB1' : '#F8F8F8',
-              '&:hover': {
-                color: '#CEABB1',
-                backgroundColor: 'transparent'
-              }
-            }}
-            size="large"
+      <div key={item.href} className="relative">
+        <CustomTooltip title={item.tooltip} placement="bottom">
+          <Link href={item.href}>
+            <IconButton
+              sx={{
+                color: pathname === item.href ? '#CEABB1' : '#F8F8F8',
+                '&:hover': {
+                  color: '#CEABB1',
+                  backgroundColor: 'transparent'
+                }
+              }}
+              size="large"
+            >
+              <Icon className="w-6 h-6" stroke={1.5} />
+            </IconButton>
+          </Link>
+        </CustomTooltip>
+        {isFeedback && (
+          <Popup
+            isVisible={showFeedbackPopup}
+            onClose={() => setShowFeedbackPopup(false)}
+            duration={5000}
+            position="bottom"
+            className="w-56"
+            arrow='up'
           >
-            <Icon className="w-6 h-6" stroke={1.5} />
-          </IconButton>
-        </Link>
-      </CustomTooltip>
+            <p className='text-[14px]'
+            >Send in your thoughts or ideas and I&apos;ll implement them!</p>
+          </Popup>
+        )}
+      </div>
     );
   };
 
@@ -280,8 +307,8 @@ const Navbar = () => {
                   key={item.href}
                   href={item.href}
                   className={`flex items-center px-4 py-3 rounded-lg text-base font-medium ${pathname === item.href
-                      ? 'bg-black-2 text-pink'
-                      : 'text-white hover:bg-black-2 hover:text-pink'
+                    ? 'bg-black-2 text-pink'
+                    : 'text-white hover:bg-black-2 hover:text-pink'
                     } transition-all duration-200`}
                 >
                   <Icon className="w-5 h-5 mr-3" stroke={1.5} />
@@ -297,8 +324,8 @@ const Navbar = () => {
                   key={item.href}
                   href={item.href}
                   className={`flex items-center px-4 py-3 rounded-lg text-base font-medium ${pathname === item.href
-                      ? 'bg-black-2 text-pink'
-                      : 'text-white hover:bg-black-2 hover:text-pink'
+                    ? 'bg-black-2 text-pink'
+                    : 'text-white hover:bg-black-2 hover:text-pink'
                     } transition-all duration-200`}
                 >
                   <Icon className="w-5 h-5 mr-3" stroke={1.5} />

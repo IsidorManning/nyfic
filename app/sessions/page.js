@@ -25,6 +25,7 @@ import QuickAddButtons from '@/components/sessions/QuickAddButtons';
 import PresetsPanel from '@/components/sessions/PresetsPanel';
 import TopicPanel from '@/components/sessions/TopicPanel';
 import CustomTooltip from '@/components/CustomTooltip';
+import Popup from '@/components/Popup';
 import AnalysisLink from '@/components/AnalysisLink';
 
 const Timer = ({ initialDuration, initialTopic }) => {
@@ -115,9 +116,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const handleStart = async () => {
     if (!selectedTopic && !hasShownTopicRemainder) {
       setShowTopicReminder(true);
-      setTimeout(() => setShowTopicReminder(false), 5000);
-      setHasShownTopicRemainder(true)
-      return
+      setHasShownTopicRemainder(true);
+      return;
     }
     if (remainingTime > 0) {
       await startTimer(remainingTime, isBreak);
@@ -221,9 +221,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
     if (!selectedTopic && !hasShownTopicRemainder) {
       setShowTopicReminder(true);
-      setTimeout(() => setShowTopicReminder(false), 5000);
-      setHasShownTopicRemainder(true)
-      return
+      setHasShownTopicRemainder(true);
+      return;
     }
 
     setHasStarted(true);
@@ -266,9 +265,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const handlePresetSelect = async (sec) => {
     if (!selectedTopic && !hasShownTopicRemainder) {
       setShowTopicReminder(true);
-      setTimeout(() => setShowTopicReminder(false), 5000);
-      setHasShownTopicRemainder(true)
-      return
+      setHasShownTopicRemainder(true);
+      return;
     }
 
     await startTimer(sec);
@@ -527,25 +525,28 @@ const Timer = ({ initialDuration, initialTopic }) => {
                     />
 
                     <div className="relative">
-                      {showTopicReminder && (
-                        <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-50">
-                          <div className="w-40 relative bg-black text-white p-3 rounded-lg border border-theme text-sm text-center">
-                            <p>Track your topics here :)</p>
-                            {topics.length === 0 && (
-                              <div className="mt-2 flex flex-col items-center">
-                                <AnalysisLink
-                                  href='/topics'
-                                  icon={IconArrowRight}
-                                  text='Add topics'
-                                  iconSize={16}
-                                  tooltipText='Create topics to track'
-                                />
-                                <span className="text-xs text-white/60 mt-1">Add some topics!</span>
-                              </div>
-                            )}
+                      <Popup
+                        isVisible={showTopicReminder}
+                        onClose={() => setShowTopicReminder(false)}
+                        duration={5000}
+                        position="top"
+                        className="w-40"
+                        arrow='down'
+                      >
+                        <p>Track your topics here :)</p>
+                        {topics.length === 0 && (
+                          <div className="mt-2 flex flex-col items-center">
+                            <AnalysisLink
+                              href='/topics'
+                              icon={IconArrowRight}
+                              text='Add topics'
+                              iconSize={16}
+                              tooltipText='Create topics to track'
+                            />
+                            <span className="text-xs text-white/60 mt-1">Add some topics!</span>
                           </div>
-                        </div>
-                      )}
+                        )}
+                      </Popup>
                       <SessionSettingsButton
                         icon={IconBook}
                         showPanel={showTopicSelector}
