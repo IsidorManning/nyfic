@@ -42,10 +42,10 @@ const WeeklyReportCard = () => {
         </div>
 
         <div className="absolute right-10 bottom-5 flex">
-          <h1 className="mr-[4px]">
+          <p className="mr-[4px]">
             Click to see your full weekly report
-          </h1>
-          <IconArrowRight/>
+          </p>
+          <IconArrowRight />
         </div>
       </div>
     </Link>
