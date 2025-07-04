@@ -122,7 +122,7 @@ const Navbar = () => {
   useEffect(() => {
     if (pathname === '/dashboard') {
       setShowFeedbackPopup(true);
-      const t = setTimeout(() => setShowFeedbackPopup(false), 3000);
+      const t = setTimeout(() => setShowFeedbackPopup(false), 4000);
       return () => clearTimeout(t);
     }
   }, [pathname]);
