@@ -4,7 +4,7 @@
   /* Base colors */
   --color-pink: #CEABB1;
   --color-black: #0a0a0a;
-  
+
   /* Neutral colors */
   --color-white: #F8F8F8;
   --color-grey-1: #E5E5E5;
@@ -42,19 +42,24 @@
 
   /* 1. The track (background behind the thumb) */
   html::-webkit-scrollbar-track {
-    background-color: rgba(255, 255, 255, 0.25);  /* Track background */
+    background-color: rgba(255, 255, 255, 0.25);
+    /* Track background */
   }
 
   /* 3. The draggable “thumb” */
   html::-webkit-scrollbar-thumb {
-    background-color: #0a0a0a;     /* Thumb color */
-    border-radius: 6px;         /* Rounded corners */
-    border: 3px solid #666666;  /* Creates padding between thumb and track */
+    background-color: #0a0a0a;
+    /* Thumb color */
+    border-radius: 6px;
+    /* Rounded corners */
+    border: 3px solid #666666;
+    /* Creates padding between thumb and track */
   }
 
   /* 4. Optional: Hover state on thumb */
   html::-webkit-scrollbar-thumb:hover {
-    background-color: #CEABB1;     /* Darker on hover */
+    background-color: #CEABB1;
+    /* Darker on hover */
   }
 
   /* 5. Firefox scrollbar styling (limited): */
@@ -62,25 +67,119 @@
   /*    scrollbar-width: auto | thin | none; */
   /*    “auto” = default width, “thin” = slimmer, “none” = hidden. */
   html {
-    scrollbar-width: thin;           /* Makes Firefox scrollbars thinner */
-    scrollbar-color: #888  rgba(255, 255, 255, 0.25);   /* thumb color = #888, track color = #F0F0F0 */
+    scrollbar-width: thin;
+    /* Makes Firefox scrollbars thinner */
+    scrollbar-color: #888 rgba(255, 255, 255, 0.25);
+    /* thumb color = #888, track color = #F0F0F0 */
+  }
+
+  /* Prose styles */
+  /* Markdown styles */
+
+  h1 {
+    font-size: 2.25rem;
+    /* 36px */
+    line-height: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+  }
+
+  h2 {
+    font-size: 1.875rem;
+    /* 30px */
+    line-height: 2.25rem;
+    font-weight: 600;
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  h3 {
+    font-size: 1.5rem;
+    /* 24px */
+    line-height: 2rem;
+    font-weight: 600;
+    margin-top: 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  h4 {
+    font-size: 1.25rem;
+    /* 20px */
+    line-height: 1.75rem;
+    font-weight: 600;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  ul {
+    list-style-type: disc;
+  }
+
+  ol {
+    list-style-type: decimal;
+  }
+
+  li {
+    margin-bottom: 0.5rem;
+  }
+
+  blockquote {
+    border-left: 4px solid #ccc;
+    padding-left: 1rem;
+    color: #888;
+    margin: 1.5rem 0;
+    font-style: italic;
+  }
+
+  code {
+    background-color: #1f1f1f;
+    color: #f87171;
+    padding: 0.2rem 0.4rem;
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  pre {
+    background-color: #1f1f1f;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    font-size: 0.875rem;
+    margin-bottom: 1.25rem;
+  }
+
+  hr {
+    border: none;
+    border-top: 1px solid #444;
+    margin: 2rem 0;
   }
 }
 
 @layer utilities {
+
   /* Text colors */
   .text-pink {
     color: var(--color-pink);
   }
+
   .text-grey-1 {
     color: var(--color-grey-1);
   }
+
   .text-grey-2 {
     color: var(--color-grey-2);
   }
+
   .text-grey-3 {
     color: var(--color-grey-3);
   }
+
   .text-grey-4 {
     color: var(--color-grey-4);
   }
@@ -89,15 +188,19 @@
   .bg-pink {
     background-color: var(--color-pink);
   }
+
   .bg-grey-1 {
     background-color: var(--color-grey-1);
   }
+
   .bg-grey-2 {
     background-color: var(--color-grey-2);
   }
+
   .bg-grey-3 {
     background-color: var(--color-grey-3);
   }
+
   .bg-grey-4 {
     background-color: var(--color-grey-4);
   }
@@ -106,21 +209,27 @@
   .bg-primary {
     background-color: var(--color-bg-primary);
   }
+
   .bg-secondary {
     background-color: var(--color-bg-secondary);
   }
+
   .bg-tertiary {
     background-color: var(--color-bg-tertiary);
   }
+
   .text-primary {
     color: var(--color-text-primary);
   }
+
   .text-secondary {
     color: var(--color-text-secondary);
   }
+
   .text-tertiary {
     color: var(--color-text-tertiary);
   }
+
   .border-theme {
     border-color: var(--color-border);
   }
