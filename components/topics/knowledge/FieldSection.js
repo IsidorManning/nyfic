@@ -25,7 +25,7 @@ const FieldSection = ({ field, topics, onUpdateTopic, onDeleteTopic }) => {
           </div>
           <div className="flex items-center gap-2 text-sm">
             <span className="text-white/60">Avg. Knowledge:</span>
-            <span className="text-white font-medium">{averageRating.toFixed(1)}/5</span>
+            <span className="text-white font-medium">{averageRating.toFixed(2)}/5</span>
           </div>
         </div>
         {isExpanded ? <IconChevronUp size={24} className="text-white/60" /> : <IconChevronDown size={24} className="text-white/60" />}
