@@ -358,6 +358,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
         className="ml-4 z-[30] absolute top-[120px]"
         tooltipText="View detailed insights about your study time patterns"
       />
+      {/* Link to Session History */}
+      <AnalysisLink
+        icon={IconList}
+        analysisType="History"
+        href="/history"
+        className="ml-4 z-[30] absolute top-[160px]"
+        tooltipText="View past sessions"
+      />
       <div className="w-[80vw] px-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
 
         <div className="bg-black rounded-3xl justify-center shadow-lg flex flex-col items-center sm:ml-8">

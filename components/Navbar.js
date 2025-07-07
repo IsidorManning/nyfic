@@ -14,6 +14,7 @@ import {
   IconChartBar,
   IconMessage,
   IconArticle,
+  IconList,
 } from "@tabler/icons-react";
 import { IconButton } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
@@ -74,16 +75,22 @@ const Navbar = () => {
 
   const otherMenuItems = [
     {
+      name: 'Feedback',
+      href: '/feedback',
+      icon: IconMessage,
+      tooltip: 'Share your thoughts and suggestions'
+    },
+    {
       name: 'Blog',
       href: '/blog',
       icon: IconArticle,
       tooltip: 'Read development updates'
     },
     {
-      name: 'Feedback',
-      href: '/feedback',
-      icon: IconMessage,
-      tooltip: 'Share your thoughts and suggestions'
+      name: 'History',
+      href: '/history',
+      icon: IconList,
+      tooltip: 'View your past study sessions'
     },
   ];
 
