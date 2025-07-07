@@ -637,9 +637,6 @@ const SessionsPage = () => {
 
   return (
     <main className="min-h-screen bg-main mainflex flex-col items-center justify-center px-2">
-      {/* Celebration Modal */}
-      <Celebration />
-
       {/* Main Timer Component (now contains the analytics link above the header)*/}
       <Timer
         initialDuration={initialDuration}

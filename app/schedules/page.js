@@ -182,7 +182,6 @@ export default function SchedulesPage() {
 
   // Function to handle starting a session from a schedule
   const handleStartSession = (schedule) => {
-    console.log('Starting session for schedule:', schedule);
     // Navigate to the timer/sessions page with topicId and duration
     router.push(`/sessions?topicId=${schedule.topic_id}&duration=${schedule.duration}`);
   };
