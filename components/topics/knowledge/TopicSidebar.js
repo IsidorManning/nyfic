@@ -1,17 +1,14 @@
 "use client"
 import { useState, useRef } from 'react';
-import { 
-  TextField, 
-  FormControl, 
-  InputLabel, 
-  Select, 
-  MenuItem, 
-  Button,
+import {
   Box,
   Typography,
   Stack,
-  Paper
+  Paper,
+  TextField,
+  FormControl,
 } from '@mui/material';
+import { CustomButton, CustomDropdown, CustomDateField } from '@/components/ui';
 import FieldSelector from './FieldSelector';
 import KnowledgeAspect from './KnowledgeAspect';
 import ResourceItem from './ResourceItem';
@@ -67,15 +64,23 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
     }
   };
 
+  const handleDateChange = (newDate) => {
+    const iso = newDate?.isValid?.() ? newDate.toISOString() : '';
+    setFormData((prev) => ({
+      ...prev,
+      end_date: iso,
+    }));
+  };
+
   return (
     <SlideInSidebar
       isOpen={isOpen}
       onClose={onClose}
       title="Add New Topic"
     >
-      <Box 
-        component="form" 
-        onSubmit={handleSubmit} 
+      <Box
+        component="form"
+        onSubmit={handleSubmit}
         sx={{ p: 2 }}
         ref={formRef}
       >
@@ -94,7 +99,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                 '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
                 bgcolor: 'black',
               },
-              '& .MuiInputLabel-root': { 
+              '& .MuiInputLabel-root': {
                 color: 'white',
                 '&.Mui-focused': {
                   color: '#CEABB1',
@@ -125,7 +130,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                 '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
                 bgcolor: 'black',
               },
-              '& .MuiInputLabel-root': { 
+              '& .MuiInputLabel-root': {
                 color: 'white',
                 '&.Mui-focused': {
                   color: '#CEABB1',
@@ -149,83 +154,23 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
             />
           </FormControl>
 
-          <FormControl fullWidth>
-            <InputLabel id="status-label" sx={{ 
-              color: 'white',
-              '&.Mui-focused': {
-                color: '#CEABB1',
-              },
-              '&.MuiFormLabel-filled': {
-                color: 'white',
-              },
-            }}>Learning Status</InputLabel>
-            <Select
-              labelId="status-label"
-              value={formData.status}
-              onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-              label="Learning Status"
-              sx={{
-                color: 'white',
-                bgcolor: 'black',
-                '& .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
-                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
-                '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
-                '& .MuiSvgIcon-root': { color: 'white' },
-              }}
-              MenuProps={{
-                PaperProps: {
-                  sx: {
-                    bgcolor: 'black',
-                    color: 'white',
-                    '& .MuiMenuItem-root': {
-                      color: 'white',
-                      '&:hover': {
-                        bgcolor: 'rgba(206, 171, 177, 0.1)',
-                      },
-                      '&.Mui-selected': {
-                        bgcolor: 'rgba(206, 171, 177, 0.2)',
-                      },
-                    },
-                  },
-                },
-              }}
-            >
-              <MenuItem value="not_started">Not Started</MenuItem>
-              <MenuItem value="in_progress">In Progress</MenuItem>
-              <MenuItem value="reviewing">Reviewing</MenuItem>
-              <MenuItem value="mastered">Mastered</MenuItem>
-            </Select>
-          </FormControl>
+          <CustomDropdown
+            label="Learning Status"
+            value={formData.status}
+            onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+            options={[
+              { value: 'not_started', label: 'Not Started' },
+              { value: 'in_progress', label: 'In Progress' },
+              { value: 'reviewing', label: 'Reviewing' },
+              { value: 'mastered', label: 'Mastered' },
+            ]}
+          />
 
-          <TextField
+          <CustomDateField
             label="Target End Date"
-            type="date"
             value={formData.end_date}
-            onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+            onChange={handleDateChange}
             fullWidth
-            variant="outlined"
-            InputLabelProps={{ shrink: true }}
-            sx={{
-              '& .MuiOutlinedInput-root': {
-                '& fieldset': { borderColor: '#CEABB1' },
-                '&:hover fieldset': { borderColor: '#CEABB1' },
-                '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-                bgcolor: 'black',
-              },
-              '& .MuiInputLabel-root': { 
-                color: 'white',
-                '&.Mui-focused': {
-                  color: '#CEABB1',
-                },
-                '&.MuiFormLabel-filled': {
-                  color: 'white',
-                },
-              },
-              '& .MuiInputBase-input': { color: 'white' },
-              '& .MuiInputLabel-shrink': {
-                bgcolor: 'transparent',
-              },
-            }}
           />
 
           <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.1)' }}>
@@ -282,7 +227,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                       '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
                       bgcolor: 'black',
                     },
-                    '& .MuiInputLabel-root': { 
+                    '& .MuiInputLabel-root': {
                       color: 'white',
                       '&.Mui-focused': {
                         color: '#CEABB1',
@@ -297,55 +242,21 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                     },
                   }}
                 />
-                <FormControl sx={{ minWidth: 120 }} size="small">
-                  <Select
-                    value={newResource.type}
-                    onChange={(e) => setNewResource({ ...newResource, type: e.target.value })}
-                    displayEmpty
-                    sx={{
-                      color: 'white',
-                      bgcolor: 'black',
-                      '& .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
-                      '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
-                      '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
-                      '& .MuiSvgIcon-root': { color: 'white' },
-                    }}
-                    MenuProps={{
-                      PaperProps: {
-                        sx: {
-                          bgcolor: 'black',
-                          color: 'white',
-                          '& .MuiMenuItem-root': {
-                            color: 'white',
-                            '&:hover': {
-                              bgcolor: 'rgba(206, 171, 177, 0.1)',
-                            },
-                            '&.Mui-selected': {
-                              bgcolor: 'rgba(206, 171, 177, 0.2)',
-                            },
-                          },
-                        },
-                      },
-                    }}
-                  >
-                    <MenuItem value="">Type</MenuItem>
-                    <MenuItem value="Book">Book</MenuItem>
-                    <MenuItem value="Course">Course</MenuItem>
-                    <MenuItem value="Paper">Paper</MenuItem>
-                    <MenuItem value="Video">Video</MenuItem>
-                    <MenuItem value="Other">Other</MenuItem>
-                  </Select>
-                </FormControl>
-                <Button
-                  variant="contained"
-                  onClick={addResource}
-                  sx={{
-                    bgcolor: '#CEABB1',
-                    '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 },
-                  }}
-                >
-                  Add
-                </Button>
+                <CustomDropdown
+                  value={newResource.type}
+                  onChange={(e) => setNewResource({ ...newResource, type: e.target.value })}
+                  size="small"
+                  options={[
+                    { value: '', label: 'Type' },
+                    { value: 'Book', label: 'Book' },
+                    { value: 'Course', label: 'Course' },
+                    { value: 'Paper', label: 'Paper' },
+                    { value: 'Video', label: 'Video' },
+                    { value: 'Other', label: 'Other' },
+                  ]}
+                  sx={{ minWidth: 120 }}
+                />
+                <CustomButton onClick={addResource} sx={{ px: 2 }}>Add</CustomButton>
               </Stack>
             </Stack>
           </Paper>
@@ -366,7 +277,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
                 '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
                 bgcolor: 'black',
               },
-              '& .MuiInputLabel-root': { 
+              '& .MuiInputLabel-root': {
                 color: 'white',
                 '&.Mui-focused': {
                   color: '#CEABB1',
@@ -382,18 +293,9 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
             }}
           />
 
-          <Button
-            type="submit"
-            variant="contained"
-            fullWidth
-            sx={{
-              bgcolor: '#CEABB1',
-              '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 },
-              py: 1.5,
-            }}
-          >
+          <CustomButton type="submit" fullWidth sx={{ py: 1.5, bgcolor: '#CEABB1', color: 'black' }}>
             Add Topic
-          </Button>
+          </CustomButton>
         </Stack>
       </Box>
     </SlideInSidebar>

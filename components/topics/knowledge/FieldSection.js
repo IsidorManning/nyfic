@@ -42,7 +42,7 @@ const FieldSection = ({ field, topics, onUpdateTopic, onDeleteTopic }) => {
           >
             {topics.map((topic) => (
               <TopicCard
-                key={field}
+                key={topic.id}
                 topic={topic}
                 onUpdateTopic={onUpdateTopic}
                 onDeleteTopic={onDeleteTopic}

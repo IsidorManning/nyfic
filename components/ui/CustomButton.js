@@ -6,7 +6,7 @@ const CustomButton = ({ sx = {}, ...props }) => (
     variant="contained"
     {...props}
     sx={{
-      bgcolor: 'black',
+      bgcolor: 'bg-black',
       color: '#CEABB1',
       border: '1px solid #CEABB1',
       textTransform: 'none',

@@ -11,7 +11,7 @@ import { Button, IconButton, Menu, MenuItem } from '@mui/material';
 import TopicSidebar from '@/components/topics/knowledge/TopicSidebar';
 import FieldSection from '@/components/topics/knowledge/FieldSection';
 import TopicOverview from '@/components/topics/knowledge/TopicOverview';
-import AnalysisLink from '@/components/AnalysisLink';
+import AnalysisLink from '@/components/UnderlineLink';
 import CustomTooltip from '@/components/CustomTooltip';
 import CustomAccordion from '@/components/CustomAccordion';
 import { IconInfoCircle } from '@tabler/icons-react';

@@ -2,7 +2,7 @@
 "use client"
 import Link from 'next/link';
 import { IconBrain, IconGitBranch, IconChartBar } from '@tabler/icons-react';
-import AnalysisLink from '@/components/AnalysisLink';
+import AnalysisLink from '@/components/UnderlineLink';
 
 export default function TopicsPage() {
   const features = [

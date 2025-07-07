@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useTimerContext } from '@/lib/TimerContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';
-import AnalysisLink from '@/components/AnalysisLink';
+import AnalysisLink from '@/components/UnderlineLink';
 import WeeklyReportCard from '@/components/dashboard/WeeklyReportCard';
 import { fetchStreakData } from '@/lib/utils/analyticsUtils';
 
@@ -83,7 +83,7 @@ export default function Dashboard() {
           .eq('user_id', user.id);
 
         if (sessionsError) throw sessionsError;
-        
+
         // Get the total number of seconds studied for all sessions
         const total = sessions.reduce((sum, session) => sum + (session.total_seconds || 0), 0);
         setTotalStudyTime(total);
@@ -100,7 +100,7 @@ export default function Dashboard() {
         }, {});
 
         // Convert to array and sort by date
-        const processedStudyData = Object.values(studyDataByDate).sort((a, b) => 
+        const processedStudyData = Object.values(studyDataByDate).sort((a, b) =>
           new Date(a.date) - new Date(b.date)
         );
 
@@ -173,14 +173,14 @@ export default function Dashboard() {
         </div>
 
         {/* Streak display */}
-        <StreakDisplay 
-          currentStreak={currentStreak} 
-          longestStreak={longestStreak} 
+        <StreakDisplay
+          currentStreak={currentStreak}
+          longestStreak={longestStreak}
           studyDays={studyDays}
         />
 
         {/* Total study time with current session */}
-        <TotalStudyTimeDisplay 
+        <TotalStudyTimeDisplay
           totalSeconds={totalStudyTime + (isRunning ? currentSessionTotalTime : 0)}
           currentSessionTime={time}
           isRunning={isRunning}

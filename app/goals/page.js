@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { IconButton } from '@mui/material';
 import GoalCompletionMetrics from '@/components/goals/GoalCompletionMetrics';
-import AnalysisLink from '@/components/AnalysisLink';
+import AnalysisLink from '@/components/UnderlineLink';
 import GoalsSidebar from '@/components/goals/GoalsSidebar';
 import CustomTooltip from '@/components/CustomTooltip';
 import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';

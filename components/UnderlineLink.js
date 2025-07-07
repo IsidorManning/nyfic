@@ -4,7 +4,7 @@ import CustomTooltip from './CustomTooltip';
 import { IconChartBar } from '@tabler/icons-react';
 import ResponsiveText from './ResponsiveText';
 
-const AnalysisLink = ({ 
+const UnderlineLink = ({
   analysisType,
   href,
   className = '',
@@ -15,12 +15,12 @@ const AnalysisLink = ({
 }) => {
   return (
     <CustomTooltip title={tooltipText}>
-      <Link 
-        href={href} 
-        passHref 
+      <Link
+        href={href}
+        passHref
         className={`flex items-center justify-center gap-2 text-white hover:text-[#CEABB1] transition-all duration-200 ease-in-out group ${className}`}
       >
-       <Icon
+        <Icon
           size={iconSize}
           className="text-white group-hover:text-[#CEABB1] transition-all duration-200 ease-in-out"
         />
@@ -32,4 +32,4 @@ const AnalysisLink = ({
   );
 };
 
-export default AnalysisLink; 
+export default UnderlineLink; 

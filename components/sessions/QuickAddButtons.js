@@ -1,17 +1,17 @@
 "use client"
-
 import React from 'react';
+import { CustomButton } from '@/components/ui';
 
 const QuickAddButtons = ({ times, onAdd }) => (
   <div className="flex flex-wrap justify-center gap-2 mb-4">
     {times.map(({ label, value }) => (
-      <button
+      <CustomButton
         key={value}
         onClick={() => onAdd(value)}
-        className="px-4 py-2 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer text-sm"
+        sx={{ px: 2, py: 1, border: "transparent", color: "white" }}
       >
         {label}
-      </button>
+      </CustomButton>
     ))}
   </div>
 );

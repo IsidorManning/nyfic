@@ -26,7 +26,7 @@ import PresetsPanel from '@/components/sessions/PresetsPanel';
 import TopicPanel from '@/components/sessions/TopicPanel';
 import CustomTooltip from '@/components/CustomTooltip';
 import Popup from '@/components/Popup';
-import AnalysisLink from '@/components/AnalysisLink';
+import AnalysisLink from '@/components/UnderlineLink';
 
 const Timer = ({ initialDuration, initialTopic }) => {
   const { user } = useAuth();

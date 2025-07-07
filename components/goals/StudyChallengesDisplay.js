@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { 
+import {
   Box,
   Stack,
   Paper,
@@ -10,7 +10,7 @@ import {
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 
-const StudyChallengesDisplay = ({ onSelect, selectedChallengeId, title }) => {
+const StudyChallengesDisplay = ({ onSelect, selectedChallengeId }) => {
   const [challenges, setChallenges] = useState([]);
   const { user } = useAuth();
   const [error, setError] = useState(null);
@@ -47,7 +47,7 @@ const StudyChallengesDisplay = ({ onSelect, selectedChallengeId, title }) => {
 
   return (
     <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.05)' }}>
-      <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>{title || 'Up for a challenge?'}</Typography>
+      <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>{'Up for a challenge?'}</Typography>
       <Stack spacing={2} sx={{ maxHeight: '300px', overflowY: 'auto' }}>
         {challenges.map((challenge) => (
           <Paper
@@ -67,7 +67,7 @@ const StudyChallengesDisplay = ({ onSelect, selectedChallengeId, title }) => {
           >
             <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
               <Box>
-              <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>{title || 'Up for a challenge?'}</Typography>
+                <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>{challenge.title}</Typography>
 
                 <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.7)', mt: 0.5 }}>
                   {challenge.description}
@@ -80,11 +80,11 @@ const StudyChallengesDisplay = ({ onSelect, selectedChallengeId, title }) => {
                   py: 0.5,
                   borderRadius: '12px',
                   bgcolor: challenge.difficulty === 'extreme' ? 'rgba(239, 68, 68, 0.2)' :
-                          challenge.difficulty === 'hard' ? 'rgba(249, 115, 22, 0.2)' :
-                          'rgba(34, 197, 94, 0.2)',
+                    challenge.difficulty === 'hard' ? 'rgba(249, 115, 22, 0.2)' :
+                      'rgba(34, 197, 94, 0.2)',
                   color: challenge.difficulty === 'extreme' ? '#EF4444' :
-                        challenge.difficulty === 'hard' ? '#F97316' :
-                        '#22C55E',
+                    challenge.difficulty === 'hard' ? '#F97316' :
+                      '#22C55E',
                 }}
               >
                 {challenge.difficulty}
