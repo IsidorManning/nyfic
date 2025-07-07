@@ -51,10 +51,6 @@ const Celebration = ({ isVisible, onClose, topic }) => {
     }
   };
 
-  useEffect(() => {
-    console.log(topic)
-  }, [topic]);
-
   return (
     <AnimatePresence mode="wait">
       {isVisible && (

@@ -25,18 +25,13 @@ const LoginForm = () => {
   }, []);
 
   useEffect(() => {
-    console.log('🔄 LoginPage: Checking auth state');
-    console.log('📝 LoginPage: Session status:', session ? 'Authenticated' : 'Not authenticated');
-    
     if (session) {
-      console.log('⚠️ LoginPage: User already authenticated, redirecting to dashboard');
       router.push('/dashboard');
     }
   }, [session, router]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('📝 LoginPage: Attempting login for:', email);
     setError('');
     setLoading(true);
 
@@ -50,7 +45,6 @@ const LoginForm = () => {
         localStorage.removeItem('rememberEmail');
       }
 
-      console.log('✅ LoginPage: Login successful');
       router.push('/dashboard');
     } catch (error) {
       console.error('❌ LoginPage: Login failed:', error);
@@ -61,7 +55,6 @@ const LoginForm = () => {
   };
 
   const handleSocialLogin = async (provider) => {
-    console.log('📝 LoginPage: Attempting social login with:', provider);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
@@ -71,7 +64,6 @@ const LoginForm = () => {
         }
       });
       if (error) throw error;
-      console.log('✅ LoginPage: Social login initiated');
     } catch (error) {
       console.error('❌ LoginPage: Social login failed:', error);
       setError(error.message);
@@ -125,7 +117,7 @@ const LoginForm = () => {
               variant="outlined"
               startIcon={<IconBrandGoogle sx={{ color: 'text.pink' }} />}
               onClick={() => handleSocialLogin('google')}
-              sx={{ 
+              sx={{
                 textTransform: 'none',
                 color: 'text.pink',
                 borderColor: 'text.pink',
@@ -142,7 +134,7 @@ const LoginForm = () => {
               variant="outlined"
               startIcon={<IconBrandGithub sx={{ color: 'text.pink' }} />}
               onClick={() => handleSocialLogin('github')}
-              sx={{ 
+              sx={{
                 textTransform: 'none',
                 color: 'text.pink',
                 borderColor: 'text.pink',
@@ -255,9 +247,9 @@ const LoginForm = () => {
                   </Typography>
                 }
               />
-              <Button 
+              <Button
                 href="/forgot-password"
-                sx={{ 
+                sx={{
                   textTransform: 'none',
                   color: 'text.pink',
                   '&:hover': {
@@ -275,9 +267,9 @@ const LoginForm = () => {
               variant="contained"
               type="submit"
               disabled={loading}
-              sx={{ 
-                mt: 3, 
-                mb: 2, 
+              sx={{
+                mt: 3,
+                mb: 2,
                 py: 1.5,
                 bgcolor: 'text.pink',
                 '&:hover': {
@@ -298,7 +290,7 @@ const LoginForm = () => {
                 Don&apos;t have an account?{' '}
                 <Button
                   href="/signup"
-                  sx={{ 
+                  sx={{
                     textTransform: 'none',
                     color: 'text.pink',
                     '&:hover': {

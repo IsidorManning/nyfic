@@ -52,9 +52,8 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20, transition: { duration: 0.2 } }}
-        className={`bg-mbg-2 p-4 rounded-lg border border-theme hover:shadow-lg transition-shadow ${
-          isDeleting ? 'opacity-0' : 'opacity-100'
-        }`}
+        className={`bg-mbg-2 p-4 rounded-lg border border-theme hover:shadow-lg transition-shadow ${isDeleting ? 'opacity-0' : 'opacity-100'
+          }`}
       >
         <div className="flex justify-between items-start">
           <div>
@@ -65,9 +64,9 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
             <CustomTooltip title="Edit Goal">
               <IconButton
                 onClick={() => onEdit(goal)}
-                sx={{ 
+                sx={{
                   color: 'white',
-                  '&:hover': { 
+                  '&:hover': {
                     bgcolor: 'rgba(206, 171, 177, 0.1)',
                     transform: 'scale(1.1)'
                   }
@@ -79,9 +78,9 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
             <CustomTooltip title="Delete Goal">
               <IconButton
                 onClick={handleDeleteClick}
-                sx={{ 
+                sx={{
                   color: '#EF4444',
-                  '&:hover': { 
+                  '&:hover': {
                     bgcolor: 'rgba(239, 68, 68, 0.1)',
                     transform: 'scale(1.1)'
                   }
@@ -150,14 +149,12 @@ export default function GoalsPage() {
 
   const fetchGoals = async () => {
     if (!user) {
-      console.log('No user found, skipping fetch');
       return;
     }
 
     try {
       setError(null);
-      console.log('Fetching goals for user:', user.id);
-      
+
       const { data, error } = await supabase
         .from('study_goals')
         .select('*')
@@ -175,7 +172,6 @@ export default function GoalsPage() {
         throw error;
       }
 
-      console.log('Successfully fetched goals:', data);
       setGoals(data || []);
     } catch (error) {
       console.error('Error fetching goals:', {
@@ -203,7 +199,6 @@ export default function GoalsPage() {
 
     try {
       setError(null);
-      console.log('Saving goal:', goalData);
 
       if (editingGoal) {
         const { error } = await supabase
@@ -238,7 +233,6 @@ export default function GoalsPage() {
         }
       }
 
-      console.log('Goal saved successfully');
       await fetchGoals();
       setIsSidebarOpen(false);
       setEditingGoal(null);
@@ -261,7 +255,6 @@ export default function GoalsPage() {
 
     try {
       setError(null);
-      console.log('Deleting goal:', goalId);
 
       const { error } = await supabase
         .from('study_goals')
@@ -279,7 +272,6 @@ export default function GoalsPage() {
         throw error;
       }
 
-      console.log('Goal deleted successfully');
       await fetchGoals();
     } catch (error) {
       console.error('Error deleting goal:', {
@@ -300,7 +292,7 @@ export default function GoalsPage() {
 
   const filteredGoals = goals.filter(goal => {
     const matchesSearch = goal.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         goal.description.toLowerCase().includes(searchTerm.toLowerCase());
+      goal.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || goal.goal_status === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -332,9 +324,9 @@ export default function GoalsPage() {
                   setEditingGoal(null);
                   setIsSidebarOpen(true);
                 }}
-                sx={{ 
+                sx={{
                   color: 'white',
-                  '&:hover': { 
+                  '&:hover': {
                     bgcolor: 'rgba(206, 171, 177, 0.1)',
                     color: '#CEABB1',
                     transform: 'scale(1.1)'

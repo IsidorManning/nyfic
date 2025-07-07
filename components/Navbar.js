@@ -146,7 +146,6 @@ const Navbar = () => {
 
   const handleSignOut = async () => {
     try {
-      console.log(signOut)
       await signOut();
       // Close any open menus
       setIsMobileMenuOpen(false);
