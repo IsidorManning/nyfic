@@ -1,10 +1,12 @@
 import { createMiddlewareClient } from '@supabase/auth-helpers-nextjs';
 import { NextResponse } from 'next/server';
+import logger from './lib/logger';
 
 // Log when the middleware file loads so we know it's being executed
-console.log('Middleware file loaded');
+logger.info('Middleware file loaded');
 
 export async function middleware(req) {
+  logger.debug('Middleware executing for path:', { path: req.nextUrl.pathname });
   // Skip middleware for static files and public assets
   if (
     req.nextUrl.pathname.startsWith('/_next') ||
@@ -12,6 +14,7 @@ export async function middleware(req) {
     req.nextUrl.pathname.startsWith('/favicon.ico') ||
     req.nextUrl.pathname.startsWith('/public')
   ) {
+    logger.debug('Skipping middleware for static file');
     return NextResponse.next();
   }
 
@@ -45,22 +48,22 @@ export async function middleware(req) {
     // Redirect authenticated users away from public pages
     if (user && isPublicRoute) {
       const lastPage = req.cookies.get('lastVisited')?.value || '/';
-      console.log('Unauthenticated user trying to access protected route, redirecting to last visited:', lastPage);
+      logger.info('Unauthenticated user trying to access protected route, redirecting to last visited', { lastPage });
       return NextResponse.redirect(new URL(lastPage, req.url));
     }
 
 
     // If user is not signed in and trying to access a protected route
     if (!user && !isPublicRoute) {
-      console.log('Unauthenticated user trying to access protected route, redirecting to landing');
+      logger.info('Unauthenticated user trying to access protected route, redirecting to landing');
       return NextResponse.redirect(new URL('/', req.url));
     }
 
     // For all other cases (logged in users or public routes), allow the request
-    console.log('Middleware check passed, proceeding with request');
+    logger.debug('Middleware check passed, proceeding with request');
     return res;
   } catch (error) {
-    console.error('Middleware error:', error);
+    logger.error('Middleware error', { error });
     // In case of error, allow the request to proceed
     return NextResponse.next();
   }
