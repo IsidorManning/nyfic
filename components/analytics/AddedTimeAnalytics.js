@@ -10,7 +10,7 @@ const AddedTimeAnalytics = ({ data }) => {
 
   const COLORS = ['#6366f1', '#CEABB1'];
 
-  const formatMinutes = (value) => `${value.toFixed(1)} min`;
+  const formatMinutes = (value) => `${value.toFixed(2)} min`;
 
   return (
     <InsightCard
@@ -35,13 +35,13 @@ const AddedTimeAnalytics = ({ data }) => {
           <div className="bg-black-2 rounded-lg p-4 text-center">
             <h4 className="text-white text-sm mb-1">Avg. Minutes Added</h4>
             <p className="text-2xl font-bold text-white">
-              {data.avgAddedMinutes.toFixed(1)}
+              {data.avgAddedMinutes.toFixed(2)}
             </p>
           </div>
           <div className="bg-black-2 rounded-lg p-4 text-center">
             <h4 className="text-white text-sm mb-1">Avg. When Added</h4>
             <p className="text-2xl font-bold text-white">
-              {data.avgAddedMinutesWhenAdded.toFixed(1)}
+              {data.avgAddedMinutesWhenAdded.toFixed(2)}
             </p>
           </div>
         </div>
@@ -56,7 +56,7 @@ const AddedTimeAnalytics = ({ data }) => {
                   innerRadius={40}
                   outerRadius={80}
                   labelLine={false}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(2)}%`}
                   dataKey="value"
                 >
                   {data.pie.map((entry, index) => (

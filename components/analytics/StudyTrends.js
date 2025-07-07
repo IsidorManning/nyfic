@@ -14,7 +14,7 @@ import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
 
 const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
-  const formatHours = (value) => `${value.toFixed(1)} hours`;
+  const formatHours = (value) => `${value.toFixed(2)} hours`;
 
   const formatMonth = (date) => {
     return date.toLocaleString('default', { month: 'long', year: 'numeric' });
@@ -79,33 +79,35 @@ const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
-            <XAxis 
-              dataKey="date" 
+            <XAxis
+              dataKey="date"
               stroke="#666"
               tick={{ fill: '#666' }}
             />
-            <YAxis 
+            <YAxis
               stroke="#666"
               tick={{ fill: '#666' }}
-              label={{ 
-                value: 'Hours', 
-                angle: -90, 
+              domain={[0, 'dataMax']}
+              tickFormatter={(value) => value.toFixed(2)}
+              label={{
+                value: 'Hours',
+                angle: -90,
                 position: 'insideLeft',
                 style: { textAnchor: 'middle', fill: '#666' }
               }}
             />
             <Tooltip content={<RechartCustomTooltip formatter={formatHours} />} />
-            <Bar 
-              dataKey="hours" 
+            <Bar
+              dataKey="hours"
               name="Study Hours"
-              fill="#CEABB1" 
+              fill="#CEABB1"
               radius={[4, 4, 0, 0]}
             />
-            <Line 
-              type="monotone" 
-              dataKey="trend" 
+            <Line
+              type="monotone"
+              dataKey="trend"
               name="Trend"
-              stroke="#6366f1" 
+              stroke="#6366f1"
               strokeWidth={2}
               dot={false}
             />
