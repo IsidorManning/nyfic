@@ -16,10 +16,12 @@ import {
   IconArticle,
   IconList,
   IconFolder,
+  IconRobot,
 } from "@tabler/icons-react";
 import { IconButton } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
 import { useAuth } from '@/lib/AuthContext';
+import { useAIPanel } from '@/lib/AIPanelContext';
 import Link from 'next/link';
 import Image from 'next/image';
 import CustomTooltip from '@/components/CustomTooltip';
@@ -34,6 +36,7 @@ const Navbar = () => {
   const [showFeedbackPopup, setShowFeedbackPopup] = useState(false);
   const pathname = usePathname();
   const { user, signOut } = useAuth();
+  const { toggle } = useAIPanel();
 
   const mainMenuItems = [
     {
@@ -81,6 +84,13 @@ const Navbar = () => {
   ];
 
   const otherMenuItems = [
+    {
+      name: 'AI Assistant',
+      href: '#',
+      icon: IconRobot,
+      tooltip: 'Open the AI helper (Ctrl+I)',
+      onClick: () => toggle()
+    },
     {
       name: 'Feedback',
       href: '/feedback',
@@ -174,20 +184,21 @@ const Navbar = () => {
     return (
       <div key={item.href} className="relative">
         <CustomTooltip title={item.tooltip} placement="bottom">
-          <Link href={item.href}>
-            <IconButton
-              sx={{
-                color: pathname === item.href ? '#CEABB1' : '#F8F8F8',
-                '&:hover': {
-                  color: '#CEABB1',
-                  backgroundColor: 'transparent'
-                }
-              }}
-              size="large"
-            >
-              <Icon className="w-6 h-6" stroke={1.5} />
-            </IconButton>
-          </Link>
+          <IconButton
+            onClick={item.onClick}
+            component={item.href !== '#' ? Link : 'button'}
+            href={item.href !== '#' ? item.href : undefined}
+            sx={{
+              color: pathname === item.href ? '#CEABB1' : '#F8F8F8',
+              '&:hover': {
+                color: '#CEABB1',
+                backgroundColor: 'transparent'
+              }
+            }}
+            size="large"
+          >
+            <Icon className="w-6 h-6" stroke={1.5} />
+          </IconButton>
         </CustomTooltip>
         {isFeedback && (
           <Popup

@@ -30,6 +30,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-dropzone": "^14.3.8",
+    "react-hotkeys-hook": "^5.1.0",
     "recharts": "^2.15.3",
     "resend": "^4.5.1"
   },

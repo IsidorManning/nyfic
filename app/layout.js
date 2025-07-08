@@ -5,6 +5,8 @@ import NavbarWrapper from "@/components/NavbarWrapper";
 import { AuthProvider } from '@/lib/AuthContext';
 import { TimerProvider } from '@/lib/TimerContext';
 import ThemeRegistry from '@/components/ThemeRegistry';
+import { AIPanelProvider } from '@/lib/AIPanelContext';
+import AIOverlay from '@/components/ai/AIOverlay';
 
 const inter = Inter({
   subsets: ["latin"],
@@ -21,13 +23,16 @@ export default function RootLayout({ children }) {
       <body className={`${inter.className} antialiased min-h-screen bg-black`}>
         <AuthProvider>
           <TimerProvider>
-            <ThemeRegistry>
-              <NavbarWrapper />
-              <main className="px-4 sm:px-6 md:px-8 lg:px-10 xl:px-40 py-6 md:py-8 lg:py-10">
-                {children}
-              </main>
-              <Footer />
-            </ThemeRegistry>
+            <AIPanelProvider>
+              <ThemeRegistry>
+                <NavbarWrapper />
+                <main className="px-4 sm:px-6 md:px-8 lg:px-10 xl:px-40 py-6 md:py-8 lg:py-10">
+                  {children}
+                </main>
+                <Footer />
+                <AIOverlay />
+              </ThemeRegistry>
+            </AIPanelProvider>
           </TimerProvider>
         </AuthProvider>
       </body>
