@@ -15,6 +15,7 @@ import {
   IconMessage,
   IconArticle,
   IconList,
+  IconFolder,
 } from "@tabler/icons-react";
 import { IconButton } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
@@ -58,6 +59,12 @@ const Navbar = () => {
       href: '/topics',
       icon: IconBook,
       tooltip: 'Organize and track your study topics'
+    },
+    {
+      name: 'Materials',
+      href: '/materials',
+      icon: IconFolder,
+      tooltip: 'Upload and manage study materials'
     },
     {
       name: 'Goals',
