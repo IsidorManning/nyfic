@@ -5,8 +5,6 @@ import { NextResponse } from 'next/server';
 console.log('Middleware file loaded');
 
 export async function middleware(req) {
-  console.log('Middleware executing for path:', req.nextUrl.pathname);
-
   // Skip middleware for static files and public assets
   if (
     req.nextUrl.pathname.startsWith('/_next') ||
@@ -14,14 +12,13 @@ export async function middleware(req) {
     req.nextUrl.pathname.startsWith('/favicon.ico') ||
     req.nextUrl.pathname.startsWith('/public')
   ) {
-    console.log('Skipping middleware for static file');
     return NextResponse.next();
   }
 
   try {
     // Create a response object
     const res = NextResponse.next();
-    
+
     // Create Supabase client
     const supabase = createMiddlewareClient({ req, res });
 

@@ -36,16 +36,16 @@ const WeeklyReportCard = () => {
           Weekly Report
         </ResponsiveText>
         <div className="text-white space-y-1 text-sm">
-          <p>Total Hours: <span className="text-pink">{totalHours.toFixed(1)}</span></p>
+          <p>Total Hours: <span className="text-pink">{totalHours.toFixed(2)}</span></p>
           <p>Top Topic: <span className="text-pink">{mostStudiedTopic || 'N/A'}</span></p>
-          <p>Focus Avg: <span className="text-pink">{(focusAvg * 100).toFixed(0)}%</span></p>
+          <p>Focus Avg: <span className="text-pink">{(focusAvg * 100).toFixed(2)}%</span></p>
         </div>
 
         <div className="absolute right-10 bottom-5 flex">
-          <h1 className="mr-[4px]">
+          <p className="mr-[4px]">
             Click to see your full weekly report
-          </h1>
-          <IconArrowRight/>
+          </p>
+          <IconArrowRight />
         </div>
       </div>
     </Link>

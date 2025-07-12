@@ -180,7 +180,7 @@ const TopicOverview = ({ topics }) => {
             return (
               <div key={aspect} className="text-center">
                 <div className="text-xl sm:text-2xl font-bold text-white mb-1">
-                  {avg.toFixed(1)}
+                  {avg.toFixed(2)}
                 </div>
                 <div className="text-white/60 text-xs sm:text-sm">
                   {aspect.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}

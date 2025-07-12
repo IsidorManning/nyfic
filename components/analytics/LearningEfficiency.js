@@ -98,7 +98,7 @@ const LearningEfficiency = ({ sessions = [], topics = [], currentMonth }) => {
     })
     .reduce((max, s) => Math.max(max, getHours(s)), 0);
 
-  const formatHours = (h) => `${h.toFixed(1)}h`;
+  const formatHours = (h) => `${h.toFixed(2)}h`;
   const formatEfficiency = (e) => e.toFixed(2);
   const formatRating = (r) => r.toFixed(2);
 

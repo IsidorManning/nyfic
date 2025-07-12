@@ -13,7 +13,7 @@ import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
 
 const ProductivityInsights = ({ data }) => {
-  const formatHours = (value) => `${value} hours`;
+  const formatHours = (value) => `${Number(value).toFixed(2)} hours`;
 
   return (
     <InsightCard
@@ -56,35 +56,35 @@ const ProductivityInsights = ({ data }) => {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
-            <XAxis 
-              dataKey="hour" 
+            <XAxis
+              dataKey="hour"
               stroke="#666"
-              label={{ 
-                value: 'Hour of Day', 
+              label={{
+                value: 'Hour of Day',
                 position: 'bottom',
                 style: { fill: '#666' }
               }}
             />
-            <YAxis 
+            <YAxis
               stroke="#666"
-              label={{ 
-                value: 'Effective Hours', 
-                angle: -90, 
+              label={{
+                value: 'Effective Hours',
+                angle: -90,
                 position: 'insideLeft',
                 style: { textAnchor: 'middle', fill: '#666' }
               }}
             />
             <Tooltip content={<RechartCustomTooltip formatter={formatHours} />} />
-            <Bar 
-              dataKey="effectiveHours" 
+            <Bar
+              dataKey="effectiveHours"
               name="Effective Hours"
-              fill="#CEABB1" 
+              fill="#CEABB1"
               radius={[4, 4, 0, 0]}
             />
-            <Bar 
-              dataKey="studyHours" 
+            <Bar
+              dataKey="studyHours"
               name="Study Hours"
-              fill="#6366f1" 
+              fill="#6366f1"
               radius={[4, 4, 0, 0]}
             />
           </BarChart>

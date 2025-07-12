@@ -14,7 +14,7 @@ import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
 
 const FocusMetrics = ({ data }) => {
-  const formatFocusLevel = (value) => `${(value * 100).toFixed(0)}`;
+  const formatFocusLevel = (value) => `${(value * 100).toFixed(2)}`;
 
   return (
     <InsightCard
@@ -26,7 +26,7 @@ const FocusMetrics = ({ data }) => {
           <div>
             <h4 className="text-white font-semibold mb-2">Data Structure</h4>
             <pre className="bg-black p-3 rounded-lg text-sm">
-{`{
+              {`{
   time: string,   // Hour of the day (0-23)
   focus: number   // Focus level (0-1)
 }`}
@@ -55,43 +55,43 @@ const FocusMetrics = ({ data }) => {
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
-            <XAxis 
-              dataKey="time" 
+            <XAxis
+              dataKey="time"
               stroke="#666"
-              label={{ 
-                value: 'Hour of Day', 
+              label={{
+                value: 'Hour of Day',
                 position: 'bottom',
                 style: { textAnchor: 'middle', fill: '#666' }
               }}
             />
-            <YAxis 
+            <YAxis
               stroke="#666"
-              label={{ 
-                value: 'Focus Level', 
-                angle: -90, 
+              label={{
+                value: 'Focus Level',
+                angle: -90,
                 position: 'insideLeft',
                 style: { textAnchor: 'middle', fill: '#666' }
               }}
               domain={[0, 1]}
-              tickFormatter={(value) => `${(value * 100).toFixed(0)}`}
+              tickFormatter={(value) => `${(value * 100).toFixed(2)}`}
             />
             <Tooltip content={<RechartCustomTooltip formatter={formatFocusLevel} />} />
-            <Area 
-              type="monotone" 
-              dataKey="avgFocusRatio" 
+            <Area
+              type="monotone"
+              dataKey="avgFocusRatio"
               name="Avgerage Focus Ratio"
-              stroke="#7DCEA0" 
-              fill="#7DCEA0" 
+              stroke="#7DCEA0"
+              fill="#7DCEA0"
               fillOpacity={0.6}
             />
             <Area
-              type="monotone" 
-              dataKey="avgFocusHours" 
+              type="monotone"
+              dataKey="avgFocusHours"
               name="Avgerage Focus Hours / Session"
-              stroke="#CEABB1" 
-              fill="#CEABB1" 
+              stroke="#CEABB1"
+              fill="#CEABB1"
               fillOpacity={0.2}
-            />  
+            />
           </AreaChart>
         </ResponsiveContainer>
       </div>

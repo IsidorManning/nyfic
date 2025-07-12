@@ -2,17 +2,18 @@
 import React, { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import {
-    IconMenu2,
-    IconX,
-    IconUserCircle,
-    IconSettings,
-    IconLogout,
-    IconDashboard,
-    IconClock,
-    IconBook,
-    IconTarget,
-    IconChartBar,
-    IconMessage,
+  IconMenu2,
+  IconX,
+  IconUserCircle,
+  IconSettings,
+  IconLogout,
+  IconDashboard,
+  IconClock,
+  IconBook,
+  IconTarget,
+  IconChartBar,
+  IconMessage,
+  IconArticle,
 } from "@tabler/icons-react";
 import { IconButton } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
@@ -22,24 +23,26 @@ import Image from 'next/image';
 import CustomTooltip from '@/components/CustomTooltip';
 import { motion } from 'framer-motion';
 import DonationButton from './DonationsButton';
+import Popup from './Popup';
 
 const Navbar = () => {
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [showFeedbackPopup, setShowFeedbackPopup] = useState(false);
   const pathname = usePathname();
   const { user, signOut } = useAuth();
 
-  const menuItems = [
-    { 
-      name: 'Dashboard', 
-      href: '/dashboard', 
+  const mainMenuItems = [
+    {
+      name: 'Dashboard',
+      href: '/dashboard',
       icon: IconDashboard,
       tooltip: 'View your study overview and recent activity'
     },
-    { 
-      name: 'Sessions', 
-      href: '/sessions', 
+    {
+      name: 'Sessions',
+      href: '/sessions',
       icon: IconClock,
       tooltip: 'Start a new study session or continue your current one'
     },
@@ -49,27 +52,36 @@ const Navbar = () => {
       icon: IconCalendar,
       tooltip: 'Plan and manage your study schedule'
     },*/
-    { 
-      name: 'Topics', 
-      href: '/topics', 
+    {
+      name: 'Topics',
+      href: '/topics',
       icon: IconBook,
       tooltip: 'Organize and track your study topics'
     },
-    { 
-      name: 'Goals', 
-      href: '/goals', 
+    {
+      name: 'Goals',
+      href: '/goals',
       icon: IconTarget,
       tooltip: 'Set and monitor your study goals'
     },
-    { 
-      name: 'Analytics', 
-      href: '/analytics', 
+    {
+      name: 'Analytics',
+      href: '/analytics',
       icon: IconChartBar,
       tooltip: 'View detailed insights about your study patterns'
     },
-    { 
-      name: "Feedback", 
-      href: '/feedback', 
+  ];
+
+  const otherMenuItems = [
+    {
+      name: 'Blog',
+      href: '/blog',
+      icon: IconArticle,
+      tooltip: 'Read development updates'
+    },
+    {
+      name: 'Feedback',
+      href: '/feedback',
       icon: IconMessage,
       tooltip: 'Share your thoughts and suggestions'
     },
@@ -78,7 +90,7 @@ const Navbar = () => {
   useEffect(() => {
     const controlNavbar = () => {
       const currentScrollY = window.scrollY;
-      
+
       if (currentScrollY <= 0) {
         // At the top of the page
         setIsVisible(true);
@@ -89,7 +101,7 @@ const Navbar = () => {
         // Scrolling up
         setIsVisible(true);
       }
-      
+
       setLastScrollY(currentScrollY);
     };
 
@@ -106,15 +118,24 @@ const Navbar = () => {
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
+  // Show feedback popup on dashboard load
+  useEffect(() => {
+    if (pathname === '/dashboard') {
+      setShowFeedbackPopup(true);
+      const t = setTimeout(() => setShowFeedbackPopup(false), 4000);
+      return () => clearTimeout(t);
+    }
+  }, [pathname]);
+
   // Get user's avatar URL from auth provider
   const getAvatarUrl = () => {
     if (!user) return null;
-    
+
     // Check for Google avatar
     if (user.user_metadata?.avatar_url) {
       return user.user_metadata.avatar_url;
     }
-    
+
     // Check for GitHub avatar
     if (user.user_metadata?.github?.avatar_url) {
       return user.user_metadata.github.avatar_url;
@@ -125,7 +146,6 @@ const Navbar = () => {
 
   const handleSignOut = async () => {
     try {
-      console.log(signOut)
       await signOut();
       // Close any open menus
       setIsMobileMenuOpen(false);
@@ -136,23 +156,39 @@ const Navbar = () => {
 
   const renderNavItem = (item) => {
     const Icon = item.icon;
+    const isFeedback = item.href === '/feedback';
     return (
-      <CustomTooltip key={item.href} title={item.tooltip} placement="bottom">
-        <Link href={item.href}>
-          <IconButton
-            sx={{
-              color: pathname === item.href ? '#CEABB1' : '#F8F8F8',
-              '&:hover': {
-                color: '#CEABB1',
-                backgroundColor: 'transparent'
-              }
-            }}
-            size="large"
+      <div key={item.href} className="relative">
+        <CustomTooltip title={item.tooltip} placement="bottom">
+          <Link href={item.href}>
+            <IconButton
+              sx={{
+                color: pathname === item.href ? '#CEABB1' : '#F8F8F8',
+                '&:hover': {
+                  color: '#CEABB1',
+                  backgroundColor: 'transparent'
+                }
+              }}
+              size="large"
+            >
+              <Icon className="w-6 h-6" stroke={1.5} />
+            </IconButton>
+          </Link>
+        </CustomTooltip>
+        {isFeedback && (
+          <Popup
+            isVisible={showFeedbackPopup}
+            onClose={() => setShowFeedbackPopup(false)}
+            duration={5000}
+            position="bottom"
+            className="w-56"
+            arrow='up'
           >
-            <Icon className="w-6 h-6" stroke={1.5} />
-          </IconButton>
-        </Link>
-      </CustomTooltip>
+            <p className='text-[14px]'
+            >Send in your thoughts or ideas and I&apos;ll implement them!</p>
+          </Popup>
+        )}
+      </div>
     );
   };
 
@@ -170,9 +206,9 @@ const Navbar = () => {
           <div className="flex items-center justify-between h-[65px]">
             {/* Logo */}
             <div>
-              <UnderlineLink 
-                className="mr-4 font-bold text-xl text-white" 
-                href="/" 
+              <UnderlineLink
+                className="mr-4 font-bold text-xl text-white"
+                href="/"
                 textColor="text-white"
               >
                 Nyfic
@@ -181,7 +217,11 @@ const Navbar = () => {
 
             {/* Desktop Navigation */}
             <div className="flex items-center space-x-1 text-white">
-              {menuItems.map(renderNavItem)}
+              {mainMenuItems.map(renderNavItem)}
+
+              <div className="border-l border-theme h-6 mx-2"></div>
+
+              {otherMenuItems.map(renderNavItem)}
               <DonationButton className="w-full mb-1" showBorder={false} />
 
             </div>
@@ -210,7 +250,7 @@ const Navbar = () => {
                   <IconUserCircle className="h-8 w-8 text-white transition-transform duration-200 group-hover:scale-110" stroke={1.5} />
                 )}
               </IconButton>
-                
+
               {/* Dropdown Menu */}
               <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-black border border-theme opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 ease-in-out transform origin-top-right">
                 <div className="py-1" role="menu" aria-orientation="vertical">
@@ -251,7 +291,7 @@ const Navbar = () => {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, x: '100%' }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: '100%' }}
@@ -259,17 +299,33 @@ const Navbar = () => {
           className="md:hidden fixed inset-0 z-40 bg-black"
         >
           <div className="pt-20 pb-3 space-y-1 px-4">
-            {menuItems.map((item) => {
+            {mainMenuItems.map((item) => {
               const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center px-4 py-3 rounded-lg text-base font-medium ${
-                    pathname === item.href
-                      ? 'bg-black-2 text-pink'
-                      : 'text-white hover:bg-black-2 hover:text-pink'
-                  } transition-all duration-200`}
+                  className={`flex items-center px-4 py-3 rounded-lg text-base font-medium ${pathname === item.href
+                    ? 'bg-black-2 text-pink'
+                    : 'text-white hover:bg-black-2 hover:text-pink'
+                    } transition-all duration-200`}
+                >
+                  <Icon className="w-5 h-5 mr-3" stroke={1.5} />
+                  <span>{item.name}</span>
+                </Link>
+              );
+            })}
+            <div className="border-t border-theme my-4"></div>
+            {otherMenuItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center px-4 py-3 rounded-lg text-base font-medium ${pathname === item.href
+                    ? 'bg-black-2 text-pink'
+                    : 'text-white hover:bg-black-2 hover:text-pink'
+                    } transition-all duration-200`}
                 >
                   <Icon className="w-5 h-5 mr-3" stroke={1.5} />
                   <span>{item.name}</span>

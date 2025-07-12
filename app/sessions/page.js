@@ -1,7 +1,7 @@
 "use client"
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
+import {
   IconPlayerPlay,
   IconPlayerPause,
   IconList,
@@ -25,16 +25,17 @@ import QuickAddButtons from '@/components/sessions/QuickAddButtons';
 import PresetsPanel from '@/components/sessions/PresetsPanel';
 import TopicPanel from '@/components/sessions/TopicPanel';
 import CustomTooltip from '@/components/CustomTooltip';
+import Popup from '@/components/Popup';
 import AnalysisLink from '@/components/AnalysisLink';
 
 const Timer = ({ initialDuration, initialTopic }) => {
   const { user } = useAuth();
-  const { 
-    remainingTime, 
-    isRunning, 
-    formatTime, 
-    startTimer, 
-    pauseTimer, 
+  const {
+    remainingTime,
+    isRunning,
+    formatTime,
+    startTimer,
+    pauseTimer,
     endTimer,
     isBreak,
     startBreak,
@@ -51,7 +52,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     addStudyTime,
     activeSessionId,
   } = useTimerContext();
-  
+
   const [isEditing, setIsEditing] = useState(false);
   const [showPresets, setShowPresets] = useState(false);
   const [inputTime, setInputTime] = useState('');
@@ -61,6 +62,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const { topics, loading: topicsLoading } = useTopics(user);
   const [showPomodoroSettings, setShowPomodoroSettings] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
+  const [completedTopic, setCompletedTopic] = useState(null);
   const [hasStarted, setHasStarted] = useState(false)
   const [showTopicReminder, setShowTopicReminder] = useState(false)
   const [hasShownTopicRemainder, setHasShownTopicRemainder] = useState(false)
@@ -110,14 +112,13 @@ const Timer = ({ initialDuration, initialTopic }) => {
       setInitialTime(remainingTime);
     }
   }, [remainingTime, initialTime]);
-  
+
   const handleStart = async () => {
     if (!selectedTopic && !hasShownTopicRemainder) {
       setShowTopicReminder(true);
-      setTimeout(() => setShowTopicReminder(false), 5000);
-      setHasShownTopicRemainder(true)
-      return
-    } 
+      setHasShownTopicRemainder(true);
+      return;
+    }
     if (remainingTime > 0) {
       await startTimer(remainingTime, isBreak);
       setHasStarted(true);
@@ -147,9 +148,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   const handleExit = () => {
+    setCompletedTopic(selectedTopic);
     endTimer(true);
     setShowCelebration(true);
-    setHasStarted(false)
+    setHasStarted(false);
   };
 
   // Functionality for when timer naturally hits 0
@@ -178,8 +180,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
     if (next_cycle_data.shouldEnd === true) {
       // End Pomodoro without marking it as interrupted
+      setCompletedTopic(selectedTopic);
       endTimer(false);
-      setShowCelebration(true);    
+      setShowCelebration(true);
     }
     else if (next_cycle_data.shouldEnd === false && next_cycle_data.isBreak === true) {
       await startTimer(next_cycle_data.duration, true);
@@ -187,7 +190,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
       await startTimer(next_cycle_data.duration, false);
     }
   };
-  
+
 
   const handleTimerClickEvent = () => {
     if (!isRunning && !isEditing) {
@@ -199,14 +202,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const handleInputChange = (e) => {
     let raw = e.target.value.replace(/\D/g, '');
     setRawInput(raw);
-  
+
     raw = raw.slice(-6);
     const padded = raw.padStart(6, '0');
-  
+
     const hours = String(parseInt(padded.slice(0, 2), 10));
     const minutes = padded.slice(2, 4);
     const seconds = padded.slice(4, 6);
-  
+
     const formatted = `${hours}:${minutes}:${seconds}`;
     setInputTime(formatted);
   };
@@ -218,10 +221,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
     if (!selectedTopic && !hasShownTopicRemainder) {
       setShowTopicReminder(true);
-      setTimeout(() => setShowTopicReminder(false), 5000);
-      setHasShownTopicRemainder(true)
-      return
-    } 
+      setHasShownTopicRemainder(true);
+      return;
+    }
 
     setHasStarted(true);
 
@@ -231,7 +233,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     }
 
     const parts = inputTime.split(':').map(Number);
-    
+
     if (parts.some(isNaN)) {
       alert('Invalid format');
       return;
@@ -253,7 +255,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
     const total = hours * 3600 + minutes * 60 + seconds;
 
     if (total > 0) {
-      
+
       await startTimer(total);
       setInitialTime(total);
       setIsEditing(false);
@@ -263,10 +265,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const handlePresetSelect = async (sec) => {
     if (!selectedTopic && !hasShownTopicRemainder) {
       setShowTopicReminder(true);
-      setTimeout(() => setShowTopicReminder(false), 5000);
-      setHasShownTopicRemainder(true)
-      return
-    } 
+      setHasShownTopicRemainder(true);
+      return;
+    }
 
     await startTimer(sec);
     setInitialTime(sec);
@@ -307,7 +308,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
       problem_solving: topic.problem_solving,
       recent_practice: topic.recent_practice
     };
-    
+
     setSelectedTopic(selectedTopic);
     setShowTopicSelector(false);
   };
@@ -358,15 +359,15 @@ const Timer = ({ initialDuration, initialTopic }) => {
         tooltipText="View detailed insights about your study time patterns"
       />
       <div className="w-[80vw] px-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
-        
+
         <div className="bg-black rounded-3xl justify-center shadow-lg flex flex-col items-center sm:ml-8">
 
           <div className="text-center mb-4">
             <h2 className="text-2xl font-bold text-white">
-              {isPomodoro 
+              {isPomodoro
                 ? `Pomodoro ${pomodoroStatus?.cycle + 1}/${pomodoroStatus?.totalCycles} - ${pomodoroStatus?.isStudy ? 'Study' : pomodoroStatus?.isLongBreak ? 'Long Break' : 'Short Break'}`
-                : isBreak 
-                  ? 'Break Time' 
+                : isBreak
+                  ? 'Break Time'
                   : 'Study Time'}
             </h2>
             {selectedTopic && (
@@ -385,7 +386,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   placeholder="0:00:00"
                   autoFocus
                 />
-                <button 
+                <button
                   type="submit"
                   className="text-pink hover:text-white transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer"
                 >
@@ -395,8 +396,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
             ) : (
               <div className="text-center relative">
                 {!isPomodoro && (
-                  <CircularProgress 
-                    progress={calculateProgress()} 
+                  <CircularProgress
+                    progress={calculateProgress()}
                     size={500}
                     strokeWidth={16}
                     isBreak={isBreak}
@@ -416,31 +417,31 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
           <div className="flex flex-col items-center gap-4 z-[30]">
             {!isBreak && !isPomodoro && (
-              <QuickAddButtons 
-                times={quickAddTimes} 
-                onAdd={handleAddTime} 
+              <QuickAddButtons
+                times={quickAddTimes}
+                onAdd={handleAddTime}
               />
             )}
 
-          
+
             <div className="flex flex-wrap justify-center items-center gap-4 relative w-full max-w-md mx-auto">
               {!isBreak && !isPomodoro && (
                 <div>
-                {!isRunning ? (
-                  <button
-                    onClick={handlePlayButtonClick}
-                    className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
-                  >
-                    <IconPlayerPlay size={24} />
-                  </button>
-                ) : (
-                  <button
-                    onClick={handlePause}
-                    className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
-                  >
-                    <IconPlayerPause size={24} />
-                  </button>
-                )}
+                  {!isRunning ? (
+                    <button
+                      onClick={handlePlayButtonClick}
+                      className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
+                    >
+                      <IconPlayerPlay size={24} />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handlePause}
+                      className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
+                    >
+                      <IconPlayerPause size={24} />
+                    </button>
+                  )}
                 </div>
               )}
               <AnimatePresence>
@@ -471,11 +472,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
                     >
                       <button
                         onClick={handleBreakToggle}
-                        className={`w-12 h-12 rounded-full transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center ${
-                          isBreak
-                            ? 'bg-gradient-to-r from-[#4A90E2] to-[#9B51E0]'
-                            : 'bg-black hover:bg-black'
-                        }`}
+                        className={`w-12 h-12 rounded-full transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center ${isBreak
+                          ? 'bg-gradient-to-r from-[#4A90E2] to-[#9B51E0]'
+                          : 'bg-black hover:bg-black'
+                          }`}
                       >
                         <IconMoon size={24} className="text-white" />
                       </button>
@@ -525,41 +525,44 @@ const Timer = ({ initialDuration, initialTopic }) => {
                     />
 
                     <div className="relative">
-                    {showTopicReminder && (
-                      <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-50">
-                        <div className="w-40 relative bg-black text-white p-3 rounded-lg border border-theme text-sm text-center">
-                          <p>Track your topics here :)</p>
-                          {topics.length === 0 && (
-                            <div className="mt-2 flex flex-col items-center">
-                              <AnalysisLink
-                                href='/topics'
-                                icon={IconArrowRight}
-                                text='Add topics'
-                                iconSize={16}
-                                tooltipText='Create topics to track'
-                              />
-                              <span className="text-xs text-white/60 mt-1">Add some topics!</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    <SessionSettingsButton
-                      icon={IconBook}
-                      showPanel={showTopicSelector}
-                      onMouseEnter={() => setShowTopicSelector(true)}
-                      onMouseLeave={() => setShowTopicSelector(false)}
-                      panelContent={
-                        <TopicPanel 
-                          topics={topics}
-                          loading={topicsLoading}
-                          onSelect={handleTopicSelect}
-                        />
-                      }
-                      alignLeft={true}
-                      label="Topic"
-                    />
-                  </div>
+                      <Popup
+                        isVisible={showTopicReminder}
+                        onClose={() => setShowTopicReminder(false)}
+                        duration={5000}
+                        position="top"
+                        className="w-40"
+                        arrow='down'
+                      >
+                        <p>Track your topics here :)</p>
+                        {topics.length === 0 && (
+                          <div className="mt-2 flex flex-col items-center">
+                            <AnalysisLink
+                              href='/topics'
+                              icon={IconArrowRight}
+                              text='Add topics'
+                              iconSize={16}
+                              tooltipText='Create topics to track'
+                            />
+                            <span className="text-xs text-white/60 mt-1">Add some topics!</span>
+                          </div>
+                        )}
+                      </Popup>
+                      <SessionSettingsButton
+                        icon={IconBook}
+                        showPanel={showTopicSelector}
+                        onMouseEnter={() => setShowTopicSelector(true)}
+                        onMouseLeave={() => setShowTopicSelector(false)}
+                        panelContent={
+                          <TopicPanel
+                            topics={topics}
+                            loading={topicsLoading}
+                            onSelect={handleTopicSelect}
+                          />
+                        }
+                        alignLeft={true}
+                        label="Topic"
+                      />
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -570,7 +573,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
       {/* Pomodoro Settings Sidebar */}
       {showPomodoroSettings && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/50 z-[40]"
           onClick={() => setShowPomodoroSettings(false)}
         >
@@ -587,9 +590,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
       {showCelebration && (
         <Celebration
           isVisible={showCelebration}
-          onClose={() => setShowCelebration(false)}
+          onClose={() => { setShowCelebration(false); setCompletedTopic(null); }}
           duration={initialTime - remainingTime}
-          topic={selectedTopic}
+          topic={completedTopic}
         />
       )}
     </div>
@@ -606,11 +609,11 @@ const SessionsPage = () => {
     const params = new URLSearchParams(window.location.search);
     const duration = params.get('duration');
     const topicId = params.get('topicId');
-    
+
     if (duration) {
       setInitialDuration(parseInt(duration) * 60); // Convert minutes to seconds
     }
-    
+
     if (topicId && user) {
       // Fetch topic details from Supabase
       const fetchTopic = async () => {
@@ -634,13 +637,10 @@ const SessionsPage = () => {
 
   return (
     <main className="min-h-screen bg-main mainflex flex-col items-center justify-center px-2">
-      {/* Celebration Modal */}
-      <Celebration />
-
       {/* Main Timer Component (now contains the analytics link above the header)*/}
-      <Timer 
-        initialDuration={initialDuration} 
-        initialTopic={selectedTopic} 
+      <Timer
+        initialDuration={initialDuration}
+        initialTopic={selectedTopic}
       />
     </main>
   );

@@ -57,7 +57,7 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
   const formatStudyTime = (seconds) => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
-    
+
     if (hours > 0) {
       return `${hours}h ${minutes}m`;
     }
@@ -138,7 +138,7 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
       setError(error.message || 'Failed to delete resource');
     }
   };
-  
+
   const handleDeleteClick = () => {
     setShowDeleteDialog(true);
   };
@@ -151,7 +151,7 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
 
   const averageRating = (
     (topic.theoretical + topic.practical + topic.problem_solving + topic.recent_practice) / 4
-  ).toFixed(1);
+  ).toFixed(2);
 
   return (
     <>
@@ -207,17 +207,17 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
               </div>
             </div>
             <div className="px-3 py-1 rounded-full text-sm font-medium"
-                style={{
-                  backgroundColor: 
-                    topic.status === 'not_started' ? '#4B5563' :
+              style={{
+                backgroundColor:
+                  topic.status === 'not_started' ? '#4B5563' :
                     topic.status === 'in_progress' ? '#3B82F6' :
-                    topic.status === 'reviewing' ? '#8B5CF6' :
-                    '#10B981'
-                }}>
+                      topic.status === 'reviewing' ? '#8B5CF6' :
+                        '#10B981'
+              }}>
               {topic.status === 'not_started' ? 'Not Started' :
-              topic.status === 'in_progress' ? 'In Progress' :
-              topic.status === 'reviewing' ? 'Reviewing' :
-              'Mastered'}
+                topic.status === 'in_progress' ? 'In Progress' :
+                  topic.status === 'reviewing' ? 'Reviewing' :
+                    'Mastered'}
             </div>
           </div>
 
@@ -227,7 +227,7 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                transition={{ 
+                transition={{
                   duration: 0.3,
                   ease: [0.4, 0, 0.2, 1],
                   opacity: { duration: 0.2 }
@@ -330,9 +330,8 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
                         <button
                           onClick={handleSave}
                           disabled={isUpdating}
-                          className={`flex-1 bg-pink text-white py-2 rounded-lg transition-colors ${
-                            isUpdating ? 'opacity-50 cursor-not-allowed' : 'hover:bg-pink/80'
-                          }`}
+                          className={`flex-1 bg-pink text-white py-2 rounded-lg transition-colors ${isUpdating ? 'opacity-50 cursor-not-allowed' : 'hover:bg-pink/80'
+                            }`}
                         >
                           {isUpdating ? 'Saving...' : 'Save Changes'}
                         </button>
@@ -343,9 +342,8 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
                             setError(null);
                           }}
                           disabled={isUpdating}
-                          className={`flex-1 bg-black-3 text-white py-2 rounded-lg transition-colors ${
-                            isUpdating ? 'opacity-50 cursor-not-allowed' : 'hover:bg-black-4'
-                          }`}
+                          className={`flex-1 bg-black-3 text-white py-2 rounded-lg transition-colors ${isUpdating ? 'opacity-50 cursor-not-allowed' : 'hover:bg-black-4'
+                            }`}
                         >
                           Cancel
                         </button>
@@ -430,10 +428,10 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
         isOpen={showDeleteDialog}
         onClose={() => setShowDeleteDialog(false)}
         onConfirm={handleDeleteConfirm}
-        message = {'Delete ' + topic.name + "?"}
-        confirmText = 'Delete Topic'
-        cancelText = 'Cancel'
-      />  
+        message={'Delete ' + topic.name + "?"}
+        confirmText='Delete Topic'
+        cancelText='Cancel'
+      />
     </>
   );
 };

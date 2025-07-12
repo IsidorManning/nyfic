@@ -24,12 +24,12 @@ const GoalAnalytics = ({ goals }) => {
   // Process data for goal completion trends
   const processCompletionTrends = () => {
     const monthlyData = {};
-    
+
     goals.forEach(goal => {
       if (goal.end_date) {
         const date = new Date(goal.end_date);
         const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-        
+
         if (!monthlyData[monthKey]) {
           monthlyData[monthKey] = {
             completed: 0,
@@ -38,7 +38,7 @@ const GoalAnalytics = ({ goals }) => {
             successRate: 0,
           };
         }
-        
+
         monthlyData[monthKey].total++;
         if (goal.goal_status === 'completed') {
           monthlyData[monthKey].completed++;
@@ -61,7 +61,7 @@ const GoalAnalytics = ({ goals }) => {
   // Process data for goal type performance
   const processTypePerformance = () => {
     const typeData = {};
-    
+
     goals.forEach(goal => {
       if (!typeData[goal.goal_type]) {
         typeData[goal.goal_type] = {
@@ -71,9 +71,9 @@ const GoalAnalytics = ({ goals }) => {
           totalCompletionTime: 0,
         };
       }
-      
+
       typeData[goal.goal_type].total++;
-      
+
       if (goal.goal_status === 'completed' && goal.start_date && goal.end_date) {
         typeData[goal.goal_type].completed++;
         const completionTime = (new Date(goal.end_date) - new Date(goal.start_date)) / (1000 * 60 * 60 * 24);
@@ -91,7 +91,7 @@ const GoalAnalytics = ({ goals }) => {
   // Process data for goal difficulty analysis
   const processDifficultyAnalysis = () => {
     const difficultyData = {};
-    
+
     goals.forEach(goal => {
       if (!difficultyData[goal.difficulty]) {
         difficultyData[goal.difficulty] = {
@@ -101,9 +101,9 @@ const GoalAnalytics = ({ goals }) => {
           totalCompletionTime: 0,
         };
       }
-      
+
       difficultyData[goal.difficulty].total++;
-      
+
       if (goal.goal_status === 'completed' && goal.start_date && goal.end_date) {
         difficultyData[goal.difficulty].completed++;
         const completionTime = (new Date(goal.end_date) - new Date(goal.start_date)) / (1000 * 60 * 60 * 24);
@@ -129,7 +129,7 @@ const GoalAnalytics = ({ goals }) => {
           <p className="text-white font-medium mb-2">{label}</p>
           {payload.map((entry, index) => (
             <p key={index} className="text-white/80 text-sm" style={{ color: entry.color }}>
-              {entry.name}: {entry.value.toFixed(1)}%
+              {entry.name}: {entry.value.toFixed(2)}%
             </p>
           ))}
         </div>
@@ -251,66 +251,66 @@ const GoalAnalytics = ({ goals }) => {
             <div>
               <h4 className="text-white font-semibold mb-2">Data Structure</h4>
               <pre className="bg-black p-3 rounded-lg text-sm">
-{`{
+                {`{
   topic: string,          // Topic name
   progress: number,       // Progress percentage (0-100)
   target: number         // Target hours
 }`}
               </pre>
             </div>
-          <div>
-            <h4 className="text-white font-semibold mb-2">Visualization Details</h4>
-            <ul className="list-disc pl-4 space-y-2">
-              <li>Shows progress towards study goals</li>
-              <li>Compares current progress with targets</li>
-              <li>Helps prioritize study topics</li>
-            </ul>
+            <div>
+              <h4 className="text-white font-semibold mb-2">Visualization Details</h4>
+              <ul className="list-disc pl-4 space-y-2">
+                <li>Shows progress towards study goals</li>
+                <li>Compares current progress with targets</li>
+                <li>Helps prioritize study topics</li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
+              <p className="text-white/60 text-sm">
+                Each bar displays how far you have progressed toward a specific
+                goal. Bars reaching or surpassing the target line indicate
+                completion. Focus on goals with the smallest percentages to stay
+                on track.
+              </p>
+            </div>
           </div>
-          <div>
-            <h4 className="text-white font-semibold mb-2">Using the Plot</h4>
-            <p className="text-white/60 text-sm">
-              Each bar displays how far you have progressed toward a specific
-              goal. Bars reaching or surpassing the target line indicate
-              completion. Focus on goals with the smallest percentages to stay
-              on track.
-            </p>
-          </div>
-        </div>
-      }
+        }
       >
         <div className="h-[300px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={goals} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
-              <XAxis 
-                dataKey="topic" 
+              <XAxis
+                dataKey="topic"
                 stroke="#666"
-                label={{ 
-                  value: 'Topics', 
+                label={{
+                  value: 'Topics',
                   position: 'bottom',
                   style: { fill: '#666' }
                 }}
               />
-              <YAxis 
+              <YAxis
                 stroke="#666"
-                label={{ 
-                  value: 'Progress (%)', 
-                  angle: -90, 
+                label={{
+                  value: 'Progress (%)',
+                  angle: -90,
                   position: 'insideLeft',
                   style: { textAnchor: 'middle', fill: '#666' }
                 }}
               />
               <Tooltip content={<RechartCustomTooltip formatter={formatProgress} />} />
-              <Bar 
-                dataKey="progress" 
+              <Bar
+                dataKey="progress"
                 name="Progress"
-                fill="#CEABB1" 
+                fill="#CEABB1"
                 radius={[4, 4, 0, 0]}
               />
-              <Bar 
-                dataKey="target" 
+              <Bar
+                dataKey="target"
                 name="Target"
-                fill="#6366f1" 
+                fill="#6366f1"
                 radius={[4, 4, 0, 0]}
               />
             </BarChart>

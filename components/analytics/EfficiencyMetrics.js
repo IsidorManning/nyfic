@@ -46,25 +46,25 @@ const EfficiencyMetrics = ({ data }) => {
           <div className="bg-black-2 rounded-lg p-4 text-center">
             <h4 className="text-white text-sm mb-1">Avg. Paused Minutes</h4>
             <p className="text-2xl font-bold text-white">
-              {avgPausedMinutes.toFixed(1)}
+              {avgPausedMinutes.toFixed(2)}
             </p>
           </div>
           <div className="bg-black-2 rounded-lg p-4 text-center">
             <h4 className="text-white text-sm mb-1">Avg. Pause Count</h4>
             <p className="text-2xl font-bold text-white">
-              {avgPauseCount.toFixed(1)}
+              {avgPauseCount.toFixed(2)}
             </p>
           </div>
           <div className="bg-black-2 rounded-lg p-4 text-center">
             <h4 className="text-white text-sm mb-1">Total Paused Time</h4>
             <p className="text-2xl font-bold text-white">
-              {totalPausedMinutes.toFixed(1)}m
+              {totalPausedMinutes.toFixed(2)}m
             </p>
           </div>
           <div className="bg-black-2 rounded-lg p-4 text-center">
             <h4 className="text-white text-sm mb-1">Avg. Break Minutes</h4>
             <p className="text-2xl font-bold text-white">
-              {avgBreakMinutes.toFixed(1)}
+              {avgBreakMinutes.toFixed(2)}
             </p>
           </div>
         </div>
@@ -78,7 +78,7 @@ const EfficiencyMetrics = ({ data }) => {
                 innerRadius={40}
                 outerRadius={80}
                 labelLine={false}
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(2)}%`}
                 dataKey="value"
               >
                 {pieData.map((entry, index) => (

@@ -2,13 +2,13 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
-import { 
-  TextField, 
-  Button, 
-  Paper, 
-  Typography, 
-  Box, 
-  Alert, 
+import {
+  TextField,
+  Button,
+  Paper,
+  Typography,
+  Box,
+  Alert,
   IconButton,
   InputAdornment,
   Divider,
@@ -18,10 +18,10 @@ import {
   Switch,
   FormControlLabel
 } from '@mui/material';
-import { 
-  IconUser, 
-  IconMail, 
-  IconLock, 
+import {
+  IconUser,
+  IconMail,
+  IconLock,
   IconTrash,
   IconEye,
   IconEyeOff,
@@ -56,7 +56,6 @@ export default function SettingsPage() {
 
   // Debug log for userRole changes
   useEffect(() => {
-    console.log('Current user role:', userRole);
   }, [userRole]);
 
   const fetchThemePreference = async () => {
@@ -75,7 +74,7 @@ export default function SettingsPage() {
             .insert([{ user_id: user.id, theme_preference: 'dark' }]);
 
           if (insertError) throw insertError;
-          
+
           setIsDark(true);
           document.documentElement.classList.remove('light');
           localStorage.setItem('theme', 'dark');
@@ -109,11 +108,11 @@ export default function SettingsPage() {
       const { error } = await supabase
         .from('user_settings')
         .upsert(
-          { 
-            user_id: user.id, 
-            theme_preference: newTheme 
+          {
+            user_id: user.id,
+            theme_preference: newTheme
           },
-          { 
+          {
             onConflict: 'user_id',
             ignoreDuplicates: false
           }
@@ -126,11 +125,11 @@ export default function SettingsPage() {
       setIsDark(!isDark);
       document.documentElement.classList.toggle('light', isDark);
       localStorage.setItem('theme', isDark ? 'dark' : 'light');
-      
+
       // Show error message to user
-      setMessage({ 
-        type: 'error', 
-        text: 'Failed to save theme preference. Please try again.' 
+      setMessage({
+        type: 'error',
+        text: 'Failed to save theme preference. Please try again.'
       });
     }
   };
@@ -142,10 +141,10 @@ export default function SettingsPage() {
         .select('role')
         .eq('user_id', user.id)
         .single();
-      
+
       if (error) throw error
       setUserRole(data.role);
-      
+
     } catch (error) {
       console.error('Unexpected error fetching user role:', error);
     }
@@ -238,7 +237,7 @@ export default function SettingsPage() {
       setLoading(false);
     }
   };
-  
+
   const openDeleteDialog = () => {
     setShowDeleteDialog(true);
   };
@@ -300,11 +299,11 @@ export default function SettingsPage() {
           */}
 
         {/* Profile Section */}
-        <Paper 
-          elevation={3} 
-          sx={{ 
-            p: 4, 
-            mb: 4, 
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
+            mb: 4,
             bgcolor: 'var(--color-bg-secondary)',
             borderRadius: 2,
             border: '1px solid',
@@ -330,21 +329,21 @@ export default function SettingsPage() {
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         color: 'var(--color-text-primary)',
-                        '& fieldset': { 
+                        '& fieldset': {
                           borderColor: 'var(--color-border)',
                           transition: 'border-color 0.2s'
                         },
-                        '&:hover fieldset': { 
+                        '&:hover fieldset': {
                           borderColor: 'var(--color-pink)',
                           opacity: 0.7
                         },
-                        '&.Mui-focused fieldset': { 
+                        '&.Mui-focused fieldset': {
                           borderColor: 'var(--color-pink)'
                         },
                       },
-                      '& .MuiInputLabel-root': { 
+                      '& .MuiInputLabel-root': {
                         color: 'var(--color-text-secondary)',
-                        '&.Mui-focused': { 
+                        '&.Mui-focused': {
                           color: 'var(--color-pink)'
                         }
                       },
@@ -391,21 +390,21 @@ export default function SettingsPage() {
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         color: 'var(--color-text-primary)',
-                        '& fieldset': { 
+                        '& fieldset': {
                           borderColor: 'var(--color-border)',
                           transition: 'border-color 0.2s'
                         },
-                        '&:hover fieldset': { 
+                        '&:hover fieldset': {
                           borderColor: 'var(--color-pink)',
                           opacity: 0.7
                         },
-                        '&.Mui-focused fieldset': { 
+                        '&.Mui-focused fieldset': {
                           borderColor: 'var(--color-pink)'
                         },
                       },
-                      '& .MuiInputLabel-root': { 
+                      '& .MuiInputLabel-root': {
                         color: 'var(--color-text-secondary)',
-                        '&.Mui-focused': { 
+                        '&.Mui-focused': {
                           color: 'var(--color-pink)'
                         }
                       },
@@ -465,21 +464,21 @@ export default function SettingsPage() {
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         color: 'var(--color-text-primary)',
-                        '& fieldset': { 
+                        '& fieldset': {
                           borderColor: 'var(--color-border)',
                           transition: 'border-color 0.2s'
                         },
-                        '&:hover fieldset': { 
+                        '&:hover fieldset': {
                           borderColor: 'var(--color-pink)',
                           opacity: 0.7
                         },
-                        '&.Mui-focused fieldset': { 
+                        '&.Mui-focused fieldset': {
                           borderColor: 'var(--color-pink)'
                         },
                       },
-                      '& .MuiInputLabel-root': { 
+                      '& .MuiInputLabel-root': {
                         color: 'var(--color-text-secondary)',
-                        '&.Mui-focused': { 
+                        '&.Mui-focused': {
                           color: 'var(--color-pink)'
                         }
                       },
@@ -508,21 +507,21 @@ export default function SettingsPage() {
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         color: 'var(--color-text-primary)',
-                        '& fieldset': { 
+                        '& fieldset': {
                           borderColor: 'var(--color-border)',
                           transition: 'border-color 0.2s'
                         },
-                        '&:hover fieldset': { 
+                        '&:hover fieldset': {
                           borderColor: 'var(--color-pink)',
                           opacity: 0.7
                         },
-                        '&.Mui-focused fieldset': { 
+                        '&.Mui-focused fieldset': {
                           borderColor: 'var(--color-pink)'
                         },
                       },
-                      '& .MuiInputLabel-root': { 
+                      '& .MuiInputLabel-root': {
                         color: 'var(--color-text-secondary)',
-                        '&.Mui-focused': { 
+                        '&.Mui-focused': {
                           color: 'var(--color-pink)'
                         }
                       },
@@ -552,9 +551,9 @@ export default function SettingsPage() {
 
           {/* Message Display */}
           {message.text && (
-            <Alert 
+            <Alert
               severity={message.type === 'success' ? 'success' : 'error'}
-              sx={{ 
+              sx={{
                 mt: 2,
                 bgcolor: message.type === 'success' ? 'var(--color-bg-tertiary)' : 'var(--color-bg-tertiary)',
                 color: 'var(--color-text-primary)',
@@ -569,11 +568,11 @@ export default function SettingsPage() {
         </Paper>
 
         {/* Account Information */}
-        <Paper 
-          elevation={3} 
-          sx={{ 
-            p: 4, 
-            mb: 4, 
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
+            mb: 4,
             bgcolor: 'var(--color-bg-secondary)',
             borderRadius: 2,
             border: '1px solid',
@@ -602,10 +601,10 @@ export default function SettingsPage() {
         </Paper>
 
         {/* Delete Account Section */}
-        <Paper 
-          elevation={3} 
-          sx={{ 
-            p: 4, 
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
             bgcolor: 'red',
             borderRadius: 2,
             border: '1px solid',

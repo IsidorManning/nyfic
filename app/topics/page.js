@@ -3,8 +3,8 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { useTopics } from '@/lib/hooks/useTopics';
-import { 
-  IconPlus, 
+import {
+  IconPlus,
   IconFilter,
 } from '@tabler/icons-react';
 import { Button, IconButton, Menu, MenuItem } from '@mui/material';
@@ -13,7 +13,6 @@ import FieldSection from '@/components/topics/knowledge/FieldSection';
 import TopicOverview from '@/components/topics/knowledge/TopicOverview';
 import AnalysisLink from '@/components/AnalysisLink';
 import CustomTooltip from '@/components/CustomTooltip';
-import { applySpacedRepetitionDecay } from '@/lib/utils/spacedRepetitionUtils';
 import CustomAccordion from '@/components/CustomAccordion';
 import { IconInfoCircle } from '@tabler/icons-react';
 
@@ -51,7 +50,7 @@ export default function TopicsKnowledgePage() {
   const handleSort = (field, direction) => {
     setSortConfig({ field, direction });
     setSortAnchorEl(null);
-    fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
+    fetchTopics({ sortField: field, sortDirection: direction });
   };
 
   const handleSaveTopic = async (topicData) => {

@@ -14,16 +14,14 @@ import {
   fetchGoalsData,
   fetchEfficiencyMetrics,
   fetchAddedTimeData,
-  processAddedTimeData,
 } from '@/lib/utils/analyticsUtils';
-import { 
+import {
   IconTarget,
   IconBrain,
   IconFlame,
   IconTimeDuration30,
   IconBook
 } from '@tabler/icons-react';
-import { Typography, Switch, FormControlLabel } from '@mui/material';
 import CustomAccordion from '@/components/CustomAccordion';
 import StudyTrends from '@/components/analytics/StudyTrends';
 import ProductivityInsights from '@/components/analytics/ProductivityInsights';
@@ -43,20 +41,6 @@ import StreakAnalysis from '@/components/analytics/StreakAnalysis';
 import EfficiencyMetrics from '@/components/analytics/EfficiencyMetrics';
 import AddedTimeAnalytics from '@/components/analytics/AddedTimeAnalytics';
 
-import {
-  generateDummyStudyTrendsData,
-  generateDummyProductivityData,
-  generateDummyWeeklyData,
-  generateDummyFocusData,
-  generateDummyEfficiencyData,
-  generateDummyStreakData,
-  generateDummyTopics,
-  generateDummySessions,
-  generateDummyGoalsData,
-  generateDummyTopicDistribution,
-  generateDummyLearningPathData,
-} from '@/lib/utils/dummyAnalyticsData';
-
 export default function AnalyticsPage() {
   const { user } = useAuth();
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -74,7 +58,6 @@ export default function AnalyticsPage() {
   const [goalsData, setGoalsData] = useState([]);
   const [efficiencyMetrics, setEfficiencyMetrics] = useState(null);
   const [expandedSection, setExpandedSection] = useState('time-analysis');
-  const [useDummyData, setUseDummyData] = useState(false);
 
   // Add hash navigation handling
   useEffect(() => {
@@ -101,62 +84,44 @@ export default function AnalyticsPage() {
     const loadData = async () => {
       setLoading(true);
       try {
-        if (useDummyData) {
-          const sessions = generateDummySessions(currentMonth);
-          setMonthlyData(sessions);
-          settimeSpentThisMonth(generateDummyStudyTrendsData(currentMonth));
-          setProductivityData(generateDummyProductivityData());
-          setWeeklyData(generateDummyWeeklyData());
-          setFocusData(generateDummyFocusData());
-          setEfficiencyMetrics(generateDummyEfficiencyData())
-          setStreakData(generateDummyStreakData());
-          const dummyTopics = generateDummyTopics();
-          setTopicData(dummyTopics);
-          setTopicDistributionData(generateDummyTopicDistribution());
-          setGoalsData(generateDummyGoalsData());
-          setLearningPathData(generateDummyLearningPathData());
-          setAddedTimeData(processAddedTimeData(sessions));
+        if (!user) return;
+        const uid = user.id;
 
-        } else {
-          if (!user) return;
-          const uid = user.id;
+        const monthly = await fetchMonthlyData(uid, currentMonth);
+        setMonthlyData(monthly);
 
-          const monthly = await fetchMonthlyData(uid, currentMonth);
-          setMonthlyData(monthly);
+        const timeStudiedThisMonth = await fetchMonthlyStudyTime(uid, currentMonth);
+        settimeSpentThisMonth(timeStudiedThisMonth);
 
-          const timeStudiedThisMonth = await fetchMonthlyStudyTime(uid, currentMonth);
-          settimeSpentThisMonth(timeStudiedThisMonth);
+        const productivity = await fetchProductivityData(uid);
+        setProductivityData(productivity);
 
-          const productivity = await fetchProductivityData(uid);
-          setProductivityData(productivity);
-          
-          const weekly = await fetchWeeklyData(uid);
-          setWeeklyData(weekly);
+        const weekly = await fetchWeeklyData(uid);
+        setWeeklyData(weekly);
 
-          const focus = await fetchFocusData(uid);
-          setFocusData(focus);
+        const focus = await fetchFocusData(uid);
+        setFocusData(focus);
 
-          const addedTime = await fetchAddedTimeData(uid);
-          setAddedTimeData(addedTime);
+        const addedTime = await fetchAddedTimeData(uid);
+        setAddedTimeData(addedTime);
 
-          const streak = await fetchStreakData(uid);
-          setStreakData(streak);
+        const streak = await fetchStreakData(uid);
+        setStreakData(streak);
 
-          const topics = await fetchTopicData(uid);
-          setTopicData(topics);
+        const topics = await fetchTopicData(uid);
+        setTopicData(topics);
 
-          const efficiency = await fetchEfficiencyMetrics(uid);
-          setEfficiencyMetrics(efficiency);
+        const efficiency = await fetchEfficiencyMetrics(uid);
+        setEfficiencyMetrics(efficiency);
 
-          const topicDist = await fetchTopicDistributionData(uid, topics);
-          setTopicDistributionData(topicDist);
+        const topicDist = await fetchTopicDistributionData(uid, topics);
+        setTopicDistributionData(topicDist);
 
-          const goals = await fetchGoalsData(uid);
-          setGoalsData(goals);
+        const goals = await fetchGoalsData(uid);
+        setGoalsData(goals);
 
-          const learningPath = fetchLearningPathData(topics);
-          setLearningPathData(learningPath);
-        }
+        const learningPath = fetchLearningPathData(topics);
+        setLearningPathData(learningPath);
       } catch (error) {
         console.error('Error loading analytics data:', error);
       } finally {
@@ -165,11 +130,10 @@ export default function AnalyticsPage() {
     };
 
     loadData();
-  }, [currentMonth, user, useDummyData]);
+  }, [currentMonth, user]);
 
   useEffect(() => {
     if (topicData.length > 0) {
-      console.log('Topic data changed, updating learning path...');
       const lp = fetchLearningPathData(topicData);
       setLearningPathData(lp);
     }
@@ -196,21 +160,6 @@ export default function AnalyticsPage() {
           <p className="text-white mt-2">
             Gain insights into your study patterns and optimize your learning journey
           </p>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={useDummyData}
-                onChange={(e) => setUseDummyData(e.target.checked)}
-                sx={{
-                  '& .MuiSwitch-switchBase.Mui-checked': {
-                    color: '#CEABB1',
-                    '& + .MuiSwitch-track': { backgroundColor: '#CEABB1' },
-                  },
-                }}
-              />
-            }
-            label={<Typography className="text-white text-sm">Use Dummy Data!</Typography>}
-          />
         </div>
         <div className="space-y-4 bg-black">
           {/* Time Analysis Section */}
@@ -232,7 +181,7 @@ export default function AnalyticsPage() {
               <WeeklyPatterns data={weeklyData} />
             </div>
             <FocusMetrics data={focusData} />
-            <EfficiencyMetrics data={efficiencyMetrics}/>
+            <EfficiencyMetrics data={efficiencyMetrics} />
             <AddedTimeAnalytics data={addedTimeData} />
           </CustomAccordion>
 
@@ -246,12 +195,12 @@ export default function AnalyticsPage() {
             setExpandedSection={setExpandedSection}
           >
             {streakData && typeof streakData === 'object' && streakData.streakHistory ? (
-                <StreakAnalytics streakData={streakData} />
-              ) : (
-                <div className="text-white text-center py-4">
-                  No streak data available. Start studying to track your streaks!
-                </div>
-              )}
+              <StreakAnalytics streakData={streakData} />
+            ) : (
+              <div className="text-white text-center py-4">
+                No streak data available. Start studying to track your streaks!
+              </div>
+            )}
           </CustomAccordion>
 
           {/* Learning Efficiency Section */}
@@ -295,12 +244,12 @@ export default function AnalyticsPage() {
             setExpandedSection={setExpandedSection}
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <GoalCompletionRate goals={goalsData} />
-                <GoalTypeDistribution goals={goalsData} />
-                <AverageCompletionTime goals={goalsData} />
-                <StreakAnalysis goals={goalsData} />
-              </div>
-              <GoalAnalytics goalsData={goalsData} />
+              <GoalCompletionRate goals={goalsData} />
+              <GoalTypeDistribution goals={goalsData} />
+              <AverageCompletionTime goals={goalsData} />
+              <StreakAnalysis goals={goalsData} />
+            </div>
+            <GoalAnalytics goalsData={goalsData} />
           </CustomAccordion>
         </div>
       </div>

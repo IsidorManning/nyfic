@@ -13,7 +13,7 @@ import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
 
 const WeeklyPatterns = ({ data }) => {
-  const formatHours = (value) => `${value.toFixed(1)} hours`;
+  const formatHours = (value) => `${value.toFixed(2)} hours`;
 
   return (
     <InsightCard
@@ -25,7 +25,7 @@ const WeeklyPatterns = ({ data }) => {
           <div>
             <h4 className="text-white font-semibold mb-2">Data Structure</h4>
             <pre className="bg-black p-3 rounded-lg text-sm">
-{`{
+              {`{
   day: string,    // Day of the week
   hours: number   // Average study hours for that day
 }`}
@@ -55,11 +55,11 @@ const WeeklyPatterns = ({ data }) => {
           <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
             <XAxis dataKey="day" stroke="#666" />
-            <YAxis 
+            <YAxis
               stroke="#666"
-              label={{ 
-                value: 'Hours', 
-                angle: -90, 
+              label={{
+                value: 'Hours',
+                angle: -90,
                 position: 'insideLeft',
                 style: { textAnchor: 'middle', fill: '#666' }
               }}
