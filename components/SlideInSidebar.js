@@ -26,22 +26,15 @@ const SlideInSidebar = ({
     return () => document.removeEventListener('keydown', handleEscape);
   }, [isOpen, onClose]);
 
-  // Prevent body scroll when sidebar is open and compensate for scrollbar width
+  // Prevent body scroll when sidebar is open
   useEffect(() => {
-    const bodyStyle = document.body.style;
     if (isOpen) {
-      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-      bodyStyle.overflow = 'hidden';
-      if (scrollbarWidth > 0) {
-        bodyStyle.paddingRight = `${scrollbarWidth}px`;
-      }
+      document.body.style.overflow = 'hidden';
     } else {
-      bodyStyle.overflow = '';
-      bodyStyle.paddingRight = '';
+      document.body.style.overflow = 'unset';
     }
     return () => {
-      bodyStyle.overflow = '';
-      bodyStyle.paddingRight = '';
+      document.body.style.overflow = 'unset';
     };
   }, [isOpen]);
 

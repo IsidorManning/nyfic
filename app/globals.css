@@ -67,6 +67,7 @@
   /*    scrollbar-width: auto | thin | none; */
   /*    “auto” = default width, “thin” = slimmer, “none” = hidden. */
   html {
+    scrollbar-gutter: stable;
     scrollbar-width: thin;
     /* Makes Firefox scrollbars thinner */
     scrollbar-color: #888 rgba(255, 255, 255, 0.25);

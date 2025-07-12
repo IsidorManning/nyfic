@@ -3,7 +3,6 @@ import { createServerSupabase } from '@/lib/utils/createServerSupabase';
 import OpenAI from 'openai';
 import { fetchWeeklySummary } from '@/lib/utils/fetching';
 import { buildWeeklyRecapPrompt } from '@/lib/utils/aiHelpers';
-import { supabase as client } from '@/lib/supabaseClient';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -18,7 +17,7 @@ export async function POST() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const summary = await fetchWeeklySummary(user.id);
+    const summary = await fetchWeeklySummary(user.id, supabase);
     const prompt = buildWeeklyRecapPrompt(summary);
 
     const chat = await openai.chat.completions.create({
@@ -30,7 +29,7 @@ export async function POST() {
     const text = chat.choices?.[0]?.message?.content?.trim() || '';
 
     // store recap in optional table
-    await client
+    await supabase
       .from('weekly_recaps')
       .insert({ user_id: user.id, recap_text: text })
       .select();

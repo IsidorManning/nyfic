@@ -13,7 +13,12 @@ const AIOverlay = () => {
     const fetchSummary = async () => {
       setLoading(true);
       try {
-        const res = await fetch('/api/ai-summary', { method: 'POST' });
+        const res = await fetch('/api/ai-summary', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
         if (res.ok) {
           const data = await res.json();
           setContent(data.summary);

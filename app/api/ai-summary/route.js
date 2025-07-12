@@ -9,7 +9,6 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 export async function POST() {
   try {
     const supabase = await createServerSupabase();
-
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -19,8 +18,14 @@ export async function POST() {
 
     const sessions = await fetchStudySessions(user.id, { startDate: undefined, endDate: undefined });
     const prompt =
-      'Summarize the following study sessions and provide short improvement suggestions.\n' +
-      formatSessionsForPrompt(sessions);
+      `
+      You are a study mentor that helps users analyze their study learning habits and provide suggestions for improvement.\n
+      
+      Summarize the following study sessions and provide short improvement suggestions.\n
+      
+      Here are the study sessions:\n
+      `
+      + formatSessionsForPrompt(sessions);
 
     const chat = await openai.chat.completions.create({
       messages: [{ role: 'user', content: prompt }],
