@@ -4,7 +4,7 @@ import { Card, CardMedia, CardContent, CardActions, Typography, Button, IconButt
 import { IconFileTypePdf, IconTrash } from '@tabler/icons-react';
 import ConfirmDialog from '../ConfirmDialog';
 
-const MaterialCard = ({ material, onDelete }) => {
+const MaterialCard = ({ material, onDelete, onGenerate }) => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const isImage = material.file_type === 'image';
 
@@ -41,6 +41,11 @@ const MaterialCard = ({ material, onDelete }) => {
         <Button size="small" href={material.file_url} target="_blank" sx={{ color: '#CEABB1' }}>
           Download
         </Button>
+        {onGenerate && (
+          <Button size="small" onClick={() => onGenerate(material)} sx={{ color: '#CEABB1' }}>
+            Generate Flashcards
+          </Button>
+        )}
         {onDelete && (
           <IconButton onClick={handleDeleteMaterial} sx={{ color: 'red', marginLeft: 'auto' }}>
             <IconTrash size={18} />

@@ -4,7 +4,7 @@ import { Grid, Card, CardMedia, CardContent, CardActions, IconButton, Button, Ty
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { useAuth } from '@/lib/AuthContext';
 import { fetchMaterials, deleteMaterial } from '@/lib/utils/materialUtils';
-import { fetchFlashcards } from '@/lib/utils/flashcardUtils';
+import { fetchFlashcards, generateFlashcardsFromMaterial } from '@/lib/utils/flashcardUtils';
 import MaterialUploadSidebar from '@/components/materials/MaterialUploadSidebar';
 import MaterialCard from '@/components/materials/MaterialCard';
 import FlashcardSetSidebar from '@/components/flashcards/FlashcardSetSidebar';
@@ -33,6 +33,15 @@ export default function MaterialsPage() {
   const handleDelete = async (id, path) => {
     await deleteMaterial(id, path);
     setMaterials((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  const handleGenerate = async (material) => {
+    try {
+      await generateFlashcardsFromMaterial(material.id);
+      await loadSets();
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   return (
@@ -93,7 +102,7 @@ export default function MaterialsPage() {
             <Grid container spacing={2}>
               {materials.map((m) => (
                 <Grid item xs={12} sm={6} md={4} key={m.id}>
-                  <MaterialCard material={m} onDelete={handleDelete} />
+                  <MaterialCard material={m} onDelete={handleDelete} onGenerate={handleGenerate} />
                 </Grid>
               ))}
             </Grid>
