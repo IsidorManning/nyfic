@@ -106,8 +106,6 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Failed to create set' }, { status: 500 });
     }
 
-    console.log('Generated flashcards:', cards);
-
     const inserts = cards.map((c) => ({
       user_id: user.id,
       set_id: set.id,
@@ -120,7 +118,6 @@ export async function POST(req) {
     const { error: cardErr } = await supabase
       .from('flashcards')
       .insert(inserts);
-    console.log('flashcards insert error:', cardErr)
 
     if (cardErr) {
       return NextResponse.json({ error: 'Failed to save flashcards' }, { status: 500 });
