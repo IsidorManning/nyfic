@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
-import { fetchStudySessions } from '@/lib/utils/fetching';
-import { formatSessionsForPrompt } from '@/lib/utils/aiHelpers';
-import { createServerClientWithToken } from '@/lib/supabaseServerClient';
+import { fetchUserData, formatUserDataForPrompt } from '@/lib/utils/userDataAggregator';
+import { querySimilarEmbeddings } from '@/lib/utils/embeddingUtils';
+import { authenticateRequest } from '@/lib/supabaseServerClient';
+import { getCache, setCache } from '@/lib/utils/cache';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -13,27 +14,16 @@ and provide suggestions for improvement. Reply with inspiring, motivational lang
 `.trim();
 
 export async function POST(req) {
-  // 1. Authenticate user via bearer token
-  const authHeader = req.headers.get('authorization') || '';
-  const token = authHeader.replace(/^Bearer\s+/, '');
-  if (!token) {
+  const auth = await authenticateRequest(req);
+  if (auth.error) {
     return NextResponse.json(
       { summary: 'Unauthorized' },
       { status: 401 }
     );
   }
+  const { supabase, user } = auth;
 
-  // 2. Validate session and retrieve user
-  const supabase = createServerClientWithToken(token);
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) {
-    return NextResponse.json(
-      { summary: 'Unauthorized' },
-      { status: 401 }
-    );
-  }
-
-  // 3. Parse incoming message history
+  // 3. Parse incoming message history and date range
   let clientMessages = [];
   try {
     const body = await req.json();
@@ -45,20 +35,25 @@ export async function POST(req) {
   // 4. Build conversation messages array
   const messages = [{ role: 'system', content: SYSTEM_PROMPT }];
 
-  // 5. Initial prompt: fetch and summarize study sessions
+  // 5. Initial prompt: fetch and summarize user data
   if (clientMessages.length === 0) {
-    const sessions = await fetchStudySessions(user.id, { startDate: undefined, endDate: undefined });
-    if (!sessions || sessions.length === 0) {
+    // Check for cached summary first
+    const cached = getCache(user.id);
+    if (cached) {
+      return NextResponse.json({ summary: cached }, { status: 200 });
+    }
+    const data = await fetchUserData(user.id);
+    console.log('Fetched user data:', data);
+    if (!data.sessions || data.sessions.length === 0) {
       return NextResponse.json(
         { summary: 'No study sessions found :-)' },
         { status: 200 }
       );
     }
-
     const initialPrompt = `
-Summarize the following study sessions and provide short improvement suggestions.
-Here are the sessions from the last 30 days:
-${formatSessionsForPrompt(sessions)}
+Summarize the following study information and provide short improvement suggestions.
+Here is the user data:
+${formatUserDataForPrompt(data)}
 `.trim();
 
     messages.push({ role: 'user', content: initialPrompt });
@@ -67,7 +62,21 @@ ${formatSessionsForPrompt(sessions)}
     messages.push(...clientMessages);
   }
 
-  // 6. Call OpenAI chat completion
+  // 6. Retrieve similar notes/goals for additional context
+  const lastUserMsg = clientMessages.at(-1)?.content || '';
+  if (lastUserMsg) {
+    const similar = await querySimilarEmbeddings(lastUserMsg, user.id, 3);
+    if (similar && similar.length) {
+      const context = similar
+        .map((e, i) => `${i + 1}. ${e.content}`)
+        .join('\n');
+      messages.push({
+        role: 'system',
+        content: `Relevant prior context:\n${context}`,
+      });
+    }
+  }
+  // 7. Call OpenAI chat completion  
   const chat = await openai.chat.completions.create({
     model: 'gpt-3.5-turbo',
     messages,
@@ -77,7 +86,11 @@ ${formatSessionsForPrompt(sessions)}
 
   const text = chat.choices?.[0]?.message?.content?.trim() || '';
 
-  // 7. Return JSON with summary field
+  if (clientMessages.length === 0) {
+    setCache(user.id, text);
+  }
+
+  // 8. Return JSON with summary field
   return NextResponse.json(
     { summary: text },
     { status: 200 }

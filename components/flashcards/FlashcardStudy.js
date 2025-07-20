@@ -1,20 +1,51 @@
 "use client";
-import { useState } from 'react';
 import Flashcard from './Flashcard';
 import { Button } from '@mui/material';
 import useQuiz, { saveQuizResult } from '@/lib/hooks/useQuiz';
 import { useAuth } from '@/lib/AuthContext';
+import { useEffect, useRef } from 'react';
 
-const FlashcardStudy = ({ cards, topicId, onFinish }) => {
+const FlashcardStudy = ({ cards, topicId, setId, onFinish }) => {
   const quiz = useQuiz(cards);
   const { user } = useAuth();
+  const hasSaved = useRef(false);
+
+  useEffect(() => {
+    if (quiz.isFinished && !hasSaved.current) {
+      hasSaved.current = true;
+      saveQuizResult(
+        user?.id,
+        topicId,
+        quiz.score,
+        quiz.correctCount,
+        quiz.wrongCount,
+        quiz.totalCards,
+        setId
+      );
+    }
+  }, [
+    quiz.isFinished,
+    quiz.score,
+    quiz.correctCount,
+    quiz.wrongCount,
+    quiz.totalCards,
+    user?.id,
+    topicId,
+    setId,
+  ]);
 
   if (quiz.isFinished) {
-    saveQuizResult(user?.id, topicId, quiz.score);
     return (
       <div className="space-y-4 text-white text-center">
         <p>Quiz finished! Score: {quiz.score}%</p>
-        <Button variant="contained" onClick={onFinish} sx={{ bgcolor: '#CEABB1', color: 'white', '&:hover': { bgcolor: '#b88d93' } }}>
+        <p>
+          Correct: {quiz.correctCount} | Wrong: {quiz.wrongCount}
+        </p>
+        <Button
+          variant="contained"
+          onClick={onFinish}
+          sx={{ bgcolor: '#CEABB1', color: 'white', '&:hover': { bgcolor: '#b88d93' } }}
+        >
           Close
         </Button>
       </div>

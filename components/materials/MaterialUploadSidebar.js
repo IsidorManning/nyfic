@@ -34,7 +34,7 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
     const isPdf = file.type === 'application/pdf';
     const isImage = file.type.startsWith('image/');
     if (!isPdf && !isImage) {
-      setError('Only PDF and image files are allowed');
+      setError('Only PDF files are allowed');
       setUploading(false);
       return;
     }

@@ -2,11 +2,11 @@
 import { useState, useRef, useEffect } from 'react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { useAIPanel } from '@/lib/AIPanelContext';
-import { supabase } from '@/lib/supabaseClient';
 import MarkdownRenderer from '@/components/ai/MarkdownRenderer';
 import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
 import SendIcon from '@mui/icons-material/Send';
+import Loading from '@/components/ai/Loading';
 
 const ChatSidebar = () => {
   const { isOpen, close } = useAIPanel();
@@ -30,14 +30,11 @@ const ChatSidebar = () => {
     const initChat = async () => {
       setLoading(true);
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        const token = session?.access_token;
-
-        const res = await fetch('/api/ai-chat', {
+        const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
+        const res = await fetchWithAuth('/api/ai-chat', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ messages: [] }),
         });
@@ -67,14 +64,11 @@ const ChatSidebar = () => {
     setLoading(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-
-      const res = await fetch('/api/ai-chat', {
+      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
+      const res = await fetchWithAuth('/api/ai-chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ messages: [...messages, userMsg] }),
       });
@@ -97,7 +91,7 @@ const ChatSidebar = () => {
   };
 
   return (
-    <SlideInSidebar width="w-full sm:w-[80vw] md:w-[70vw] lg:w-[50vw] xl:w-[40vw]" isOpen={isOpen} onClose={close} title="324curi">
+    <SlideInSidebar width="w-full sm:w-[80vw] md:w-[70vw] lg:w-[50vw] xl:w-[40vw]" isOpen={isOpen} onClose={close} title="Chat with a!1">
       <div className="flex flex-col h-full">
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {messages.filter(m => m.role !== 'system').map((m, i) => (
@@ -109,11 +103,22 @@ const ChatSidebar = () => {
               </div>
             </div>
           ))}
+          {loading && (
+            <div className="flex justify-start text-white">
+              <div className="max-w-[70%]">
+                {messages.filter(m => m.role !== 'system').length === 0 ? (
+                  <Loading text="Analyzing your study data" />
+                ) : (
+                  <Loading text="Thinking" />
+                )}
+              </div>
+            </div>
+          )}
           <div ref={messagesEndRef} />
         </div>
 
-        <div className="p-4 border-t border-gray-300">
-          <div className="flex">
+        <div className="p-4">
+          <div className="flex border-2 border-[#CEABB1] rounded-full px-4">
             <TextField
               label="message"
               value={input}
@@ -122,21 +127,26 @@ const ChatSidebar = () => {
               rows={1}
               fullWidth
               disabled={loading}
-              variant="outlined"
+              onKeyDown={(e) => {
+                // If user pressed Enter without Shift, send
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  sendMessage();
+                }
+              }}
               sx={{
                 '& .MuiOutlinedInput-root': {
-                  '& fieldset': { borderColor: '#CEABB1' },
-                  '&:hover fieldset': { borderColor: '#CEABB1' },
-                  '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-                  bgcolor: 'black',
+                  '& fieldset': { borderColor: 'transparent' },
+                  '&:hover fieldset': { borderColor: 'transparent' },
+                  '&.Mui-focused fieldset': { borderColor: 'transparent' },
                 },
                 '& .MuiInputLabel-root': {
                   color: 'white',
                   '&.Mui-focused': {
-                    color: '#CEABB1',
+                    color: 'transparent',
                   },
                   '&.MuiFormLabel-filled': {
-                    color: 'white',
+                    color: 'transparent',
                   },
                 },
                 '& .MuiInputBase-input': { color: 'white' },
@@ -155,7 +165,7 @@ const ChatSidebar = () => {
                 color: 'white',
                 borderRadius: '8px',
                 '&:hover': {
-                  backgroundColor: '#CEABB1',
+                  color: '#CEABB1',
                 },
               }}
             >

@@ -1,8 +1,9 @@
 "use client";
 import React, { useState } from 'react';
-import { Card, CardMedia, CardContent, CardActions, Typography, Button, IconButton } from '@mui/material';
+import { Card, CardMedia, CardContent, CardActions, Typography, Button, IconButton, Icon } from '@mui/material';
 import { IconFileTypePdf, IconTrash } from '@tabler/icons-react';
 import ConfirmDialog from '../ConfirmDialog';
+import { IconSparkles, IconDownload } from '@tabler/icons-react';
 
 const MaterialCard = ({ material, onDelete, onGenerate }) => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -33,17 +34,20 @@ const MaterialCard = ({ material, onDelete, onGenerate }) => {
         <Typography variant="subtitle1" sx={{ color: 'white', fontWeight: 'bold' }}>
           {material.title}
         </Typography>
-        <Typography variant="body2" sx={{ color: 'white', opacity: 0.7 }}>
+        <Typography variant="body2" sx={{ color: 'grey' }}>
           {material.file_type.toUpperCase()} • {new Date(material.created_at).toLocaleDateString()}
+          <Button size="small" href={material.file_url} target="_blank" sx={{ color: '#CEABB1', width: 'fit-content', marginLeft: '8px' }}>
+            <IconDownload size={18} />
+          </Button>
         </Typography>
+
       </CardContent>
       <CardActions>
-        <Button size="small" href={material.file_url} target="_blank" sx={{ color: '#CEABB1' }}>
-          Download
-        </Button>
         {onGenerate && (
           <Button size="small" onClick={() => onGenerate(material)} sx={{ color: '#CEABB1' }}>
-            Generate Flashcards
+            <IconSparkles size={18} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
+            Gen Flashcards
+
           </Button>
         )}
         {onDelete && (

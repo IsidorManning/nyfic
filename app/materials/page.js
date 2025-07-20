@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from 'react';
-import { Grid, Card, CardMedia, CardContent, CardActions, IconButton, Button, Typography } from '@mui/material';
+import { Grid, Card, CardContent, CardActions, IconButton, Button, Typography } from '@mui/material';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { useAuth } from '@/lib/AuthContext';
 import { fetchMaterials, deleteMaterial } from '@/lib/utils/materialUtils';
@@ -18,7 +18,9 @@ export default function MaterialsPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [studySet, setStudySet] = useState(null);
   const [setSidebarOpen, setSetSidebarOpen] = useState(false);
-  const { sets, addSet, loadSets } = useFlashcards(user);
+  const [editingSet, setEditingSet] = useState(null);
+  const [materialForGen, setMaterialForGen] = useState(null);
+  const { sets, addSet, editSet, removeSet, loadSets, addCard, editCard, removeCard, loadCards } = useFlashcards(user);
 
   const loadMaterials = async () => {
     if (!user) return;
@@ -35,13 +37,15 @@ export default function MaterialsPage() {
     setMaterials((prev) => prev.filter((m) => m.id !== id));
   };
 
-  const handleGenerate = async (material) => {
-    try {
-      await generateFlashcardsFromMaterial(material.id);
-      await loadSets();
-    } catch (e) {
-      console.error(e);
-    }
+  const handleGenerate = (material) => {
+    setMaterialForGen(material);
+    setSetSidebarOpen(true);
+  };
+
+  const handleEditSet = async (set) => {
+    const { data } = await fetchFlashcards(set.id);
+    setEditingSet({ ...set, cards: data || [] });
+    setSetSidebarOpen(true);
   };
 
   return (
@@ -51,7 +55,12 @@ export default function MaterialsPage() {
       </div>
 
       {studySet ? (
-        <FlashcardStudy cards={studySet.cards} topicId={studySet.topic_id} onFinish={() => setStudySet(null)} />
+        <FlashcardStudy
+          cards={studySet.cards}
+          topicId={studySet.topic_id}
+          setId={studySet.id}
+          onFinish={() => setStudySet(null)}
+        />
       ) : (
         <>
           <div className="space-y-4">
@@ -71,14 +80,22 @@ export default function MaterialsPage() {
                 {sets.map((set) => (
                   <Card key={set.id} sx={{ bgcolor: 'black', border: '1px solid #2a2a2a' }}>
                     <CardContent>
-                      <Typography sx={{ color: 'white', fontWeight: 'bold' }}>{set.title}</Typography>
+                      <Typography sx={{ color: 'white', fontWeight: 'bold' }}>
+                        {set.title}
+                      </Typography>
+                      <Typography sx={{ color: 'white', opacity: 0.7 }}>
+                        {set.topic_name || 'No topic'} • {set.cardCount} cards
+                      </Typography>
                     </CardContent>
                     <CardActions>
-                      <Button onClick={async () => { await loadSets(); }} sx={{ color: '#CEABB1' }}>Refresh</Button>
                       <Button onClick={async () => {
                         const { data } = await fetchFlashcards(set.id);
                         setStudySet({ ...set, cards: data || [] });
                       }} sx={{ color: '#CEABB1' }}>Study</Button>
+                      <Button onClick={() => handleEditSet(set)} sx={{ color: '#CEABB1' }}>Edit</Button>
+                      <IconButton onClick={() => removeSet(set.id)} sx={{ color: 'red', marginLeft: 'auto' }}>
+                        <IconTrash size={18} />
+                      </IconButton>
                     </CardActions>
                   </Card>
                 ))}
@@ -101,7 +118,7 @@ export default function MaterialsPage() {
           <div className="space-y-4">
             <Grid container spacing={2}>
               {materials.map((m) => (
-                <Grid item xs={12} sm={6} md={4} key={m.id}>
+                <Grid key={m.id}>
                   <MaterialCard material={m} onDelete={handleDelete} onGenerate={handleGenerate} />
                 </Grid>
               ))}
@@ -117,10 +134,51 @@ export default function MaterialsPage() {
       />
       <FlashcardSetSidebar
         isOpen={setSidebarOpen}
-        onClose={() => setSetSidebarOpen(false)}
-        onSave={async (data) => {
-          await addSet(data);
+        onClose={() => {
           setSetSidebarOpen(false);
+          setEditingSet(null);
+          setMaterialForGen(null);
+        }}
+        initialSet={editingSet}
+        materialId={materialForGen?.id}
+        onGenerate={async (opts) => {
+          if (!materialForGen) return;
+          await generateFlashcardsFromMaterial(
+            materialForGen.id,
+            opts.numCards,
+            opts.difficulty,
+            opts.title,
+            opts.topicId,
+            opts.topicName
+          );
+          await loadSets();
+          setSetSidebarOpen(false);
+          setMaterialForGen(null);
+        }}
+        onSave={async ({ id, title, topic_id, topic_name, cards, deletedIds }) => {
+          if (id) {
+            await editSet(id, { title, topic_id, topic_name });
+            for (const c of cards) {
+              if (c.id) {
+                await editCard(c.id, { question: c.question, answer: c.answer, topic_name });
+              } else {
+                await addCard({ set_id: id, question: c.question, answer: c.answer, topic_name });
+              }
+            }
+            for (const d of deletedIds) {
+              await removeCard(d);
+            }
+          } else {
+            const { data: newSet } = await addSet({ title, topic_id, topic_name });
+            if (newSet) {
+              for (const c of cards) {
+                await addCard({ set_id: newSet.id, question: c.question, answer: c.answer, topic_name });
+              }
+            }
+          }
+          await loadSets();
+          setSetSidebarOpen(false);
+          setEditingSet(null);
         }}
       />
     </div>
