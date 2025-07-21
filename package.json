@@ -35,7 +35,8 @@
     "recharts": "^2.15.3",
     "remark": "^15.0.1",
     "remark-html": "^16.0.1",
-    "resend": "^4.5.1"
+    "resend": "^4.5.1",
+    "stripe": "^18.3.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
