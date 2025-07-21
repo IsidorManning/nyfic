@@ -12,11 +12,7 @@ import {
   IconButton,
   InputAdornment,
   Divider,
-  Card,
-  CardContent,
   Stack,
-  Switch,
-  FormControlLabel
 } from '@mui/material';
 import {
   IconUser,
@@ -25,13 +21,11 @@ import {
   IconTrash,
   IconEye,
   IconEyeOff,
-  IconSun,
-  IconMoon
 } from '@tabler/icons-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
 
 export default function SettingsPage() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -44,6 +38,8 @@ export default function SettingsPage() {
   const [themeLoading, setThemeLoading] = useState(true);
   const [userRole, setUserRole] = useState('');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [cancelLoading, setCancelLoading] = useState(false);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -95,42 +91,6 @@ export default function SettingsPage() {
       localStorage.setItem('theme', 'dark');
     } finally {
       setThemeLoading(false);
-    }
-  };
-
-  const handleThemeToggle = async () => {
-    const newTheme = isDark ? 'light' : 'dark';
-    setIsDark(!isDark);
-    document.documentElement.classList.toggle('light', !isDark);
-    localStorage.setItem('theme', newTheme);
-
-    try {
-      const { error } = await supabase
-        .from('user_settings')
-        .upsert(
-          {
-            user_id: user.id,
-            theme_preference: newTheme
-          },
-          {
-            onConflict: 'user_id',
-            ignoreDuplicates: false
-          }
-        );
-
-      if (error) throw error;
-    } catch (error) {
-      console.error('Error updating theme preference:', error);
-      // Revert the theme if the update fails
-      setIsDark(!isDark);
-      document.documentElement.classList.toggle('light', isDark);
-      localStorage.setItem('theme', isDark ? 'dark' : 'light');
-
-      // Show error message to user
-      setMessage({
-        type: 'error',
-        text: 'Failed to save theme preference. Please try again.'
-      });
     }
   };
 
@@ -238,6 +198,27 @@ export default function SettingsPage() {
     }
   };
 
+  const handleCancelSubscription = async () => {
+    if (!session?.access_token) return;
+    setCancelLoading(true);
+    setMessage({ type: '', text: '' });
+    try {
+      const res = await fetch('/api/cancel-subscription', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to cancel, please contact support.');
+      setMessage({ type: 'success', text: 'Subscription cancelled.' });
+      fetchUserRole();
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setCancelLoading(false);
+      setShowCancelDialog(false);
+    }
+  };
+
   const openDeleteDialog = () => {
     setShowDeleteDialog(true);
   };
@@ -248,55 +229,6 @@ export default function SettingsPage() {
         <Typography variant="h4" component="h1" className="text-pink" gutterBottom>
           Settings
         </Typography>
-
-        {/* Theme Section (removed fornow)
-        <Paper 
-          elevation={3} 
-          sx={{ 
-            p: 4, 
-            mb: 4, 
-            bgcolor: 'var(--color-bg-secondary)',
-            borderRadius: 2,
-            border: '1px solid',
-            borderColor: 'var(--color-border)'
-          }}
-        >
-          <Stack spacing={4}>
-            <Box>
-              <Typography variant="h6" className="text-pink" gutterBottom>
-                {isDark ? (
-                  <IconMoon className="inline-block mr-2" size={20} />
-                ) : (
-                  <IconSun className="inline-block mr-2" size={20} />
-                )}
-                Theme
-              </Typography>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={isDark}
-                    onChange={handleThemeToggle}
-                    disabled={themeLoading}
-                    sx={{
-                      '& .MuiSwitch-switchBase.Mui-checked': {
-                        color: 'var(--color-pink)',
-                        '& + .MuiSwitch-track': {
-                          backgroundColor: 'var(--color-pink)',
-                        },
-                      },
-                    }}
-                  />
-                }
-                label={
-                  <Typography className="text-primary">
-                    {isDark ? 'Dark Mode' : 'Light Mode'}
-                  </Typography>
-                }
-              />
-            </Box>
-          </Stack>
-        </Paper>
-          */}
 
         {/* Profile Section */}
         <Paper
@@ -598,6 +530,53 @@ export default function SettingsPage() {
               {userRole || 'Not set'}
             </Typography>
           </Stack>
+        </Paper>
+
+        {/* Subscription Info */}
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
+            mb: 4,
+            bgcolor: 'var(--color-bg-secondary)',
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'var(--color-border)'
+          }}
+        >
+          <Typography variant="h6" className="text-pink" gutterBottom>
+            Subscription
+          </Typography>
+          <Stack spacing={2}>
+            <Typography className="text-primary">
+              <strong>Current Plan:</strong> {userRole === 'pro' ? 'Pro' : 'Free'}
+            </Typography>
+            {userRole === 'pro' && (
+              <Button
+                variant="outlined"
+                onClick={() => setShowCancelDialog(true)}
+                disabled={cancelLoading}
+                sx={{
+                  color: 'var(--color-pink)',
+                  borderColor: 'var(--color-pink)',
+                  '&:hover': {
+                    bgcolor: 'var(--color-pink)',
+                    color: 'var(--color-black)',
+                  },
+                }}
+              >
+                {cancelLoading ? 'Cancelling...' : 'Cancel Subscription'}
+              </Button>
+            )}
+          </Stack>
+          <ConfirmDialog
+            isOpen={showCancelDialog}
+            onClose={() => setShowCancelDialog(false)}
+            onConfirm={handleCancelSubscription}
+            title="Cancel Subscription"
+            message="This will immediately cancel your subscription and you will lose access to Pro features right away."
+            confirmText="Cancel"
+          />
         </Paper>
 
         {/* Delete Account Section */}

@@ -13,7 +13,7 @@ export async function POST(req) {
     event = stripe.webhooks.constructEvent(
       Buffer.from(buf),
       sig,
-      process.env.STRIPE_WEBHOOK_SECRET
+      process.env.SANDBOX_STRIPE_WEBHOOK_SECRET
     );
   } catch (err) {
     console.error('Webhook signature failed', err.message);

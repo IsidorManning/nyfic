@@ -17,6 +17,7 @@ import {
   IconList,
   IconFolder,
   IconRobot,
+  IconCurrencyDollar,
 } from "@tabler/icons-react";
 import { IconButton } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
@@ -103,6 +104,12 @@ const Navbar = () => {
       href: '/blog',
       icon: IconArticle,
       tooltip: 'Read development updates'
+    },
+    {
+      name: 'Pricing',
+      href: '/pricing',
+      icon: IconCurrencyDollar,
+      tooltip: 'View plans and upgrade'
     },
     {
       name: 'History',
@@ -248,7 +255,6 @@ const Navbar = () => {
               <div className="border-l border-theme h-6 mx-2"></div>
 
               {otherMenuItems.map(renderNavItem)}
-              <UpgradeButton className="w-full mb-1" showBorder={false} />
 
             </div>
 

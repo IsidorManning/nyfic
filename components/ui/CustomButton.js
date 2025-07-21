@@ -4,6 +4,7 @@ import { Button } from '@mui/material';
 const CustomButton = ({ sx = {}, ...props }) => (
   <Button
     variant="contained"
+    className=''
     {...props}
     sx={{
       bgcolor: 'bg-black',

@@ -6,6 +6,7 @@ const stripe = new Stripe(process.env.SANDBOX_STRIPE_SECRET_KEY);
 
 export async function POST(req) {
   const auth = await authenticateRequest(req);
+
   if (auth.error) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -17,13 +18,13 @@ export async function POST(req) {
       mode: 'subscription',
       line_items: [
         {
-          price: process.env.STRIPE_PRO_PRICE_ID,
+          price: process.env.SANDBOX_STRIPE_PRO_PLAN_PRICE_ID,
           quantity: 1,
         },
       ],
       customer_email: auth.user.email,
-      success_url: `${origin}/?checkout=success`,
-      cancel_url: `${origin}/?checkout=cancel`,
+      success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/checkout/cancel`,
     });
 
     return NextResponse.json({ url: session.url });
