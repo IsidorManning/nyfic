@@ -5,7 +5,7 @@ import { useAIPanel } from '@/lib/AIPanelContext';
 import MarkdownRenderer from '@/components/ai/MarkdownRenderer';
 import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
-import SendIcon from '@mui/icons-material/Send';
+import { IconSend2 } from '@tabler/icons-react';
 import Loading from '@/components/ai/Loading';
 
 const ChatSidebar = () => {
@@ -157,7 +157,7 @@ const ChatSidebar = () => {
             />
             <Button
               variant="contained"
-              endIcon={<SendIcon />}
+              endIcon={<IconSend2 />}
               onClick={sendMessage}
               disabled={loading}
               sx={{

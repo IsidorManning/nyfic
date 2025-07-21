@@ -2,10 +2,6 @@
 import { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import {
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
   TextField,
   Typography,
   Alert
@@ -13,6 +9,7 @@ import {
 import { IconCheck } from '@tabler/icons-react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { uploadMaterialFile, insertMaterial } from '@/lib/utils/materialUtils';
+import { canUploadFile } from '@/lib/utils/subscriptionUtils';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { useAuth } from '@/lib/AuthContext';
 import { CustomButton, CustomDropdown } from '../ui';
@@ -35,6 +32,12 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
     const isImage = file.type.startsWith('image/');
     if (!isPdf && !isImage) {
       setError('Only PDF files are allowed');
+      setUploading(false);
+      return;
+    }
+    const allowed = await canUploadFile(user.id, file);
+    if (!allowed) {
+      setError('File exceeds limit. Upgrade to upload larger files.');
       setUploading(false);
       return;
     }

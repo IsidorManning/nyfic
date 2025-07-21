@@ -4,6 +4,7 @@ import { fetchUserData, formatUserDataForPrompt } from '@/lib/utils/userDataAggr
 import { querySimilarEmbeddings } from '@/lib/utils/embeddingUtils';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 import { getCache, setCache } from '@/lib/utils/cache';
+import { withinQuota, incrementUsage } from '@/lib/utils/usageUtils';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -22,6 +23,11 @@ export async function POST(req) {
     );
   }
   const { supabase, user } = auth;
+
+  // Reject if user has exceeded free quota
+  if (!(await withinQuota(supabase, user.id, 0))) {
+    return NextResponse.json({ error: 'Free plan quota exceeded' }, { status: 402 });
+  }
 
   // 3. Parse incoming message history and date range
   let clientMessages = [];
@@ -83,6 +89,9 @@ ${formatUserDataForPrompt(data)}
     temperature: 0.7,
     max_tokens: 200,
   });
+
+  const tokens = chat.usage?.total_tokens || 0;
+  if (tokens) await incrementUsage(supabase, user.id, tokens);
 
   const text = chat.choices?.[0]?.message?.content?.trim() || '';
 
