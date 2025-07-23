@@ -11,6 +11,8 @@ import FlashcardSetSidebar from '@/components/flashcards/FlashcardSetSidebar';
 import FlashcardStudy from '@/components/flashcards/FlashcardStudy';
 import useFlashcards from '@/lib/hooks/useFlashcards';
 import CustomTooltip from '@/components/CustomTooltip';
+import { requestEmbeddingUpdate } from '@/lib/utils/embeddingUtils';
+import { supabase } from '@/lib/supabaseClient';
 
 export default function MaterialsPage() {
   const { user } = useAuth();
@@ -34,6 +36,13 @@ export default function MaterialsPage() {
 
   const handleDelete = async (id, path) => {
     await deleteMaterial(id, path);
+    const { data: sessionData } = await supabase.auth.getSession();
+    await requestEmbeddingUpdate(
+      'materials',
+      { id },
+      'delete',
+      sessionData?.session?.access_token
+    );
     setMaterials((prev) => prev.filter((m) => m.id !== id));
   };
 

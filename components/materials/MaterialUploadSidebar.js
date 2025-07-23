@@ -12,6 +12,8 @@ import { uploadMaterialFile, insertMaterial } from '@/lib/utils/materialUtils';
 import { canUploadFile } from '@/lib/utils/subscriptionUtils';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { useAuth } from '@/lib/AuthContext';
+import { requestEmbeddingUpdate } from '@/lib/utils/embeddingUtils';
+import { supabase } from '@/lib/supabaseClient';
 import { CustomButton, CustomDropdown } from '../ui';
 
 const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
@@ -72,6 +74,13 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
     });
     setUploading(false);
     if (data) {
+      const { data: sessionData } = await supabase.auth.getSession();
+      await requestEmbeddingUpdate(
+        'materials',
+        data,
+        'upsert',
+        sessionData?.session?.access_token
+      );
       onUploaded(data);
       setUploadedFile(null);
       setTitle('');

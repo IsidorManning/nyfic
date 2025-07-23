@@ -12,6 +12,7 @@ import GoalsSidebar from '@/components/goals/GoalsSidebar';
 import CustomTooltip from '@/components/CustomTooltip';
 import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { requestEmbeddingUpdate } from '@/lib/utils/embeddingUtils';
 
 const GoalCard = ({ goal, onEdit, onDelete }) => {
   const [isDeleting, setIsDeleting] = useState(false);
@@ -201,10 +202,12 @@ export default function GoalsPage() {
       setError(null);
 
       if (editingGoal) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('study_goals')
           .update(goalData)
-          .eq('id', editingGoal.id);
+          .eq('id', editingGoal.id)
+          .select()
+          .maybeSingle();
 
         if (error) {
           console.error('Supabase update error:', {
@@ -216,10 +219,19 @@ export default function GoalsPage() {
           setError(error.message || 'Failed to update goal');
           throw error;
         }
+        const { data: sessionData } = await supabase.auth.getSession();
+        await requestEmbeddingUpdate(
+          'study_goals',
+          data,
+          'upsert',
+          sessionData?.session?.access_token
+        );
       } else {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('study_goals')
-          .insert([{ ...goalData, user_id: user.id }]);
+          .insert([{ ...goalData, user_id: user.id }])
+          .select()
+          .maybeSingle();
 
         if (error) {
           console.error('Supabase insert error:', {
@@ -231,6 +243,13 @@ export default function GoalsPage() {
           setError(error.message || 'Failed to create goal');
           throw error;
         }
+        const { data: sessionData } = await supabase.auth.getSession();
+        await requestEmbeddingUpdate(
+          'study_goals',
+          data,
+          'upsert',
+          sessionData?.session?.access_token
+        );
       }
 
       await fetchGoals();
@@ -271,6 +290,14 @@ export default function GoalsPage() {
         setError(error.message || 'Failed to delete goal');
         throw error;
       }
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      await requestEmbeddingUpdate(
+        'study_goals',
+        { id: goalId },
+        'delete',
+        sessionData?.session?.access_token
+      );
 
       await fetchGoals();
     } catch (error) {

@@ -15,6 +15,7 @@ import AnalysisLink from '@/components/UnderlineLink';
 import CustomTooltip from '@/components/CustomTooltip';
 import CustomAccordion from '@/components/CustomAccordion';
 import { IconInfoCircle } from '@tabler/icons-react';
+import { requestEmbeddingUpdate } from '@/lib/utils/embeddingUtils';
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
@@ -71,11 +72,20 @@ export default function TopicsKnowledgePage() {
         average_knowledge: ((topicData.theoretical + topicData.practical + topicData.problem_solving + topicData.recent_practice) / 4).toFixed(2)
       };
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('topics')
-        .insert([transformedData]);
+        .insert([transformedData])
+        .select()
+        .maybeSingle();
 
       if (error) throw error;
+      const { data: sessionData } = await supabase.auth.getSession();
+      await requestEmbeddingUpdate(
+        'topics',
+        data,
+        'upsert',
+        sessionData?.session?.access_token
+      );
       setIsSidebarOpen(false);
       fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     } catch (error) {
@@ -100,13 +110,22 @@ export default function TopicsKnowledgePage() {
         average_knowledge: ((updatedData.theoretical + updatedData.practical + updatedData.problem_solving + updatedData.recent_practice) / 4).toFixed(2)
       };
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('topics')
         .update(transformedData)
         .eq('id', topicId)
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .select()
+        .maybeSingle();
 
       if (error) throw error;
+      const { data: sessionData } = await supabase.auth.getSession();
+      await requestEmbeddingUpdate(
+        'topics',
+        data,
+        'upsert',
+        sessionData?.session?.access_token
+      );
       fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     } catch (error) {
       console.error('Error updating topic:', error);
@@ -122,6 +141,14 @@ export default function TopicsKnowledgePage() {
         .eq('user_id', user.id);
 
       if (error) throw error;
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      await requestEmbeddingUpdate(
+        'topics',
+        { id: topicId },
+        'delete',
+        sessionData?.session?.access_token
+      );
 
       fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     } catch (error) {
