@@ -16,8 +16,8 @@ import {
   IconArticle,
   IconList,
   IconFolder,
-  IconRobot,
-  IconCurrencyDollar,
+  IconSparkles,
+  IconTag,
 } from "@tabler/icons-react";
 import { IconButton } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
@@ -27,7 +27,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import CustomTooltip from '@/components/CustomTooltip';
 import { motion } from 'framer-motion';
-import DonationButton from './DonationsButton';
 import UpgradeButton from './UpgradeButton';
 import Popup from './Popup';
 
@@ -89,7 +88,7 @@ const Navbar = () => {
     {
       name: 'AI Assistant',
       href: '#',
-      icon: IconRobot,
+      icon: IconSparkles,
       tooltip: 'Open the AI helper (Ctrl+I)',
       onClick: () => toggle()
     },
@@ -108,7 +107,7 @@ const Navbar = () => {
     {
       name: 'Pricing',
       href: '/pricing',
-      icon: IconCurrencyDollar,
+      icon: IconTag,
       tooltip: 'View plans and upgrade'
     },
     {

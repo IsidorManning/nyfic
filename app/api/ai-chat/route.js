@@ -22,6 +22,7 @@ export async function POST(req) {
     );
   }
   const { supabase, user } = auth;
+
   // 3. Parse incoming message history and date range
   let clientMessages = [];
   try {
@@ -41,7 +42,7 @@ export async function POST(req) {
     if (cached) {
       return NextResponse.json({ summary: cached }, { status: 200 });
     }
-    const data = await fetchUserData(user.id);
+    const data = await fetchUserData(user.id, supabase);
     console.log('Fetched user data:', data);
     if (!data.sessions || data.sessions.length === 0) {
       return NextResponse.json(
@@ -50,11 +51,12 @@ export async function POST(req) {
       );
     }
     const initialPrompt = `
-Summarize the following study information and provide short improvement suggestions.
-Here is the user data:
-${formatUserDataForPrompt(data)}
-`.trim();
+      Summarize the following study information and provide short improvement suggestions.
+      Here is the user data:
+      ${formatUserDataForPrompt(data)}
+    `.trim();
 
+    console.log('Initial prompt:', initialPrompt);
     messages.push({ role: 'user', content: initialPrompt });
   } else {
     // Follow-up conversation turns
@@ -64,23 +66,27 @@ ${formatUserDataForPrompt(data)}
   // 6. Retrieve similar notes/goals for additional context
   const lastUserMsg = clientMessages.at(-1)?.content || '';
   if (lastUserMsg) {
-    const similar = await querySimilarEmbeddings(lastUserMsg, user.id, 3);
+    const similar = await querySimilarEmbeddings(lastUserMsg, user.id, 3, supabase);
     if (similar && similar.length) {
       const context = similar
         .map((e, i) => `${i + 1}. ${e.content}`)
         .join('\n');
+      console.log('Similar context found:', context);
       messages.push({
         role: 'system',
         content: `Relevant prior context:\n${context}`,
       });
     }
   }
+
+  console.log('Messages for OpenAI:', messages);
+
   // 7. Call OpenAI chat completion  
   const chat = await openai.chat.completions.create({
     model: 'gpt-3.5-turbo',
     messages,
     temperature: 0.7,
-    max_tokens: 200,
+    max_tokens: 100,
   });
 
   const text = chat.choices?.[0]?.message?.content?.trim() || '';
