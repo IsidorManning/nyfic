@@ -15,7 +15,7 @@ import AnalysisLink from '@/components/UnderlineLink';
 import CustomTooltip from '@/components/CustomTooltip';
 import CustomAccordion from '@/components/CustomAccordion';
 import { IconInfoCircle } from '@tabler/icons-react';
-import { requestEmbeddingUpdate } from '@/lib/utils/embeddingUtils';
+import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();

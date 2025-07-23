@@ -12,7 +12,7 @@ import { uploadMaterialFile, insertMaterial } from '@/lib/utils/materialUtils';
 import { canUploadFile } from '@/lib/utils/subscriptionUtils';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { useAuth } from '@/lib/AuthContext';
-import { requestEmbeddingUpdate } from '@/lib/utils/embeddingUtils';
+import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 import { supabase } from '@/lib/supabaseClient';
 import { CustomButton, CustomDropdown } from '../ui';
 

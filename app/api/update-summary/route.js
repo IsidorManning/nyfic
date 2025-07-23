@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
-import { updateUserSummary } from '@/lib/utils/rag';
+import { updateUserSummary } from '@/lib/server/rag';
 
 export async function POST(req) {
   const auth = await authenticateRequest(req);

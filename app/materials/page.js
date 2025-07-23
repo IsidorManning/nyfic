@@ -11,7 +11,7 @@ import FlashcardSetSidebar from '@/components/flashcards/FlashcardSetSidebar';
 import FlashcardStudy from '@/components/flashcards/FlashcardStudy';
 import useFlashcards from '@/lib/hooks/useFlashcards';
 import CustomTooltip from '@/components/CustomTooltip';
-import { requestEmbeddingUpdate } from '@/lib/utils/embeddingUtils';
+import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 import { supabase } from '@/lib/supabaseClient';
 
 export default function MaterialsPage() {

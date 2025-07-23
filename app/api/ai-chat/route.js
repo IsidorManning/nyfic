@@ -1,9 +1,7 @@
+// app/api/ai-chat/route.js
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
-import {
-  getUserSummary,
-  retrieveRelevantContext,
-} from '@/lib/utils/rag';    // ① import your prefix constant
+import { getUserSummary, retrieveRelevantContext } from '@/lib/server/rag';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 import { getCache, setCache } from '@/lib/utils/cache';
 
@@ -16,59 +14,64 @@ including headings, bullet points, and other blocks where appropriate.
 `.trim();
 
 export async function POST(req) {
+  // 1. Authenticate and get the supabase client with JWT
   const auth = await authenticateRequest(req);
   if (auth.error) {
     return NextResponse.json({ summary: 'Unauthorized' }, { status: 401 });
   }
   const { supabase, user } = auth;
 
-  // Parse user’s messages
+  // 2. Parse incoming chat messages
   let clientMessages = [];
   try {
     const body = await req.json();
     clientMessages = Array.isArray(body.messages) ? body.messages : [];
-  } catch { }
+  } catch {
+    clientMessages = [];
+  }
 
-  // 1. Build the system context
+  // 3. Build the system prompt array
   const messages = [{ role: 'system', content: SYSTEM_PROMPT }];
 
-  // 2. Always inject the rolling summary
-  const cacheKey = 'summary-' + user.id;
-  let summary = getCache(cacheKey);
+  // 4. Try to load cached summary
+  let summary = await getCache(user.id, supabase);
   if (!summary) {
+    // Cache miss: generate and then cache it
     summary = await getUserSummary(user.id, supabase);
-    if (summary) setCache(cacheKey, summary);
+    if (summary) {
+      await setCache(user.id, summary, supabase);
+    }
   }
+
+  // 5. If still no summary, bail out
   if (!summary) {
-    // No data at all
     return NextResponse.json(
       { summary: 'No study sessions found :-)' },
       { status: 200 }
     );
   }
+
+  // 6. Inject the rolling summary
   messages.push({
     role: 'system',
     content: `User profile summary:\n${summary}`
   });
-  console.log('User summary:', summary);
 
-  // 3. Append any existing user/assistant messages
+  // 7. If the user has said something already, append their history + RAG
   if (clientMessages.length > 0) {
     messages.push(...clientMessages);
 
-    // 4 Retrieve RAG context for the last user turn
-    const last = clientMessages.at(-1).content;
-    const context = await retrieveRelevantContext(user.id, last, 3, supabase);
+    const lastUserMsg = clientMessages.at(-1).content;
+    const context = await retrieveRelevantContext(user.id, lastUserMsg, 3, supabase);
     if (context) {
       messages.push({
         role: 'system',
         content: `Relevant prior context:\n${context}`
       });
     }
-    console.log('RAG context:', context);
   }
 
-  // 5. Call the LLM
+  // 8. Call the LLM
   const chat = await openai.chat.completions.create({
     model: 'gpt-3.5-turbo',
     messages,
@@ -76,8 +79,8 @@ export async function POST(req) {
     max_tokens: 200
   });
 
-  const text = chat.choices?.[0]?.message?.content?.trim() || '';
+  const text = chat.choices?.[0]?.message?.content.trim() || '';
 
-  // 6. Return the model’s reply
+  // 9. Return the AI’s reply
   return NextResponse.json({ summary: text }, { status: 200 });
 }

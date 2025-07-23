@@ -12,7 +12,7 @@ import GoalsSidebar from '@/components/goals/GoalsSidebar';
 import CustomTooltip from '@/components/CustomTooltip';
 import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
 import ConfirmDialog from '@/components/ConfirmDialog';
-import { requestEmbeddingUpdate } from '@/lib/utils/embeddingUtils';
+import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 
 const GoalCard = ({ goal, onEdit, onDelete }) => {
   const [isDeleting, setIsDeleting] = useState(false);
