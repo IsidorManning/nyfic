@@ -1,103 +1,83 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
-import { fetchUserData, formatUserDataForPrompt } from '@/lib/utils/userDataAggregator';
-import { querySimilarEmbeddings } from '@/lib/utils/embeddingUtils';
+import {
+  getUserSummary,
+  retrieveRelevantContext,
+} from '@/lib/utils/rag';    // ① import your prefix constant
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 import { getCache, setCache } from '@/lib/utils/cache';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
-// Base system prompt for every interaction
 const SYSTEM_PROMPT = `
 You are a study mentor that helps users analyze their study learning habits 
-and provide suggestions for improvement. Reply with inspiring, motivational language.
+and provide suggestions for improvement. Reply with inspiring, motivational language. 
+You will use Markdown formatting to structure your responses,
+including headings, bullet points, and other blocks where appropriate.
 `.trim();
 
 export async function POST(req) {
   const auth = await authenticateRequest(req);
   if (auth.error) {
-    return NextResponse.json(
-      { summary: 'Unauthorized' },
-      { status: 401 }
-    );
+    return NextResponse.json({ summary: 'Unauthorized' }, { status: 401 });
   }
   const { supabase, user } = auth;
 
-  // 3. Parse incoming message history and date range
+  // Parse user’s messages
   let clientMessages = [];
   try {
     const body = await req.json();
     clientMessages = Array.isArray(body.messages) ? body.messages : [];
-  } catch {
-    clientMessages = [];
-  }
+  } catch { }
 
-  // 4. Build conversation messages array
+  // 1. Build the system context
   const messages = [{ role: 'system', content: SYSTEM_PROMPT }];
 
-  // 5. Initial prompt: fetch and summarize user data
-  if (clientMessages.length === 0) {
-    // Check for cached summary first
-    const cached = getCache(user.id);
-    if (cached) {
-      return NextResponse.json({ summary: cached }, { status: 200 });
-    }
-    const data = await fetchUserData(user.id, supabase);
-    console.log('Fetched user data:', data);
-    if (!data.sessions || data.sessions.length === 0) {
-      return NextResponse.json(
-        { summary: 'No study sessions found :-)' },
-        { status: 200 }
-      );
-    }
-    const initialPrompt = `
-      Summarize the following study information and provide short improvement suggestions.
-      Here is the user data:
-      ${formatUserDataForPrompt(data)}
-    `.trim();
-
-    console.log('Initial prompt:', initialPrompt);
-    messages.push({ role: 'user', content: initialPrompt });
-  } else {
-    // Follow-up conversation turns
-    messages.push(...clientMessages);
+  // 2. Always inject the rolling summary
+  const cacheKey = 'summary-' + user.id;
+  let summary = getCache(cacheKey);
+  if (!summary) {
+    summary = await getUserSummary(user.id, supabase);
+    if (summary) setCache(cacheKey, summary);
   }
+  if (!summary) {
+    // No data at all
+    return NextResponse.json(
+      { summary: 'No study sessions found :-)' },
+      { status: 200 }
+    );
+  }
+  messages.push({
+    role: 'system',
+    content: `User profile summary:\n${summary}`
+  });
+  console.log('User summary:', summary);
 
-  // 6. Retrieve similar notes/goals for additional context
-  const lastUserMsg = clientMessages.at(-1)?.content || '';
-  if (lastUserMsg) {
-    const similar = await querySimilarEmbeddings(lastUserMsg, user.id, 3, supabase);
-    if (similar && similar.length) {
-      const context = similar
-        .map((e, i) => `${i + 1}. ${e.content}`)
-        .join('\n');
-      console.log('Similar context found:', context);
+  // 3. Append any existing user/assistant messages
+  if (clientMessages.length > 0) {
+    messages.push(...clientMessages);
+
+    // 4 Retrieve RAG context for the last user turn
+    const last = clientMessages.at(-1).content;
+    const context = await retrieveRelevantContext(user.id, last, 3, supabase);
+    if (context) {
       messages.push({
         role: 'system',
-        content: `Relevant prior context:\n${context}`,
+        content: `Relevant prior context:\n${context}`
       });
     }
+    console.log('RAG context:', context);
   }
 
-  console.log('Messages for OpenAI:', messages);
-
-  // 7. Call OpenAI chat completion  
+  // 5. Call the LLM
   const chat = await openai.chat.completions.create({
     model: 'gpt-3.5-turbo',
     messages,
     temperature: 0.7,
-    max_tokens: 100,
+    max_tokens: 200
   });
 
   const text = chat.choices?.[0]?.message?.content?.trim() || '';
 
-  if (clientMessages.length === 0) {
-    setCache(user.id, text);
-  }
-
-  // 8. Return JSON with summary field
-  return NextResponse.json(
-    { summary: text },
-    { status: 200 }
-  );
+  // 6. Return the model’s reply
+  return NextResponse.json({ summary: text }, { status: 200 });
 }
