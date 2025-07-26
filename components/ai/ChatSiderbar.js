@@ -91,7 +91,7 @@ const ChatSidebar = () => {
   };
 
   return (
-    <SlideInSidebar width="w-full sm:w-[80vw] md:w-[70vw] lg:w-[50vw] xl:w-[40vw]" isOpen={isOpen} onClose={close} title="Chat with a!1">
+    <SlideInSidebar width="w-full sm:w-[80vw] md:w-[70vw] lg:w-[50vw] xl:w-[40vw]" isOpen={isOpen} onClose={close} title="Chat with Curiosity">
       <div className="flex flex-col h-full">
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {messages.filter(m => m.role !== 'system').map((m, i) => (

@@ -34,7 +34,14 @@ export default function MaterialsPage() {
     loadMaterials();
   }, [user]);
 
-  const handleDelete = async (id, path) => {
+  const handleDelete = async (id, fileUrl) => {
+    let path = null;
+    try {
+      const match = /\/materials\/(.+)$/.exec(new URL(fileUrl).pathname);
+      path = match ? match[1] : null;
+    } catch (e) {
+      console.error('Invalid material URL', e);
+    }
     await deleteMaterial(id, path);
     const { data: sessionData } = await supabase.auth.getSession();
     await requestEmbeddingUpdate(
@@ -58,8 +65,8 @@ export default function MaterialsPage() {
   };
 
   return (
-    <div className="p-8 pt-24 space-y-8 bg-black min-h-screen">
-      <div className="flex justify-between items-center">
+    <div className="p-8 pt-24 space-y-16 bg-black min-h-screen">
+      <div className="flex justify-between justify-center items-center">
         <h1 className="text-3xl font-bold text-white">Flashcards &amp; Quizzes</h1>
       </div>
 

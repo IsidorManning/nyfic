@@ -1,5 +1,5 @@
 "use client";
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import {
   TextField,
@@ -9,7 +9,7 @@ import {
 import { IconCheck } from '@tabler/icons-react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { uploadMaterialFile, insertMaterial } from '@/lib/utils/materialUtils';
-import { canUploadFile } from '@/lib/utils/subscriptionUtils';
+import { canUploadFile, getUserStorageUsage, getUserPlan, PLAN_TOTAL_LIMITS } from '@/lib/utils/subscriptionUtils';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { useAuth } from '@/lib/AuthContext';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
@@ -25,6 +25,19 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
   const [error, setError] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState(null);
+  const [usage, setUsage] = useState(0);
+  const [totalLimit, setTotalLimit] = useState(0);
+
+  useEffect(() => {
+    const fetchUsage = async () => {
+      if (!user) return;
+      const plan = await getUserPlan(user.id);
+      setTotalLimit(PLAN_TOTAL_LIMITS[plan] || PLAN_TOTAL_LIMITS.free);
+      const size = await getUserStorageUsage(user.id);
+      setUsage(size);
+    };
+    fetchUsage();
+  }, [user, isOpen]);
 
   const onDrop = async (acceptedFiles) => {
     if (!user || acceptedFiles.length === 0) return;
@@ -37,9 +50,9 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
       setUploading(false);
       return;
     }
-    const allowed = await canUploadFile(user.id, file);
+    const allowed = await canUploadFile(user.id, file.size);
     if (!allowed) {
-      setError('File exceeds limit. Upgrade to upload larger files.');
+      setError('Upload limit reached. Upgrade to increase your quota.');
       setUploading(false);
       return;
     }
@@ -53,7 +66,8 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
       url: fileUrl,
       path,
       type: isPdf ? 'pdf' : 'image',
-      name: file.name
+      name: file.name,
+      size: file.size
     });
     if (!title) setTitle(file.name);
     setUploading(false);
@@ -82,6 +96,7 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
         sessionData?.session?.access_token
       );
       onUploaded(data);
+      setUsage((u) => u + (uploadedFile.size || 0));
       setUploadedFile(null);
       setTitle('');
       setDescription('');
@@ -160,6 +175,9 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
           <input {...getInputProps()} />
           {isDragActive ? <p>Drop the file here...</p> : <p>Drag & drop a file here, or click to select</p>}
         </div>
+        <Typography sx={{ color: 'white', fontSize: 12 }}>
+          {(usage / (1024 * 1024)).toFixed(2)} MB of {(totalLimit / (1024 * 1024)).toFixed(2)} MB used
+        </Typography>
         {uploadedFile && (
           <div className="flex items-center gap-2 text-green-500">
             <IconCheck size={20} />

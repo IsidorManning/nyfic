@@ -30,6 +30,23 @@ export async function POST(req) {
     clientMessages = [];
   }
 
+
+  if (clientMessages.length === 0) {
+    return NextResponse.json(
+      {
+        summary: `Hey, curious learner! What do you want to talk about?
+
+Here are a few things I can do for you:
+- Summarize your current study habits
+- Help you plan your next study week
+- Generate flashcards from your materials
+- Recommend topics based on your study patterns
+- Reflect with you on what’s working or not`
+      },
+      { status: 200 }
+    );
+  }
+
   // 3. Build the system prompt array
   const messages = [{ role: 'system', content: SYSTEM_PROMPT }];
 
@@ -76,7 +93,6 @@ export async function POST(req) {
     model: 'gpt-3.5-turbo',
     messages,
     temperature: 0.7,
-    max_tokens: 200
   });
 
   const text = chat.choices?.[0]?.message?.content.trim() || '';

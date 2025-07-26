@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { supabase } from '@/lib/supabaseClient';
 
-const stripe = new Stripe(process.env.SANDBOX_STRIPE_SECRET_KEY);
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 export async function POST(req) {
   const sig = req.headers.get('stripe-signature');
@@ -13,7 +13,7 @@ export async function POST(req) {
     event = stripe.webhooks.constructEvent(
       Buffer.from(buf),
       sig,
-      process.env.SANDBOX_STRIPE_WEBHOOK_SECRET
+      process.env.STRIPE_WEBHOOK_SECRET
     );
   } catch (err) {
     console.error('Webhook signature failed', err.message);

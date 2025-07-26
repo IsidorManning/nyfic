@@ -36,7 +36,7 @@ export default function SettingsPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [themeLoading, setThemeLoading] = useState(true);
-  const [userRole, setUserRole] = useState('');
+  const [userPlan, setuserPlan] = useState('');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
@@ -46,13 +46,13 @@ export default function SettingsPage() {
       setUsername(user.user_metadata?.username || user.user_metadata?.full_name || '');
       setEmail(user.email || '');
       fetchThemePreference();
-      fetchUserRole();
+      fetchuserPlan();
     }
   }, [user]);
 
-  // Debug log for userRole changes
+  // Debug log for userPlan changes
   useEffect(() => {
-  }, [userRole]);
+  }, [userPlan]);
 
   const fetchThemePreference = async () => {
     try {
@@ -94,16 +94,16 @@ export default function SettingsPage() {
     }
   };
 
-  const fetchUserRole = async () => {
+  const fetchuserPlan = async () => {
     try {
       const { data, error } = await supabase
-        .from('user_roles')
-        .select('role')
+        .from('subscriptions')
+        .select('plan')
         .eq('user_id', user.id)
         .single();
 
       if (error) throw error
-      setUserRole(data.role);
+      setuserPlan(data.plan);
 
     } catch (error) {
       console.error('Unexpected error fetching user role:', error);
@@ -210,7 +210,7 @@ export default function SettingsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to cancel, please contact support.');
       setMessage({ type: 'success', text: 'Subscription cancelled.' });
-      fetchUserRole();
+      fetchuserPlan();
     } catch (err) {
       setMessage({ type: 'error', text: err.message });
     } finally {
@@ -527,7 +527,7 @@ export default function SettingsPage() {
             </Typography>
             <Typography className="text-primary">
               <strong>Role:</strong>{' '}
-              {userRole || 'Not set'}
+              {userPlan || 'Not set'}
             </Typography>
           </Stack>
         </Paper>
@@ -549,9 +549,9 @@ export default function SettingsPage() {
           </Typography>
           <Stack spacing={2}>
             <Typography className="text-primary">
-              <strong>Current Plan:</strong> {userRole === 'pro' ? 'Pro' : 'Free'}
+              <strong>Current Plan:</strong> {userPlan === 'pro' ? 'Pro' : 'Free'}
             </Typography>
-            {userRole === 'pro' && (
+            {userPlan === 'pro' && (
               <Button
                 variant="outlined"
                 onClick={() => setShowCancelDialog(true)}

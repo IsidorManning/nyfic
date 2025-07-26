@@ -11,7 +11,8 @@ const UnderlineLink = ({
   iconSize = 24,
   tooltipText = 'View detailed analysis',
   icon: Icon = IconChartBar,
-  text
+  text,
+  noText = false,
 }) => {
   return (
     <CustomTooltip title={tooltipText}>
@@ -24,9 +25,11 @@ const UnderlineLink = ({
           size={iconSize}
           className="text-white group-hover:text-[#CEABB1] transition-all duration-200 ease-in-out"
         />
-        <ResponsiveText variant="p" className="text-lg font-semibold">
-          {text || `View Your ${analysisType} Analysis`}
-        </ResponsiveText>
+        {!noText && (
+          <ResponsiveText variant="p" className="text-lg font-semibold">
+            {text || `View Your ${analysisType} Analysis`}
+          </ResponsiveText>
+        )}
       </Link>
     </CustomTooltip>
   );

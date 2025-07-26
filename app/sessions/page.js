@@ -349,23 +349,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center flex-col bg-black justify-center mt-[-20px]">
-      {/* Link to Time Analysis */}
-      <AnalysisLink
-        icon={IconChartBar}
-        analysisType="Time"
-        href="/analytics/#time-analysis"
-        className="ml-4 z-[30] absolute top-[120px]"
-        tooltipText="View detailed insights about your study time patterns"
-      />
-      {/* Link to Session History */}
-      <AnalysisLink
-        icon={IconList}
-        analysisType="History"
-        href="/history"
-        className="ml-4 z-[30] absolute top-[160px]"
-        tooltipText="View past sessions"
-      />
+    <div className="pb-16 min-h-screen flex items-center flex-col bg-black justify-center mt-[-20px]">
       <div className="w-[80vw] px-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
 
         <div className="bg-black rounded-3xl justify-center shadow-lg flex flex-col items-center sm:ml-8">
@@ -421,7 +405,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
             )}
           </div>
 
-          <div className="h-px bg-transparent mb-8 border-theme"></div>
+          <div className="h-px bg-transparent mb-4 border-theme"></div>
 
           <div className="flex flex-col items-center gap-4 z-[30]">
             {!isBreak && !isPomodoro && (
@@ -579,6 +563,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
         </div>
       </div>
 
+
       {/* Pomodoro Settings Sidebar */}
       {showPomodoroSettings && (
         <div
@@ -603,6 +588,25 @@ const Timer = ({ initialDuration, initialTopic }) => {
           topic={completedTopic}
         />
       )}
+
+      <div className="flex justify-center flex-row ml-8 mt-8">
+        <AnalysisLink
+          icon={IconList}
+          analysisType="History"
+          href="/history"
+          tooltipText="View past sessions"
+          className='mr-2'
+          noText={true}
+        />
+        <AnalysisLink
+          icon={IconChartBar}
+          analysisType="Time"
+          href="/analytics/#time-analysis"
+          tooltipText="View detailed insights about your study time patterns"
+          noText={true}
+        />
+      </div>
+
     </div>
   );
 };

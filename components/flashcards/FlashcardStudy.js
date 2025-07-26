@@ -54,7 +54,7 @@ const FlashcardStudy = ({ cards, topicId, setId, onFinish }) => {
 
   const card = quiz.currentCard;
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 flex justyfi-center items-center flex-col">
       <Flashcard question={card.question} answer={card.answer} />
       <div className="flex justify-center gap-4">
         <Button variant="outlined" onClick={() => quiz.answer(false)} sx={{ color: 'white', borderColor: '#CEABB1' }}>I was wrong</Button>

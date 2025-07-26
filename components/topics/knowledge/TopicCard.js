@@ -204,7 +204,7 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
               <div className="w-full bg-mbg-3 rounded-full h-2">
                 <motion.div
                   initial={{ width: 0 }}
-                  animate={{ width: `${(averageRating / 5) * 100}%` }}
+                  animate={{ width: `${(averageRating / 10) * 100}%` }}
                   transition={{ duration: 0.5, ease: "easeOut" }}
                   className="bg-yellow-400 h-2 rounded-full"
                 />

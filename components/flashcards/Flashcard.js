@@ -1,9 +1,9 @@
 "use client";
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 const cardStyle =
-  "w-full h-48 md:h-56 flex items-center justify-center text-center border border-theme rounded-lg cursor-pointer select-none";
+  "absolute inset-0 flex items-center justify-center text-center border border-theme rounded-lg bg-black text-white";
 
 const Flashcard = ({ question, answer }) => {
   const [flipped, setFlipped] = useState(false);
@@ -11,33 +11,16 @@ const Flashcard = ({ question, answer }) => {
   return (
     <div
       onClick={() => setFlipped((f) => !f)}
-      style={{ perspective: 1000 }}
+      className="relative w-128 h-48 md:h-56 p-8 cursor-pointer perspective-1000 select-none"
     >
-      <AnimatePresence initial={false} mode="wait">
-        {flipped ? (
-          <motion.div
-            key="answer"
-            initial={{ rotateY: -180 }}
-            animate={{ rotateY: 0 }}
-            exit={{ rotateY: 180 }}
-            transition={{ duration: 0.5 }}
-            className={`${cardStyle} bg-black text-white backface-hidden`}
-          >
-            {answer}
-          </motion.div>
-        ) : (
-          <motion.div
-            key="question"
-            initial={{ rotateY: 180 }}
-            animate={{ rotateY: 0 }}
-            exit={{ rotateY: -180 }}
-            transition={{ duration: 0.5 }}
-            className={`${cardStyle} bg-black text-white backface-hidden`}
-          >
-            {question}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <motion.div
+        className="relative w-full h-full preserve-3d"
+        animate={{ rotateY: flipped ? 180 : 0 }}
+        transition={{ duration: 0.6 }}
+      >
+        <div className={`${cardStyle} backface-hidden`}>{question}</div>
+        <div className={`${cardStyle} rotate-y-180 backface-hidden`}>{answer}</div>
+      </motion.div>
     </div>
   );
 };

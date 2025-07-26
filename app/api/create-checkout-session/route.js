@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 
-const stripe = new Stripe(process.env.SANDBOX_STRIPE_SECRET_KEY);
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 export async function POST(req) {
   const auth = await authenticateRequest(req);
@@ -18,7 +18,7 @@ export async function POST(req) {
       mode: 'subscription',
       line_items: [
         {
-          price: process.env.SANDBOX_STRIPE_PRO_PLAN_PRICE_ID,
+          price: process.env.STRIPE_PRO_PLAN_PRICE_ID,
           quantity: 1,
         },
       ],

@@ -51,7 +51,7 @@ export default function Signup() {
     try {
       const { data, error } = await signUp({ email, password, username });
       if (error) throw error;
-      
+
       // Add user to user_roles table with default 'user' role
       const { error: roleError } = await supabase
         .from('user_roles')
@@ -59,8 +59,15 @@ export default function Signup() {
           { user_id: data.user.id, role: 'user' }
         ]);
 
-      if (roleError) throw roleError;
-      
+      // Add user to subscriptions table with default 'free' role
+      const { error: subError } = await supabase
+        .from('subscriptions')
+        .insert([
+          { user_id: data.user.id, plan: 'free' }
+        ]);
+
+      if (subError) throw subError;
+
       // Redirect to dashboard on successful signup
       router.push('/');
     } catch (error) {
@@ -68,7 +75,7 @@ export default function Signup() {
         setError('An account with this email already exists. Please sign in or use a different email.');
       } else {
         setError(error.message);
-      }    
+      }
     } finally {
       setLoading(false);
     }
@@ -84,7 +91,7 @@ export default function Signup() {
             access_type: 'offline',
             prompt: 'consent',
           },
-          scopes: provider === 'google' ? 'openid email profile' : undefined          
+          scopes: provider === 'google' ? 'openid email profile' : undefined
         }
       });
       if (error) throw error;
@@ -330,7 +337,7 @@ export default function Signup() {
             >
               {loading ? 'Creating account...' : 'Create account'}
             </Button>
-            
+
             <p className='text-white p-[10px]'>
               By creating an account or using our services, you agree to be bound by our terms of service (see &quot;Privacy Policy&quot; below).
             </p>
@@ -355,10 +362,10 @@ export default function Signup() {
             </Box>
           </Box>
           <Box sx={{ textAlign: 'center', mt: 2 }}>
-              <Link href="/privacy" className="underline" style={{ color: 'inherit' }}>
-                Privacy Policy
-              </Link>
-            </Box>
+            <Link href="/privacy" className="underline" style={{ color: 'inherit' }}>
+              Privacy Policy
+            </Link>
+          </Box>
         </Paper>
       </Box>
     </Container>

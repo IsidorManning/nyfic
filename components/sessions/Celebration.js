@@ -7,6 +7,7 @@ import { IconButton, Button, Stack } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
+import { CustomDateField } from '../ui';
 
 const Celebration = ({ isVisible, onClose, topic }) => {
   const { user } = useAuth();
@@ -175,7 +176,7 @@ const Celebration = ({ isVisible, onClose, topic }) => {
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: 20, opacity: 0 }}
                 transition={{ duration: 0.3 }}
-                className="mt-6 bg-black/80 border border-[#CEABB1] rounded-lg p-4"
+                className="mt-6 bg-black/80  rounded-lg p-4"
               >
                 <h3 className="text-white text-lg mb-4">Update Knowledge & Next Review Session</h3>
                 <Stack spacing={2}>
@@ -184,15 +185,14 @@ const Celebration = ({ isVisible, onClose, topic }) => {
                   <KnowledgeAspect label="Problem-Solving Ability" value={values.problem_solving} onChange={handleChange('problem_solving')} />
                   <KnowledgeAspect label="Recent Practice" value={values.recent_practice} onChange={handleChange('recent_practice')} />
                 </Stack>
-                <div className="mt-4 text-right">
-                  <label className="block text-sm text-white mb-1">Next Review Date</label>
-                  <input
-                    type="date"
-                    value={nextReview}
-                    onChange={(e) => setNextReview(e.target.value)}
-                    className="bg-black-2 border border-mbg-3 rounded px-2 py-1 text-white text-sm"
-                  />
-                </div>
+
+                <CustomDateField
+                  label="Next Review Date"
+                  value={nextReview}
+                  onChange={(date) => setNextReview(date ? date.format('YYYY-MM-DD') : '')}
+                  defaultDate={nextReview}
+                  sx={{ mt: 2, mb: 2, width: '50%' }}
+                />
                 <div className="flex justify-end gap-2 mt-4">
                   <Button variant="text" onClick={() => setShowUpdate(false)} sx={{ color: 'white' }}>Cancel</Button>
                   <Button

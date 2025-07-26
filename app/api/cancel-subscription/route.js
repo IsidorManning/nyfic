@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 
-const stripe = new Stripe(process.env.SANDBOX_STRIPE_SECRET_KEY, {
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: '2024-04-10',
 });
 
@@ -28,8 +28,8 @@ export async function POST(req) {
     await stripe.subscriptions.del(subscriptionId);
 
     await auth.supabase
-      .from('user_roles')
-      .update({ role: 'user' })
+      .from('subscriptions')
+      .update({ plan: 'free' })
       .eq('user_id', auth.user.id);
 
     return NextResponse.json({ success: true });
