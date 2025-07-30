@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
 import { CustomDateField, CustomTextField } from '../ui';
+import { IconArrowDown } from '@tabler/icons-react';
 
 const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '', onNotesSave }) => {
   const { user } = useAuth();
@@ -201,7 +202,8 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
                     '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 },
                   }}
                 >
-                  Update Knowledge
+                  Click to Update Knowledge
+                  <IconArrowDown className='ml-2 w-5' />
                 </Button>
               )}
 
@@ -215,6 +217,9 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
                     backgroundColor: 'rgba(255, 255, 255, 0.08)',
                   },
                   transition: 'all 0.2s ease-in-out',
+                  position: 'absolute',
+                  top: '5px',
+                  right: '5px',
                 }}
               >
                 <IconX size={24} />

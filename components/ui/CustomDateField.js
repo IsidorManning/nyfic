@@ -39,6 +39,7 @@ const CustomDateField = ({
         onChange={handleChange}
         value={value ? dayjs(value) : internal}
         InputLabelProps={{ shrink: true }}
+        slotProps={{ dialog: { disableScrollLock: true } }}
         {...props}
         sx={{
           border: '1px solid #CEABB1',

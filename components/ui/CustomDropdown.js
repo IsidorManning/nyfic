@@ -28,6 +28,7 @@ const CustomDropdown = ({ label, options = [], value, onChange, sx = {}, ...prop
         '& .MuiSvgIcon-root': { color: 'white' },
       }}
       MenuProps={{
+        disableScrollLock: true,
         PaperProps: {
           sx: {
             bgcolor: 'black',

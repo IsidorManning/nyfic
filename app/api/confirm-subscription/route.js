@@ -24,10 +24,16 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Subscription not active' }, { status: 400 });
     }
 
-    await supabase
+    const customerId = checkout.subscription?.customer || checkout.customer;
+    const update = { plan: 'pro' };
+    if (customerId) update.stripe_customer_id = customerId;
+
+    const { data, err } = await supabase
       .from('subscriptions')
-      .update({ role: 'pro' })
+      .update(update)
       .eq('user_id', user.id);
+
+    if (err) throw err
 
     return NextResponse.json({ success: true });
   } catch (err) {

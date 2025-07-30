@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
-import { CustomButton } from '@/components/ui';
+import { CustomButton, LoadingIndicator } from '@/components/ui';
 import Link from 'next/link';
 
 export default function PricingPage() {
@@ -35,6 +35,7 @@ export default function PricingPage() {
     'Everything in Free',
     'Higher material upload limit',
     'Unlimited AI calls',
+    'Advanced analytics',
   ];
 
   return (
@@ -69,7 +70,7 @@ export default function PricingPage() {
             disabled={loading}
             className="bg-pink text-pink font-semibold py-2 rounded hover:opacity-90 disabled:opacity-70"
           >
-            {loading ? 'Loading...' : 'Buy Pro'}
+            {loading ? <LoadingIndicator /> : 'Buy Pro'}
           </CustomButton>
         </div>
       </div>

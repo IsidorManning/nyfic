@@ -8,30 +8,23 @@ export default function PrivacyPolicy() {
   return (
     <div className="min-h-screen bg-black text-white py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto space-y-6">
-        <h1 className="text-3xl font-bold text-pink">Privacy Policy & Terms of Service</h1>
+        <h1 className="text-3xl font-bold text-pink">Privacy Policy</h1>
         <p className='text-sm font-bold'>
-          Last Updated: 21 June 2025 (06-21-2025)
+          Last Updated: 30 July 2025 (07-30-2025)
         </p>
         <p>
-          We use Sign in with Google and Github to authenticate users. We only access your name and
-          email. We do not share your data with third parties.
+          We use Sign in with Google and GitHub to authenticate users.
+          Your name and email are stored in our Supabase database and
+          are not shared with third parties.
         </p>
-        <h2 className="text-2xl font-semibold">Acceptance of Terms</h2>
-        <ul className="list-disc list-outside space-y-2">
-          <li>By accessing or using Nyfic.app (the “Service”), whether through the website on your desktop, mobile, or any related software, you (“you” or “User”) agree to be bound by these Terms of Service (“Terms”). If you do not agree to all of these Terms, you may not access or use the Service.</li>
-          <li>We may modify these Terms at any time. When changes are made, we’ll update the “Last Updated” date above and notify you. Continued use of the Service after notice constitutes acceptance of the revised Terms.</li>
-        </ul>
-        
-        <h3 className="text-xl font-semibold">Age Requirement & Parental Consent</h3>
-        <ul className="list-disc list-outside space-y-2">
-          <li>If you are under 13 (U.S.) or under 16 (EU/EEA), you must obtain verifiable parental permission before providing us with any personal data.</li>
-          <li>Parents may review or delete their child’s data by contacting us at contact@nyfic.app.</li>
-        </ul>
         <h2 className="text-2xl font-semibold">Data We Collect</h2>
         <ul className="list-disc list-outside space-y-2">
           <li>Authentication info (name, email via OAuth)</li>
           <li>Profile data (avatar, preferences, study logs)</li>
-          <li>Additional profile or usage data stored via Supabase (study logs, preferences, etc.).</li>
+          <li>Additional usage data stored via Supabase such as study logs and preferences</li>
+          <li>AI conversation history and message counts</li>
+          <li>Files you upload, stored in Supabase Buckets</li>
+          <li>Subscription status and related Stripe identifiers</li>
           <li>Cookies & analytics (essential vs. optional)</li>
           <li>User-provided content (feedback, messages)</li>
         </ul>
@@ -39,13 +32,48 @@ export default function PrivacyPolicy() {
         <ul className="list-disc list-outside space-y-2">
           <li>Authenticating users via Google and GitHub OAuth and Supabase.</li>
           <li>Storing sessions or caching login tokens.</li>
-          <li>Improving the app, providing user support and sending emails through services like Resend.</li>
+          <li>Providing AI mentor conversations and flashcard generation via OpenAI’s ChatGPT API.</li>
+          <li>Tracking usage metrics to improve the app and personalize your learning experience.</li>
+          <li>Processing subscription payments and renewals through Stripe.</li>
+          <li>Allowing you to start or cancel your plan from the Settings page.</li>
+          <li>Sending service-related emails through providers like Resend.</li>
         </ul>
+
+
+        <h2 className="text-2xl font-semibold">Legal Basis for Processing</h2>
+        <p>
+          We process your personal data only when we have a legal reason to do so. This may be
+          {` `} <strong>your consent</strong>, the <strong>performance of a contract</strong> (for example, to deliver the service
+          you have requested) or compliance with our <strong>legal obligations</strong>.
+        </p>
+
+        <h2 className="text-2xl font-semibold">AI Data Handling</h2>
+        <p>
+          Your conversation data is sent securely to OpenAI’s servers to generate responses. We do not use your
+          prompts or files to train our own models or repurpose them for unrelated features.
+        </p>
+
+        <h2 className="text-2xl font-semibold">Data Retention</h2>
+        <p>
+          We retain your personal data while your account is active or as long as needed to provide our services.
+          Deleting your account from the Settings page triggers removal of associated data within 30 days.
+        </p>
+
+        <h2 className="text-2xl font-semibold">Data Hosting & Transfers</h2>
+        <p>
+          Our Supabase database is hosted in the EU, which means your data is processed and stored within the
+          European Economic Area. Some processors such as OpenAI and Stripe may store data in the United States,
+          and we rely on their Data Processing Addendums and standard contractual clauses for these transfers.
+        </p>
+
         <h2 className="text-2xl font-semibold">Third-Party Sharing</h2>
         <ul className="list-disc list-outside space-y-2">
           <li>Supabase hosts our database and processes user data on our behalf.</li>
+          <li>Supabase Buckets store your uploaded files.</li>
           <li>If we send emails via a service such as Resend, your name and email may be shared with them.</li>
-          <li>Google and GitHub is used for authentication and may set its own cookies.</li>
+          <li>OpenAI processes your messages to provide AI responses.</li>
+          <li>Stripe handles subscription billing information.</li>
+          <li>Google and GitHub are used for authentication and may set their own cookies.</li>
         </ul>
 
         <h2 className="text-2xl font-semibold">User Rights</h2>
@@ -65,7 +93,10 @@ export default function PrivacyPolicy() {
         <h2 className="text-2xl font-semibold">Cookies</h2>
         <ul className="list-disc list-outside space-y-2">
           <li>Essential cookies are required for authentication and site security.</li>
-          <li>Optional cookies may be used for analytics to improve the app.</li>
+          <li>
+            Optional analytics cookies help us understand usage patterns. We obtain your consent for these
+            cookies through the banner displayed when you first visit the app.
+          </li>
           <li>Supabase, Google and Resend may also set their own cookies.</li>
           <li>You can manage or delete cookies in your browser settings.</li>
         </ul>

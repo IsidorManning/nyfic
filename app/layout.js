@@ -6,7 +6,7 @@ import { AuthProvider } from '@/lib/AuthContext';
 import { TimerProvider } from '@/lib/TimerContext';
 import ThemeRegistry from '@/components/ThemeRegistry';
 import { AIPanelProvider } from '@/lib/AIPanelContext';
-import AIOverlay from '@/components/ai/ChatSiderbar';
+import AIOverlay from '@/components/ai/ChatSidebar';
 
 const inter = Inter({
   subsets: ["latin"],

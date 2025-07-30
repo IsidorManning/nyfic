@@ -23,6 +23,7 @@ import {
   IconEyeOff,
 } from '@tabler/icons-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import UpgradeButton from '@/components/UpgradeButton';
 
 export default function SettingsPage() {
   const { user, session } = useAuth();
@@ -565,7 +566,7 @@ export default function SettingsPage() {
             <Typography className="text-primary">
               <strong>Current Plan:</strong> {userPlan === 'pro' ? 'Pro' : 'Free'}
             </Typography>
-            {userPlan === 'pro' && (
+            {userPlan === 'pro' ? (
               <Button
                 variant="outlined"
                 onClick={() => setShowCancelDialog(true)}
@@ -581,6 +582,8 @@ export default function SettingsPage() {
               >
                 {cancelLoading ? 'Cancelling...' : 'Cancel Subscription'}
               </Button>
+            ) : (
+              <UpgradeButton />
             )}
           </Stack>
           <ConfirmDialog

@@ -13,6 +13,7 @@ import {
   Typography,
 } from '@mui/material';
 import Link from 'next/link';
+import { LoadingIndicator } from '@/components/ui';
 
 export default function Signup() {
   const [email, setEmail] = useState('');
@@ -335,11 +336,13 @@ export default function Signup() {
                 },
               }}
             >
-              {loading ? 'Creating account...' : 'Create account'}
+              {loading ? <LoadingIndicator /> : 'Create account'}
             </Button>
 
             <p className='text-white p-[10px]'>
-              By creating an account or using our services, you agree to be bound by our terms of service (see &quot;Privacy Policy&quot; below).
+              By creating an account or using our services, you agree to our{' '}
+              <Link href="/terms" className="underline">Terms of Service</Link> and{' '}
+              <Link href="/privacy" className="underline">Privacy Policy</Link>.
             </p>
 
             <Box sx={{ textAlign: 'center' }}>
@@ -360,11 +363,6 @@ export default function Signup() {
                 </Button>
               </Typography>
             </Box>
-          </Box>
-          <Box sx={{ textAlign: 'center', mt: 2 }}>
-            <Link href="/privacy" className="underline" style={{ color: 'inherit' }}>
-              Privacy Policy
-            </Link>
           </Box>
         </Paper>
       </Box>

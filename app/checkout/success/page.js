@@ -1,11 +1,8 @@
+"use client"
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
-
-export const metadata = {
-  title: 'Checkout Success',
-};
 
 export default function CheckoutSuccess() {
   const searchParams = useSearchParams();
@@ -36,8 +33,8 @@ export default function CheckoutSuccess() {
   }, [sessionId, session]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center mb-20 text-white">
-      <h1 className="text-3xl font-bold text-pink mb-4">Thank you for upgrading!</h1>
+    <div className="min-h-screen flex flex-col items-center justify-center pb-40 text-white">
+      <h1 className="text-3xl font-bold text-pink mb-4">Thank you for your support!</h1>
       <p className="mb-6 text-center">Your payment was successful. You now have access to Nyfic Pro features.</p>
       {updating && <p className="mb-4">Activating your subscription...</p>}
       <Link href="/dashboard" className="text-pink underline">

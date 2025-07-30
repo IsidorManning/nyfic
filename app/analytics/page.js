@@ -51,6 +51,9 @@ import AddedTimeAnalytics from '@/components/analytics/AddedTimeAnalytics';
 import AIUsageAnalytics from '@/components/analytics/AIUsageAnalytics';
 import FlashcardOverview from '@/components/analytics/FlashcardOverview';
 import QuizAnalytics from '@/components/analytics/QuizAnalytics';
+import ProOnlyWrapper from '@/components/ProOnlyWrapper';
+import { LoadingIndicator } from '@/components/ui';
+import NewPing from '@/components/NewPing';
 
 export default function AnalyticsPage() {
   const { user } = useAuth();
@@ -193,7 +196,7 @@ export default function AnalyticsPage() {
   if (loading) {
     return (
       <div className="p-2 sm:p-8 pt-24">
-        <div className="text-white">Loading analytics...</div>
+        <LoadingIndicator radius={30} dotSize={10} />
       </div>
     );
   }
@@ -226,8 +229,13 @@ export default function AnalyticsPage() {
               <WeeklyPatterns data={weeklyData} />
             </div>
             <FocusMetrics data={focusData} />
-            <EfficiencyMetrics data={efficiencyMetrics} />
-            <AddedTimeAnalytics data={addedTimeData} />
+
+            <ProOnlyWrapper plan={plan}>
+              <EfficiencyMetrics data={efficiencyMetrics} />
+            </ProOnlyWrapper>
+            <ProOnlyWrapper plan={plan}>
+              <AddedTimeAnalytics data={addedTimeData} />
+            </ProOnlyWrapper>
           </CustomAccordion>
 
           {/* Streak & Consistency Section */}
@@ -257,11 +265,13 @@ export default function AnalyticsPage() {
             expandedSection={expandedSection}
             setExpandedSection={setExpandedSection}
           >
-            <LearningEfficiency
-              sessions={monthlySessions}
-              topics={topicData}
-              currentMonth={currentMonth}
-            />
+            <ProOnlyWrapper plan={plan}>
+              <LearningEfficiency
+                sessions={monthlySessions}
+                topics={topicData}
+                currentMonth={currentMonth}
+              />
+            </ProOnlyWrapper>
           </CustomAccordion>
 
           {/* Topic Analysis Section */}
@@ -276,7 +286,9 @@ export default function AnalyticsPage() {
             <TopicDistribution data={topicDistributionData} />
             <TopicKnowledge data={topicData} />
             <LearningPath data={learningPathData} />
-            <AdvancedTopicAnalysis data={topicData} />
+            <ProOnlyWrapper plan={plan}>
+              <AdvancedTopicAnalysis data={topicData} />
+            </ProOnlyWrapper>
           </CustomAccordion>
 
           {/* Goal Analysis Section */}
@@ -288,30 +300,39 @@ export default function AnalyticsPage() {
             expandedSection={expandedSection}
             setExpandedSection={setExpandedSection}
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <GoalCompletionRate goals={goalsData} />
-              <GoalTypeDistribution goals={goalsData} />
-              <AverageCompletionTime goals={goalsData} />
-              <StreakAnalysis goals={goalsData} />
-            </div>
-            <GoalAnalytics goalsData={goalsData} />
+            <ProOnlyWrapper plan={plan}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <GoalCompletionRate goals={goalsData} />
+                <GoalTypeDistribution goals={goalsData} />
+                <AverageCompletionTime goals={goalsData} />
+                <StreakAnalysis goals={goalsData} />
+              </div>
+              <GoalAnalytics goalsData={goalsData} />
+            </ProOnlyWrapper>
           </CustomAccordion>
 
           {/* Flashcards & AI Section */}
-          <CustomAccordion
-            id="ai-flashcards"
-            title="Flashcards & AI"
-            subtitle="Insights into flashcard usage and quiz performance"
-            icon={IconBrain}
-            expandedSection={expandedSection}
-            setExpandedSection={setExpandedSection}
-          >
-            <AIUsageAnalytics data={aiUsage} />
-            <FlashcardOverview sets={flashcardSets} flashcards={flashcards} />
-            {plan === 'pro' && (
-              <QuizAnalytics attempts={quizAttempts} sets={flashcardSets} />
-            )}
-          </CustomAccordion>
+          <div className='relative'>
+            <NewPing />
+            <CustomAccordion
+              id="ai-flashcards"
+              title="Flashcards & AI"
+              subtitle="Insights into flashcard usage and quiz performance"
+              icon={IconBrain}
+              expandedSection={expandedSection}
+              setExpandedSection={setExpandedSection}
+            >
+
+              <ProOnlyWrapper plan={plan}>
+                <AIUsageAnalytics data={aiUsage} />
+              </ProOnlyWrapper>
+              <FlashcardOverview sets={flashcardSets} flashcards={flashcards} />
+              <ProOnlyWrapper plan={plan}>
+                <QuizAnalytics attempts={quizAttempts} sets={flashcardSets} />
+              </ProOnlyWrapper>
+            </CustomAccordion>
+          </div>
+
         </div>
       </div>
     </div>

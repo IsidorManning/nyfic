@@ -7,7 +7,7 @@ import { fetchMaterials, deleteMaterial } from '@/lib/utils/materialUtils';
 import { fetchFlashcards, generateFlashcardsFromMaterial } from '@/lib/utils/flashcardUtils';
 import MaterialUploadSidebar from '@/components/materials/MaterialUploadSidebar';
 import MaterialCard from '@/components/materials/MaterialCard';
-import FlashcardSetSidebar from '@/components/flashcards/FlashcardSetSidebar';
+import FlashcardSetSidebar from '@/components/flashcards/FlashcardSidebar';
 import FlashcardStudy from '@/components/flashcards/FlashcardStudy';
 import useFlashcards from '@/lib/hooks/useFlashcards';
 import CustomTooltip from '@/components/CustomTooltip';
@@ -43,6 +43,7 @@ export default function MaterialsPage() {
       console.error('Invalid material URL', e);
     }
     await deleteMaterial(id, path);
+    // Remove the embedding for this material so it no longer appears in search
     const { data: sessionData } = await supabase.auth.getSession();
     await requestEmbeddingUpdate(
       'materials',

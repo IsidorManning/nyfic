@@ -14,6 +14,7 @@ import {
 import { CustomButton, CustomDropdown, CustomDateField } from '@/components/ui';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
+import { LoadingIndicator } from '@/components/ui';
 
 const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallenge }) => {
   const { user } = useAuth();
@@ -41,8 +42,9 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
     challenge_requirements: '',
     ...editingGoal
   });
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const formattedData = {
       ...formData,
@@ -63,7 +65,9 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
       delete formattedData.challenge_requirements;
     }
 
-    onSave(formattedData);
+    setSaving(true);
+    await onSave(formattedData);
+    setSaving(false);
   };
 
   const handleGoalTypeChange = (e) => {
@@ -357,8 +361,9 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
             startIcon={<IconCalendar size={20} />}
             fullWidth
             sx={{ py: 1.5, bgcolor: '#CEABB1', color: 'black' }}
+            disabled={saving}
           >
-            {editingGoal ? "Update Goal" : "Create Goal"}
+            {saving ? <LoadingIndicator /> : editingGoal ? "Update Goal" : "Create Goal"}
           </CustomButton>
         </Stack>
       </Box>

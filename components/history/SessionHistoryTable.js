@@ -1,5 +1,6 @@
 "use client";
 import React from 'react';
+import { LoadingIndicator } from '@/components/ui';
 
 const formatSeconds = (sec = 0) => {
   const h = Math.floor(sec / 3600);
@@ -10,7 +11,7 @@ const formatSeconds = (sec = 0) => {
 
 const SessionHistoryTable = ({ sessions, loading }) => {
   if (loading) {
-    return <div className="text-white">Loading history...</div>;
+    return <LoadingIndicator text="Loading history" />;
   }
 
   if (!sessions || sessions.length === 0) {

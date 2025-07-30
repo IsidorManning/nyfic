@@ -2,9 +2,44 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { supabase } from '@/lib/supabaseClient';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+export async function handleEvent(event, client = supabase) {
+  switch (event.type) {
+    case 'checkout.session.completed':
+    case 'invoice.paid': {
+      const data = event.data.object;
+      const customer = data.customer;
+      if (!customer) break;
+      const update = {
+        status: 'active',
+        current_period_end: new Date(data.current_period_end * 1000).toISOString(),
+      };
+      await client
+        .from('subscriptions')
+        .update(update)
+        .eq('stripe_customer_id', customer);
+      break;
+    }
+    case 'customer.subscription.deleted': {
+      const data = event.data.object;
+      const customer = data.customer;
+      if (!customer) break;
+      const update = {
+        status: 'canceled',
+        plan: 'free'
+      };
+      await client
+        .from('subscriptions')
+        .update(update)
+        .eq('stripe_customer_id', customer);
+      break;
+    }
+    default:
+      console.log(`Unhandled event type ${event.type}`);
+  }
+}
 
 export async function POST(req) {
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
   const sig = req.headers.get('stripe-signature');
   const buf = await req.arrayBuffer();
 
@@ -21,25 +56,7 @@ export async function POST(req) {
   }
 
   try {
-    switch (event.type) {
-      case 'checkout.session.completed':
-      case 'invoice.paid': {
-        const data = event.data.object;
-        const customer = data.customer;
-        if (!customer) break;
-        const update = {
-          status: 'active',
-          current_period_end: new Date(data.current_period_end * 1000).toISOString(),
-        };
-        await supabase
-          .from('subscriptions')
-          .update(update)
-          .eq('stripe_customer_id', customer);
-        break;
-      }
-      default:
-        console.log(`Unhandled event type ${event.type}`);
-    }
+    await handleEvent(event);
     return NextResponse.json({ received: true });
   } catch (err) {
     console.error('Webhook handler failed', err);

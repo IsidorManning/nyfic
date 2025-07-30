@@ -6,7 +6,7 @@ import {
   Typography,
   Alert
 } from '@mui/material';
-import Link from 'next/link';
+import LimitMessage from '../LimitMessage';
 import { IconCheck } from '@tabler/icons-react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { uploadMaterialFile, insertMaterial } from '@/lib/utils/materialUtils';
@@ -45,8 +45,7 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
     setUploading(true);
     const file = acceptedFiles[0];
     const isPdf = file.type === 'application/pdf';
-    const isImage = file.type.startsWith('image/');
-    if (!isPdf && !isImage) {
+    if (!isPdf) {
       setError('Only PDF files are allowed');
       setUploading(false);
       return;
@@ -54,10 +53,9 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
     const allowed = await canUploadFile(user.id, file.size);
     if (!allowed) {
       setError(
-        <>Upload limit reached.{' '}
-          <Link href="/pricing" className="underline text-pink">Upgrade</Link>{' '}
-          to increase your quota.
-        </>
+        <LimitMessage
+          message="Upload limit reached. Increase your quota."
+        />
       );
       setUploading(false);
       return;
@@ -95,6 +93,8 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
     setUploading(false);
     if (data) {
       const { data: sessionData } = await supabase.auth.getSession();
+      // New material successfully saved. Generate/update the embedding so the
+      // user can later search this material using semantic queries.
       await requestEmbeddingUpdate(
         'materials',
         data,

@@ -24,9 +24,11 @@ export async function POST(req) {
 
   // 2. Parse incoming chat messages
   let clientMessages = [];
+  let conversationId = null;
   try {
     const body = await req.json();
     clientMessages = Array.isArray(body.messages) ? body.messages : [];
+    conversationId = body.conversationId || null;
   } catch {
     clientMessages = [];
   }
@@ -41,12 +43,12 @@ export async function POST(req) {
       {
         summary: `Hey, curious learner! What do you want to talk about?
 
-Here are a few things I can do for you:
-- Summarize your current study habits
-- Help you plan your next study week
-- Generate flashcards from your materials
-- Recommend topics based on your study patterns
-- Reflect with you on what’s working or not`
+        Here are a few things I can do for you:
+        - Summarize your current study habits
+        - Help you plan your next study week
+        - Generate flashcards from your materials
+        - Recommend topics based on your study patterns
+        - Reflect with you on what’s working or not`
       },
       { status: 200 }
     );
@@ -102,9 +104,28 @@ Here are a few things I can do for you:
 
   const text = chat.choices?.[0]?.message?.content.trim() || '';
   const userMsgForLog = clientMessages.at(-1)?.content || '';
-  const isNewConversation = clientMessages.length === 1;
-  await recordMentorMessage(user.id, userMsgForLog, null, isNewConversation, supabase);
+  let newConversationId = conversationId;
+  const isNewConversation = !conversationId && clientMessages.length === 1;
+  if (isNewConversation) {
+    const { data } = await supabase
+      .from('ai_conversations')
+      .insert({ user_id: user.id })
+      .select('id')
+      .single();
+    newConversationId = data?.id || null;
+  }
 
-  // 9. Return the AI’s reply
-  return NextResponse.json({ summary: text }, { status: 200 });
+  await recordMentorMessage(
+    user.id,
+    userMsgForLog,
+    newConversationId,
+    isNewConversation,
+    supabase
+  );
+
+  // 9. Return the AI’s reply and conversation id
+  return NextResponse.json(
+    { summary: text, conversationId: newConversationId },
+    { status: 200 }
+  );
 }

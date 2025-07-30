@@ -26,7 +26,11 @@ const Footer = () => {
           </div>
           <div className="mt-4 text-sm">
             <Link href="/privacy" className="underline text-pink">
-              Privacy Policy &amp; Terms
+              Privacy Policy
+            </Link>
+            {" | "}
+            <Link href="/terms" className="underline text-pink">
+              Terms of Service
             </Link>
           </div>
 

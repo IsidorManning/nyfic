@@ -1,6 +1,6 @@
 "use client"
-
 import React from 'react';
+import { LoadingIndicator } from '@/components/ui';
 
 const TopicPanel = ({ topics, loading, onSelect }) => (
   <div className="w-56 p-3">
@@ -10,7 +10,9 @@ const TopicPanel = ({ topics, loading, onSelect }) => (
     </div>
     <div className="no-scrollbar space-y-1 max-h-[200px]">
       {loading ? (
-        <div className="px-3 py-2 text-white/60 text-center text-sm">Loading topics...</div>
+        <div className="px-3 py-2 text-center">
+          <LoadingIndicator text="Loading topics" />
+        </div>
       ) : topics.length === 0 ? (
         <div className="px-3 py-2 text-white/60 text-center text-sm">No topics found</div>
       ) : (

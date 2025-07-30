@@ -1,8 +1,19 @@
 // app/api/update-embeddings/route.js
+//
+// API endpoint used by the client to update or remove text embeddings when a
+// user creates, edits or deletes their data. Authentication is required so the
+// route verifies the Supabase session token before delegating to
+// `handleEmbeddingUpdate`.
 import { NextResponse } from 'next/server';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 import { handleEmbeddingUpdate } from '@/lib/server/embeddingUtils';
 
+/**
+ * Handle POST requests to update or delete embeddings. The request body must
+ * include `table`, `record` and optional `action`. After verifying the user's
+ * session token we call `handleEmbeddingUpdate` with a Supabase client scoped to
+ * that user.
+ */
 export async function POST(req) {
   // 1. Authenticate and get Supabase client with JWT
   const auth = await authenticateRequest(req);

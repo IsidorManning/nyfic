@@ -7,7 +7,7 @@ import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
 import { IconSend2 } from '@tabler/icons-react';
 import Loading from '@/components/ai/Loading';
-import { supabase } from '@/lib/supabaseClient';
+import LimitMessage from '../LimitMessage';
 
 const ChatSidebar = () => {
   const { isOpen, close } = useAIPanel();
@@ -96,9 +96,7 @@ const ChatSidebar = () => {
           ...prev,
           {
             role: 'assistant',
-            content:
-              "You've reached your message limit. " +
-              '[Upgrade](/pricing) to continue.',
+            content: <LimitMessage message="You've reached your message limit." />,
           },
         ]);
         return;
@@ -156,7 +154,11 @@ const ChatSidebar = () => {
               <div className={`max-w-[90%] px-6 py-4 rounded-2xl ${m.role === 'user' ? 'bg-pink text-white' : 'bg-gray-200 text-black'
                 }`}
               >
-                <MarkdownRenderer source={m.content} />
+                {typeof m.content === 'string' ? (
+                  <MarkdownRenderer source={m.content} />
+                ) : (
+                  m.content
+                )}
               </div>
             </div>
           ))}

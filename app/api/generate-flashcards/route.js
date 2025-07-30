@@ -3,7 +3,7 @@ import OpenAI from 'openai';
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 import { extractJson } from '@/lib/utils/aiHelpers';
-import { canGenerateFlashcards } from '@/lib/utils/subscriptionUtils';
+import { canGenerateFlashcards, recordFlashcardGeneration } from '@/lib/utils/subscriptionUtils';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -128,6 +128,8 @@ export async function POST(req) {
     if (cardErr) {
       return NextResponse.json({ error: 'Failed to save flashcards' }, { status: 500 });
     }
+
+    await recordFlashcardGeneration(user.id, inserts.length, supabase);
 
     return NextResponse.json({ set, cards: inserts });
   } catch (err) {

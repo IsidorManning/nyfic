@@ -13,6 +13,7 @@ import CustomTooltip from '@/components/CustomTooltip';
 import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
+import { LoadingIndicator } from '@/components/ui';
 
 const GoalCard = ({ goal, onEdit, onDelete }) => {
   const [isDeleting, setIsDeleting] = useState(false);
@@ -220,6 +221,7 @@ export default function GoalsPage() {
           throw error;
         }
         const { data: sessionData } = await supabase.auth.getSession();
+        // Update the embedding representing this goal
         await requestEmbeddingUpdate(
           'study_goals',
           data,
@@ -244,6 +246,7 @@ export default function GoalsPage() {
           throw error;
         }
         const { data: sessionData } = await supabase.auth.getSession();
+        // Create an embedding entry for the newly inserted goal
         await requestEmbeddingUpdate(
           'study_goals',
           data,
@@ -292,6 +295,7 @@ export default function GoalsPage() {
       }
 
       const { data: sessionData } = await supabase.auth.getSession();
+      // Remove the embedding when a goal is deleted
       await requestEmbeddingUpdate(
         'study_goals',
         { id: goalId },
@@ -327,7 +331,7 @@ export default function GoalsPage() {
   if (loading) {
     return (
       <div className="p-8 pt-24">
-        <div className="text-white">Loading...</div>
+        <LoadingIndicator text="Loading" />
       </div>
     );
   }

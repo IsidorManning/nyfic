@@ -15,6 +15,6 @@ export async function DELETE(req) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
 
-  clearCache(user.id);
+  await clearCache(user.id, supabase);
   return NextResponse.json({ message: 'Cache cleared' });
 }

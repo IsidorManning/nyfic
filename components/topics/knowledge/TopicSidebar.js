@@ -13,6 +13,7 @@ import FieldSelector from './FieldSelector';
 import KnowledgeAspect from './KnowledgeAspect';
 import ResourceItem from './ResourceItem';
 import SlideInSidebar from '@/components/SlideInSidebar';
+import { LoadingIndicator } from '@/components/ui';
 
 const TopicSidebar = ({ isOpen, onClose, onSave }) => {
   const formRef = useRef(null);
@@ -31,14 +32,17 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
   });
 
   const [newResource, setNewResource] = useState({ title: '', type: '', url: '' });
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const dataToSave = {
       ...formData,
       end_date: formData.end_date ? new Date(formData.end_date).toISOString() : null,
     };
-    onSave(dataToSave);
+    setSaving(true);
+    await onSave(dataToSave);
+    setSaving(false);
     setFormData({
       name: '',
       description: '',
@@ -293,8 +297,8 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
             }}
           />
 
-          <CustomButton type="submit" fullWidth sx={{ py: 1.5, bgcolor: '#CEABB1', color: 'black' }}>
-            Add Topic
+          <CustomButton type="submit" fullWidth sx={{ py: 1.5, bgcolor: '#CEABB1', color: 'black' }} disabled={saving}>
+            {saving ? <LoadingIndicator /> : 'Add Topic'}
           </CustomButton>
         </Stack>
       </Box>

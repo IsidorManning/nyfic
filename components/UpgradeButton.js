@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import CustomTooltip from './CustomTooltip';
 
 const UpgradeButton = ({
   text = 'Upgrade',

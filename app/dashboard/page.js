@@ -9,6 +9,7 @@ import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay'
 import StudyPlots from '@/components/dashboard/StudyPlots';
 import { fetchStreakData } from '@/lib/utils/analyticsUtils';
 import StreakDisplay from '@/components/dashboard/StreakDisplay';
+import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 
 const DashboardCard = ({ title, description, href, icon }) => (
   <Link href={href} className="group block">
@@ -32,6 +33,7 @@ export default function Dashboard() {
   const [studyData, setStudyData] = useState([]);
   const [totalSessions, setTotalSessions] = useState(0);
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [plan, setPlan] = useState('');
 
   const handlePrevMonth = () => {
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
@@ -42,6 +44,14 @@ export default function Dashboard() {
   };
 
   const username = user?.user_metadata?.username || 'there';
+  useEffect(() => {
+    const fetchPlan = async () => {
+      if (!user) return;
+      const p = await getUserPlan(user.id);
+      setPlan(p);
+    };
+    fetchPlan();
+  }, [user]);
   const {
     time,
     isRunning,
@@ -106,16 +116,16 @@ export default function Dashboard() {
       icon: "⏱️",
     },
     {
-      title: "Schedules",
-      description: "Plan your week by allocating studytime for your topics",
-      href: "/schedules",
-      icon: "📅",
-    },
-    {
       title: "Topics",
       description: "Track your knowledge mastery across different subjects. Rate your understanding and monitor your learning progress.",
       href: "/topics",
       icon: "🧠",
+    },
+    {
+      title: "Materials",
+      description: "Upload your study materials, create flashcard sets or generate them on the fly!",
+      href: "/materials",
+      icon: "📁",
     },
     {
       title: "Goals",
@@ -129,12 +139,6 @@ export default function Dashboard() {
       href: "/analytics",
       icon: "🔍",
     },
-    {
-      title: "Smart Report (coming soon)",
-      description: "AI-powered summaries of your study performance.",
-      href: "/",
-      icon: "📊",
-    },
   ];
 
   return (
@@ -145,6 +149,9 @@ export default function Dashboard() {
         <div className="flex justify-left items-center mb-4">
           <h1 className="text-4xl font-bold text-white mr-8">
             Welcome back <UnderlineLink href="/settings" className="text-pink inline">{username}</UnderlineLink>
+            {plan && (
+              <span className="text-sm text-gray-400 ml-2">({plan})</span>
+            )}
           </h1>
         </div>
 

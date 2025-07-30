@@ -16,7 +16,8 @@ import { useTopics } from '@/lib/hooks/useTopics';
 import { useAuth } from '@/lib/AuthContext';
 import { IconTrash, IconPlus } from '@tabler/icons-react';
 import CustomDropdown from '@/components/ui/CustomDropdown';
-import Link from 'next/link';
+import LimitMessage from '../LimitMessage';
+import { LoadingIndicator } from '@/components/ui';
 
 const FlashcardSetSidebar = ({
   isOpen,
@@ -34,6 +35,7 @@ const FlashcardSetSidebar = ({
   const [difficulty, setDifficulty] = useState('medium');
   const [cards, setCards] = useState([]);
   const [deletedIds, setDeletedIds] = useState([]);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -89,6 +91,7 @@ const FlashcardSetSidebar = ({
       topics.find((t) => t.id === topicId || t.topic_id === topicId)?.name || null;
     setError('');
     try {
+      setGenerating(true);
       await onGenerate({
         title,
         topicId,
@@ -97,14 +100,9 @@ const FlashcardSetSidebar = ({
         difficulty,
       });
     } catch (err) {
-      setError(
-        <>
-          {err.message}{' '}
-          <Link href="/pricing" className="underline text-pink">Upgrade</Link>{' '}
-          to generate more.
-        </>
-      );
+      setError(<LimitMessage message={err.message} />);
     }
+    setGenerating(false);
   };
 
   return (
@@ -146,6 +144,7 @@ const FlashcardSetSidebar = ({
               value: topic.topic_id,
               label: topic.name,
             }))}
+            sx={{ marginBottom: 2 }}
           />
         </FormControl>
         {materialId && !initialSet && (
@@ -157,6 +156,7 @@ const FlashcardSetSidebar = ({
               onChange={(e) => setNumCards(parseInt(e.target.value, 10))}
               fullWidth
               sx={{
+                marginBottom: 2,
                 '& .MuiOutlinedInput-root': {
                   '& fieldset': { borderColor: '#CEABB1' },
                   '&:hover fieldset': { borderColor: '#CEABB1' },
@@ -258,8 +258,9 @@ const FlashcardSetSidebar = ({
               variant="contained"
               onClick={handleGenerate}
               sx={{ bgcolor: '#CEABB1', color: 'white', '&:hover': { bgcolor: '#b88d93' } }}
+              disabled={generating}
             >
-              Generate
+              {generating ? <LoadingIndicator /> : 'Generate'}
             </Button>
           )}
         </div>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import { Container, Box, Paper, Typography, TextField, Button } from '@mui/material';
+import { LoadingIndicator } from '@/components/ui';
 
 export default function ResetPassword() {
   const [password, setPassword] = useState('');
@@ -158,7 +159,7 @@ export default function ResetPassword() {
                 },
               }}
             >
-              {loading ? 'Updating...' : 'Update password'}
+              {loading ? <LoadingIndicator /> : 'Update password'}
             </Button>
           </Box>
         </Paper>

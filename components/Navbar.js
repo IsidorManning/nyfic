@@ -29,6 +29,7 @@ import CustomTooltip from '@/components/CustomTooltip';
 import { motion } from 'framer-motion';
 import UpgradeButton from './UpgradeButton';
 import Popup from './Popup';
+import NewPing from './NewPing';
 
 const Navbar = () => {
   const [isVisible, setIsVisible] = useState(true);
@@ -68,7 +69,8 @@ const Navbar = () => {
       name: 'Materials',
       href: '/materials',
       icon: IconFolder,
-      tooltip: 'Upload and manage study materials'
+      tooltip: 'Upload and manage study materials',
+      new: true,
     },
     {
       name: 'Goals',
@@ -80,7 +82,8 @@ const Navbar = () => {
       name: 'Analytics',
       href: '/analytics',
       icon: IconChartBar,
-      tooltip: 'View detailed insights about your study patterns'
+      tooltip: 'View detailed insights about your study patterns',
+      new: true,
     },
   ];
 
@@ -90,7 +93,8 @@ const Navbar = () => {
       href: '#',
       icon: IconSparkles,
       tooltip: 'Open the AI helper (Ctrl+I)',
-      onClick: () => toggle()
+      onClick: () => toggle(),
+      new: true,
     },
     {
       name: 'Feedback',
@@ -114,7 +118,8 @@ const Navbar = () => {
       name: 'History',
       href: '/history',
       icon: IconList,
-      tooltip: 'View your past study sessions'
+      tooltip: 'View your past study sessions',
+      new: true,
     },
   ];
 
@@ -207,6 +212,7 @@ const Navbar = () => {
             <Icon className="w-6 h-6" stroke={1.5} />
           </IconButton>
         </CustomTooltip>
+        {item.new && <NewPing />}
         {isFeedback && (
           <Popup
             isVisible={showFeedbackPopup}

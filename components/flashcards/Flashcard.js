@@ -11,7 +11,7 @@ const Flashcard = ({ question, answer }) => {
   return (
     <div
       onClick={() => setFlipped((f) => !f)}
-      className="relative w-128 h-48 md:h-56 p-8 cursor-pointer perspective-1000 select-none"
+      className="relative w-128 h-48 md:h-56 cursor-pointer perspective-1000 select-none"
     >
       <motion.div
         className="relative w-full h-full preserve-3d"

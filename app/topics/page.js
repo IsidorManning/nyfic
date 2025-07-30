@@ -13,11 +13,14 @@ import FieldSection from '@/components/topics/knowledge/FieldSection';
 import TopicOverview from '@/components/topics/knowledge/TopicOverview';
 import AnalysisLink from '@/components/UnderlineLink';
 import CustomTooltip from '@/components/CustomTooltip';
+{/* Disabled imports due to spacedRepitition being disabled currently
 import CustomAccordion from '@/components/CustomAccordion';
 import { IconInfoCircle } from '@tabler/icons-react';
+*/}
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 import { canAddTopic, TOPIC_LIMITS } from '@/lib/utils/subscriptionUtils';
-import Link from 'next/link';
+import LimitMessage from '@/components/LimitMessage';
+import { LoadingIndicator } from '@/components/ui';
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
@@ -62,11 +65,9 @@ export default function TopicsKnowledgePage() {
       const allowed = await canAddTopic(user.id);
       if (!allowed) {
         setLimitError(
-          <>
-            Free plan allows up to {TOPIC_LIMITS.free} topics.{' '}
-            <Link href="/pricing" className="underline text-pink">Upgrade</Link>{' '}
-            to add more.
-          </>
+          <LimitMessage
+            message={`Free plan allows up to ${TOPIC_LIMITS.free} topics.`}
+          />
         );
         return;
       }
@@ -94,6 +95,7 @@ export default function TopicsKnowledgePage() {
 
       if (error) throw error;
       const { data: sessionData } = await supabase.auth.getSession();
+      // Insert embedding for the new topic so it is searchable
       await requestEmbeddingUpdate(
         'topics',
         data,
@@ -135,6 +137,7 @@ export default function TopicsKnowledgePage() {
 
       if (error) throw error;
       const { data: sessionData } = await supabase.auth.getSession();
+      // Update the embedding when a topic changes
       await requestEmbeddingUpdate(
         'topics',
         data,
@@ -158,6 +161,7 @@ export default function TopicsKnowledgePage() {
       if (error) throw error;
 
       const { data: sessionData } = await supabase.auth.getSession();
+      // Delete the associated embedding for this topic
       await requestEmbeddingUpdate(
         'topics',
         { id: topicId },
@@ -182,7 +186,7 @@ export default function TopicsKnowledgePage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-white">Loading...</div>
+        <LoadingIndicator text="Loading" />
       </div>
     );
   }
@@ -281,6 +285,7 @@ export default function TopicsKnowledgePage() {
         </div>
       </div>
 
+      {/* Spaced reptitiion is currently disabled
       <div className="mt-6">
         <CustomAccordion
           id="knowledge-decay"
@@ -305,6 +310,7 @@ export default function TopicsKnowledgePage() {
           </div>
         </CustomAccordion>
       </div>
+      */}
 
       <TopicSidebar
         isOpen={isSidebarOpen}
