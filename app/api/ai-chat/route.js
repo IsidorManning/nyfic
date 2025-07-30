@@ -4,6 +4,7 @@ import OpenAI from 'openai';
 import { getUserSummary, retrieveRelevantContext } from '@/lib/server/rag';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 import { getCache, setCache } from '@/lib/utils/cache';
+import { canSendMentorMessage, recordMentorMessage } from '@/lib/utils/subscriptionUtils';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 const SYSTEM_PROMPT = `
@@ -30,6 +31,10 @@ export async function POST(req) {
     clientMessages = [];
   }
 
+  const allowed = await canSendMentorMessage(user.id, supabase);
+  if (!allowed) {
+    return NextResponse.json({ summary: 'Message limit reached' }, { status: 403 });
+  }
 
   if (clientMessages.length === 0) {
     return NextResponse.json(
@@ -96,6 +101,9 @@ Here are a few things I can do for you:
   });
 
   const text = chat.choices?.[0]?.message?.content.trim() || '';
+  const userMsgForLog = clientMessages.at(-1)?.content || '';
+  const isNewConversation = clientMessages.length === 1;
+  await recordMentorMessage(user.id, userMsgForLog, null, isNewConversation, supabase);
 
   // 9. Return the AI’s reply
   return NextResponse.json({ summary: text }, { status: 200 });

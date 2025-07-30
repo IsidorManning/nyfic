@@ -14,7 +14,15 @@ import {
   fetchGoalsData,
   fetchEfficiencyMetrics,
   fetchAddedTimeData,
+  fetchMonthlySessions,
+  fetchAIUsage,
 } from '@/lib/utils/analyticsUtils';
+import { getUserPlan } from '@/lib/utils/subscriptionUtils';
+import {
+  fetchFlashcardSets,
+  fetchFlashcards,
+  fetchQuizAttempts,
+} from '@/lib/utils/flashcardUtils';
 import {
   IconTarget,
   IconBrain,
@@ -40,6 +48,9 @@ import AverageCompletionTime from '@/components/analytics/AverageCompletionTime'
 import StreakAnalysis from '@/components/analytics/StreakAnalysis';
 import EfficiencyMetrics from '@/components/analytics/EfficiencyMetrics';
 import AddedTimeAnalytics from '@/components/analytics/AddedTimeAnalytics';
+import AIUsageAnalytics from '@/components/analytics/AIUsageAnalytics';
+import FlashcardOverview from '@/components/analytics/FlashcardOverview';
+import QuizAnalytics from '@/components/analytics/QuizAnalytics';
 
 export default function AnalyticsPage() {
   const { user } = useAuth();
@@ -57,7 +68,13 @@ export default function AnalyticsPage() {
   const [topicDistributionData, setTopicDistributionData] = useState([]);
   const [goalsData, setGoalsData] = useState([]);
   const [efficiencyMetrics, setEfficiencyMetrics] = useState(null);
+  const [monthlySessions, setMonthlySessions] = useState([]);
   const [expandedSection, setExpandedSection] = useState('time-analysis');
+  const [aiUsage, setAIUsage] = useState(null);
+  const [flashcardSets, setFlashcardSets] = useState([]);
+  const [flashcards, setFlashcards] = useState([]);
+  const [quizAttempts, setQuizAttempts] = useState([]);
+  const [plan, setPlan] = useState('free');
 
   // Add hash navigation handling
   useEffect(() => {
@@ -81,6 +98,15 @@ export default function AnalyticsPage() {
   }, []);
 
   useEffect(() => {
+    const fetchPlan = async () => {
+      if (!user) return;
+      const p = await getUserPlan(user.id);
+      setPlan(p);
+    };
+    fetchPlan();
+  }, [user]);
+
+  useEffect(() => {
     const loadData = async () => {
       setLoading(true);
       try {
@@ -89,6 +115,9 @@ export default function AnalyticsPage() {
 
         const monthly = await fetchMonthlyData(uid, currentMonth);
         setMonthlyData(monthly);
+
+        const rawSessions = await fetchMonthlySessions(uid, currentMonth);
+        setMonthlySessions(rawSessions);
 
         const timeStudiedThisMonth = await fetchMonthlyStudyTime(uid, currentMonth);
         settimeSpentThisMonth(timeStudiedThisMonth);
@@ -122,6 +151,22 @@ export default function AnalyticsPage() {
 
         const learningPath = fetchLearningPathData(topics);
         setLearningPathData(learningPath);
+
+        const ai = await fetchAIUsage(uid);
+        setAIUsage(ai);
+
+        const setsRes = await fetchFlashcardSets(uid);
+        const sets = setsRes.data || setsRes || [];
+        setFlashcardSets(sets);
+        const allCards = [];
+        for (const set of sets) {
+          const { data } = await fetchFlashcards(set.id);
+          if (Array.isArray(data)) allCards.push(...data);
+        }
+        setFlashcards(allCards);
+
+        const attemptsRes = await fetchQuizAttempts(uid);
+        setQuizAttempts(attemptsRes.data || attemptsRes || []);
       } catch (error) {
         console.error('Error loading analytics data:', error);
       } finally {
@@ -213,7 +258,7 @@ export default function AnalyticsPage() {
             setExpandedSection={setExpandedSection}
           >
             <LearningEfficiency
-              sessions={monthlyData}
+              sessions={monthlySessions}
               topics={topicData}
               currentMonth={currentMonth}
             />
@@ -250,6 +295,22 @@ export default function AnalyticsPage() {
               <StreakAnalysis goals={goalsData} />
             </div>
             <GoalAnalytics goalsData={goalsData} />
+          </CustomAccordion>
+
+          {/* Flashcards & AI Section */}
+          <CustomAccordion
+            id="ai-flashcards"
+            title="Flashcards & AI"
+            subtitle="Insights into flashcard usage and quiz performance"
+            icon={IconBrain}
+            expandedSection={expandedSection}
+            setExpandedSection={setExpandedSection}
+          >
+            <AIUsageAnalytics data={aiUsage} />
+            <FlashcardOverview sets={flashcardSets} flashcards={flashcards} />
+            {plan === 'pro' && (
+              <QuizAnalytics attempts={quizAttempts} sets={flashcardSets} />
+            )}
           </CustomAccordion>
         </div>
       </div>

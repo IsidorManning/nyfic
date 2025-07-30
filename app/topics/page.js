@@ -7,7 +7,7 @@ import {
   IconPlus,
   IconFilter,
 } from '@tabler/icons-react';
-import { Button, IconButton, Menu, MenuItem } from '@mui/material';
+import { Button, IconButton, Menu, MenuItem, Typography } from '@mui/material';
 import TopicSidebar from '@/components/topics/knowledge/TopicSidebar';
 import FieldSection from '@/components/topics/knowledge/FieldSection';
 import TopicOverview from '@/components/topics/knowledge/TopicOverview';
@@ -16,6 +16,8 @@ import CustomTooltip from '@/components/CustomTooltip';
 import CustomAccordion from '@/components/CustomAccordion';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
+import { canAddTopic, TOPIC_LIMITS } from '@/lib/utils/subscriptionUtils';
+import Link from 'next/link';
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
@@ -23,6 +25,7 @@ export default function TopicsKnowledgePage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sortAnchorEl, setSortAnchorEl] = useState(null);
   const [expandedSection, setExpandedSection] = useState('');
+  const [limitError, setLimitError] = useState('');
   const [sortConfig, setSortConfig] = useState({
     field: 'created_at',
     direction: 'desc'
@@ -56,6 +59,17 @@ export default function TopicsKnowledgePage() {
 
   const handleSaveTopic = async (topicData) => {
     try {
+      const allowed = await canAddTopic(user.id);
+      if (!allowed) {
+        setLimitError(
+          <>
+            Free plan allows up to {TOPIC_LIMITS.free} topics.{' '}
+            <Link href="/pricing" className="underline text-pink">Upgrade</Link>{' '}
+            to add more.
+          </>
+        );
+        return;
+      }
       const transformedData = {
         user_id: user.id,
         name: topicData.name,
@@ -87,6 +101,7 @@ export default function TopicsKnowledgePage() {
         sessionData?.session?.access_token
       );
       setIsSidebarOpen(false);
+      setLimitError('');
       fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     } catch (error) {
       console.error('Error saving topic:', error);
@@ -212,6 +227,11 @@ export default function TopicsKnowledgePage() {
           >
             Add Topic
           </Button>
+          {limitError && (
+            <Typography sx={{ mt: 1 }} color="error">
+              {limitError}
+            </Typography>
+          )}
           <CustomTooltip title="Sort topics" placement="right">
             <IconButton
               onClick={(e) => setSortAnchorEl(e.currentTarget)}

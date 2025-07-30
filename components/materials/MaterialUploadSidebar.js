@@ -6,6 +6,7 @@ import {
   Typography,
   Alert
 } from '@mui/material';
+import Link from 'next/link';
 import { IconCheck } from '@tabler/icons-react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { uploadMaterialFile, insertMaterial } from '@/lib/utils/materialUtils';
@@ -52,7 +53,12 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
     }
     const allowed = await canUploadFile(user.id, file.size);
     if (!allowed) {
-      setError('Upload limit reached. Upgrade to increase your quota.');
+      setError(
+        <>Upload limit reached.{' '}
+          <Link href="/pricing" className="underline text-pink">Upgrade</Link>{' '}
+          to increase your quota.
+        </>
+      );
       setUploading(false);
       return;
     }

@@ -36,7 +36,8 @@ export default function SettingsPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [themeLoading, setThemeLoading] = useState(true);
-  const [userPlan, setuserPlan] = useState('');
+  const [userPlan, setUserPlan] = useState('');
+  const [userRole, setUserRole] = useState('');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
@@ -46,13 +47,10 @@ export default function SettingsPage() {
       setUsername(user.user_metadata?.username || user.user_metadata?.full_name || '');
       setEmail(user.email || '');
       fetchThemePreference();
-      fetchuserPlan();
+      fetchUserRole();
+      fetchUserPlan();
     }
   }, [user]);
-
-  // Debug log for userPlan changes
-  useEffect(() => {
-  }, [userPlan]);
 
   const fetchThemePreference = async () => {
     try {
@@ -94,7 +92,7 @@ export default function SettingsPage() {
     }
   };
 
-  const fetchuserPlan = async () => {
+  const fetchUserPlan = async () => {
     try {
       const { data, error } = await supabase
         .from('subscriptions')
@@ -103,7 +101,23 @@ export default function SettingsPage() {
         .single();
 
       if (error) throw error
-      setuserPlan(data.plan);
+      setUserPlan(data.plan);
+
+    } catch (error) {
+      console.error('Unexpected error fetching user plan:', error);
+    }
+  }
+
+  const fetchUserRole = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .single();
+
+      if (error) throw error
+      setUserRole(data.role);
 
     } catch (error) {
       console.error('Unexpected error fetching user role:', error);
@@ -210,7 +224,7 @@ export default function SettingsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to cancel, please contact support.');
       setMessage({ type: 'success', text: 'Subscription cancelled.' });
-      fetchuserPlan();
+      fetchUserPlan();
     } catch (err) {
       setMessage({ type: 'error', text: err.message });
     } finally {
@@ -527,7 +541,7 @@ export default function SettingsPage() {
             </Typography>
             <Typography className="text-primary">
               <strong>Role:</strong>{' '}
-              {userPlan || 'Not set'}
+              {userRole || 'Not set'}
             </Typography>
           </Stack>
         </Paper>

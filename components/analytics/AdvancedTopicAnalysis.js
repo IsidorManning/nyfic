@@ -23,10 +23,10 @@ const AdvancedTopicAnalysis = ({ data }) => {
       const theoretical = topic.theoretical || 0;
       const practical = topic.practical || 0;
       const problemSolving = topic.problem_solving || 0;
-      
+
       const knowledgeGained = (theoretical + practical + problemSolving) / 3;
       const efficiency = studyTime > 0 ? knowledgeGained / (studyTime / 3600) : 0; // points per hour
-      
+
       return {
         name: topic.name,
         efficiency,
@@ -53,12 +53,11 @@ const AdvancedTopicAnalysis = ({ data }) => {
             <ComposedChart data={efficiencyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
               <XAxis dataKey="name" stroke="#666" angle={-45} textAnchor="end" height={100} />
-              <YAxis yAxisId="left" stroke="#666" />
-              <YAxis yAxisId="right" orientation="right" stroke="#666" />
+              <YAxis yAxisId="left" stroke="#666" domain={[0, 'dataMax']} />
+              <YAxis yAxisId="right" orientation="right" stroke="#666" domain={[0, 'dataMax']} />
               <Tooltip content={<RechartCustomTooltip formatter={formatScore} />} />
               <Legend />
               <Bar yAxisId="left" dataKey="efficiency" name="Topic Efficiency (knowledge points/hour)" fill="#CEABB1" />
-              <Line yAxisId="right" type="monotone" dataKey="studyTime" name="Study Time (hours)" stroke="#6366f1" />
             </ComposedChart>
           </ResponsiveContainer>
         </div>

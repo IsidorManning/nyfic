@@ -7,9 +7,9 @@ import { IconButton, Button, Stack } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
-import { CustomDateField } from '../ui';
+import { CustomDateField, CustomTextField } from '../ui';
 
-const Celebration = ({ isVisible, onClose, topic }) => {
+const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '', onNotesSave }) => {
   const { user } = useAuth();
   const [showUpdate, setShowUpdate] = useState(false);
   const [values, setValues] = useState({
@@ -19,6 +19,8 @@ const Celebration = ({ isVisible, onClose, topic }) => {
     recent_practice: topic?.recent_practice || 1,
   });
   const [saving, setSaving] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [savingNotes, setSavingNotes] = useState(false);
   const [nextReview, setNextReview] = useState(
     topic?.next_review ? new Date(topic.next_review).toISOString().split('T')[0] : ''
   );
@@ -45,7 +47,6 @@ const Celebration = ({ isVisible, onClose, topic }) => {
       updates.next_review = new Date(nextReview).toISOString();
     }
 
-    console.log(topic)
     const { error } = await supabase
       .from('topics')
       .update(updates)
@@ -59,6 +60,26 @@ const Celebration = ({ isVisible, onClose, topic }) => {
     }
   };
 
+  useEffect(() => {
+    setNotes(initialNotes);
+  }, [initialNotes]);
+
+  const handleSaveNotes = async () => {
+    if (!sessionId) return;
+    setSavingNotes(true);
+    const { error } = await supabase
+      .from('study_sessions')
+      .update({ notes })
+      .eq('id', sessionId);
+    setSavingNotes(false);
+    if (!error) {
+      setNotes('');
+      if (onNotesSave) onNotesSave(notes);
+    } else {
+      console.error('Failed to save notes:', error);
+    }
+  };
+
   return (
     <AnimatePresence mode="wait">
       {isVisible && (
@@ -67,8 +88,9 @@ const Celebration = ({ isVisible, onClose, topic }) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-50 flex items-center justify-center"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 overflow-y-auto"
         >
+
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -90,7 +112,7 @@ const Celebration = ({ isVisible, onClose, topic }) => {
               stiffness: 300,
               duration: 0.3
             }}
-            className="relative z-10 text-center"
+            className="relative z-10 text-center bg-neutral-900 rounded-lg p-6 max-h-[90vh] overflow-y-auto"
           >
             <motion.div
               initial={{ y: -20, opacity: 0, scale: 0.5 }}
@@ -131,6 +153,34 @@ const Celebration = ({ isVisible, onClose, topic }) => {
             >
               You&apos;ve completed your study session. Keep up the amazing work!
             </motion.p>
+
+            <motion.div
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 20, opacity: 0 }}
+              transition={{
+                delay: 0.45,
+                duration: 0.3
+              }}
+              className="mb-4"
+            >
+              <CustomTextField
+                label="Session Notes"
+                multiline
+                minRows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                sx={{ mt: 1 }}
+              />
+              <Button
+                variant="contained"
+                onClick={handleSaveNotes}
+                disabled={savingNotes}
+                sx={{ mt: 2, bgcolor: '#CEABB1', '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 } }}
+              >
+                {savingNotes ? 'Saving...' : 'Save Notes'}
+              </Button>
+            </motion.div>
 
             <motion.div
               initial={{ y: 20, opacity: 0 }}
@@ -213,4 +263,4 @@ const Celebration = ({ isVisible, onClose, topic }) => {
   );
 };
 
-export default Celebration; 
+export default SessionSummary; 

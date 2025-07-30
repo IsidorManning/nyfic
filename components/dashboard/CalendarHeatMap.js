@@ -1,11 +1,9 @@
 "use client"
-import React, { useState } from 'react';
+import React from 'react';
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { IconButton } from '@mui/material';
 
-const CalendarHeatMap = ({ studyData }) => {
-  const [currentDate, setCurrentDate] = useState(new Date());
-  
+const CalendarHeatMap = ({ studyData, currentDate, onPrevMonth, onNextMonth }) => {
   const getDaysInMonth = (date) => {
     const year = date.getFullYear();
     const month = date.getMonth();
@@ -22,46 +20,51 @@ const CalendarHeatMap = ({ studyData }) => {
     return date.toISOString().split('T')[0];
   };
 
-  const handlePrevMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
-  };
-
-  const handleNextMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
-  };
-
   const getStudyHoursForDate = (dateString) => {
     const dayData = studyData.find(day => day.date === dateString);
     if (!dayData) return 0;
     return Math.round(dayData.total_seconds / 3600);
   };
 
-  const renderCalendar = () => {
+  const getMonthData = () => {
     const daysInMonth = getDaysInMonth(currentDate);
-    const firstDayOfMonth = getFirstDayOfMonth(currentDate);
-    const days = [];
-    
-    // Add empty cells for days before the first day of the month
-    for (let i = 0; i < firstDayOfMonth; i++) {
-      days.push(<div key={`empty-${i}`} className="w-5 h-5" />);
-    }
-
-    // Add cells for each day of the month
+    const result = [];
     for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
       const dateString = formatDate(date);
-      const studyHours = getStudyHoursForDate(dateString);
-      const hasStudied = studyHours > 0;
-      
+      const hours = getStudyHoursForDate(dateString);
+      result.push({ date: dateString, hours });
+    }
+    return result;
+  };
+
+  const renderCalendar = () => {
+    const daysInMonth = getDaysInMonth(currentDate);
+    const firstDayOfMonth = getFirstDayOfMonth(currentDate);
+    const monthData = getMonthData();
+    const maxHours = Math.max(...monthData.map((d) => d.hours), 0);
+    const days = [];
+
+    // Add empty cells for days before the first day of the month
+    for (let i = 0; i < firstDayOfMonth; i++) {
+      days.push(<div key={`empty-${i}`} className="aspect-square" />);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const { date, hours } = monthData[day - 1];
+      const hasStudied = hours > 0;
+      const intensity = maxHours ? hours / maxHours : 0;
+      const opacity = 0.25 + 0.75 * intensity;
+
       days.push(
         <div
           key={day}
-          className={`w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-sm flex flex-col items-center justify-center
-            ${hasStudied ? 'bg-pink text-white' : 'bg-secondary text-tertiary'}`}
-          title={`${dateString}: ${hasStudied ? `${studyHours}h studied` : 'No study'}`}
+          className={`aspect-square rounded-sm flex flex-col items-center justify-center ${hasStudied ? 'text-white' : 'text-tertiary'}`}
+          style={hasStudied ? { backgroundColor: 'var(--color-pink)', opacity } : { backgroundColor: 'var(--color-bg-secondary)' }}
+          title={`${date}: ${hasStudied ? `${hours}h studied` : 'No study'}`}
         >
           <span className="text-[10px] sm:text-xs md:text-sm">{day}</span>
-          <span className="text-[8px] sm:text-[10px] md:text-xs mt-0.5">{studyHours}h</span>
+          <span className="text-[8px] sm:text-[10px] md:text-xs mt-0.5">{hours}h</span>
         </div>
       );
     }
@@ -73,7 +76,7 @@ const CalendarHeatMap = ({ studyData }) => {
     <div className="flex flex-col items-end w-full">
       <div className="flex items-center gap-2 mb-2">
         <IconButton
-          onClick={handlePrevMonth}
+          onClick={onPrevMonth}
           size="small"
           sx={{
             color: 'var(--color-grey-3)',
@@ -94,7 +97,7 @@ const CalendarHeatMap = ({ studyData }) => {
           </span>
         </div>
         <IconButton
-          onClick={handleNextMonth}
+          onClick={onNextMonth}
           size="small"
           sx={{
             color: 'var(--color-grey-3)',
@@ -107,7 +110,7 @@ const CalendarHeatMap = ({ studyData }) => {
           <IconChevronRight size={16} />
         </IconButton>
       </div>
-      <div className="grid grid-cols-10 lg:grid-cols-7 gap-0.5 w-full">
+      <div className="grid grid-cols-7 gap-0.5 w-full">
         {renderCalendar()}
       </div>
     </div>

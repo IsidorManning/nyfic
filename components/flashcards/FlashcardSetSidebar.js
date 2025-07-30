@@ -16,6 +16,7 @@ import { useTopics } from '@/lib/hooks/useTopics';
 import { useAuth } from '@/lib/AuthContext';
 import { IconTrash, IconPlus } from '@tabler/icons-react';
 import CustomDropdown from '@/components/ui/CustomDropdown';
+import Link from 'next/link';
 
 const FlashcardSetSidebar = ({
   isOpen,
@@ -33,6 +34,7 @@ const FlashcardSetSidebar = ({
   const [difficulty, setDifficulty] = useState('medium');
   const [cards, setCards] = useState([]);
   const [deletedIds, setDeletedIds] = useState([]);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (initialSet) {
@@ -85,13 +87,24 @@ const FlashcardSetSidebar = ({
     if (!materialId) return;
     const topicName =
       topics.find((t) => t.id === topicId || t.topic_id === topicId)?.name || null;
-    await onGenerate({
-      title,
-      topicId,
-      topicName,
-      numCards,
-      difficulty,
-    });
+    setError('');
+    try {
+      await onGenerate({
+        title,
+        topicId,
+        topicName,
+        numCards,
+        difficulty,
+      });
+    } catch (err) {
+      setError(
+        <>
+          {err.message}{' '}
+          <Link href="/pricing" className="underline text-pink">Upgrade</Link>{' '}
+          to generate more.
+        </>
+      );
+    }
   };
 
   return (
@@ -101,6 +114,9 @@ const FlashcardSetSidebar = ({
       title={initialSet ? 'Edit Flashcard Set' : materialId ? 'Generate Flashcards' : 'New Flashcard Set'}
     >
       <form onSubmit={handleSubmit} className="p-4 space-y-4">
+        {error && (
+          <Typography color="error">{error}</Typography>
+        )}
         <TextField
           label="Title"
           value={title}

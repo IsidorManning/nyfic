@@ -3,6 +3,7 @@ import OpenAI from 'openai';
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 import { extractJson } from '@/lib/utils/aiHelpers';
+import { canGenerateFlashcards } from '@/lib/utils/subscriptionUtils';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -22,6 +23,11 @@ export async function POST(req) {
       topicId,
       topicName,
     } = await req.json();
+
+    const allowed = await canGenerateFlashcards(user.id, numCards, supabase);
+    if (!allowed) {
+      return NextResponse.json({ error: 'Flashcard limit reached' }, { status: 403 });
+    }
     if (!materialId) {
       return NextResponse.json({ error: 'Missing materialId' }, { status: 400 });
     }

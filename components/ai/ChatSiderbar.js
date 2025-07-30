@@ -7,6 +7,7 @@ import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
 import { IconSend2 } from '@tabler/icons-react';
 import Loading from '@/components/ai/Loading';
+import { supabase } from '@/lib/supabaseClient';
 
 const ChatSidebar = () => {
   const { isOpen, close } = useAIPanel();
@@ -15,12 +16,25 @@ const ChatSidebar = () => {
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [usage, setUsage] = useState(null);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const fetchUsage = async () => {
+    try {
+      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
+      const res = await fetchWithAuth('/api/ai-chat/usage');
+      if (res.ok) {
+        const data = await res.json();
+        setUsage(data);
+      }
+    } catch (err) {
+      console.error('usage fetch error', err);
+    }
+  };
   // Only initialize once per open
   useEffect(() => {
     if (!isOpen) return;
@@ -50,7 +64,12 @@ const ChatSidebar = () => {
     };
 
     initChat();
+    fetchUsage();
   }, [isOpen, messages]);
+
+  useEffect(() => {
+    if (isOpen) fetchUsage();
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) scrollToBottom();
@@ -72,6 +91,18 @@ const ChatSidebar = () => {
         },
         body: JSON.stringify({ messages: [...messages, userMsg] }),
       });
+      if (res.status === 403) {
+        setMessages(prev => [
+          ...prev,
+          {
+            role: 'assistant',
+            content:
+              "You've reached your message limit. " +
+              '[Upgrade](/pricing) to continue.',
+          },
+        ]);
+        return;
+      }
 
       if (!res.ok) {
         throw new Error('AI chat request failed');
@@ -81,17 +112,43 @@ const ChatSidebar = () => {
       const data = await res.json();
       const assistantReply = data.summary;
       setMessages(prev => [...prev, { role: 'assistant', content: assistantReply }]);
+      fetchUsage();
     } catch (error) {
       console.error('Send message error:', error);
       setMessages(prev => [...prev, { role: 'assistant', content: 'Error sending message.' }]);
+      fetchUsage();
     } finally {
       setLoading(false);
       scrollToBottom();
     }
   };
 
+  const periodLabel = usage
+    ? usage.days >= 30
+      ? 'this month'
+      : usage.days >= 7
+        ? 'this week'
+        : usage.days === 1
+          ? 'today'
+          : `last ${usage.days}d`
+    : '';
+
   return (
-    <SlideInSidebar width="w-full sm:w-[80vw] md:w-[70vw] lg:w-[50vw] xl:w-[40vw]" isOpen={isOpen} onClose={close} title="Chat with Curiosity">
+    <SlideInSidebar
+      width="w-full sm:w-[80vw] md:w-[70vw] lg:w-[50vw] xl:w-[40vw]"
+      isOpen={isOpen}
+      onClose={close}
+      title={
+        <span>
+          Chat with Curiosity
+          {usage && isFinite(usage.limit) && (
+            <span className="ml-2 text-sm text-gray-300">
+              {usage.count}/{usage.limit} {periodLabel}
+            </span>
+          )}
+        </span>
+      }
+    >
       <div className="flex flex-col h-full">
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {messages.filter(m => m.role !== 'system').map((m, i) => (
