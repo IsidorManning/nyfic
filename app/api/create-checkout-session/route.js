@@ -23,6 +23,7 @@ export async function POST(req) {
         },
       ],
       customer_email: auth.user.email,
+      client_reference_id: auth.user.id,
       success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/checkout/cancel`,
     });

@@ -72,6 +72,7 @@ export default function Home() {
       bulletPoints: [
         "Set clear, achievable goals",
         "Create streak goals",
+        "Set daily or weekly study hour targets",
         "Set weekly study hour targets",
         "Complete learning challenges",
         "Track progress and celebrate wins"

@@ -20,20 +20,32 @@ export async function POST(req) {
     const checkout = await stripe.checkout.sessions.retrieve(sessionId, {
       expand: ['subscription'],
     });
-    if (checkout.subscription?.status !== 'active') {
-      return NextResponse.json({ error: 'Subscription not active' }, { status: 400 });
+    const subscription = checkout.subscription;
+
+    if (!subscription || !['active', 'trialing'].includes(subscription.status)) {
+      return NextResponse.json(
+        { error: 'Subscription not active' },
+        { status: 400 }
+      );
     }
 
-    const customerId = checkout.subscription?.customer || checkout.customer;
-    const update = { plan: 'pro' };
-    if (customerId) update.stripe_customer_id = customerId;
+    const update = {
+      plan: 'pro',
+      stripe_customer_id: checkout.customer,
+      stripe_subscription_id: subscription.id,
+      status: subscription.status,
+    };
 
-    const { data, err } = await supabase
+    if (subscription.current_period_end) {
+      update.current_period_end = new Date(
+        subscription.current_period_end * 1000
+      ).toISOString();
+    }
+
+    await supabase
       .from('subscriptions')
       .update(update)
       .eq('user_id', user.id);
-
-    if (err) throw err
 
     return NextResponse.json({ success: true });
   } catch (err) {

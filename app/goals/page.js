@@ -14,6 +14,8 @@ import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 import { LoadingIndicator } from '@/components/ui';
+import { evaluateStudyGoals } from '@/lib/utils/goalUtils';
+import { evaluateStudyChallenges } from '@/lib/utils/challengeUtils';
 
 const GoalCard = ({ goal, onEdit, onDelete }) => {
   const [isDeleting, setIsDeleting] = useState(false);
@@ -173,6 +175,9 @@ export default function GoalsPage() {
         setError(error.message || 'Failed to fetch goals');
         throw error;
       }
+
+      await evaluateStudyGoals(user.id);
+      await evaluateStudyChallenges(user.id);
 
       setGoals(data || []);
     } catch (error) {

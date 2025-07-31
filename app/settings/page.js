@@ -592,7 +592,7 @@ export default function SettingsPage() {
             onConfirm={handleCancelSubscription}
             title="Cancel Subscription"
             message="This will immediately cancel your subscription and you will lose access to Pro features right away."
-            confirmText="Cancel"
+            confirmText="Cancel Subscription"
           />
         </Paper>
 

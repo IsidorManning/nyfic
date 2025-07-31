@@ -70,8 +70,8 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
     setSavingNotes(true);
     const { error } = await supabase
       .from('study_sessions')
-      .update({ notes })
-      .eq('id', sessionId);
+      .update({ notes: notes })
+      .eq('id', sessionId)
     setSavingNotes(false);
     if (!error) {
       setNotes('');

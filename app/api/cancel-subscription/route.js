@@ -19,17 +19,25 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
     }
 
-    const subs = await stripe.subscriptions.list({ customer: customerId, status: 'active', limit: 1 });
+    const subs = await stripe.subscriptions.list({
+      customer: customerId,
+      status: 'active',
+      limit: 1
+    });
+
     const subscriptionId = subs.data[0]?.id;
     if (!subscriptionId) {
       return NextResponse.json({ error: 'No active subscription' }, { status: 404 });
     }
 
-    await stripe.subscriptions.del(subscriptionId);
+    await stripe.subscriptions.cancel(subscriptionId);
 
     await auth.supabase
       .from('subscriptions')
-      .update({ plan: 'free' })
+      .update({
+        plan: 'free',
+        status: 'canceled'
+      })
       .eq('user_id', auth.user.id);
 
     return NextResponse.json({ success: true });

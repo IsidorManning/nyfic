@@ -5,9 +5,9 @@ import { motion } from "framer-motion";
 const DOT_COUNT = 8;
 const dots = Array.from({ length: DOT_COUNT });
 
-export default function LoadingIndicator({ dotSize = 8, radius = 30 }) {
+export default function LoadingIndicator({ dotSize = 4, radius = 10 }) {
   return (
-    <div className="flex items-center justify-center p-20 h-full w-full relative">
+    <div className="flex items-center justify-center p-4 h-full w-full relative">
       {dots.map((_, i) => {
         const angle = (360 / DOT_COUNT) * i;
         const x = radius * Math.cos((angle * Math.PI) / 180);

@@ -240,8 +240,8 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
             value={formData.goal_type}
             onChange={handleGoalTypeChange}
             options={[
-              { value: 'weekly_hours', label: 'Weekly Study Hours' },
-              { value: 'daily_hours', label: 'Daily Study Hours' },
+              { value: 'weekly_hours', label: 'Weekly Study Hours (per week)' },
+              { value: 'daily_hours', label: 'Daily Study Hours (per day)' },
               { value: 'streak', label: 'Study Streak' },
               { value: 'topic_mastery', label: 'Topic Mastery' },
               { value: 'challenge', label: 'Study Challenge' },
