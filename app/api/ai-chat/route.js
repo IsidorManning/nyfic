@@ -33,9 +33,12 @@ export async function POST(req) {
     clientMessages = [];
   }
 
+  // `canSendMentorMessage` looks back over the last few days (7 for free users,
+  // 1 for pro) to determine if the user still has quota. This sliding window
+  // approach means the counter resets gradually instead of once a week.
   const allowed = await canSendMentorMessage(user.id, supabase);
   if (!allowed) {
-    return NextResponse.json({ summary: 'Message limit reached' }, { status: 403 });
+    return NextResponse.json({ summary: 'Message limit reached. Increase quota' }, { status: 403 });
   }
 
   if (clientMessages.length === 0) {
@@ -43,12 +46,11 @@ export async function POST(req) {
       {
         summary: `Hey, curious learner! What do you want to talk about?
 
-        Here are a few things I can do for you:
-        - Summarize your current study habits
-        - Help you plan your next study week
-        - Generate flashcards from your materials
-        - Recommend topics based on your study patterns
-        - Reflect with you on what’s working or not`
+Here are a few things I can do for you:
+- Summarize your current study habits
+- Help you plan your next study week
+- Recommend topics based on your study patterns
+- Reflect with you on what’s working or not`
       },
       { status: 200 }
     );
@@ -100,16 +102,20 @@ export async function POST(req) {
     model: 'gpt-3.5-turbo',
     messages,
     temperature: 0.7,
+    max_completion_tokens: 1
   });
 
   const text = chat.choices?.[0]?.message?.content.trim() || '';
   const userMsgForLog = clientMessages.at(-1)?.content || '';
   let newConversationId = conversationId;
-  const isNewConversation = !conversationId && clientMessages.length === 1;
+
+  // Determine if this is the user's first message in a new conversation
+  const userMessagesCount = clientMessages.filter((m) => m.role === 'user').length;
+  const isNewConversation = !conversationId && userMessagesCount === 1;
   if (isNewConversation) {
     const { data } = await supabase
       .from('ai_conversations')
-      .insert({ user_id: user.id })
+      .insert({ user_id: user.id, length: 1 })
       .select('id')
       .single();
     newConversationId = data?.id || null;

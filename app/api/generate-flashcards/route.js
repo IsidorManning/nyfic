@@ -24,6 +24,8 @@ export async function POST(req) {
       topicName,
     } = await req.json();
 
+    // `canGenerateFlashcards` counts cards created since the first day of the
+    // current month. The quota resets automatically when a new month starts.
     const allowed = await canGenerateFlashcards(user.id, numCards, supabase);
     if (!allowed) {
       return NextResponse.json({ error: 'Flashcard limit reached' }, { status: 403 });

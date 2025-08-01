@@ -11,6 +11,27 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const { supabase, user } = auth;
+
+  // Prevent creating multiple active subscriptions for the same user
+  try {
+    const { data: existing, error: subError } = await supabase
+      .from('subscriptions')
+      .select('status')
+      .eq('user_id', user.id)
+      .single();
+
+    if (!subError && existing && ['active', 'trialing'].includes(existing.status)) {
+      return NextResponse.json(
+        { error: 'Active subscription already exists' },
+        { status: 400 }
+      );
+    }
+  } catch (err) {
+    console.error('Subscription check failed:', err);
+    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+  }
+
   const origin = req.headers.get('origin') || process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://localhost:3000';
 
   try {

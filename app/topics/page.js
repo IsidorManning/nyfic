@@ -18,7 +18,8 @@ import CustomAccordion from '@/components/CustomAccordion';
 import { IconInfoCircle } from '@tabler/icons-react';
 */}
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
-import { canAddTopic, TOPIC_LIMITS } from '@/lib/utils/subscriptionUtils';
+import { canAddTopic } from '@/lib/utils/subscriptionUtils';
+import { TOPIC_LIMITS } from '@/lib/utils/constants';
 import LimitMessage from '@/components/LimitMessage';
 import { LoadingIndicator } from '@/components/ui';
 
@@ -62,6 +63,8 @@ export default function TopicsKnowledgePage() {
 
   const handleSaveTopic = async (topicData) => {
     try {
+      // Topic limits simply check the total number of topics a user owns.
+      // There is no time window; free users just cannot exceed the limit.
       const allowed = await canAddTopic(user.id);
       if (!allowed) {
         setLimitError(
@@ -218,7 +221,7 @@ export default function TopicsKnowledgePage() {
           <Button
             variant="contained"
             startIcon={<IconPlus size={20} />}
-            onClick={() => setIsSidebarOpen(true)}
+            onClick={() => { setLimitError(''); setIsSidebarOpen(true); }}
             sx={{
               backgroundColor: '#CEABB1',
               color: 'white',
@@ -231,11 +234,6 @@ export default function TopicsKnowledgePage() {
           >
             Add Topic
           </Button>
-          {limitError && (
-            <Typography sx={{ mt: 1 }} color="error">
-              {limitError}
-            </Typography>
-          )}
           <CustomTooltip title="Sort topics" placement="right">
             <IconButton
               onClick={(e) => setSortAnchorEl(e.currentTarget)}
@@ -314,8 +312,9 @@ export default function TopicsKnowledgePage() {
 
       <TopicSidebar
         isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
+        onClose={() => { setIsSidebarOpen(false); setLimitError(''); }}
         onSave={handleSaveTopic}
+        error={limitError}
       />
     </main>
   );

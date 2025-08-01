@@ -8,7 +8,6 @@ export async function handleEvent(event, client = supabase) {
       const invoice = event.data.object;
       const customer = invoice.customer;
       if (!customer) break;
-      console.log(update)
       await client
         .from('subscriptions')
         .update({

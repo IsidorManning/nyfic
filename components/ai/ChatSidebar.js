@@ -17,6 +17,7 @@ const ChatSidebar = () => {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [usage, setUsage] = useState(null);
+  const [conversationId, setConversationId] = useState(null);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -89,14 +90,17 @@ const ChatSidebar = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ messages: [...messages, userMsg] }),
+        body: JSON.stringify({
+          messages: [...messages, userMsg],
+          conversationId,
+        }),
       });
       if (res.status === 403) {
         setMessages(prev => [
           ...prev,
           {
             role: 'assistant',
-            content: <LimitMessage message="You've reached your message limit." />,
+            content: <LimitMessage message={`You've reached your message limit ${periodLabel}.`} />,
           },
         ]);
         return;
@@ -109,6 +113,9 @@ const ChatSidebar = () => {
       // Handle JSON response
       const data = await res.json();
       const assistantReply = data.summary;
+      if (data.conversationId) {
+        setConversationId(data.conversationId);
+      }
       setMessages(prev => [...prev, { role: 'assistant', content: assistantReply }]);
       fetchUsage();
     } catch (error) {
@@ -141,7 +148,7 @@ const ChatSidebar = () => {
           Chat with Curiosity
           {usage && isFinite(usage.limit) && (
             <span className="ml-2 text-sm text-gray-300">
-              {usage.count}/{usage.limit} {periodLabel}
+              ({usage.message_count + 1}/{usage.limit} {periodLabel})
             </span>
           )}
         </span>

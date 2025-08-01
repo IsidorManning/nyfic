@@ -10,7 +10,8 @@ import LimitMessage from '../LimitMessage';
 import { IconCheck } from '@tabler/icons-react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { uploadMaterialFile, insertMaterial } from '@/lib/utils/materialUtils';
-import { canUploadFile, getUserStorageUsage, getUserPlan, PLAN_TOTAL_LIMITS } from '@/lib/utils/subscriptionUtils';
+import { canUploadFile, getUserStorageUsage, getUserPlan } from '@/lib/utils/subscriptionUtils';
+import { PLAN_TOTAL_LIMITS } from '@/lib/utils/constants';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { useAuth } from '@/lib/AuthContext';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
@@ -54,7 +55,7 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
     if (!allowed) {
       setError(
         <LimitMessage
-          message="Upload limit reached. Increase your quota."
+          message="Upload limit reached: File too large or total quota (5 MB) exceeded. Please increase your quota."
         />
       );
       setUploading(false);

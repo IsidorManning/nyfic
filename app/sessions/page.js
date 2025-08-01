@@ -170,6 +170,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
         } else {
           handlePomodoroCases();
         }
+      } else if (isBreak) {
+        handleBreakEnd();
       } else {
         handleExit();
       }

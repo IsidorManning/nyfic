@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 
 const UpgradeLinkButton = ({ text = 'Upgrade', className = '', showBorder = true }) => (
-  <motion.div whileTap={{ scale: 0.95 }} className={`inline-block ${className}`}>
+  <motion.span whileTap={{ scale: 0.95 }} className={`inline-block ${className}`}>
     <Link
       href="/pricing"
       className={`flex items-center gap-2 px-3 py-2 rounded-md ${showBorder ? 'border border-pink' : ''} text-white hover:bg-pink hover:text-pink transition-colors duration-200`}
@@ -12,14 +12,14 @@ const UpgradeLinkButton = ({ text = 'Upgrade', className = '', showBorder = true
       <span role="img" aria-label="upgrade">🚀</span>
       <span className="font-semibold">{text}</span>
     </Link>
-  </motion.div>
+  </motion.span>
 );
 
 const LimitMessage = ({ message, className = '' }) => (
-  <div className={`flex items-center gap-2 flex-wrap ${className}`}>
+  <span className={`inline-flex items-center gap-2 flex-wrap ${className}`}>
     <span>{message}</span>
     <UpgradeLinkButton showBorder={false} />
-  </div>
+  </span>
 );
 
 export default LimitMessage;

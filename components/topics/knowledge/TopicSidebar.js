@@ -15,7 +15,7 @@ import ResourceItem from './ResourceItem';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { LoadingIndicator } from '@/components/ui';
 
-const TopicSidebar = ({ isOpen, onClose, onSave }) => {
+const TopicSidebar = ({ isOpen, onClose, onSave, error }) => {
   const formRef = useRef(null);
   const [formData, setFormData] = useState({
     name: '',
@@ -300,6 +300,9 @@ const TopicSidebar = ({ isOpen, onClose, onSave }) => {
           <CustomButton type="submit" fullWidth sx={{ py: 1.5, bgcolor: '#CEABB1', color: 'black' }} disabled={saving}>
             {saving ? <LoadingIndicator /> : 'Add Topic'}
           </CustomButton>
+          {error && (
+            <Typography color="error">{error}</Typography>
+          )}
         </Stack>
       </Box>
     </SlideInSidebar>
