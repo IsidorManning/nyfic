@@ -230,10 +230,10 @@ export default function AnalyticsPage() {
             </div>
             <FocusMetrics data={focusData} />
 
-            <ProOnlyWrapper plan={plan}>
+            <ProOnlyWrapper plan={plan} title="Efficiency Metrics">
               <EfficiencyMetrics data={efficiencyMetrics} />
             </ProOnlyWrapper>
-            <ProOnlyWrapper plan={plan}>
+            <ProOnlyWrapper plan={plan} title="Added Time Analytics">
               <AddedTimeAnalytics data={addedTimeData} />
             </ProOnlyWrapper>
           </CustomAccordion>
@@ -265,7 +265,7 @@ export default function AnalyticsPage() {
             expandedSection={expandedSection}
             setExpandedSection={setExpandedSection}
           >
-            <ProOnlyWrapper plan={plan}>
+            <ProOnlyWrapper plan={plan} title="Learning Efficiency">
               <LearningEfficiency
                 sessions={monthlySessions}
                 topics={topicData}
@@ -286,7 +286,7 @@ export default function AnalyticsPage() {
             <TopicDistribution data={topicDistributionData} />
             <TopicKnowledge data={topicData} />
             <LearningPath data={learningPathData} />
-            <ProOnlyWrapper plan={plan}>
+            <ProOnlyWrapper plan={plan} title="Advanced Topic Analysis">
               <AdvancedTopicAnalysis data={topicData} />
             </ProOnlyWrapper>
           </CustomAccordion>
@@ -300,7 +300,7 @@ export default function AnalyticsPage() {
             expandedSection={expandedSection}
             setExpandedSection={setExpandedSection}
           >
-            <ProOnlyWrapper plan={plan}>
+            <ProOnlyWrapper plan={plan} title="Goal Analytics">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <GoalCompletionRate goals={goalsData} />
                 <GoalTypeDistribution goals={goalsData} />
@@ -323,11 +323,11 @@ export default function AnalyticsPage() {
               setExpandedSection={setExpandedSection}
             >
 
-              <ProOnlyWrapper plan={plan}>
+              <ProOnlyWrapper plan={plan} title="AI Usage Analytics">
                 <AIUsageAnalytics data={aiUsage} />
               </ProOnlyWrapper>
               <FlashcardOverview sets={flashcardSets} flashcards={flashcards} />
-              <ProOnlyWrapper plan={plan}>
+              <ProOnlyWrapper plan={plan} title="Quiz Analytics">
                 <QuizAnalytics attempts={quizAttempts} sets={flashcardSets} />
               </ProOnlyWrapper>
             </CustomAccordion>

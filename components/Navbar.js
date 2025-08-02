@@ -106,7 +106,8 @@ const Navbar = () => {
       name: 'Blog',
       href: '/blog',
       icon: IconArticle,
-      tooltip: 'Read development updates'
+      tooltip: 'Read development updates',
+      new: true,
     },
     {
       name: 'Pricing',

@@ -35,7 +35,7 @@ const TopicTimeDistribution = () => {
     if (range === 'week') start.setDate(now.getDate() - 6);
     else if (range === 'month') start.setMonth(now.getMonth() - 1);
     else if (range === 'year') start.setFullYear(now.getFullYear() - 1);
-    console.log(selectedTopic)
+
     try {
       const { data: sessions, error } = await supabase
         .from('study_sessions')
@@ -85,10 +85,10 @@ const TopicTimeDistribution = () => {
   }, [user, selectedTopic, range]);
 
   useEffect(() => {
-    if (topics.length && !selectedTopic) {
-      setSelectedTopic(topics[0].topic_id);
-    }
-  }, [topics, selectedTopic]);
+    if (!user || !topics.length || selectedTopic) return;
+    const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+    setSelectedTopic(randomTopic.topic_id);
+  }, [user, topics, selectedTopic]);
 
   useEffect(() => {
     fetchData();

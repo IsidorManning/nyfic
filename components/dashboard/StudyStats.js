@@ -86,13 +86,13 @@ const StudyStats = ({ userId, currentDate }) => {
     },
     {
       label: 'Top Topic (Week)',
-      value: stats.topTopicWeek || 'N/A',
+      value: stats.topTopicWeek || 'None',
       icon: IconBook2,
       color: "#9AD4C2",
     },
     {
       label: 'Top Topic (All time)',
-      value: stats.topTopicAllTime || 'N/A',
+      value: stats.topTopicAllTime || 'None',
       icon: IconBook,
       color: "#F3AFAF",
     },
