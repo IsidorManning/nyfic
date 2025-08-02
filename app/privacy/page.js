@@ -90,6 +90,15 @@ export default function PrivacyPolicy() {
 
         <h2 className="text-2xl font-semibold">Security Measures</h2>
         <p>We protect data using HTTPS, authentication checks and role-based access controls.</p>
+
+
+        <h2 className="text-2xl font-semibold">AI Data Usage</h2>
+        <p>
+          AI features may personalize your experience using your study data, but only after you grant consent.
+          You&apos;ll be asked the first time you use an AI feature, and you can change your choice in the
+          settings page.
+        </p>
+
         <h2 className="text-2xl font-semibold">Cookies</h2>
         <ul className="list-disc list-outside space-y-2">
           <li>Essential cookies are required for authentication and site security.</li>

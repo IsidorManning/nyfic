@@ -13,6 +13,8 @@ import {
   InputAdornment,
   Divider,
   Stack,
+  Switch,
+  FormControlLabel,
 } from '@mui/material';
 import {
   IconUser,
@@ -39,6 +41,7 @@ export default function SettingsPage() {
   const [themeLoading, setThemeLoading] = useState(true);
   const [userPlan, setUserPlan] = useState('');
   const [userRole, setUserRole] = useState('');
+  const [aiDataConsent, setAiDataConsent] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
@@ -47,17 +50,17 @@ export default function SettingsPage() {
     if (user) {
       setUsername(user.user_metadata?.username || user.user_metadata?.full_name || '');
       setEmail(user.email || '');
-      fetchThemePreference();
+      fetchSettings();
       fetchUserRole();
       fetchUserPlan();
     }
   }, [user]);
 
-  const fetchThemePreference = async () => {
+  const fetchSettings = async () => {
     try {
       const { data, error } = await supabase
         .from('user_settings')
-        .select('theme_preference')
+        .select('theme_preference, ai_data_consent')
         .eq('user_id', user.id)
         .maybeSingle();
 
@@ -66,11 +69,11 @@ export default function SettingsPage() {
           // No settings found, create default settings
           const { error: insertError } = await supabase
             .from('user_settings')
-            .insert([{ user_id: user.id, theme_preference: 'dark' }]);
-
+            .insert([{ user_id: user.id, theme_preference: 'dark', ai_data_consent: false }]);
           if (insertError) throw insertError;
 
           setIsDark(true);
+          setAiDataConsent(false);
           document.documentElement.classList.remove('light');
           localStorage.setItem('theme', 'dark');
         } else {
@@ -79,6 +82,7 @@ export default function SettingsPage() {
       } else {
         const theme = data?.theme_preference || 'dark';
         setIsDark(theme === 'dark');
+        setAiDataConsent(data?.ai_data_consent ?? false);
         document.documentElement.classList.toggle('light', theme === 'light');
         localStorage.setItem('theme', theme);
       }
@@ -108,6 +112,34 @@ export default function SettingsPage() {
       console.error('Unexpected error fetching user plan:', error);
     }
   }
+
+  const handleConsentToggle = async () => {
+    const newConsent = !aiDataConsent;
+    setAiDataConsent(newConsent);
+    try {
+      const { error } = await supabase
+        .from('user_settings')
+        .upsert(
+          {
+            user_id: user.id,
+            ai_data_consent: newConsent,
+          },
+          {
+            onConflict: 'user_id',
+            ignoreDuplicates: false,
+          }
+        );
+
+      if (error) throw error;
+    } catch (error) {
+      console.error('Error updating consent:', error);
+      setAiDataConsent(!newConsent);
+      setMessage({
+        type: 'error',
+        text: 'Failed to update AI data consent. Please try again.',
+      });
+    }
+  };
 
   const fetchUserRole = async () => {
     try {
@@ -512,6 +544,46 @@ export default function SettingsPage() {
               {message.text}
             </Alert>
           )}
+        </Paper>
+
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
+            mb: 4,
+            bgcolor: 'var(--color-bg-secondary)',
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'var(--color-border)'
+          }}
+        >
+          <Stack spacing={4}>
+            <Typography variant="h6" className="text-pink" gutterBottom>
+              AI Features
+            </Typography>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={aiDataConsent}
+                  onChange={handleConsentToggle}
+                  disabled={themeLoading}
+                  sx={{
+                    '& .MuiSwitch-switchBase.Mui-checked': {
+                      color: 'var(--color-pink)',
+                      '& + .MuiSwitch-track': {
+                        backgroundColor: 'var(--color-pink)',
+                      },
+                    },
+                  }}
+                />
+              }
+              label={
+                <Typography className="text-primary">
+                  Enable AI-powered features
+                </Typography>
+              }
+            />
+          </Stack>
         </Paper>
 
         {/* Account Information */}
