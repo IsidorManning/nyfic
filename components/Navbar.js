@@ -14,16 +14,22 @@ import {
   IconChartBar,
   IconMessage,
   IconArticle,
+  IconList,
+  IconFolder,
+  IconSparkles,
+  IconTag,
 } from "@tabler/icons-react";
 import { IconButton } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
 import { useAuth } from '@/lib/AuthContext';
+import { useAIPanel } from '@/lib/AIPanelContext';
 import Link from 'next/link';
 import Image from 'next/image';
 import CustomTooltip from '@/components/CustomTooltip';
 import { motion } from 'framer-motion';
-import DonationButton from './DonationsButton';
+import UpgradeButton from './UpgradeButton';
 import Popup from './Popup';
+import NewPing from './NewPing';
 
 const Navbar = () => {
   const [isVisible, setIsVisible] = useState(true);
@@ -32,6 +38,7 @@ const Navbar = () => {
   const [showFeedbackPopup, setShowFeedbackPopup] = useState(false);
   const pathname = usePathname();
   const { user, signOut } = useAuth();
+  const { toggle } = useAIPanel();
 
   const mainMenuItems = [
     {
@@ -59,6 +66,13 @@ const Navbar = () => {
       tooltip: 'Organize and track your study topics'
     },
     {
+      name: 'Materials',
+      href: '/materials',
+      icon: IconFolder,
+      tooltip: 'Upload and manage study materials',
+      new: true,
+    },
+    {
       name: 'Goals',
       href: '/goals',
       icon: IconTarget,
@@ -68,22 +82,45 @@ const Navbar = () => {
       name: 'Analytics',
       href: '/analytics',
       icon: IconChartBar,
-      tooltip: 'View detailed insights about your study patterns'
+      tooltip: 'View detailed insights about your study patterns',
+      new: true,
     },
   ];
 
   const otherMenuItems = [
     {
-      name: 'Blog',
-      href: '/blog',
-      icon: IconArticle,
-      tooltip: 'Read development updates'
+      name: 'AI Assistant',
+      href: '#',
+      icon: IconSparkles,
+      tooltip: 'Open the AI helper (Ctrl+I)',
+      onClick: () => toggle(),
+      new: true,
     },
     {
       name: 'Feedback',
       href: '/feedback',
       icon: IconMessage,
       tooltip: 'Share your thoughts and suggestions'
+    },
+    {
+      name: 'Blog',
+      href: '/blog',
+      icon: IconArticle,
+      tooltip: 'Read development updates',
+      new: true,
+    },
+    {
+      name: 'Pricing',
+      href: '/pricing',
+      icon: IconTag,
+      tooltip: 'View plans and upgrade'
+    },
+    {
+      name: 'History',
+      href: '/history',
+      icon: IconList,
+      tooltip: 'View your past study sessions',
+      new: true,
     },
   ];
 
@@ -160,21 +197,23 @@ const Navbar = () => {
     return (
       <div key={item.href} className="relative">
         <CustomTooltip title={item.tooltip} placement="bottom">
-          <Link href={item.href}>
-            <IconButton
-              sx={{
-                color: pathname === item.href ? '#CEABB1' : '#F8F8F8',
-                '&:hover': {
-                  color: '#CEABB1',
-                  backgroundColor: 'transparent'
-                }
-              }}
-              size="large"
-            >
-              <Icon className="w-6 h-6" stroke={1.5} />
-            </IconButton>
-          </Link>
+          <IconButton
+            onClick={item.onClick}
+            component={item.href !== '#' ? Link : 'button'}
+            href={item.href !== '#' ? item.href : undefined}
+            sx={{
+              color: pathname === item.href ? '#CEABB1' : '#F8F8F8',
+              '&:hover': {
+                color: '#CEABB1',
+                backgroundColor: 'transparent'
+              }
+            }}
+            size="large"
+          >
+            <Icon className="w-6 h-6" stroke={1.5} />
+          </IconButton>
         </CustomTooltip>
+        {item.new && <NewPing />}
         {isFeedback && (
           <Popup
             isVisible={showFeedbackPopup}
@@ -222,7 +261,6 @@ const Navbar = () => {
               <div className="border-l border-theme h-6 mx-2"></div>
 
               {otherMenuItems.map(renderNavItem)}
-              <DonationButton className="w-full mb-1" showBorder={false} />
 
             </div>
 
@@ -333,11 +371,12 @@ const Navbar = () => {
               );
             })}
             <div className="border-t border-theme my-4"></div>
-            <DonationButton showBorder={false} className="flex items-center w-full text-left px-4 py-3 rounded-lg text-base font-medium text-white hover:bg-black-2 hover:text-pink transition-all duration-200 mb-1" />
-            <Link
-              href="/settings"
-              className="flex items-center px-4 py-3 rounded-lg text-base font-medium text-white hover:brightness-[0.8] hover:text-pink transition-all duration-200"
-            >
+            <UpgradeButton
+              showBorder={false}
+              className="flex items-center w-full text-left px-4 py-3 rounded-lg text-base font-medium text-white hover:bg-black-2 hover:text-pink transition-all duration-200 mb-1" />            <Link
+                href="/settings"
+                className="flex items-center px-4 py-3 rounded-lg text-base font-medium text-white hover:brightness-[0.8] hover:text-pink transition-all duration-200"
+              >
               <IconSettings className="w-5 h-5 mr-3" />
               Settings
             </Link>

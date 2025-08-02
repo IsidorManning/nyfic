@@ -11,6 +11,7 @@ import {
   IconBook,
   IconChartBar,
   IconArrowRight,
+  IconNotes,
 } from '@tabler/icons-react';
 import { useTimerContext } from '@/lib/TimerContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -18,7 +19,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useTopics } from '@/lib/hooks/useTopics';
 import SessionSettingsButton from '@/components/sessions/SessionSettingsButton';
 import PomodoroSettings from '@/components/sessions/PomodoroSettings';
-import Celebration from '@/components/sessions/Celebration';
+import SessionSummary from '@/components/sessions/SessionSummary';
 import CircularProgress from '@/components/sessions/CircularProgress';
 import AnimatedTimerText from '@/components/sessions/AnimatedTimerText';
 import QuickAddButtons from '@/components/sessions/QuickAddButtons';
@@ -26,7 +27,8 @@ import PresetsPanel from '@/components/sessions/PresetsPanel';
 import TopicPanel from '@/components/sessions/TopicPanel';
 import CustomTooltip from '@/components/CustomTooltip';
 import Popup from '@/components/Popup';
-import AnalysisLink from '@/components/AnalysisLink';
+import AnalysisLink from '@/components/UnderlineLink';
+import SessionNotesSidebar from '@/components/sessions/SessionNotesSidebar';
 
 const Timer = ({ initialDuration, initialTopic }) => {
   const { user } = useAuth();
@@ -61,11 +63,13 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const [showTopicSelector, setShowTopicSelector] = useState(false);
   const { topics, loading: topicsLoading } = useTopics(user);
   const [showPomodoroSettings, setShowPomodoroSettings] = useState(false);
-  const [showCelebration, setShowCelebration] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
   const [completedTopic, setCompletedTopic] = useState(null);
   const [hasStarted, setHasStarted] = useState(false)
   const [showTopicReminder, setShowTopicReminder] = useState(false)
   const [hasShownTopicRemainder, setHasShownTopicRemainder] = useState(false)
+  const [showNotesSidebar, setShowNotesSidebar] = useState(false)
+  const [sessionNotes, setSessionNotes] = useState('')
 
   const presets = [
     { label: '30 minutes', value: 30 * 60 },
@@ -147,10 +151,13 @@ const Timer = ({ initialDuration, initialTopic }) => {
     await addTime(seconds);
   };
 
-  const handleExit = () => {
+  const [lastSessionId, setLastSessionId] = useState(null);
+
+  const handleExit = async () => {
     setCompletedTopic(selectedTopic);
-    endTimer(true);
-    setShowCelebration(true);
+    const res = await endTimer(false, sessionNotes);
+    setLastSessionId(res?.id || null);
+    setShowSummary(true);
     setHasStarted(false);
   };
 
@@ -163,6 +170,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
         } else {
           handlePomodoroCases();
         }
+      } else if (isBreak) {
+        handleBreakEnd();
       } else {
         handleExit();
       }
@@ -181,8 +190,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
     if (next_cycle_data.shouldEnd === true) {
       // End Pomodoro without marking it as interrupted
       setCompletedTopic(selectedTopic);
-      endTimer(false);
-      setShowCelebration(true);
+      const res = await endTimer(false, sessionNotes);
+      setLastSessionId(res?.id || null);
+      setShowSummary(true);
     }
     else if (next_cycle_data.shouldEnd === false && next_cycle_data.isBreak === true) {
       await startTimer(next_cycle_data.duration, true);
@@ -344,24 +354,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
     if (!isPomodoro) {
       setShowPomodoroSettings(true);
     } else {
-      endTimer(false);
+      endTimer(false, sessionNotes);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center flex-col bg-black justify-center mt-[-20px]">
-      {/* Link to Time Analysis */}
-      <AnalysisLink
-        icon={IconChartBar}
-        analysisType="Time"
-        href="/analytics/#time-analysis"
-        className="ml-4 z-[30] absolute top-[120px]"
-        tooltipText="View detailed insights about your study time patterns"
-      />
+    <div className="pb-16 min-h-screen flex items-center flex-col bg-black justify-center mt-[-20px]">
       <div className="w-[80vw] px-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
-
         <div className="bg-black rounded-3xl justify-center shadow-lg flex flex-col items-center sm:ml-8">
-
           <div className="text-center mb-4">
             <h2 className="text-2xl font-bold text-white">
               {isPomodoro
@@ -375,7 +375,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
             )}
           </div>
 
-          <div className="relative flex items-center justify-center h-[100px] sm:h-[180px] md:h-[200px]" onClick={handleTimerClickEvent}>
+          <div
+            className="relative flex items-center justify-center h-[100px] sm:h-[180px] md:h-[200px]"
+            onClick={handleTimerClickEvent}
+          >
             {isEditing ? (
               <form onSubmit={handleTimeSubmit} className="text-center">
                 <input
@@ -413,7 +416,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
             )}
           </div>
 
-          <div className="h-px bg-transparent mb-8 border-theme"></div>
+          <div className="h-px bg-transparent mb-4 border-theme"></div>
 
           <div className="flex flex-col items-center gap-4 z-[30]">
             {!isBreak && !isPomodoro && (
@@ -483,7 +486,14 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   </motion.div>
                 )}
               </AnimatePresence>
-
+              <CustomTooltip title="Add session notes">
+                <button
+                  onClick={() => setShowNotesSidebar(true)}
+                  className="w-12 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
+                >
+                  <IconNotes size={24} />
+                </button>
+              </CustomTooltip>
               <button
                 onClick={handleExit}
                 className="w-12 h-12 rounded-full bg-red-600 text-white hover:bg-red-700 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
@@ -498,20 +508,19 @@ const Timer = ({ initialDuration, initialTopic }) => {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 10 }}
                     transition={{ duration: 0.2 }}
-                    className="flex flex-wrap justify-center gap-2 mt-4 sm:mt-0"
+                    className="flex flex-wrap justify-center gap-2 mt-4 mr-4 sm:mt-0"
                   >
                     <CustomTooltip title="Start a Pomodoro session">
                       <button
                         onClick={handlePomodoroClick}
                         className="w-auto px-4 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
                       >
-                        <IconClock size={24} />
                         <span className="text-sm">Pomodoro</span>
                       </button>
                     </CustomTooltip>
 
                     <SessionSettingsButton
-                      icon={IconList}
+                      icon={IconClock}
                       showPanel={showPresets}
                       onMouseEnter={() => setShowPresets(true)}
                       onMouseLeave={() => setShowPresets(false)}
@@ -521,7 +530,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
                           onSelect={handlePresetSelect}
                         />
                       }
-                      label="Duration"
                     />
 
                     <div className="relative">
@@ -560,9 +568,24 @@ const Timer = ({ initialDuration, initialTopic }) => {
                           />
                         }
                         alignLeft={true}
-                        label="Topic"
                       />
                     </div>
+                    <AnalysisLink
+                      icon={IconList}
+                      analysisType="History"
+                      href="/history"
+                      tooltipText="View past sessions"
+                      noText={true}
+                      className='ml-4'
+                    />
+                    <AnalysisLink
+                      icon={IconChartBar}
+                      analysisType="Time"
+                      href="/analytics/#time-analysis"
+                      tooltipText="View detailed insights about your study time patterns"
+                      noText={true}
+                      className='ml-6'
+                    />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -570,6 +593,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
           </div>
         </div>
       </div>
+
 
       {/* Pomodoro Settings Sidebar */}
       {showPomodoroSettings && (
@@ -587,14 +611,25 @@ const Timer = ({ initialDuration, initialTopic }) => {
         </div>
       )}
 
-      {showCelebration && (
-        <Celebration
-          isVisible={showCelebration}
-          onClose={() => { setShowCelebration(false); setCompletedTopic(null); }}
-          duration={initialTime - remainingTime}
-          topic={completedTopic}
-        />
-      )}
+      <SessionSummary
+        isVisible={showSummary}
+        onClose={() => { setShowSummary(false); setCompletedTopic(null); setSessionNotes(''); }}
+        duration={initialTime - remainingTime}
+        topic={completedTopic}
+        sessionId={lastSessionId}
+        initialNotes={sessionNotes}
+        onNotesSave={setSessionNotes}
+      />
+
+      <SessionNotesSidebar
+        isOpen={showNotesSidebar}
+        onClose={() => setShowNotesSidebar(false)}
+        initialNotes={sessionNotes}
+        onSave={setSessionNotes}
+      />
+
+
+
     </div>
   );
 };

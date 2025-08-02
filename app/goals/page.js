@@ -7,11 +7,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { IconButton } from '@mui/material';
 import GoalCompletionMetrics from '@/components/goals/GoalCompletionMetrics';
-import AnalysisLink from '@/components/AnalysisLink';
+import AnalysisLink from '@/components/UnderlineLink';
 import GoalsSidebar from '@/components/goals/GoalsSidebar';
 import CustomTooltip from '@/components/CustomTooltip';
 import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
+import { LoadingIndicator } from '@/components/ui';
+import { evaluateStudyGoals } from '@/lib/utils/goalUtils';
+import { evaluateStudyChallenges } from '@/lib/utils/challengeUtils';
 
 const GoalCard = ({ goal, onEdit, onDelete }) => {
   const [isDeleting, setIsDeleting] = useState(false);
@@ -172,6 +176,9 @@ export default function GoalsPage() {
         throw error;
       }
 
+      await evaluateStudyGoals(user.id);
+      await evaluateStudyChallenges(user.id);
+
       setGoals(data || []);
     } catch (error) {
       console.error('Error fetching goals:', {
@@ -201,10 +208,12 @@ export default function GoalsPage() {
       setError(null);
 
       if (editingGoal) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('study_goals')
           .update(goalData)
-          .eq('id', editingGoal.id);
+          .eq('id', editingGoal.id)
+          .select()
+          .maybeSingle();
 
         if (error) {
           console.error('Supabase update error:', {
@@ -216,10 +225,20 @@ export default function GoalsPage() {
           setError(error.message || 'Failed to update goal');
           throw error;
         }
+        const { data: sessionData } = await supabase.auth.getSession();
+        // Update the embedding representing this goal
+        await requestEmbeddingUpdate(
+          'study_goals',
+          data,
+          'upsert',
+          sessionData?.session?.access_token
+        );
       } else {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('study_goals')
-          .insert([{ ...goalData, user_id: user.id }]);
+          .insert([{ ...goalData, user_id: user.id }])
+          .select()
+          .maybeSingle();
 
         if (error) {
           console.error('Supabase insert error:', {
@@ -231,6 +250,14 @@ export default function GoalsPage() {
           setError(error.message || 'Failed to create goal');
           throw error;
         }
+        const { data: sessionData } = await supabase.auth.getSession();
+        // Create an embedding entry for the newly inserted goal
+        await requestEmbeddingUpdate(
+          'study_goals',
+          data,
+          'upsert',
+          sessionData?.session?.access_token
+        );
       }
 
       await fetchGoals();
@@ -272,6 +299,15 @@ export default function GoalsPage() {
         throw error;
       }
 
+      const { data: sessionData } = await supabase.auth.getSession();
+      // Remove the embedding when a goal is deleted
+      await requestEmbeddingUpdate(
+        'study_goals',
+        { id: goalId },
+        'delete',
+        sessionData?.session?.access_token
+      );
+
       await fetchGoals();
     } catch (error) {
       console.error('Error deleting goal:', {
@@ -300,7 +336,7 @@ export default function GoalsPage() {
   if (loading) {
     return (
       <div className="p-8 pt-24">
-        <div className="text-white">Loading...</div>
+        <LoadingIndicator text="Loading" />
       </div>
     );
   }

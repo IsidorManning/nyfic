@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
 import { Container, Box, Paper, Typography, TextField, Button } from '@mui/material';
+import { LoadingIndicator } from '@/components/ui';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -118,7 +119,7 @@ export default function ForgotPassword() {
                 },
               }}
             >
-              {loading ? 'Sending...' : 'Send reset link'}
+              {loading ? <LoadingIndicator /> : 'Send reset link'}
             </Button>
             <Box sx={{ textAlign: 'center' }}>
               <Button

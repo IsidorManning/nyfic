@@ -72,6 +72,7 @@ export default function Home() {
       bulletPoints: [
         "Set clear, achievable goals",
         "Create streak goals",
+        "Set daily or weekly study hour targets",
         "Set weekly study hour targets",
         "Complete learning challenges",
         "Track progress and celebrate wins"
@@ -90,7 +91,7 @@ export default function Home() {
       ],
     }
   ];
-  
+
   return (
     <div className="min-h-screen bg-black text-white">
       {/* Hero Section */}
@@ -101,7 +102,7 @@ export default function Home() {
             Nyfic
           </h1>
           <p className="text-xl md:text-2xl mb-8 max-w-2xl mx-auto">
-            Your personal study companion. Track, analyze, and achieve your learning goals.
+            Your study mentor that learns with you.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/signup">
@@ -143,7 +144,7 @@ export default function Home() {
             </Link>
           </div>
           <div className="mt-8 flex justify-center">
-            <button onClick={() => featuresRef.current?.scrollIntoView({behavior: 'smooth'})} aria-label="scroll">
+            <button onClick={() => featuresRef.current?.scrollIntoView({ behavior: 'smooth' })} aria-label="scroll">
               <IconArrowDown className="w-8 h-8 text-pink animate-bounce" />
             </button>
           </div>
@@ -274,7 +275,7 @@ function FeatureScreens() {
       <h2 className="text-3xl md:text-4xl font-bold mb-4">{current.title}</h2>
       <p className="mb-8 text-grey-2 max-w-xl mx-auto">{current.description}</p>
       <div className="f w-screen border-2 border-pink relative max-w-[1200px] max-h-[800px] bg-grey-2 rounded-lg overflow-hidden mb-6">
-        <Image 
+        <Image
           src={current.src}
           alt={current.imageAlt}
           width={1920}
@@ -282,10 +283,10 @@ function FeatureScreens() {
         />
       </div>
       <div className="flex justify-center gap-4">
-        <Button variant="outlined" onClick={prev} sx={{borderColor: 'text.pink', color:'text.pink'}}>
+        <Button variant="outlined" onClick={prev} sx={{ borderColor: 'text.pink', color: 'text.pink' }}>
           Previous
         </Button>
-        <Button variant="contained" onClick={next} sx={{bgcolor: 'text.pink', '&:hover':{bgcolor:'text.pink', opacity:0.9}}}>
+        <Button variant="contained" onClick={next} sx={{ bgcolor: 'text.pink', '&:hover': { bgcolor: 'text.pink', opacity: 0.9 } }}>
           Next
         </Button>
       </div>

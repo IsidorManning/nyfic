@@ -307,6 +307,10 @@ const LoginForm = () => {
               <Link href="/privacy" className="underline" style={{ color: 'inherit' }}>
                 Privacy Policy
               </Link>
+              {" | "}
+              <Link href="/terms" className="underline" style={{ color: 'inherit' }}>
+                Terms of Service
+              </Link>
             </Box>
           </Box>
         </Paper>

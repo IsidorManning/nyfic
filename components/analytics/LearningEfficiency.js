@@ -8,8 +8,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  BarChart,
-  Bar,
 } from 'recharts';
 import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
@@ -17,9 +15,11 @@ import RechartCustomTooltip from './RechartCustomTooltip';
 /**
  * LearningEfficiency
  *
- * This component calculates learning efficiency based on study sessions and
- * knowledge ratings from the topics table. Efficiency is defined as the average
- * topic rating gained for each hour studied during the month.
+ * This component calculates learning efficiency from raw study sessions.
+ * Efficiency is approximated as the ratio of active study time to total
+ * session time for each day and normalized to a 0–100 scale. Knowledge growth
+ * is estimated from active study hours to show how your average topic rating
+ * could improve over the month.
  */
 const LearningEfficiency = ({ sessions = [], topics = [], currentMonth }) => {
   const getHours = (session) => {
@@ -59,44 +59,82 @@ const LearningEfficiency = ({ sessions = [], topics = [], currentMonth }) => {
 
   const daysInMonth = endOfMonth.getDate();
 
-  // Aggregate study hours per day
+  // 'sessions' is expected to contain aggregated daily data from fetchMonthlyData
+  // Ensure we map each day of the month to its corresponding study hours  
   const dailyStudy = Array.from({ length: daysInMonth }, (_, i) => {
     const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), i + 1);
-    const dateStr = date.toISOString().split('T')[0];
-    const daySessions = sessions.filter((s) => s.start_time && s.start_time.startsWith(dateStr));
-    const hours = daySessions.reduce((acc, s) => acc + getHours(s), 0);
-    return { date: date.toLocaleDateString(), hours };
+    const iso = date.toISOString().split('T')[0];
+    const daySessions = sessions.filter(
+      (s) => s.start_time && s.start_time.startsWith(iso)
+    );
+    const totalSeconds = daySessions.reduce(
+      (sum, s) => sum + (s.total_seconds ?? s.duration ?? 0),
+      0
+    );
+    const activeSeconds = daySessions.reduce((sum, s) => {
+      const total = s.total_seconds ?? s.duration ?? 0;
+      const breakSec = s.break_time ?? s.break_duration ?? 0;
+      const pausedSec = s.paused_seconds ?? 0;
+      return sum + Math.max(0, total - breakSec - pausedSec);
+    }, 0);
+    return {
+      date: date.toLocaleDateString(),
+      hours: totalSeconds / 3600,
+      activeHours: activeSeconds / 3600,
+      efficiency: totalSeconds > 0 ? (activeSeconds / totalSeconds) * 100 : 0,
+    };
   });
 
   // Efficiency = average topic rating per hour studied on that day
-  const efficiencyData = dailyStudy.map((d) => ({
-    date: d.date,
-    efficiency: d.hours > 0 ? averageTopicRating / d.hours : 0,
-    hours: d.hours,
-    rating: averageTopicRating,
-  }));
+  const efficiencyData = [];
+  let cumulativeKnowledge = 0;
+  const knowledgePerHour = 0.1; // heuristic gain per active hour
+  const totalActiveHours = dailyStudy.reduce((sum, d) => sum + d.activeHours, 0);
+  const totalKnowledgeGained = totalActiveHours * knowledgePerHour;
+  const startingKnowledge =
+    topics.length > 0
+      ? Math.max(0, averageTopicRating - totalKnowledgeGained / topics.length)
+      : 0;
+
+  dailyStudy.forEach((d) => {
+    cumulativeKnowledge += d.activeHours * knowledgePerHour;
+    const efficiency = Math.min(100, d.efficiency);
+    const avgKnowledge =
+      topics.length > 0
+        ? startingKnowledge + cumulativeKnowledge / topics.length
+        : cumulativeKnowledge;
+    efficiencyData.push({
+      date: d.date,
+      efficiency,
+      hours: d.hours,
+      rating: avgKnowledge,
+    });
+  });
+
+  const daysStudied = dailyStudy.filter((d) => d.hours > 0);
 
   const averageEfficiency =
-    efficiencyData.length > 0
-      ? efficiencyData.reduce((sum, d) => sum + d.efficiency, 0) / efficiencyData.length
+    daysStudied.length > 0
+      ? daysStudied.reduce((sum, d) => sum + d.efficiency, 0) / daysStudied.length
       : 0;
 
   const averageStudyPerDay =
-    dailyStudy.length > 0
-      ? dailyStudy.reduce((sum, d) => sum + d.hours, 0) / dailyStudy.length
+    daysStudied.length > 0
+      ? daysStudied.reduce((sum, d) => sum + d.hours, 0) / daysStudied.length
       : 0;
 
+  // With aggregated data we consider the highest hours value as the
+  // "longest session". If raw session data is provided this still works since
+  // getHours handles different shapes.
   const longestSessionAll = sessions.reduce(
     (max, s) => Math.max(max, getHours(s)),
     0
   );
 
-  const longestSessionMonth = sessions
-    .filter((s) => {
-      const start = new Date(s.start_time);
-      return start >= startOfMonth && start <= endOfMonth;
-    })
-    .reduce((max, s) => Math.max(max, getHours(s)), 0);
+  // With aggregated data we consider the highest hours value as the
+  // "longest session". If raw session data is provided this still works since
+  // getHours handles different shapes.
+  const longestSessionMonth = longestSessionAll;
 
   const formatHours = (h) => `${h.toFixed(2)}h`;
   const formatEfficiency = (e) => e.toFixed(2);
@@ -171,18 +209,6 @@ const LearningEfficiency = ({ sessions = [], topics = [], currentMonth }) => {
               <Tooltip content={<RechartCustomTooltip formatter={formatEfficiency} />} />
               <Line type="monotone" dataKey="efficiency" stroke="#6366f1" strokeWidth={2} dot={{ fill: '#6366f1' }} />
             </LineChart>
-          </ResponsiveContainer>
-        </div>
-
-        <div className="h-64 p-8">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={efficiencyData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-              <XAxis dataKey="date" stroke="#666" tick={{ fill: '#fff' }} />
-              <YAxis stroke="#666" tick={{ fill: '#fff' }} domain={[0, 5]} tickFormatter={formatRating} />
-              <Tooltip content={<RechartCustomTooltip formatter={formatRating} />} />
-              <Bar dataKey="rating" fill="#6366f1" />
-            </BarChart>
           </ResponsiveContainer>
         </div>
       </div>

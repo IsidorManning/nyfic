@@ -7,14 +7,21 @@ import {
   IconPlus,
   IconFilter,
 } from '@tabler/icons-react';
-import { Button, IconButton, Menu, MenuItem } from '@mui/material';
+import { Button, IconButton, Menu, MenuItem, Typography } from '@mui/material';
 import TopicSidebar from '@/components/topics/knowledge/TopicSidebar';
 import FieldSection from '@/components/topics/knowledge/FieldSection';
 import TopicOverview from '@/components/topics/knowledge/TopicOverview';
-import AnalysisLink from '@/components/AnalysisLink';
+import AnalysisLink from '@/components/UnderlineLink';
 import CustomTooltip from '@/components/CustomTooltip';
+{/* Disabled imports due to spacedRepitition being disabled currently
 import CustomAccordion from '@/components/CustomAccordion';
 import { IconInfoCircle } from '@tabler/icons-react';
+*/}
+import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
+import { canAddTopic } from '@/lib/utils/subscriptionUtils';
+import { TOPIC_LIMITS } from '@/lib/utils/constants';
+import LimitMessage from '@/components/LimitMessage';
+import { LoadingIndicator } from '@/components/ui';
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
@@ -22,6 +29,7 @@ export default function TopicsKnowledgePage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sortAnchorEl, setSortAnchorEl] = useState(null);
   const [expandedSection, setExpandedSection] = useState('');
+  const [limitError, setLimitError] = useState('');
   const [sortConfig, setSortConfig] = useState({
     field: 'created_at',
     direction: 'desc'
@@ -55,6 +63,17 @@ export default function TopicsKnowledgePage() {
 
   const handleSaveTopic = async (topicData) => {
     try {
+      // Topic limits simply check the total number of topics a user owns.
+      // There is no time window; free users just cannot exceed the limit.
+      const allowed = await canAddTopic(user.id);
+      if (!allowed) {
+        setLimitError(
+          <LimitMessage
+            message={`Free plan allows up to ${TOPIC_LIMITS.free} topics.`}
+          />
+        );
+        return;
+      }
       const transformedData = {
         user_id: user.id,
         name: topicData.name,
@@ -71,12 +90,23 @@ export default function TopicsKnowledgePage() {
         average_knowledge: ((topicData.theoretical + topicData.practical + topicData.problem_solving + topicData.recent_practice) / 4).toFixed(2)
       };
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('topics')
-        .insert([transformedData]);
+        .insert([transformedData])
+        .select()
+        .maybeSingle();
 
       if (error) throw error;
+      const { data: sessionData } = await supabase.auth.getSession();
+      // Insert embedding for the new topic so it is searchable
+      await requestEmbeddingUpdate(
+        'topics',
+        data,
+        'upsert',
+        sessionData?.session?.access_token
+      );
       setIsSidebarOpen(false);
+      setLimitError('');
       fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     } catch (error) {
       console.error('Error saving topic:', error);
@@ -100,13 +130,23 @@ export default function TopicsKnowledgePage() {
         average_knowledge: ((updatedData.theoretical + updatedData.practical + updatedData.problem_solving + updatedData.recent_practice) / 4).toFixed(2)
       };
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('topics')
         .update(transformedData)
         .eq('id', topicId)
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .select()
+        .maybeSingle();
 
       if (error) throw error;
+      const { data: sessionData } = await supabase.auth.getSession();
+      // Update the embedding when a topic changes
+      await requestEmbeddingUpdate(
+        'topics',
+        data,
+        'upsert',
+        sessionData?.session?.access_token
+      );
       fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     } catch (error) {
       console.error('Error updating topic:', error);
@@ -122,6 +162,15 @@ export default function TopicsKnowledgePage() {
         .eq('user_id', user.id);
 
       if (error) throw error;
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      // Delete the associated embedding for this topic
+      await requestEmbeddingUpdate(
+        'topics',
+        { id: topicId },
+        'delete',
+        sessionData?.session?.access_token
+      );
 
       fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     } catch (error) {
@@ -140,7 +189,7 @@ export default function TopicsKnowledgePage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-white">Loading...</div>
+        <LoadingIndicator text="Loading" />
       </div>
     );
   }
@@ -172,7 +221,7 @@ export default function TopicsKnowledgePage() {
           <Button
             variant="contained"
             startIcon={<IconPlus size={20} />}
-            onClick={() => setIsSidebarOpen(true)}
+            onClick={() => { setLimitError(''); setIsSidebarOpen(true); }}
             sx={{
               backgroundColor: '#CEABB1',
               color: 'white',
@@ -234,6 +283,7 @@ export default function TopicsKnowledgePage() {
         </div>
       </div>
 
+      {/* Spaced reptitiion is currently disabled
       <div className="mt-6">
         <CustomAccordion
           id="knowledge-decay"
@@ -258,11 +308,13 @@ export default function TopicsKnowledgePage() {
           </div>
         </CustomAccordion>
       </div>
+      */}
 
       <TopicSidebar
         isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
+        onClose={() => { setIsSidebarOpen(false); setLimitError(''); }}
         onSave={handleSaveTopic}
+        error={limitError}
       />
     </main>
   );

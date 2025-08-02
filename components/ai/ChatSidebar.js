@@ -1,0 +1,251 @@
+"use client";
+import { useState, useRef, useEffect } from 'react';
+import SlideInSidebar from '@/components/SlideInSidebar';
+import { useAIPanel } from '@/lib/AIPanelContext';
+import MarkdownRenderer from '@/components/ai/MarkdownRenderer';
+import TextField from '@mui/material/TextField';
+import Button from '@mui/material/Button';
+import { IconSend2 } from '@tabler/icons-react';
+import Loading from '@/components/ai/Loading';
+import LimitMessage from '../LimitMessage';
+import AiConsentPopup from '@/components/AiConsentPopup'
+
+const ChatSidebar = () => {
+  const { isOpen, close } = useAIPanel();
+  const [messages, setMessages] = useState([
+    { role: 'system', content: 'You are a helpful study mentor.' }
+  ]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [usage, setUsage] = useState(null);
+  const [conversationId, setConversationId] = useState(null);
+  const messagesEndRef = useRef(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const fetchUsage = async () => {
+    try {
+      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
+      const res = await fetchWithAuth('/api/ai-chat/usage');
+      if (res.ok) {
+        const data = await res.json();
+        setUsage(data);
+      }
+    } catch (err) {
+      console.error('usage fetch error', err);
+    }
+  };
+  // Only initialize once per open
+  useEffect(() => {
+    if (!isOpen) return;
+    // If user or assistant has already spoken, skip init
+    if (messages.filter(m => m.role !== 'system').length > 0) return;
+
+    const initChat = async () => {
+      setLoading(true);
+      try {
+        const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
+        const res = await fetchWithAuth('/api/ai-chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ messages: [] }),
+        });
+        const { summary } = await res.json();
+        setMessages(prev => [...prev, { role: 'assistant', content: summary }]);
+      } catch (err) {
+        console.error('Init chat error:', err);
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Error loading initial summary.' }]);
+      } finally {
+        setLoading(false);
+        scrollToBottom();
+      }
+    };
+
+    initChat();
+    fetchUsage();
+  }, [isOpen, messages]);
+
+  useEffect(() => {
+    if (isOpen) fetchUsage();
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) scrollToBottom();
+  }, [messages, isOpen]);
+
+  const sendMessage = async () => {
+    if (!input.trim()) return;
+    const userMsg = { role: 'user', content: input.trim() };
+    setMessages(prev => [...prev, userMsg]);
+    setInput('');
+    setLoading(true);
+
+    try {
+      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
+      const res = await fetchWithAuth('/api/ai-chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messages: [...messages, userMsg],
+          conversationId,
+        }),
+      });
+      if (res.status === 403) {
+        setMessages(prev => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: <LimitMessage message={`You've reached your message limit ${periodLabel}.`} />,
+          },
+        ]);
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error('AI chat request failed');
+      }
+
+      // Handle JSON response
+      const data = await res.json();
+      const assistantReply = data.summary;
+      if (data.conversationId) {
+        setConversationId(data.conversationId);
+      }
+      setMessages(prev => [...prev, { role: 'assistant', content: assistantReply }]);
+      fetchUsage();
+    } catch (error) {
+      console.error('Send message error:', error);
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Error sending message.' }]);
+      fetchUsage();
+    } finally {
+      setLoading(false);
+      scrollToBottom();
+    }
+  };
+
+  const periodLabel = usage
+    ? usage.days >= 30
+      ? 'this month'
+      : usage.days >= 7
+        ? 'this week'
+        : usage.days === 1
+          ? 'today'
+          : `last ${usage.days}d`
+    : '';
+
+  return (
+    <SlideInSidebar
+      width="w-full sm:w-[80vw] md:w-[70vw] lg:w-[50vw] xl:w-[40vw]"
+      isOpen={isOpen}
+      onClose={close}
+      title={
+        <span>
+          Chat with Curiosity
+          {usage && isFinite(usage.limit) && (
+            <span className="ml-2 text-sm text-gray-300">
+              ({usage.message_count + 1}/{usage.limit} {periodLabel})
+            </span>
+          )}
+        </span>
+      }
+    >
+      <AiConsentPopup>
+        <div className="flex flex-col h-full">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {messages.filter(m => m.role !== 'system').map((m, i) => (
+              <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-[90%] px-6 py-4 rounded-2xl ${m.role === 'user' ? 'bg-pink text-white' : 'bg-gray-200 text-black'
+                  }`}
+                >
+                  {typeof m.content === 'string' ? (
+                    <MarkdownRenderer source={m.content} />
+                  ) : (
+                    m.content
+                  )}
+                </div>
+              </div>
+            ))}
+            {loading && (
+              <div className="flex justify-start text-white">
+                <div className="max-w-[70%]">
+                  {messages.filter(m => m.role !== 'system').length === 0 ? (
+                    <Loading text="Analyzing your study data" />
+                  ) : (
+                    <Loading text="Thinking" />
+                  )}
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          <div className="p-4 flex-shrink-0">
+            <div className="flex border-2 border-[#CEABB1] rounded-xl px-4">
+              <TextField
+                label="message"
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                multiline
+                minRows={1}
+                maxRows={5}
+                fullWidth
+                disabled={loading}
+                onKeyDown={(e) => {
+                  // If user pressed Enter without Shift, send
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                  }
+                }}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    '& fieldset': { borderColor: 'transparent' },
+                    '&:hover fieldset': { borderColor: 'transparent' },
+                    '&.Mui-focused fieldset': { borderColor: 'transparent' },
+                  },
+                  '& .MuiInputLabel-root': {
+                    color: 'white',
+                    '&.Mui-focused': {
+                      color: 'transparent',
+                    },
+                    '&.MuiFormLabel-filled': {
+                      color: 'transparent',
+                    },
+                  },
+                  '& .MuiInputBase-input': { color: 'white' },
+                  '& .MuiInputLabel-shrink': {
+                    bgcolor: 'transparent',
+                  },
+                }}
+              />
+              <Button
+                variant="contained"
+                endIcon={<IconSend2 />}
+                onClick={sendMessage}
+                disabled={loading}
+                sx={{
+                  marginLeft: 2,
+                  color: 'white',
+                  borderRadius: '8px',
+                  '&:hover': {
+                    color: '#CEABB1',
+                  },
+                }}
+              >
+                {loading ? '...' : 'Send'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </AiConsentPopup>
+    </SlideInSidebar>
+  );
+};
+
+export default ChatSidebar;

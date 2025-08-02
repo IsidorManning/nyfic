@@ -24,7 +24,7 @@ const UnderlineLink = ({
   `;
 
   const Component = href ? 'a' : 'span';
-  
+
   return (
     <Component
       href={href}

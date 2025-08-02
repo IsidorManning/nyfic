@@ -12,11 +12,9 @@ import {
   IconButton,
   InputAdornment,
   Divider,
-  Card,
-  CardContent,
   Stack,
   Switch,
-  FormControlLabel
+  FormControlLabel,
 } from '@mui/material';
 import {
   IconUser,
@@ -25,13 +23,12 @@ import {
   IconTrash,
   IconEye,
   IconEyeOff,
-  IconSun,
-  IconMoon
 } from '@tabler/icons-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import UpgradeButton from '@/components/UpgradeButton';
 
 export default function SettingsPage() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -42,27 +39,28 @@ export default function SettingsPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isDark, setIsDark] = useState(true);
   const [themeLoading, setThemeLoading] = useState(true);
+  const [userPlan, setUserPlan] = useState('');
   const [userRole, setUserRole] = useState('');
+  const [aiDataConsent, setAiDataConsent] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [cancelLoading, setCancelLoading] = useState(false);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
 
   useEffect(() => {
     if (user) {
       setUsername(user.user_metadata?.username || user.user_metadata?.full_name || '');
       setEmail(user.email || '');
-      fetchThemePreference();
+      fetchSettings();
       fetchUserRole();
+      fetchUserPlan();
     }
   }, [user]);
 
-  // Debug log for userRole changes
-  useEffect(() => {
-  }, [userRole]);
-
-  const fetchThemePreference = async () => {
+  const fetchSettings = async () => {
     try {
       const { data, error } = await supabase
         .from('user_settings')
-        .select('theme_preference')
+        .select('theme_preference, ai_data_consent')
         .eq('user_id', user.id)
         .maybeSingle();
 
@@ -71,11 +69,11 @@ export default function SettingsPage() {
           // No settings found, create default settings
           const { error: insertError } = await supabase
             .from('user_settings')
-            .insert([{ user_id: user.id, theme_preference: 'dark' }]);
-
+            .insert([{ user_id: user.id, theme_preference: 'dark', ai_data_consent: false }]);
           if (insertError) throw insertError;
 
           setIsDark(true);
+          setAiDataConsent(false);
           document.documentElement.classList.remove('light');
           localStorage.setItem('theme', 'dark');
         } else {
@@ -84,6 +82,7 @@ export default function SettingsPage() {
       } else {
         const theme = data?.theme_preference || 'dark';
         setIsDark(theme === 'dark');
+        setAiDataConsent(data?.ai_data_consent ?? false);
         document.documentElement.classList.toggle('light', theme === 'light');
         localStorage.setItem('theme', theme);
       }
@@ -98,38 +97,46 @@ export default function SettingsPage() {
     }
   };
 
-  const handleThemeToggle = async () => {
-    const newTheme = isDark ? 'light' : 'dark';
-    setIsDark(!isDark);
-    document.documentElement.classList.toggle('light', !isDark);
-    localStorage.setItem('theme', newTheme);
+  const fetchUserPlan = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('subscriptions')
+        .select('plan')
+        .eq('user_id', user.id)
+        .single();
 
+      if (error) throw error
+      setUserPlan(data.plan);
+
+    } catch (error) {
+      console.error('Unexpected error fetching user plan:', error);
+    }
+  }
+
+  const handleConsentToggle = async () => {
+    const newConsent = !aiDataConsent;
+    setAiDataConsent(newConsent);
     try {
       const { error } = await supabase
         .from('user_settings')
         .upsert(
           {
             user_id: user.id,
-            theme_preference: newTheme
+            ai_data_consent: newConsent,
           },
           {
             onConflict: 'user_id',
-            ignoreDuplicates: false
+            ignoreDuplicates: false,
           }
         );
 
       if (error) throw error;
     } catch (error) {
-      console.error('Error updating theme preference:', error);
-      // Revert the theme if the update fails
-      setIsDark(!isDark);
-      document.documentElement.classList.toggle('light', isDark);
-      localStorage.setItem('theme', isDark ? 'dark' : 'light');
-
-      // Show error message to user
+      console.error('Error updating consent:', error);
+      setAiDataConsent(!newConsent);
       setMessage({
         type: 'error',
-        text: 'Failed to save theme preference. Please try again.'
+        text: 'Failed to update AI data consent. Please try again.',
       });
     }
   };
@@ -238,6 +245,27 @@ export default function SettingsPage() {
     }
   };
 
+  const handleCancelSubscription = async () => {
+    if (!session?.access_token) return;
+    setCancelLoading(true);
+    setMessage({ type: '', text: '' });
+    try {
+      const res = await fetch('/api/cancel-subscription', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to cancel, please contact support.');
+      setMessage({ type: 'success', text: 'Subscription cancelled.' });
+      fetchUserPlan();
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setCancelLoading(false);
+      setShowCancelDialog(false);
+    }
+  };
+
   const openDeleteDialog = () => {
     setShowDeleteDialog(true);
   };
@@ -248,55 +276,6 @@ export default function SettingsPage() {
         <Typography variant="h4" component="h1" className="text-pink" gutterBottom>
           Settings
         </Typography>
-
-        {/* Theme Section (removed fornow)
-        <Paper 
-          elevation={3} 
-          sx={{ 
-            p: 4, 
-            mb: 4, 
-            bgcolor: 'var(--color-bg-secondary)',
-            borderRadius: 2,
-            border: '1px solid',
-            borderColor: 'var(--color-border)'
-          }}
-        >
-          <Stack spacing={4}>
-            <Box>
-              <Typography variant="h6" className="text-pink" gutterBottom>
-                {isDark ? (
-                  <IconMoon className="inline-block mr-2" size={20} />
-                ) : (
-                  <IconSun className="inline-block mr-2" size={20} />
-                )}
-                Theme
-              </Typography>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={isDark}
-                    onChange={handleThemeToggle}
-                    disabled={themeLoading}
-                    sx={{
-                      '& .MuiSwitch-switchBase.Mui-checked': {
-                        color: 'var(--color-pink)',
-                        '& + .MuiSwitch-track': {
-                          backgroundColor: 'var(--color-pink)',
-                        },
-                      },
-                    }}
-                  />
-                }
-                label={
-                  <Typography className="text-primary">
-                    {isDark ? 'Dark Mode' : 'Light Mode'}
-                  </Typography>
-                }
-              />
-            </Box>
-          </Stack>
-        </Paper>
-          */}
 
         {/* Profile Section */}
         <Paper
@@ -567,6 +546,46 @@ export default function SettingsPage() {
           )}
         </Paper>
 
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
+            mb: 4,
+            bgcolor: 'var(--color-bg-secondary)',
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'var(--color-border)'
+          }}
+        >
+          <Stack spacing={4}>
+            <Typography variant="h6" className="text-pink" gutterBottom>
+              AI Features
+            </Typography>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={aiDataConsent}
+                  onChange={handleConsentToggle}
+                  disabled={themeLoading}
+                  sx={{
+                    '& .MuiSwitch-switchBase.Mui-checked': {
+                      color: 'var(--color-pink)',
+                      '& + .MuiSwitch-track': {
+                        backgroundColor: 'var(--color-pink)',
+                      },
+                    },
+                  }}
+                />
+              }
+              label={
+                <Typography className="text-primary">
+                  Enable AI-powered features
+                </Typography>
+              }
+            />
+          </Stack>
+        </Paper>
+
         {/* Account Information */}
         <Paper
           elevation={3}
@@ -598,6 +617,56 @@ export default function SettingsPage() {
               {userRole || 'Not set'}
             </Typography>
           </Stack>
+        </Paper>
+
+        {/* Subscription Info */}
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
+            mb: 4,
+            bgcolor: 'var(--color-bg-secondary)',
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'var(--color-border)'
+          }}
+        >
+          <Typography variant="h6" className="text-pink" gutterBottom>
+            Subscription
+          </Typography>
+          <Stack spacing={2}>
+            <Typography className="text-primary">
+              <strong>Current Plan:</strong> {userPlan === 'pro' ? 'Pro' : 'Free'}
+            </Typography>
+            {userPlan === 'pro' ? (
+              <Button
+                variant="outlined"
+                onClick={() => setShowCancelDialog(true)}
+                disabled={cancelLoading}
+                sx={{
+                  color: 'var(--color-pink)',
+                  borderColor: 'var(--color-pink)',
+                  '&:hover': {
+                    bgcolor: 'var(--color-pink)',
+                    color: 'var(--color-black)',
+                  },
+                }}
+              >
+                {cancelLoading ? 'Cancelling...' : 'Cancel Subscription'}
+              </Button>
+            ) : (
+              <UpgradeButton />
+            )}
+          </Stack>
+          <ConfirmDialog
+            isOpen={showCancelDialog}
+            onClose={() => setShowCancelDialog(false)}
+            onConfirm={handleCancelSubscription}
+            title="Cancel Subscription"
+            cancelText='Go back'
+            message="This will immediately cancel your subscription and you will lose access to Pro features right away."
+            confirmText="Cancel Subscription"
+          />
         </Paper>
 
         {/* Delete Account Section */}

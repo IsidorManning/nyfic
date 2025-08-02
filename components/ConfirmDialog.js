@@ -1,6 +1,7 @@
 "use client";
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import CustomButton from '@/components/ui/CustomButton';
 
 const ConfirmDialog = ({
   isOpen,
@@ -31,18 +32,25 @@ const ConfirmDialog = ({
           <h3 className="text-xl font-semibold text-white mb-4">{title}</h3>
           <p className="text-acc-2 mb-6">{message}</p>
           <div className="flex justify-end gap-4">
-            <button
+            <CustomButton
               onClick={onClose}
               className="hover:cursor-pointer px-4 py-2 text-acc-2 hover:text-white transition-colors"
             >
               {cancelText}
-            </button>
-            <button
+            </CustomButton>
+            <CustomButton
               onClick={onConfirm}
-              className="hover:cursor-pointer px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+              sx={{
+                color: "red",
+                borderColor: "red",
+                '&:hover': {
+                  bgcolor: 'rgba(255, 0, 0, 0.1)',
+                  borderColor: 'red',
+                },
+              }}
             >
               {confirmText}
-            </button>
+            </CustomButton>
           </div>
         </motion.div>
       </>

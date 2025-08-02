@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from './KnowledgeAspect';
 import ResourceItem from './ResourceItem';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { CustomButton } from '@/components/ui';
 
 const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -183,12 +184,15 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
                 </div>
               )}
             </div>
-            <button
+            <CustomButton
               onClick={() => setIsExpanded(!isExpanded)}
-              className="text-white/60 hover:text-white"
+              sx={{
+                color: 'white',
+                borderColor: 'transparent',
+              }}
             >
               {isExpanded ? <IconChevronUp size={24} /> : <IconChevronDown size={24} />}
-            </button>
+            </CustomButton>
           </div>
 
           <div className="flex items-center gap-4 mb-4">
@@ -200,7 +204,7 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
               <div className="w-full bg-mbg-3 rounded-full h-2">
                 <motion.div
                   initial={{ width: 0 }}
-                  animate={{ width: `${(averageRating / 5) * 100}%` }}
+                  animate={{ width: `${(averageRating / 10) * 100}%` }}
                   transition={{ duration: 0.5, ease: "easeOut" }}
                   className="bg-yellow-400 h-2 rounded-full"
                 />
@@ -378,19 +382,25 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
                               <span className="text-white">{topic.recent_practice}/10</span>
                             </div>
                           </div>
-                          <div className="flex gap-4 mt-4">
-                            <button
+                          <div className="flex gap-4 mt-4 p-2">
+                            <CustomButton
                               onClick={() => setIsEditing(true)}
-                              className="text-pink hover:text-pink/80 transition-colors"
+                              sx={{
+                                color: 'green',
+                                borderColor: 'green',
+                              }}
                             >
                               Edit Topic
-                            </button>
-                            <button
+                            </CustomButton>
+                            <CustomButton
                               onClick={handleDeleteClick}
-                              className="text-red-500 hover:text-red-600 transition-colors"
+                              sx={{
+                                color: 'red',
+                                borderColor: 'red',
+                              }}
                             >
                               Delete Topic
-                            </button>
+                            </CustomButton>
                           </div>
                         </div>
                         <div>

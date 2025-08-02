@@ -1,6 +1,5 @@
 "use client"
 import React, { useState, useEffect } from 'react';
-import { IconFlame, IconChartBar } from "@tabler/icons-react"
 import Link from 'next/link';
 import UnderlineLink from '@/components/animations/UnderlineLink';
 import { useAuth } from '@/lib/AuthContext';
@@ -8,9 +7,9 @@ import { supabase } from '@/lib/supabaseClient';
 import { useTimerContext } from '@/lib/TimerContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';
-import AnalysisLink from '@/components/AnalysisLink';
-import WeeklyReportCard from '@/components/dashboard/WeeklyReportCard';
 import { fetchStreakData } from '@/lib/utils/analyticsUtils';
+import StreakDisplay from '@/components/dashboard/StreakDisplay';
+import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 
 const DashboardCard = ({ title, description, href, icon }) => (
   <Link href={href} className="group block">
@@ -26,43 +25,33 @@ const DashboardCard = ({ title, description, href, icon }) => (
   </Link>
 );
 
-const StreakDisplay = ({ currentStreak, longestStreak, studyDays }) => (
-  <div className="flex items-center gap-8 py-2">
-    <div className="relative w-[150px] h-[150px] flex items-center justify-center">
-      <div className="absolute inset-0 flex items-center justify-center">
-        <IconFlame className="w-[150px] h-[150px] text-orange-500 animate-pulse" />
-      </div>
-      <div className="relative z-10 text-3xl font-bold text-white">
-        {currentStreak}
-      </div>
-    </div>
-    <div className="flex flex-col">
-      <div className="text-white text-lg">Current Streak</div>
-      <div className="text-white/60 text-sm">Best: {longestStreak} days</div>
-      <div className="text-white/60 text-sm mt-1">
-        {currentStreak > 0 ? "Keep it up! 🔥" : "Start your streak today!"}
-      </div>
-      <AnalysisLink
-        icon={IconChartBar}
-        analysisType="Streak"
-        href="/analytics/#streak-consistency"
-        className="mt-2"
-        iconSize={16}
-        tooltipText="View detailed streak analytics and patterns"
-      />
-    </div>
-  </div>
-);
-
 export default function Dashboard() {
   const { user } = useAuth();
   const [totalStudyTime, setTotalStudyTime] = useState(0);
   const [currentStreak, setCurrentStreak] = useState(0);
   const [longestStreak, setLongestStreak] = useState(0);
-  const [studyDays, setStudyDays] = useState([]);
   const [studyData, setStudyData] = useState([]);
   const [totalSessions, setTotalSessions] = useState(0);
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [plan, setPlan] = useState('');
+
+  const handlePrevMonth = () => {
+    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+  };
+
+  const handleNextMonth = () => {
+    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+  };
+
   const username = user?.user_metadata?.username || 'there';
+  useEffect(() => {
+    const fetchPlan = async () => {
+      if (!user) return;
+      const p = await getUserPlan(user.id);
+      setPlan(p);
+    };
+    fetchPlan();
+  }, [user]);
   const {
     time,
     isRunning,
@@ -79,19 +68,23 @@ export default function Dashboard() {
         // Fetch total study time
         const { data: sessions, error: sessionsError } = await supabase
           .from('study_sessions')
-          .select('total_seconds, created_at')
+          .select('total_seconds, start_time')
           .eq('user_id', user.id);
 
         if (sessionsError) throw sessionsError;
-        
+
         // Get the total number of seconds studied for all sessions
-        const total = sessions.reduce((sum, session) => sum + (session.total_seconds || 0), 0);
+        const total = sessions.reduce(
+          (sum, session) =>
+            session.start_time ? sum + (session.total_seconds || 0) : sum,
+          0
+        );
         setTotalStudyTime(total);
         setTotalSessions(sessions.length);
 
         // Process study data by date
         const studyDataByDate = sessions.reduce((acc, session) => {
-          const date = new Date(session.created_at).toISOString().split('T')[0];
+          const date = new Date(session.start_time).toISOString().split('T')[0];
           if (!acc[date]) {
             acc[date] = { date, total_seconds: 0 };
           }
@@ -100,12 +93,11 @@ export default function Dashboard() {
         }, {});
 
         // Convert to array and sort by date
-        const processedStudyData = Object.values(studyDataByDate).sort((a, b) => 
+        const processedStudyData = Object.values(studyDataByDate).sort((a, b) =>
           new Date(a.date) - new Date(b.date)
         );
 
         setStudyData(processedStudyData);
-        setStudyDays(Object.keys(studyDataByDate));
 
         // Fetch streak data directly from study sessions
         const streakData = await fetchStreakData(user.id);
@@ -128,16 +120,16 @@ export default function Dashboard() {
       icon: "⏱️",
     },
     {
-      title: "Schedules",
-      description: "Plan your week by allocating studytime for your topics",
-      href: "/schedules",
-      icon: "📅",
-    },
-    {
       title: "Topics",
       description: "Track your knowledge mastery across different subjects. Rate your understanding and monitor your learning progress.",
       href: "/topics",
       icon: "🧠",
+    },
+    {
+      title: "Materials",
+      description: "Upload your study materials, create flashcard sets or generate them on the fly!",
+      href: "/materials",
+      icon: "📁",
     },
     {
       title: "Goals",
@@ -151,12 +143,6 @@ export default function Dashboard() {
       href: "/analytics",
       icon: "🔍",
     },
-    {
-      title: "Smart Report (coming soon)",
-      description: "AI-powered summaries of your study performance.",
-      href: "/",
-      icon: "📊",
-    },
   ];
 
   return (
@@ -167,20 +153,14 @@ export default function Dashboard() {
         <div className="flex justify-left items-center mb-4">
           <h1 className="text-4xl font-bold text-white mr-8">
             Welcome back <UnderlineLink href="/settings" className="text-pink inline">{username}</UnderlineLink>
+            {plan && (
+              <span className="text-sm text-gray-400 ml-2">({plan})</span>
+            )}
           </h1>
-
-
         </div>
 
-        {/* Streak display */}
-        <StreakDisplay 
-          currentStreak={currentStreak} 
-          longestStreak={longestStreak} 
-          studyDays={studyDays}
-        />
-
         {/* Total study time with current session */}
-        <TotalStudyTimeDisplay 
+        <TotalStudyTimeDisplay
           totalSeconds={totalStudyTime + (isRunning ? currentSessionTotalTime : 0)}
           currentSessionTime={time}
           isRunning={isRunning}
@@ -189,9 +169,25 @@ export default function Dashboard() {
           totalSessions={totalSessions}
         />
 
+        {/* Streak display */}
+        {user && (
+          <StreakDisplay
+            currentStreak={currentStreak}
+            longestStreak={longestStreak}
+            studyData={studyData}
+            userId={user.id}
+            currentDate={currentDate}
+            onPrevMonth={handlePrevMonth}
+            onNextMonth={handleNextMonth}
+          />
+        )}
+
+
         {/* Study plots section */}
-        <StudyPlots studyData={studyData} />
-        <WeeklyReportCard />
+        <StudyPlots
+          studyData={studyData}
+          currentDate={currentDate}
+        />
       </div>
 
       {/* Grid Section */}

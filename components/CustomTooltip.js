@@ -31,5 +31,5 @@ const CustomTooltip = styled(({ className, ...props }) => (
   },
 }));
 
-export default CustomTooltip; 
+export default CustomTooltip;
 

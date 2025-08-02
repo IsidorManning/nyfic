@@ -4,20 +4,17 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { IconCalendar } from '@tabler/icons-react';
-import { 
+import {
   Box,
   TextField,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  Button,
   Stack,
   Paper,
   Alert
 } from '@mui/material';
+import { CustomButton, CustomDropdown, CustomDateField } from '@/components/ui';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
+import { LoadingIndicator } from '@/components/ui';
 
 const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallenge }) => {
   const { user } = useAuth();
@@ -45,8 +42,9 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
     challenge_requirements: '',
     ...editingGoal
   });
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const formattedData = {
       ...formData,
@@ -67,7 +65,9 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
       delete formattedData.challenge_requirements;
     }
 
-    onSave(formattedData);
+    setSaving(true);
+    await onSave(formattedData);
+    setSaving(false);
   };
 
   const handleGoalTypeChange = (e) => {
@@ -100,6 +100,11 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
       goal_type: newType,
       end_date: endDate
     }));
+  };
+
+  const handleDateFieldChange = (field) => (newDate) => {
+    const iso = newDate?.isValid?.() ? newDate.toISOString() : '';
+    setFormData((prev) => ({ ...prev, [field]: iso }));
   };
 
   useEffect(() => {
@@ -149,7 +154,7 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
       '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
       bgcolor: 'black',
     },
-    '& .MuiInputLabel-root': { 
+    '& .MuiInputLabel-root': {
       color: 'white',
       '&.Mui-focused': {
         color: '#CEABB1',
@@ -197,9 +202,9 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
       onClose={onClose}
       title={editingGoal ? "Edit Goal" : "Create Goal"}
     >
-      <Box 
-        component="form" 
-        onSubmit={handleSubmit} 
+      <Box
+        component="form"
+        onSubmit={handleSubmit}
         sx={{ p: 2 }}
       >
         <Stack spacing={3}>
@@ -230,22 +235,18 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
             sx={textFieldStyles}
           />
 
-          <FormControl fullWidth>
-            <InputLabel sx={{ color: 'white' }}>Goal Type</InputLabel>
-            <Select
-              value={formData.goal_type}
-              onChange={handleGoalTypeChange}
-              label="Goal Type"
-              sx={selectStyles}
-              MenuProps={menuProps}
-            >
-              <MenuItem value="weekly_hours">Weekly Study Hours</MenuItem>
-              <MenuItem value="daily_hours">Daily Study Hours</MenuItem>
-              <MenuItem value="streak">Study Streak</MenuItem>
-              <MenuItem value="topic_mastery">Topic Mastery</MenuItem>
-              <MenuItem value="challenge">Study Challenge</MenuItem>
-            </Select>
-          </FormControl>
+          <CustomDropdown
+            label="Goal Type"
+            value={formData.goal_type}
+            onChange={handleGoalTypeChange}
+            options={[
+              { value: 'weekly_hours', label: 'Weekly Study Hours (per week)' },
+              { value: 'daily_hours', label: 'Daily Study Hours (per day)' },
+              { value: 'streak', label: 'Study Streak' },
+              { value: 'topic_mastery', label: 'Topic Mastery' },
+              { value: 'challenge', label: 'Study Challenge' },
+            ]}
+          />
 
           <TextField
             label="Target Value"
@@ -258,45 +259,33 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
             sx={textFieldStyles}
           />
 
-          <TextField
+          <CustomDateField
             label="Start Date"
-            type="date"
             value={formData.start_date}
-            onChange={(e) => setFormData(prev => ({ ...prev, start_date: e.target.value }))}
+            onChange={handleDateFieldChange('start_date')}
             required
             fullWidth
-            variant="outlined"
-            InputLabelProps={{ shrink: true }}
-            sx={textFieldStyles}
           />
 
           {(formData.goal_type === 'challenge' || formData.goal_type === 'topic_mastery') && (
-            <TextField
+            <CustomDateField
               label="End Date"
-              type="date"
               value={formData.end_date}
-              onChange={(e) => setFormData(prev => ({ ...prev, end_date: e.target.value }))}
+              onChange={handleDateFieldChange('end_date')}
               fullWidth
-              variant="outlined"
-              InputLabelProps={{ shrink: true }}
-              sx={textFieldStyles}
             />
           )}
 
-          <FormControl fullWidth>
-            <InputLabel sx={{ color: 'white' }}>Status</InputLabel>
-            <Select
-              value={formData.goal_status}
-              onChange={(e) => setFormData(prev => ({ ...prev, goal_status: e.target.value }))}
-              label="Status"
-              sx={selectStyles}
-              MenuProps={menuProps}
-            >
-              <MenuItem value="active">Active</MenuItem>
-              <MenuItem value="completed">Completed</MenuItem>
-              <MenuItem value="paused">Paused</MenuItem>
-            </Select>
-          </FormControl>
+          <CustomDropdown
+            label="Status"
+            value={formData.goal_status}
+            onChange={(e) => setFormData(prev => ({ ...prev, goal_status: e.target.value }))}
+            options={[
+              { value: 'active', label: 'Active' },
+              { value: 'completed', label: 'Completed' },
+              { value: 'paused', label: 'Paused' },
+            ]}
+          />
 
           {formData.goal_type === 'streak' && (
             <TextField
@@ -313,23 +302,12 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
 
           {formData.goal_type === 'topic_mastery' && (
             <>
-              <FormControl fullWidth>
-                <InputLabel sx={{ color: 'white' }}>Topic/Subject</InputLabel>
-                <Select
-                  value={formData.topic}
-                  onChange={(e) => setFormData(prev => ({ ...prev, topic: e.target.value }))}
-                  label="Topic/Subject"
-                  sx={selectStyles}
-                  MenuProps={menuProps}
-                >
-                  <MenuItem value="">Select a topic</MenuItem>
-                  {topics.map(topic => (
-                    <MenuItem key={topic.id} value={topic.id}>
-                      {topic.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+              <CustomDropdown
+                label="Topic/Subject"
+                value={formData.topic}
+                onChange={(e) => setFormData(prev => ({ ...prev, topic: e.target.value }))}
+                options={[{ value: '', label: 'Select a topic' }, ...topics.map(t => ({ value: t.id, label: t.name }))]}
+              />
 
               <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.1)' }}>
                 <Stack spacing={2}>
@@ -378,19 +356,15 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
             />
           )}
 
-          <Button
+          <CustomButton
             type="submit"
-            variant="contained"
             startIcon={<IconCalendar size={20} />}
             fullWidth
-            sx={{
-              bgcolor: '#CEABB1',
-              '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 },
-              py: 1.5,
-            }}
+            sx={{ py: 1.5, bgcolor: '#CEABB1', color: 'black' }}
+            disabled={saving}
           >
-            {editingGoal ? "Update Goal" : "Create Goal"}
-          </Button>
+            {saving ? <LoadingIndicator /> : editingGoal ? "Update Goal" : "Create Goal"}
+          </CustomButton>
         </Stack>
       </Box>
     </SlideInSidebar>

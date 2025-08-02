@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useAuth } from '@/lib/AuthContext'
-import AnalysisLink from '@/components/AnalysisLink';
+import UnderlineLink from '@/components/UnderlineLink';
 import { IconArrowDown } from '@tabler/icons-react';
 
 export default function PrivacyBackLink() {
@@ -9,14 +9,14 @@ export default function PrivacyBackLink() {
   return (
     <div className="text-sm">
       {user ? (
-        <AnalysisLink 
+        <UnderlineLink
           href="/"
           icon={IconArrowDown}
           text="Go back to homepage"
           tooltipText='Go back'
         />
       ) : (
-        <AnalysisLink 
+        <UnderlineLink
           href="/signup"
           icon={IconArrowDown}
           text="Go back to signing up"

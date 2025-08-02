@@ -21,7 +21,6 @@ const TopicOverview = ({ topics }) => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
 
-    console.log(hours, minutes)
     return `${hours}h ${minutes}m`;
   };
 
@@ -59,16 +58,6 @@ const TopicOverview = ({ topics }) => {
     name: status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()),
     value: count
   }));
-
-  // Calculate average knowledge level
-  const avgKnowledge = topics.reduce((sum, topic) => {
-    return sum + (
-      (topic.theoretical || 0) +
-      (topic.practical || 0) +
-      (topic.problem_solving || 0) +
-      (topic.recent_practice || 0)
-    ) / 4;
-  }, 0) / topics.length;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">

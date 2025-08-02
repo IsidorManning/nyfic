@@ -7,8 +7,10 @@ import { IconButton, Button, Stack } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
+import { CustomDateField, CustomTextField } from '../ui';
+import { IconArrowDown } from '@tabler/icons-react';
 
-const Celebration = ({ isVisible, onClose, topic }) => {
+const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '', onNotesSave }) => {
   const { user } = useAuth();
   const [showUpdate, setShowUpdate] = useState(false);
   const [values, setValues] = useState({
@@ -18,6 +20,8 @@ const Celebration = ({ isVisible, onClose, topic }) => {
     recent_practice: topic?.recent_practice || 1,
   });
   const [saving, setSaving] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [savingNotes, setSavingNotes] = useState(false);
   const [nextReview, setNextReview] = useState(
     topic?.next_review ? new Date(topic.next_review).toISOString().split('T')[0] : ''
   );
@@ -44,7 +48,6 @@ const Celebration = ({ isVisible, onClose, topic }) => {
       updates.next_review = new Date(nextReview).toISOString();
     }
 
-    console.log(topic)
     const { error } = await supabase
       .from('topics')
       .update(updates)
@@ -58,6 +61,26 @@ const Celebration = ({ isVisible, onClose, topic }) => {
     }
   };
 
+  useEffect(() => {
+    setNotes(initialNotes);
+  }, [initialNotes]);
+
+  const handleSaveNotes = async () => {
+    if (!sessionId) return;
+    setSavingNotes(true);
+    const { error } = await supabase
+      .from('study_sessions')
+      .update({ notes: notes })
+      .eq('id', sessionId)
+    setSavingNotes(false);
+    if (!error) {
+      setNotes('');
+      if (onNotesSave) onNotesSave(notes);
+    } else {
+      console.error('Failed to save notes:', error);
+    }
+  };
+
   return (
     <AnimatePresence mode="wait">
       {isVisible && (
@@ -66,8 +89,9 @@ const Celebration = ({ isVisible, onClose, topic }) => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-50 flex items-center justify-center"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 overflow-y-auto"
         >
+
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -89,7 +113,7 @@ const Celebration = ({ isVisible, onClose, topic }) => {
               stiffness: 300,
               duration: 0.3
             }}
-            className="relative z-10 text-center"
+            className="relative z-10 text-center bg-neutral-900 rounded-lg p-6 max-h-[90vh] overflow-y-auto"
           >
             <motion.div
               initial={{ y: -20, opacity: 0, scale: 0.5 }}
@@ -136,6 +160,34 @@ const Celebration = ({ isVisible, onClose, topic }) => {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 20, opacity: 0 }}
               transition={{
+                delay: 0.45,
+                duration: 0.3
+              }}
+              className="mb-4"
+            >
+              <CustomTextField
+                label="Session Notes"
+                multiline
+                minRows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                sx={{ mt: 1 }}
+              />
+              <Button
+                variant="contained"
+                onClick={handleSaveNotes}
+                disabled={savingNotes}
+                sx={{ mt: 2, bgcolor: '#CEABB1', '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 } }}
+              >
+                {savingNotes ? 'Saving...' : 'Save Notes'}
+              </Button>
+            </motion.div>
+
+            <motion.div
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 20, opacity: 0 }}
+              transition={{
                 delay: 0.5,
                 duration: 0.3
               }}
@@ -150,7 +202,8 @@ const Celebration = ({ isVisible, onClose, topic }) => {
                     '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 },
                   }}
                 >
-                  Update Knowledge
+                  Click to Update Knowledge
+                  <IconArrowDown className='ml-2 w-5' />
                 </Button>
               )}
 
@@ -164,6 +217,9 @@ const Celebration = ({ isVisible, onClose, topic }) => {
                     backgroundColor: 'rgba(255, 255, 255, 0.08)',
                   },
                   transition: 'all 0.2s ease-in-out',
+                  position: 'absolute',
+                  top: '5px',
+                  right: '5px',
                 }}
               >
                 <IconX size={24} />
@@ -175,7 +231,7 @@ const Celebration = ({ isVisible, onClose, topic }) => {
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: 20, opacity: 0 }}
                 transition={{ duration: 0.3 }}
-                className="mt-6 bg-black/80 border border-[#CEABB1] rounded-lg p-4"
+                className="mt-6 bg-black/80  rounded-lg p-4"
               >
                 <h3 className="text-white text-lg mb-4">Update Knowledge & Next Review Session</h3>
                 <Stack spacing={2}>
@@ -184,15 +240,14 @@ const Celebration = ({ isVisible, onClose, topic }) => {
                   <KnowledgeAspect label="Problem-Solving Ability" value={values.problem_solving} onChange={handleChange('problem_solving')} />
                   <KnowledgeAspect label="Recent Practice" value={values.recent_practice} onChange={handleChange('recent_practice')} />
                 </Stack>
-                <div className="mt-4 text-right">
-                  <label className="block text-sm text-white mb-1">Next Review Date</label>
-                  <input
-                    type="date"
-                    value={nextReview}
-                    onChange={(e) => setNextReview(e.target.value)}
-                    className="bg-black-2 border border-mbg-3 rounded px-2 py-1 text-white text-sm"
-                  />
-                </div>
+
+                <CustomDateField
+                  label="Next Review Date"
+                  value={nextReview}
+                  onChange={(date) => setNextReview(date ? date.format('YYYY-MM-DD') : '')}
+                  defaultDate={nextReview}
+                  sx={{ mt: 2, mb: 2, width: '50%' }}
+                />
                 <div className="flex justify-end gap-2 mt-4">
                   <Button variant="text" onClick={() => setShowUpdate(false)} sx={{ color: 'white' }}>Cancel</Button>
                   <Button
@@ -213,4 +268,4 @@ const Celebration = ({ isVisible, onClose, topic }) => {
   );
 };
 
-export default Celebration; 
+export default SessionSummary; 

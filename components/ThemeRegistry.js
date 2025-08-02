@@ -27,6 +27,18 @@ const theme = createTheme({
       black: "#0a0a0a",
     },
   },
+  components: {
+    MuiPickersCalendarHeader: {
+      styleOverrides: {
+        switchViewButton: {
+          color: '#CEABB1', // color for the switch view icon (month/year)
+        },
+        iconButton: {
+          color: '#CEABB1', // left/right arrows
+        },
+      },
+    },
+  },
 });
 
 export default function ThemeRegistry({ children }) {

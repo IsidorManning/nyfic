@@ -1,5 +1,6 @@
 import React from 'react';
 import DonationButton from './DonationsButton';
+import UpgradeButton from './UpgradeButton';
 import Link from 'next/link';
 
 const Footer = () => {
@@ -21,11 +22,15 @@ const Footer = () => {
 
         <div className='w-[40%] justify-up items-up flex flex-col'>
           <div className="mt-8">
-            <DonationButton />
+            <UpgradeButton />
           </div>
           <div className="mt-4 text-sm">
             <Link href="/privacy" className="underline text-pink">
-              Privacy Policy &amp; Terms
+              Privacy Policy
+            </Link>
+            {" | "}
+            <Link href="/terms" className="underline text-pink">
+              Terms of Service
             </Link>
           </div>
 
