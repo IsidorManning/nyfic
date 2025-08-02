@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 
-export default function CheckoutSuccess() {
+function SuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get('session_id');
   const { session } = useAuth();
@@ -42,5 +42,13 @@ export default function CheckoutSuccess() {
         Go to Dashboard
       </Link>
     </div>
+  );
+}
+
+export default function CheckoutSuccess() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white">Loading...</div>}>
+      <SuccessContent />
+    </Suspense>
   );
 }
