@@ -20,7 +20,7 @@ async function handleEvent(event, client = supabase) {
     case 'customer.subscription.created':
     case 'customer.subscription.updated': {
       const sub = event.data.object;
-      await supabase
+      await client
         .from('subscriptions')
         .update({
           status: sub.status,

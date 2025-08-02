@@ -55,7 +55,7 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
     if (!allowed) {
       setError(
         <LimitMessage
-          message="Upload limit reached: File too large or total quota (5 MB) exceeded. Please increase your quota."
+          message="Upload limit reached: File too large or total quota (5MB for free users and 500MB for pro) exceeded. Please increase your quota."
         />
       );
       setUploading(false);

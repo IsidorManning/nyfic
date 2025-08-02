@@ -663,6 +663,7 @@ export default function SettingsPage() {
             onClose={() => setShowCancelDialog(false)}
             onConfirm={handleCancelSubscription}
             title="Cancel Subscription"
+            cancelText='Go back'
             message="This will immediately cancel your subscription and you will lose access to Pro features right away."
             confirmText="Cancel Subscription"
           />

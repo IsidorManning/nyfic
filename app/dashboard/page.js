@@ -68,19 +68,23 @@ export default function Dashboard() {
         // Fetch total study time
         const { data: sessions, error: sessionsError } = await supabase
           .from('study_sessions')
-          .select('total_seconds, created_at')
+          .select('total_seconds, start_time')
           .eq('user_id', user.id);
 
         if (sessionsError) throw sessionsError;
 
         // Get the total number of seconds studied for all sessions
-        const total = sessions.reduce((sum, session) => sum + (session.total_seconds || 0), 0);
+        const total = sessions.reduce(
+          (sum, session) =>
+            session.start_time ? sum + (session.total_seconds || 0) : sum,
+          0
+        );
         setTotalStudyTime(total);
         setTotalSessions(sessions.length);
 
         // Process study data by date
         const studyDataByDate = sessions.reduce((acc, session) => {
-          const date = new Date(session.created_at).toISOString().split('T')[0];
+          const date = new Date(session.start_time).toISOString().split('T')[0];
           if (!acc[date]) {
             acc[date] = { date, total_seconds: 0 };
           }

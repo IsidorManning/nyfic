@@ -10,6 +10,7 @@ import {
   IconBook,
   IconBook2,
   IconCalendarTime,
+  IconTarget,
 } from "@tabler/icons-react";
 
 const StudyStats = ({ userId, currentDate }) => {
@@ -78,13 +79,19 @@ const StudyStats = ({ userId, currentDate }) => {
       color: "#F0E17A",
     },
     {
+      label: 'Weekly Focus Avg',
+      value: `${(stats.weekFocusAvg * 100).toFixed(0)}%`,
+      icon: IconTarget,
+      color: "#FFBF69",
+    },
+    {
       label: 'Top Topic (Week)',
       value: stats.topTopicWeek || 'N/A',
       icon: IconBook2,
       color: "#9AD4C2",
     },
     {
-      label: 'Top Topic',
+      label: 'Top Topic (All time)',
       value: stats.topTopicAllTime || 'N/A',
       icon: IconBook,
       color: "#F3AFAF",
