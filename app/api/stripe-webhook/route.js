@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { supabase } from '@/lib/supabaseClient';
 
-export async function handleEvent(event, client = supabase) {
+async function handleEvent(event, client = supabase) {
   switch (event.type) {
     case 'invoice.paid': {
       const invoice = event.data.object;
