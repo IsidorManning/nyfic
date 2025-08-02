@@ -47,14 +47,9 @@ export default function TermsOfService() {
         </p>
         <h2 className="text-2xl font-semibold">Limitation of Liability</h2>
         <p>
-          To the fullest extent permitted by law, Nyfic disclaims all warranties—express or implied—including merchantability,
+          To the fullest extent, Nyfic disclaims all warranties—express or implied—including merchantability,
           fitness for a particular purpose and non-infringement. Nyfic will not be liable for indirect, incidental or consequential
           damages arising from your use of the Service or reliance on AI-generated content.
-        </p>
-
-        <h2 className="text-2xl font-semibold">Governing Law</h2>
-        <p>
-          These Terms are governed by the laws of Sweden. Any disputes shall be resolved exclusively in the Stockholm District Court.
         </p>
         <h2 className="text-2xl font-semibold">Contact Us</h2>
         <p>
