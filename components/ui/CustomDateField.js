@@ -39,7 +39,13 @@ const CustomDateField = ({
         onChange={handleChange}
         value={value ? dayjs(value) : internal}
         InputLabelProps={{ shrink: true }}
-        slotProps={{ dialog: { disableScrollLock: true } }}
+        slotProps={{
+          dialog: { disableScrollLock: true },
+          leftArrowIcon: { sx: { color: '#CEABB1' } },
+          rightArrowIcon: { sx: { color: '#CEABB1' } },
+          previousIconButton: { sx: { color: '#CEABB1' } },
+          nextIconButton: { sx: { color: '#CEABB1' } },
+        }}
         {...props}
         sx={{
           border: '1px solid #CEABB1',
@@ -51,13 +57,11 @@ const CustomDateField = ({
 
           '& .MuiOutlinedInput-root': {
             '& fieldset': { borderColor: '#CEABB1' },
-            '&:hover fieldset': { borderColor: '#CEABB1' },
-            '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
             bgcolor: 'black',
           },
           '& .MuiInputLabel-root': {
             color: 'white',
-            '&.Mui-focused': { color: '#CEABB1' },
+            '&.Mui-focused': { color: 'transparent' },
             '&.MuiFormLabel-filled': { color: 'white' },
           },
           '& .MuiInputBase-input': { color: 'white' },

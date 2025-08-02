@@ -56,7 +56,7 @@ const FieldSelector = ({ value, onChange }) => {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full p-2 rounded-lg bg-mbg-2 border border-theme text-white text-left flex items-center justify-between"
+        className="w-full p-2 rounded-lg bg-mbg-2 border-2 border-pink hover:cursor-pointer border border-theme text-white text-left flex items-center justify-between"
       >
         <span>{selectedField ? selectedField.name : 'Select a field'}</span>
         <IconChevronDown size={20} className="text-white/60" />

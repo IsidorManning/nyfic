@@ -2,7 +2,6 @@
 import React, { useEffect, useState } from 'react';
 import { fetchStudyStats } from '@/lib/utils/fetching';
 import {
-  IconCalendarCheck,
   IconClock,
   IconHourglass,
   IconFlame,

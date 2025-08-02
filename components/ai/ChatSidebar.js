@@ -185,14 +185,15 @@ const ChatSidebar = () => {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="p-4">
-            <div className="flex border-2 border-[#CEABB1] rounded-full px-4">
+          <div className="p-4 flex-shrink-0">
+            <div className="flex border-2 border-[#CEABB1] rounded-xl px-4">
               <TextField
                 label="message"
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 multiline
-                rows={1}
+                minRows={1}
+                maxRows={5}
                 fullWidth
                 disabled={loading}
                 onKeyDown={(e) => {
@@ -243,7 +244,6 @@ const ChatSidebar = () => {
           </div>
         </div>
       </AiConsentPopup>
-
     </SlideInSidebar>
   );
 };
