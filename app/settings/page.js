@@ -15,6 +15,10 @@ import {
   Stack,
   Switch,
   FormControlLabel,
+  MenuItem,
+  Select,
+  FormControl,
+  InputLabel,
 } from '@mui/material';
 import {
   IconUser,
@@ -45,6 +49,7 @@ export default function SettingsPage() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [timezone, setTimezone] = useState('');
 
   useEffect(() => {
     if (user) {
@@ -60,22 +65,25 @@ export default function SettingsPage() {
     try {
       const { data, error } = await supabase
         .from('user_settings')
-        .select('theme_preference, ai_data_consent')
+        .select('theme_preference, ai_data_consent, timezone')
         .eq('user_id', user.id)
         .maybeSingle();
 
       if (error) {
         if (error.code === 'PGRST116') {
           // No settings found, create default settings
+          const defaultTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
           const { error: insertError } = await supabase
             .from('user_settings')
-            .insert([{ user_id: user.id, theme_preference: 'dark', ai_data_consent: false }]);
+            .insert([{ user_id: user.id, theme_preference: 'dark', ai_data_consent: false, timezone: defaultTz }]);
           if (insertError) throw insertError;
 
           setIsDark(true);
           setAiDataConsent(false);
+          setTimezone(defaultTz);
           document.documentElement.classList.remove('light');
           localStorage.setItem('theme', 'dark');
+          localStorage.setItem('timezone', defaultTz);
         } else {
           throw error;
         }
@@ -83,8 +91,11 @@ export default function SettingsPage() {
         const theme = data?.theme_preference || 'dark';
         setIsDark(theme === 'dark');
         setAiDataConsent(data?.ai_data_consent ?? false);
+        const tz = data?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        setTimezone(tz);
         document.documentElement.classList.toggle('light', theme === 'light');
         localStorage.setItem('theme', theme);
+        localStorage.setItem('timezone', tz);
       }
     } catch (error) {
       console.error('Error fetching theme preference:', error);
@@ -138,6 +149,30 @@ export default function SettingsPage() {
         type: 'error',
         text: 'Failed to update AI data consent. Please try again.',
       });
+    }
+  };
+
+  const handleTimezoneChange = async (e) => {
+    const tz = e.target.value;
+    setTimezone(tz);
+    localStorage.setItem('timezone', tz);
+    try {
+      const { error } = await supabase
+        .from('user_settings')
+        .upsert(
+          {
+            user_id: user.id,
+            timezone: tz,
+          },
+          {
+            onConflict: 'user_id',
+            ignoreDuplicates: false,
+          }
+        );
+      if (error) throw error;
+    } catch (error) {
+      console.error('Error updating timezone:', error);
+      setMessage({ type: 'error', text: 'Failed to update timezone.' });
     }
   };
 

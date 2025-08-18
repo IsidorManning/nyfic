@@ -1,5 +1,6 @@
 "use client"
 import React, { useState, useEffect, useCallback } from 'react';
+import { getUserTimezone } from '@/lib/utils/time';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import {
@@ -24,6 +25,7 @@ const AverageStudyTimeHistogram = () => {
   const [loading, setLoading] = useState(true);
   const [showWeek, setShowWeek] = useState(true);
   const [expandedSection, setExpandedSection] = useState('');
+  const tz = getUserTimezone()
 
   const fetchData = useCallback(async () => {
     if (!user) return;

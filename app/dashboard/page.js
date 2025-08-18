@@ -182,7 +182,6 @@ export default function Dashboard() {
           />
         )}
 
-
         {/* Study plots section */}
         <StudyPlots
           studyData={studyData}

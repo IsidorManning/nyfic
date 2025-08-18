@@ -51,7 +51,7 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
     const { error } = await supabase
       .from('topics')
       .update(updates)
-      .eq('topic_id', topic.id) // topic.id here is the same as the topic_id you see in Supabase
+      .eq('topic_id', topic.id)
       .eq('user_id', user.id);
     setSaving(false);
     if (!error) {

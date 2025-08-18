@@ -53,6 +53,11 @@ export default function Signup() {
       const { data, error } = await signUp({ email, password, username });
       if (error) throw error;
 
+      if (data?.user && data.user.identities?.length === 0) {
+        setError('An account with this email already exists. Please sign in or use a different email.');
+        return;
+      }
+
       // Add user to user_roles table with default 'user' role
       const { error: roleError } = await supabase
         .from('user_roles')
