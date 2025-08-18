@@ -84,7 +84,7 @@ export default function MaterialsPage() {
             <div className='flex justify-left items-center'>
               <Typography variant="h5" sx={{ color: 'white', fontWeight: 'bold' }}>Flashcard Sets</Typography>
 
-              <CustomTooltip title="New flashcard set">
+              <CustomTooltip title="Flashcards & Quizzes: New flashcard set">
                 <IconButton onClick={() => setSetSidebarOpen(true)} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
                   <IconPlus size={24} />
                 </IconButton>
@@ -124,7 +124,7 @@ export default function MaterialsPage() {
             <div className='flex justify-left items-center'>
               <Typography variant="h5" sx={{ color: 'white', fontWeight: 'bold' }}>Materials</Typography>
 
-              <CustomTooltip title="Upload material">
+              <CustomTooltip title="Flashcards & Quizzes: Upload material">
                 <IconButton onClick={() => setUploadOpen(true)} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
                   <IconPlus size={24} />
                 </IconButton>

@@ -8,8 +8,8 @@ export async function POST(request) {
     const { name, email, message } = await request.json();
 
     const { data, error } = await resend.emails.send({
-      from: 'Study Tracker <onboarding@resend.dev>',
-      to: ['isidormanning@gmail.com'], // Replace with your email
+      from: 'Nyfic <support@nyfic.app>',
+      to: ['support@nyfic.app', 'isidor@nyfic.app'], // Replace with your email
       subject: 'New Feedback from Study Tracker',
       html: `
         <h2>New Feedback Received</h2>
@@ -18,6 +18,7 @@ export async function POST(request) {
         <p><strong>Message:</strong></p>
         <p>${message}</p>
       `,
+      replyTo: "isidor@nyfic.app",
     });
 
     if (error) {

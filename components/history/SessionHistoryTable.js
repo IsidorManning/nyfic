@@ -1,6 +1,7 @@
 "use client";
 import React from 'react';
 import { LoadingIndicator } from '@/components/ui';
+import { formatDateTime } from '@/lib/utils/time';
 
 const formatSeconds = (sec = 0) => {
   const h = Math.floor(sec / 3600);
@@ -34,7 +35,7 @@ const SessionHistoryTable = ({ sessions, loading }) => {
         <tbody>
           {sessions.map((s) => (
             <tr key={s.id} className="border-b border-theme hover:bg-black-2">
-              <td className="p-2">{new Date(s.start_time).toLocaleString()}</td>
+              <td className="p-2">{formatDateTime(new Date(s.start_time))}</td>
               <td className="p-2">{formatSeconds(s.total_seconds)}</td>
               <td className="p-2">{s.topic_name || 'None'}</td>
               <td className="p-2">{formatSeconds(s.break_time)}</td>

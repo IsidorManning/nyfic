@@ -20,7 +20,6 @@ import { useTopics } from '@/lib/hooks/useTopics';
 import SessionSettingsButton from '@/components/sessions/SessionSettingsButton';
 import PomodoroSettings from '@/components/sessions/PomodoroSettings';
 import SessionSummary from '@/components/sessions/SessionSummary';
-import CircularProgress from '@/components/sessions/CircularProgress';
 import AnimatedTimerText from '@/components/sessions/AnimatedTimerText';
 import QuickAddButtons from '@/components/sessions/QuickAddButtons';
 import PresetsPanel from '@/components/sessions/PresetsPanel';
@@ -285,11 +284,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
     setIsEditing(false);
   };
 
-  const calculateProgress = () => {
-    if (!initialTime || initialTime === 0) return 0;
-    return ((initialTime - remainingTime) / initialTime) * 100;
-  };
-
   const handleBreakToggle = () => {
     if (isBreak) {
       handleBreakEnd();
@@ -397,22 +391,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
                 </button>
               </form>
             ) : (
-              <div className="text-center relative">
-                {!isPomodoro && (
-                  <CircularProgress
-                    progress={calculateProgress()}
-                    size={500}
-                    strokeWidth={16}
-                    isBreak={isBreak}
-                  />
-                )}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <AnimatedTimerText
-                    timeString={formatTime(remainingTime)}
-                    className="text-[50px] sm:text-[70px] md:text-[80px] xl:text-[100px] font-bold text-white"
-                  />
-                </div>
-              </div>
+              <AnimatedTimerText
+                timeString={formatTime(remainingTime)}
+                className="text-[50px] sm:text-[70px] md:text-[80px] xl:text-[100px] font-bold text-white text-center"
+              />
             )}
           </div>
 
@@ -456,7 +438,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                     transition={{ duration: 0.2 }}
                   >
                     <CustomTooltip
-                      title="Take a 5-minute break to refresh your mind"
+                      title="Study Timers: Take a 5-minute break to refresh your mind"
                       arrow
                       placement="top"
                       sx={{
@@ -486,7 +468,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   </motion.div>
                 )}
               </AnimatePresence>
-              <CustomTooltip title="Add session notes">
+              <CustomTooltip title="Study Timers: Add session notes">
                 <button
                   onClick={() => setShowNotesSidebar(true)}
                   className="w-12 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
@@ -510,7 +492,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                     transition={{ duration: 0.2 }}
                     className="flex flex-wrap justify-center gap-2 mt-4 mr-4 sm:mt-0"
                   >
-                    <CustomTooltip title="Start a Pomodoro session">
+                    <CustomTooltip title="Study Timers: Start a Pomodoro session">
                       <button
                         onClick={handlePomodoroClick}
                         className="w-auto px-4 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
@@ -541,17 +523,16 @@ const Timer = ({ initialDuration, initialTopic }) => {
                         className="w-40"
                         arrow='down'
                       >
-                        <p>Track your topics here :)</p>
+                        <p>Track topics</p>
                         {topics.length === 0 && (
                           <div className="mt-2 flex flex-col items-center">
                             <AnalysisLink
                               href='/topics'
-                              icon={IconArrowRight}
-                              text='Add topics'
+                              text='Click here to add topics'
                               iconSize={16}
                               tooltipText='Create topics to track'
+                              noIcon
                             />
-                            <span className="text-xs text-white/60 mt-1">Add some topics!</span>
                           </div>
                         )}
                       </Popup>
@@ -596,20 +577,13 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
 
       {/* Pomodoro Settings Sidebar */}
-      {showPomodoroSettings && (
-        <div
-          className="fixed inset-0 bg-black/50 z-[40]"
-          onClick={() => setShowPomodoroSettings(false)}
-        >
-          <PomodoroSettings
-            isOpen={showPomodoroSettings}
-            onClose={() => setShowPomodoroSettings(false)}
-            settings={pomodoroSettings}
-            onSettingsChange={handlePomodoroSettingsChange}
-            onStart={handleStartPomodoro}
-          />
-        </div>
-      )}
+      <PomodoroSettings
+        isOpen={showPomodoroSettings}
+        onClose={() => setShowPomodoroSettings(false)}
+        settings={pomodoroSettings}
+        onSettingsChange={handlePomodoroSettingsChange}
+        onStart={handleStartPomodoro}
+      />
 
       <SessionSummary
         isVisible={showSummary}

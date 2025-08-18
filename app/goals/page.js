@@ -65,7 +65,7 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
             <p className="text-acc-2 text-sm mt-1">{goal.description}</p>
           </div>
           <div className="flex gap-2">
-            <CustomTooltip title="Edit Goal">
+            <CustomTooltip title="Goals: Edit Goal">
               <IconButton
                 onClick={() => onEdit(goal)}
                 sx={{
@@ -79,7 +79,7 @@ const GoalCard = ({ goal, onEdit, onDelete }) => {
                 <IconEdit size={20} />
               </IconButton>
             </CustomTooltip>
-            <CustomTooltip title="Delete Goal">
+            <CustomTooltip title="Goals: Delete Goal">
               <IconButton
                 onClick={handleDeleteClick}
                 sx={{
@@ -354,7 +354,7 @@ export default function GoalsPage() {
               iconSize={20}
               tooltipText="View detailed goal analytics and progress"
             />
-            <CustomTooltip title="Create New Goal">
+            <CustomTooltip title="Goals: Create New Goal">
               <IconButton
                 onClick={() => {
                   setEditingGoal(null);
@@ -394,7 +394,7 @@ export default function GoalsPage() {
             <IconSearch className="absolute left-2 top-2.5 text-acc-2 group-focus-within:text-pink transition-colors" size={20} />
           </div>
           <div className="relative group">
-            <CustomTooltip title="Filter by Status">
+            <CustomTooltip title="Goals: Filter by Status">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}

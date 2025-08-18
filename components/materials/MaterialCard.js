@@ -5,6 +5,7 @@ import { IconFileTypePdf, IconTrash } from '@tabler/icons-react';
 import ConfirmDialog from '../ConfirmDialog';
 import { IconSparkles, IconDownload } from '@tabler/icons-react';
 import { supabase } from '@/lib/supabaseClient';
+import { formatDate } from '@/lib/utils/time';
 
 const MaterialCard = ({ material, onDelete, onGenerate }) => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -54,7 +55,7 @@ const MaterialCard = ({ material, onDelete, onGenerate }) => {
           {material.title}
         </Typography>
         <Typography variant="body2" sx={{ color: 'grey' }}>
-          {material.file_type.toUpperCase()} • {new Date(material.created_at).toLocaleDateString()}
+          {material.file_type.toUpperCase()} • {formatDate(new Date(material.created_at))}
           <Button size="small" onClick={handleDownload} sx={{ color: '#CEABB1', width: 'fit-content', marginLeft: '8px' }}>
             <IconDownload size={18} />
           </Button>

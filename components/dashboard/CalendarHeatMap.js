@@ -2,6 +2,7 @@
 import React from 'react';
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { IconButton } from '@mui/material';
+import { formatDate } from '@/lib/utils/time';
 
 const CalendarHeatMap = ({ studyData, currentDate, onPrevMonth, onNextMonth }) => {
   const getDaysInMonth = (date) => {
@@ -16,7 +17,7 @@ const CalendarHeatMap = ({ studyData, currentDate, onPrevMonth, onNextMonth }) =
     return new Date(year, month, 1).getDay();
   };
 
-  const formatDate = (date) => {
+  const toDateKey = (date) => {
     return date.toISOString().split('T')[0];
   };
 
@@ -31,7 +32,7 @@ const CalendarHeatMap = ({ studyData, currentDate, onPrevMonth, onNextMonth }) =
     const result = [];
     for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
-      const dateString = formatDate(date);
+      const dateString = toDateKey(date);
       const hours = getStudyHoursForDate(dateString);
       result.push({ date: dateString, hours });
     }
@@ -90,7 +91,7 @@ const CalendarHeatMap = ({ studyData, currentDate, onPrevMonth, onNextMonth }) =
         </IconButton>
         <div className="flex flex-col items-center">
           <h3 className="text-sm sm:text-base font-medium text-primary">
-            {currentDate.toLocaleString('default', { month: 'short' })}
+            {formatDate(currentDate, undefined, { month: 'short' })}
           </h3>
           <span className="text-[10px] sm:text-xs text-tertiary">
             {currentDate.getFullYear()}

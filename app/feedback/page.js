@@ -39,7 +39,7 @@ export default function Feedback() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to send feedback. Conact me at isidormanning@gmail.com');
+        throw new Error(data.error || 'Failed to send feedback. Contact me at isidor@nyfic.app');
       }
 
       setStatus({ loading: false, success: true, error: null });
@@ -137,9 +137,8 @@ export default function Feedback() {
                   <button
                     type="submit"
                     disabled={status.loading}
-                    className={`inline-flex hover:cursor-pointer items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-pink hover:bg-pink/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink focus:ring-offset-gray-900 ${
-                      status.loading ? 'opacity-50 cursor-not-allowed' : ''
-                    }`}
+                    className={`inline-flex hover:cursor-pointer items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-pink hover:bg-pink/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink focus:ring-offset-gray-900 ${status.loading ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
                   >
                     <IconSend className="w-4 h-4 mr-2" />
                     {status.loading ? 'Sending...' : 'Send Feedback'}

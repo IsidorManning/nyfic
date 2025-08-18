@@ -30,6 +30,7 @@ import {
 } from '@tabler/icons-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import UpgradeButton from '@/components/UpgradeButton';
+import { formatDateTime } from '@/lib/utils/time';
 
 export default function SettingsPage() {
   const { user, session } = useAuth();
@@ -645,7 +646,7 @@ export default function SettingsPage() {
             </Typography>
             <Typography className="text-primary">
               <strong>Last Sign In:</strong>{' '}
-              {user?.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : 'N/A'}
+              {user?.last_sign_in_at ? formatDateTime(new Date(user.last_sign_in_at)) : 'N/A'}
             </Typography>
             <Typography className="text-primary">
               <strong>Role:</strong>{' '}

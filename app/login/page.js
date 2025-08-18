@@ -106,7 +106,7 @@ const LoginForm = () => {
           {/* Error Message */}
           {error && (
             <Box sx={{ bgcolor: 'error.light', p: 2, borderRadius: 1, mb: 2 }}>
-              <Typography color="error">{error}</Typography>
+              <Typography color="white">{error}</Typography>
             </Box>
           )}
 
