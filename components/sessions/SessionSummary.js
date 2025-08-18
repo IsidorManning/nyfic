@@ -7,17 +7,17 @@ import { IconButton, Button, Stack } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
-import { CustomDateField, CustomTextField } from '../ui';
+import { CustomDateField, CustomTextField, CustomButton } from '@/components/ui';
 import { IconArrowDown } from '@tabler/icons-react';
 
 const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '', onNotesSave }) => {
   const { user } = useAuth();
   const [showUpdate, setShowUpdate] = useState(false);
   const [values, setValues] = useState({
-    theoretical: topic?.theoretical || 1,
-    practical: topic?.practical || 1,
-    problem_solving: topic?.problem_solving || 1,
-    recent_practice: topic?.recent_practice || 1,
+    theoretical: topic?.theoretical ?? 1,
+    practical: topic?.practical ?? 1,
+    problem_solving: topic?.problem_solving ?? 1,
+    recent_practice: topic?.recent_practice ?? 1,
   });
   const [saving, setSaving] = useState(false);
   const [notes, setNotes] = useState('');
@@ -25,6 +25,23 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
   const [nextReview, setNextReview] = useState(
     topic?.next_review ? new Date(topic.next_review).toISOString().split('T')[0] : ''
   );
+
+  useEffect(() => {
+    if (topic) {
+      setValues({
+        theoretical: topic.theoretical ?? 1,
+        practical: topic.practical ?? 1,
+        problem_solving: topic.problem_solving ?? 1,
+        recent_practice: topic.recent_practice ?? 1,
+      });
+      setNextReview(
+        topic.next_review
+          ? new Date(topic.next_review).toISOString().split('T')[0]
+          : ''
+      );
+    }
+  }, [topic, showUpdate]);
+
 
   const handleChange = (field) => (val) => {
     setValues((prev) => ({ ...prev, [field]: val }));
@@ -51,7 +68,7 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
     const { error } = await supabase
       .from('topics')
       .update(updates)
-      .eq('topic_id', topic.id) // topic.id here is the same as the topic_id you see in Supabase
+      .eq('topic_id', topic.id)
       .eq('user_id', user.id);
     setSaving(false);
     if (!error) {
@@ -81,6 +98,17 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
     }
   };
 
+  useEffect(() => {
+    if (isVisible) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isVisible]);
+
   return (
     <AnimatePresence mode="wait">
       {isVisible && (
@@ -89,7 +117,7 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black"
         >
 
           {/* Backdrop */}
@@ -113,7 +141,7 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
               stiffness: 300,
               duration: 0.3
             }}
-            className="relative z-10 text-center bg-neutral-900 rounded-lg p-6 max-h-[90vh] overflow-y-auto"
+            className="relative z-10 flex items-center flex-col justify-center text-center bg-neutral-900 rounded-lg p-6 max-h-[90vh] overflow-y-auto w-11/12 sm:w-3/4 md:w-2/3 lg:w-1/2"
           >
             <motion.div
               initial={{ y: -20, opacity: 0, scale: 0.5 }}
@@ -152,7 +180,7 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
               }}
               className="text-white/60 mb-8"
             >
-              You&apos;ve completed your study session. Keep up the amazing work!
+              You&apos;ve completed your study session. Keep being curious!
             </motion.p>
 
             <motion.div
@@ -163,7 +191,7 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
                 delay: 0.45,
                 duration: 0.3
               }}
-              className="mb-4"
+              className="mb-4 flex flex-col"
             >
               <CustomTextField
                 label="Session Notes"
@@ -171,16 +199,16 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
                 minRows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                sx={{ mt: 1 }}
+                sx={{ mt: 1, width: 500 }}
               />
-              <Button
+              <CustomButton
                 variant="contained"
                 onClick={handleSaveNotes}
                 disabled={savingNotes}
-                sx={{ mt: 2, bgcolor: '#CEABB1', '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 } }}
+                sx={{ mt: 2, color: "white", bgcolor: '#CEABB1', '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 } }}
               >
                 {savingNotes ? 'Saving...' : 'Save Notes'}
-              </Button>
+              </CustomButton>
             </motion.div>
 
             <motion.div
@@ -194,17 +222,18 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
               className="flex justify-center gap-4"
             >
               {topic && !showUpdate && (
-                <Button
+                <CustomButton
                   variant="contained"
                   onClick={() => setShowUpdate(true)}
                   sx={{
                     bgcolor: '#CEABB1',
+                    color: "white",
                     '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 },
                   }}
                 >
                   Click to Update Knowledge
                   <IconArrowDown className='ml-2 w-5' />
-                </Button>
+                </CustomButton>
               )}
 
               <IconButton
@@ -231,7 +260,7 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: 20, opacity: 0 }}
                 transition={{ duration: 0.3 }}
-                className="mt-6 bg-black/80  rounded-lg p-4"
+                className="mt-6 bg-black/80 rounded-lg p-4  w-[80%]"
               >
                 <h3 className="text-white text-lg mb-4">Update Knowledge & Next Review Session</h3>
                 <Stack spacing={2}>
@@ -249,15 +278,17 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
                   sx={{ mt: 2, mb: 2, width: '50%' }}
                 />
                 <div className="flex justify-end gap-2 mt-4">
-                  <Button variant="text" onClick={() => setShowUpdate(false)} sx={{ color: 'white' }}>Cancel</Button>
-                  <Button
+                  <CustomButton variant="text" onClick={() => setShowUpdate(false)} sx={{ color: 'white' }}>
+                    Cancel
+                  </CustomButton>
+                  <CustomButton
                     variant="contained"
                     onClick={handleSave}
                     disabled={saving}
-                    sx={{ bgcolor: '#CEABB1', '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 } }}
+                    sx={{ color: "white", bgcolor: '#CEABB1', '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 } }}
                   >
                     {saving ? 'Saving...' : 'Save'}
-                  </Button>
+                  </CustomButton>
                 </div>
               </motion.div>
             )}

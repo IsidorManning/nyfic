@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { IconPlus, IconClock, IconBook, IconTarget, IconChartBar } from '@tabler/icons-react';
 import ScheduleItem from '@/components/schedules/ScheduleItem';
 import ScheduleSidebar from '@/components/schedules/ScheduleSidebar';
+import { formatDate } from '@/lib/utils/time';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from "@mui/material"
@@ -22,7 +23,7 @@ const RecentSession = ({ session, onClick }) => (
     <div className="text-left flex-1">
       <h3 className="text-white font-medium">{session.topic_name}</h3>
       <p className="text-white/60 text-sm">
-        {new Date(session.created_at).toLocaleDateString()} • {Math.floor(session.duration / 60)} minutes
+        {formatDate(new Date(session.created_at))} • {Math.floor(session.duration / 60)} minutes
       </p>
     </div>
   </Button>
@@ -218,7 +219,7 @@ export default function SchedulesPage() {
         </div>
         <div className="flex items-center gap-4">
           {/* Button to open the sidebar */}
-          <CustomTooltip title="Add new schedule" placement="left">
+          <CustomTooltip title="Study Schedules: Add new schedule" placement="left">
             <Button
               onClick={() => setIsSidebarOpen(true)}
               sx={{

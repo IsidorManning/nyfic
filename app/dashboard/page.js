@@ -1,6 +1,5 @@
 "use client"
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
 import UnderlineLink from '@/components/animations/UnderlineLink';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -10,20 +9,9 @@ import StudyPlots from '@/components/dashboard/StudyPlots';
 import { fetchStreakData } from '@/lib/utils/analyticsUtils';
 import StreakDisplay from '@/components/dashboard/StreakDisplay';
 import { getUserPlan } from '@/lib/utils/subscriptionUtils';
+import { GeneralCard } from '@/components/GeneralCard';
 
-const DashboardCard = ({ title, description, href, icon }) => (
-  <Link href={href} className="group block">
-    <div className="h-full p-6 rounded-lg border border-theme bg-black hover:bg-black transition-all duration-300 transform hover:scale-[1.02]">
-      <div className="flex flex-col h-full">
-        <div className="mb-4 text-pink-3 text-[50px] group-hover:text-white transition-colors duration-300">
-          {icon}
-        </div>
-        <h3 className="text-xl font-semibold mb-2 text-white group-hover:text-pink">{title}</h3>
-        <p className="text-white transition-colors duration-300">{description}</p>
-      </div>
-    </div>
-  </Link>
-);
+
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -182,7 +170,6 @@ export default function Dashboard() {
           />
         )}
 
-
         {/* Study plots section */}
         <StudyPlots
           studyData={studyData}
@@ -193,7 +180,7 @@ export default function Dashboard() {
       {/* Grid Section */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {dashboardCards.map((card, index) => (
-          <DashboardCard key={index} {...card} />
+          <GeneralCard key={index} {...card} />
         ))}
       </div>
     </main>

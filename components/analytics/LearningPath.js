@@ -2,6 +2,7 @@ import React from 'react';
 import { IconBook, IconCheck, IconClock, IconTarget, IconTrophy, IconBrain } from '@tabler/icons-react';
 import { motion } from 'framer-motion';
 import InsightCard from './InsightCard';
+import { formatDate } from '@/lib/utils/time';
 
 const LearningPath = ({ data }) => {
   // Group topics by status
@@ -31,15 +32,15 @@ const LearningPath = ({ data }) => {
               <div className="absolute left-0 w-16 h-16 flex items-center justify-center">
                 <div className={`
                   w-8 h-8 rounded-full flex items-center justify-center
-                  ${topic.status === 'mastered' ? 'bg-green-500' : 
+                  ${topic.status === 'mastered' ? 'bg-green-500' :
                     topic.status === 'in_progress' ? 'bg-blue-500' :
-                    topic.status === 'reviewing' ? 'bg-purple-500' :
-                    'bg-gray-500'}
+                      topic.status === 'reviewing' ? 'bg-purple-500' :
+                        'bg-gray-500'}
                 `}>
                   {topic.status === 'mastered' ? <IconCheck className="text-white" size={20} /> :
-                   topic.status === 'in_progress' ? <IconClock className="text-white" size={20} /> :
-                   topic.status === 'reviewing' ? <IconBrain className="text-white" size={20} /> :
-                   <IconTarget className="text-white" size={20} />}
+                    topic.status === 'in_progress' ? <IconClock className="text-white" size={20} /> :
+                      topic.status === 'reviewing' ? <IconBrain className="text-white" size={20} /> :
+                        <IconTarget className="text-white" size={20} />}
                 </div>
               </div>
 
@@ -49,15 +50,15 @@ const LearningPath = ({ data }) => {
                 <div className="mt-2 space-y-2">
                   <div className="flex items-center gap-2 text-white/60 text-sm">
                     <IconClock className="text-white/60" size={16} />
-                    <span>Started: {new Date(topic.startDate).toLocaleDateString()}</span>
+                    <span>Started: {formatDate(new Date(topic.startDate))}</span>
                   </div>
                   {topic.targetDate && (
                     <div className="flex items-center gap-2 text-white/60 text-sm">
                       <IconTarget className="text-white/60" size={16} />
-                      <span>Target: {new Date(topic.targetDate).toLocaleDateString()}</span>
+                      <span>Target: {formatDate(new Date(topic.targetDate))}</span>
                     </div>
                   )}
-                  
+
                   {/* Progress bar */}
                   <div className="mt-2">
                     <div className="h-2 bg-white/10 rounded-full overflow-hidden">
@@ -65,12 +66,11 @@ const LearningPath = ({ data }) => {
                         initial={{ width: 0 }}
                         animate={{ width: `${topic.progress}%` }}
                         transition={{ duration: 1, delay: index * 0.1 }}
-                        className={`h-full ${
-                          topic.status === 'mastered' ? 'bg-green-500' :
-                          topic.status === 'in_progress' ? 'bg-blue-500' :
-                          topic.status === 'reviewing' ? 'bg-purple-500' :
-                          'bg-gray-500'
-                        }`}
+                        className={`h-full ${topic.status === 'mastered' ? 'bg-green-500' :
+                            topic.status === 'in_progress' ? 'bg-blue-500' :
+                              topic.status === 'reviewing' ? 'bg-purple-500' :
+                                'bg-gray-500'
+                          }`}
                       />
                     </div>
                     <div className="text-right text-white/60 text-sm mt-1">
@@ -115,7 +115,7 @@ const LearningPath = ({ data }) => {
         {renderTopicGroup(inProgressTopics, "In Progress", IconClock)}
         {renderTopicGroup(plannedTopics, "Planned", IconTarget)}
         {renderTopicGroup(recentlyMasteredTopics, "Recently Mastered", IconTrophy)}
-        
+
         {data.length === 0 && (
           <div className="text-center text-white/60 py-8">
             No active topics in your learning path. Add some topics to get started!

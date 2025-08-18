@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
+import { formatDate } from '@/lib/utils/time';
 
 /**
  * LearningEfficiency
@@ -78,7 +79,7 @@ const LearningEfficiency = ({ sessions = [], topics = [], currentMonth }) => {
       return sum + Math.max(0, total - breakSec - pausedSec);
     }, 0);
     return {
-      date: date.toLocaleDateString(),
+      date: formatDate(date),
       hours: totalSeconds / 3600,
       activeHours: activeSeconds / 3600,
       efficiency: totalSeconds > 0 ? (activeSeconds / totalSeconds) * 100 : 0,

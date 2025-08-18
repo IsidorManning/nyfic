@@ -53,12 +53,19 @@ export default function Signup() {
       const { data, error } = await signUp({ email, password, username });
       if (error) throw error;
 
+      if (data?.user && data.user.identities?.length === 0) {
+        setError('An account with this email already exists. Please sign in or use a different email.');
+        return;
+      }
+
       // Add user to user_roles table with default 'user' role
       const { error: roleError } = await supabase
         .from('user_roles')
         .insert([
           { user_id: data.user.id, role: 'user' }
         ]);
+
+      if (roleError) throw roleError;
 
       // Add user to subscriptions table with default 'free' role
       const { error: subError } = await supabase
@@ -68,6 +75,13 @@ export default function Signup() {
         ]);
 
       if (subError) throw subError;
+
+      const defaultTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      const { error: SettingsError } = await supabase
+        .from('user_settings')
+        .insert([{ user_id: user.id, theme_preference: 'dark', ai_data_consent: false, timezone: defaultTz }]);
+
+      if (SettingsError) throw SettingsError;
 
       // Redirect to dashboard on successful signup
       router.push('/');
@@ -137,7 +151,7 @@ export default function Signup() {
           {/* Error Message */}
           {error && (
             <Box sx={{ bgcolor: 'error.light', p: 2, borderRadius: 1, mb: 2 }}>
-              <Typography color="error">{error}</Typography>
+              <Typography color="white">{error}</Typography>
             </Box>
           )}
 

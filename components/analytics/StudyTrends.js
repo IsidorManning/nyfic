@@ -12,12 +12,13 @@ import {
 } from 'recharts';
 import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
+import { formatDate } from '@/lib/utils/time';
 
 const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
   const formatHours = (value) => `${value.toFixed(2)} hours`;
 
   const formatMonth = (date) => {
-    return date.toLocaleString('default', { month: 'long', year: 'numeric' });
+    return formatDate(date, undefined, { month: 'long', year: 'numeric' });
   };
 
   return (

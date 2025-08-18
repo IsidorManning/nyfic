@@ -12,6 +12,7 @@ import {
   IconCalendarTime,
   IconTarget,
 } from "@tabler/icons-react";
+import { formatDate } from '@/lib/utils/time';
 
 const StudyStats = ({ userId, currentDate }) => {
   const [stats, setStats] = useState(null);
@@ -34,7 +35,7 @@ const StudyStats = ({ userId, currentDate }) => {
   };
 
   const weekRange = stats.bestWeek.week
-    ? `${new Date(stats.bestWeek.week).toLocaleDateString()} - ${new Date(new Date(stats.bestWeek.week).getTime() + 6 * 86400000).toLocaleDateString()}`
+    ? `${formatDate(new Date(stats.bestWeek.week))} - ${formatDate(new Date(new Date(stats.bestWeek.week).getTime() + 6 * 86400000))}`
     : 'N/A';
 
   const metrics = [
@@ -57,7 +58,7 @@ const StudyStats = ({ userId, currentDate }) => {
       color: "#B4A7E7",
     },
     {
-      label: 'Best Day' + (stats.bestDay ? ` (${new Date(stats.bestDay.date).toLocaleDateString()})` : ''),
+      label: 'Best Day' + (stats.bestDay ? ` (${formatDate(new Date(stats.bestDay.date))})` : ''),
       value: stats.bestDay
         ? `${formatHM(stats.bestDay.seconds / 3600)}`
         : 'N/A',

@@ -13,6 +13,7 @@ const UnderlineLink = ({
   icon: Icon = IconChartBar,
   text,
   noText = false,
+  noIcon = false,
 }) => {
   return (
     <CustomTooltip title={tooltipText}>
@@ -21,10 +22,13 @@ const UnderlineLink = ({
         passHref
         className={`flex items-center justify-center gap-2 text-white hover:text-[#CEABB1] transition-all duration-200 ease-in-out group ${className}`}
       >
-        <Icon
-          size={iconSize}
-          className="text-white group-hover:text-[#CEABB1] transition-all duration-200 ease-in-out"
-        />
+        {!noIcon && (
+          <Icon
+            size={iconSize}
+            className="text-white group-hover:text-[#CEABB1] transition-all duration-200 ease-in-out"
+          />
+        )}
+
         {!noText && (
           <ResponsiveText variant="p" className="text-lg font-semibold">
             {text || `View Your ${analysisType} Analysis`}

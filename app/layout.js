@@ -26,7 +26,7 @@ export default function RootLayout({ children }) {
             <AIPanelProvider>
               <ThemeRegistry>
                 <NavbarWrapper />
-                <main className="px-4 sm:px-6 md:px-8 lg:px-10 xl:px-40 py-6 md:py-8 lg:py-10">
+                <main className="px-4 sm:px-6 md:px-8 lg:px-10 xl:px-40">
                   {children}
                 </main>
                 <Footer />

@@ -45,13 +45,13 @@ const Navbar = () => {
       name: 'Dashboard',
       href: '/dashboard',
       icon: IconDashboard,
-      tooltip: 'View your study overview and recent activity'
+      tooltip: 'Dashboard: View your study overview and recent activity'
     },
     {
       name: 'Sessions',
       href: '/sessions',
       icon: IconClock,
-      tooltip: 'Start a new study session or continue your current one'
+      tooltip: 'Study Timers: Start a new study session or continue your current one'
     },
     /* { 
       name: 'Schedules', 
@@ -63,26 +63,26 @@ const Navbar = () => {
       name: 'Topics',
       href: '/topics',
       icon: IconBook,
-      tooltip: 'Organize and track your study topics'
+      tooltip: 'Topic Knowledge: Organize and track your study topics'
     },
     {
       name: 'Materials',
       href: '/materials',
       icon: IconFolder,
-      tooltip: 'Upload and manage study materials',
+      tooltip: 'Flashcards & Quizzes: Upload and manage study materials',
       new: true,
     },
     {
       name: 'Goals',
       href: '/goals',
       icon: IconTarget,
-      tooltip: 'Set and monitor your study goals'
+      tooltip: 'Goals: Set and monitor your study goals'
     },
     {
       name: 'Analytics',
       href: '/analytics',
       icon: IconChartBar,
-      tooltip: 'View detailed insights about your study patterns',
+      tooltip: 'Analytics: View detailed insights about your study patterns',
       new: true,
     },
   ];
@@ -92,7 +92,7 @@ const Navbar = () => {
       name: 'AI Assistant',
       href: '#',
       icon: IconSparkles,
-      tooltip: 'Open the AI helper (Ctrl+I)',
+      tooltip: 'Your Mentor: Open the AI helper (Ctrl+I)',
       onClick: () => toggle(),
       new: true,
     },
@@ -100,26 +100,26 @@ const Navbar = () => {
       name: 'Feedback',
       href: '/feedback',
       icon: IconMessage,
-      tooltip: 'Share your thoughts and suggestions'
+      tooltip: 'Feedback: Share your thoughts and suggestions'
     },
     {
       name: 'Blog',
       href: '/blog',
       icon: IconArticle,
-      tooltip: 'Read development updates',
+      tooltip: 'Blog: Read development updates & Nyfic Study Blog',
       new: true,
     },
     {
       name: 'Pricing',
       href: '/pricing',
       icon: IconTag,
-      tooltip: 'View plans and upgrade'
+      tooltip: 'Pricing: View plans and upgrade'
     },
     {
       name: 'History',
       href: '/history',
       icon: IconList,
-      tooltip: 'View your past study sessions',
+      tooltip: 'History: View your past study sessions',
       new: true,
     },
   ];

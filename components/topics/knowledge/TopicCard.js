@@ -8,6 +8,7 @@ import KnowledgeAspect from './KnowledgeAspect';
 import ResourceItem from './ResourceItem';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { CustomButton } from '@/components/ui';
+import { formatDate } from '@/lib/utils/time';
 
 const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -177,7 +178,7 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
               </div>
               {topic.next_review && (
                 <div className="text-white/60 text-sm mt-1">
-                  Next Review: {new Date(topic.next_review).toLocaleDateString()}
+                  Next Review: {formatDate(new Date(topic.next_review))}
                   {topic.overdueDays > 0 && (
                     <span className="text-red-500 ml-2">(Overdue {topic.overdueDays}d)</span>
                   )}
