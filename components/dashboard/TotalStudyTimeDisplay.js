@@ -24,15 +24,14 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
   useEffect(() => {
     const fetchCommunityTime = async () => {
       try {
-        const { data, error } = await supabase
-          .from('study_sessions')
-          .select('total_seconds');
+        const { data, error } = await supabase.rpc('get_authenticated_community_time')
         if (error) throw error;
-        const total = data.reduce(
-          (sum, session) => sum + (session.total_seconds || 0),
-          0
-        );
-        setCommunityTotal(total);
+
+        // Assuming data is an array of objects with total_study_time and total_users
+        const communityTotal = data[0]?.total_study_time || 0;
+
+        if (error) throw error;
+        setCommunityTotal(communityTotal || 0);
       } catch (error) {
         console.error('Error fetching community study time:', error);
       }

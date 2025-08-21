@@ -1,8 +1,8 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import { fetchStudySessions, fetchStreakData } from "@/lib/utils/fetching";
-import { IconAward, IconFlame, IconClock, IconTarget } from "@tabler/icons-react";
+import { fetchStudySessions } from "@/lib/utils/fetching";
+import { IconAward, IconBook, IconClock, IconTarget } from "@tabler/icons-react";
 import MetricCard from "./MetricCard";
 
 const TopMetrics = () => {
@@ -13,19 +13,33 @@ const TopMetrics = () => {
     const load = async () => {
       if (!user) return;
 
-      // Fetch study sessions for total focus time and focus quality
+      // Fetch study sessions including topic info
       const sessions = await fetchStudySessions(user.id, {
-        columns: "total_seconds, break_time, paused_seconds",
+        columns:
+          "total_seconds, break_time, paused_seconds, start_time, topic_name",
       });
 
       let totalSeconds = 0;
       let activeSeconds = 0;
+      const topicTotals = new Map();
+      const weekStart = new Date();
+      weekStart.setDate(weekStart.getDate() - 6);
+      let weekTotal = 0;
+
       sessions.forEach((s) => {
         const total = s.total_seconds ?? 0;
         const breakSec = s.break_time ?? 0;
         const paused = s.paused_seconds ?? 0;
+        const start = new Date(s.start_time);
+        const topic = s.topic_name || "None";
+
         totalSeconds += total;
         activeSeconds += Math.max(0, total - breakSec - paused);
+
+        if (start >= weekStart) {
+          weekTotal += total;
+          topicTotals.set(topic, (topicTotals.get(topic) || 0) + total);
+        }
       });
 
       const focusQuality = totalSeconds ? activeSeconds / totalSeconds : 0;
@@ -35,11 +49,12 @@ const TopMetrics = () => {
       const level = Math.floor(totalHours / 10) + 1;
       const levelProgress = (totalHours % 10) / 10;
 
-      // Fetch streak data
-      const streakData = await fetchStreakData(user.id);
-      const currentStreak = streakData?.currentStreak || 0;
-      const longestStreak = streakData?.longestStreak || 1;
-      const streakProgress = currentStreak / longestStreak;
+      const [topTopic, topTopicSeconds] =
+        [...topicTotals.entries()].sort((a, b) => b[1] - a[1])[0] || [];
+      const topTopicName = topTopic || "None";
+      const topTopicProgress = weekTotal
+        ? (topTopicSeconds || 0) / weekTotal
+        : 0;
 
       setMetrics([
         {
@@ -49,10 +64,10 @@ const TopMetrics = () => {
           icon: IconAward,
         },
         {
-          title: "Current Streak",
-          value: currentStreak,
-          progress: streakProgress,
-          icon: IconFlame,
+          title: "Top Topic This Week",
+          value: topTopicName,
+          progress: topTopicProgress,
+          icon: IconBook,
         },
         {
           title: "Total Focus",

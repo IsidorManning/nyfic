@@ -12,6 +12,11 @@ import {
   startOfYear,
   endOfYear,
   eachDayOfInterval,
+  startOfWeek,
+  endOfWeek,
+  addWeeks,
+  addDays,
+  isSameYear
 } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import CustomButton from '../ui/CustomButton';
@@ -107,8 +112,8 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
           }}
         >
           {isToday && <NewPing />}
-          <span className="text-base text-white leading-none">{dayNum}</span>
-          <span className="text-xs leading-none text-white">
+          <span className="text-[11px] sm:text-base text-white leading-none">{dayNum}</span>
+          <span className="text-[10px] sm:text-xs leading-none text-white">
             {formatHM(seconds)}
           </span>
         </div>
@@ -129,96 +134,94 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
 
   // -------- Year View --------
   const renderYear = () => {
-    const start = startOfYear(currentDate);
-    const end = endOfYear(currentDate);
-    const days = eachDayOfInterval({ start, end }).map((d) => ({
-      date: d,
-      seconds: dataMap[toDateKey(d)] || 0,
-    }));
+    const year = currentDate.getFullYear();
 
-    const max = Math.max(...days.map((d) => d.seconds), 0);
+    // Build columns by week, aligned to Sunday
+    const start = startOfWeek(startOfYear(currentDate), { weekStartsOn: 0 });
+    const end = endOfWeek(endOfYear(currentDate), { weekStartsOn: 0 });
 
-    // Build weeks
     const weeks = [];
-    let week = new Array(7).fill(null);
-    days.forEach((day) => {
-      const dow = day.date.getDay();
-      week[dow] = day;
-      if (dow === 6) {
-        weeks.push(week);
-        week = new Array(7).fill(null);
+    for (let w = start; w <= end; w = addWeeks(w, 1)) {
+      const col = [];
+      for (let d = 0; d < 7; d++) {
+        const day = addDays(w, d);
+        const inThisYear = isSameYear(day, currentDate);
+        const seconds = inThisYear ? (dataMap[toDateKey(day)] || 0) : 0;
+        col.push({ date: day, seconds, inThisYear });
       }
-    });
-    if (week.some((d) => d)) weeks.push(week);
+      weeks.push(col);
+    }
 
-    // Month labels
-    const monthLabels = [];
-    days.forEach((day, idx) => {
-      if (day.date.getDate() === 1) {
-        const weekIndex = Math.floor(idx / 7);
-        monthLabels[weekIndex] = formatDateString(day.date, 'MMM');
-      }
-    });
+    // For coloring
+    const max = Math.max(
+      ...weeks.flat().filter(d => d.inThisYear).map(d => d.seconds),
+      0
+    );
 
-    const weekMonths = weeks.map((w) => {
-      const day = w.find((d) => d);
-      return day ? day.date.getMonth() : null;
-    });
+    // Month labels: show label when month changes vs previous column
+    const monthLabelForCol = (i) => {
+      if (i === 0) return formatDateString(weeks[i][0].date, 'MMM');
+      const prevMonth = weeks[i - 1][0].date.getMonth();
+      const thisMonth = weeks[i][0].date.getMonth();
+      return thisMonth !== prevMonth ? formatDateString(weeks[i][0].date, 'MMM') : '';
+    };
+
+    // Helper: check if this column is the start of a new month
+    const isNewMonthCol = (i) => {
+      if (i === 0) return true;
+      return weeks[i][0].date.getMonth() !== weeks[i - 1][0].date.getMonth();
+    };
 
     return (
       <div className="flex flex-col w-full">
+        {/* Month labels row */}
         <div className="flex mb-1 w-full gap-[4px]">
-          {weeks.map((_, i) => {
-            const isNewMonth = i > 0 && weekMonths[i] !== weekMonths[i - 1];
-            return (
-              <div
-                key={i}
-                className={`flex-1 text-[10px] text-tertiary text-center ${isNewMonth ? 'ml-2' : ''
-                  }`}
-              >
-                {monthLabels[i] || ''}
-              </div>
-            );
-          })}
+          {weeks.map((_, i) => (
+            <div
+              key={`label-${i}`}
+              className={`flex-1 text-[10px] text-tertiary text-center ${isNewMonthCol(i) ? "ml-2" : ""
+                }`}
+            >
+              {monthLabelForCol(i)}
+            </div>
+          ))}
         </div>
+
+        {/* Heatmap grid */}
         <div className="flex w-full gap-[4px]">
-          {weeks.map((w, i) => {
-            const isNewMonth = i > 0 && weekMonths[i] !== weekMonths[i - 1];
-            return (
-              <div
-                key={i}
-                className={`flex-1 flex flex-col gap-[4px] ${isNewMonth ? 'ml-2' : ''
-                  }`}
-              >
-                {w.map((day, j) => {
-                  if (!day)
-                    return (
-                      <div
-                        key={j}
-                        className="w-full aspect-square rounded-sm bg-bg-secondary"
-                      />
-                    );
-                  const opacity = max
-                    ? 0.25 + 0.75 * (day.seconds / max)
-                    : 0.25;
+          {weeks.map((col, i) => (
+            <div
+              key={i}
+              className={`flex-1 flex flex-col gap-[4px] ${isNewMonthCol(i) ? "ml-2" : ""
+                }`}
+            >
+              {col.map((day, j) => {
+                if (!day.inThisYear) {
                   return (
                     <div
-                      key={j}
-                      title={`${formatDateString(day.date, 'PPP')}: ${day.seconds ? formatHM(day.seconds) : 'No study'
-                        }`}
-                      className="w-full aspect-square rounded-sm"
-                      style={{
-                        backgroundColor: day.seconds
-                          ? 'var(--color-pink)'
-                          : 'var(--color-bg-secondary)',
-                        opacity: day.seconds ? opacity : 1,
-                      }}
+                      key={`${i}-${j}-empty`}
+                      className="w-full aspect-square rounded-sm bg-bg-secondary opacity-60"
                     />
                   );
-                })}
-              </div>
-            );
-          })}
+                }
+                const opacity = max ? 0.25 + 0.75 * (day.seconds / max) : 0.25;
+                return (
+                  <div
+                    key={`${i}-${j}`}
+                    title={`${formatDateString(day.date, 'PPP')}: ${day.seconds ? formatHM(day.seconds) : 'No study'
+                      }`}
+                    className="w-full aspect-square rounded-sm"
+                    style={{
+                      backgroundColor: day.seconds
+                        ? 'var(--color-pink)'
+                        : 'var(--color-bg-secondary)',
+                      opacity: day.seconds ? opacity : 1,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
     );

@@ -11,6 +11,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { CustomButton } from '@/components/ui';
+import { color } from 'd3';
 
 const StudyStreak = ({ currentStreak = 0, longestStreak = 0, streakHistory = [] }) => {
   const hasStreak = currentStreak > 0;
@@ -71,6 +72,11 @@ const StudyStreak = ({ currentStreak = 0, longestStreak = 0, streakHistory = [] 
               bgcolor: range === 'week' ? '#f97316' : 'transparent',
               color: range === 'week' ? 'black' : '#CEABB1',
               borderColor: range === 'week' ? '#f97316' : '#CEABB1',
+              '&:hover': {
+                bgcolor: 'transparent',
+                color: "#f97316",
+                borderColor: '#f97316',
+              }
             }}
           >
             Week
@@ -84,6 +90,11 @@ const StudyStreak = ({ currentStreak = 0, longestStreak = 0, streakHistory = [] 
               bgcolor: range === 'month' ? '#f97316' : 'transparent',
               color: range === 'month' ? 'black' : '#CEABB1',
               borderColor: range === 'month' ? '#f97316' : '#CEABB1',
+              '&:hover': {
+                bgcolor: 'transparent',
+                color: "#f97316",
+                borderColor: '#f97316',
+              }
             }}
           >
             Month
@@ -108,7 +119,7 @@ const StudyStreak = ({ currentStreak = 0, longestStreak = 0, streakHistory = [] 
                 domain={[0, 'dataMax + 1']}
                 allowDecimals={false}
                 tick={{ fill: '#FFFFFF', fontSize: 10 }}
-                axisLine={{ stroke: '#CEABB1' }}
+                axisLine={{ stroke: '#FFFFFF' }}
                 tickFormatter={(v) => `${v}`}
               />
               <Tooltip
@@ -139,7 +150,7 @@ const StudyStreak = ({ currentStreak = 0, longestStreak = 0, streakHistory = [] 
           </ResponsiveContainer>
         </div>
       </div>
-    </div>
+    </div >
   );
 };
 

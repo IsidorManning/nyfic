@@ -7,14 +7,12 @@ import { useTimerContext } from '@/lib/TimerContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';
 import { fetchStreakData } from '@/lib/utils/analyticsUtils';
-import StreakDisplay from '@/components/dashboard/StreakDisplay';
 import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 import { GeneralCard } from '@/components/GeneralCard';
 import ProductivityInsights from '@/components/dashboard/ProductivityInsightsWidget';
 import TopMetrics from '@/components/dashboard/TopMetrics';
 import StudyStreak from '@/components/dashboard/StudyStreak';
 import StudyStats from '@/components/dashboard/StudyStats';
-import CalendarHeatMap from '@/components/dashboard/CalendarHeatMap';
 import StudyCalendar from '@/components/dashboard/StudyCalendar';
 
 export default function Dashboard() {
@@ -146,7 +144,9 @@ export default function Dashboard() {
         </div>
 
         <TopMetrics />
-        <ProductivityInsights userId={user.id} currentDate={currentDate} />
+        {user && (
+          <ProductivityInsights userId={user.id} currentDate={currentDate} />
+        )}
 
         {/* Total study time with current session */}
         <TotalStudyTimeDisplay
