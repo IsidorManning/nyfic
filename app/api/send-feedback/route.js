@@ -9,7 +9,7 @@ export async function POST(request) {
 
     const { data, error } = await resend.emails.send({
       from: 'Nyfic <support@nyfic.app>',
-      to: ['support@nyfic.app', 'isidor@nyfic.app'], // Replace with your email
+      to: ['support@nyfic.app', 'isidor@nyfic.app', 'isidormanning@gmail.com'],
       subject: 'New Feedback from Study Tracker',
       html: `
         <h2>New Feedback Received</h2>
