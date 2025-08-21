@@ -2,9 +2,11 @@
 import React, { useState, useEffect } from 'react';
 import UnderlineLink from '@/components/animations/UnderlineLink';
 import ResponsiveText from '@/components/ResponsiveText';
+import { supabase } from '@/lib/supabaseClient';
 
 const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, formatTime, isBreak, totalSessions }) => {
   const [elapsedTime, setElapsedTime] = useState(0);
+  const [communityTotal, setCommunityTotal] = useState(0);
 
   useEffect(() => {
     if (!isRunning || isBreak) {
@@ -18,6 +20,25 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
 
     return () => clearInterval(interval);
   }, [isRunning, isBreak]);
+
+  useEffect(() => {
+    const fetchCommunityTime = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('study_sessions')
+          .select('total_seconds');
+        if (error) throw error;
+        const total = data.reduce(
+          (sum, session) => sum + (session.total_seconds || 0),
+          0
+        );
+        setCommunityTotal(total);
+      } catch (error) {
+        console.error('Error fetching community study time:', error);
+      }
+    };
+    fetchCommunityTime();
+  }, []);
 
   const formatStudyTimeReadable = (seconds) => {
     const hours = Math.floor(seconds / 3600);
@@ -37,6 +58,7 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
   };
 
   const totalTimeWithElapsed = totalSeconds + elapsedTime;
+  const communityTimeWithElapsed = communityTotal + elapsedTime;
 
   return (
     <div className="bg-black rounded-lg p-4 sm:p-6 border border-theme mb-8">
@@ -46,9 +68,14 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
             <span className="text-pink font-semibold">{formatStudyTimeReadable(totalTimeWithElapsed)}</span> of being curious
           </ResponsiveText>
 
-          <ResponsiveText variant="h6" className="text-white/80 mt-2 pt-2">
-            <span className="text-pink font-semibold">{totalSessions}</span> {totalSessions === 1 ? 'session' : 'sessions'} completed
-          </ResponsiveText>
+          <div className="mt-2 pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between">
+            <ResponsiveText variant="h6" className="text-white/80">
+              <span className="text-pink font-semibold">{totalSessions}</span> {totalSessions === 1 ? 'session' : 'sessions'} completed
+            </ResponsiveText>
+            <ResponsiveText variant="caption" className="text-white/60 sm:text-right mt-1 sm:mt-0">
+              Together we&apos;ve studied {formatStudyTimeReadable(communityTimeWithElapsed)}!
+            </ResponsiveText>
+          </div>
         </div>
         {isRunning && (
           <UnderlineLink href="/sessions" className="text-white hover:text-pink transition-colors duration-200">

@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import React, { useState, useEffect } from 'react';
 import UnderlineLink from '@/components/animations/UnderlineLink';
 import { useAuth } from '@/lib/AuthContext';
@@ -10,26 +10,23 @@ import { fetchStreakData } from '@/lib/utils/analyticsUtils';
 import StreakDisplay from '@/components/dashboard/StreakDisplay';
 import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 import { GeneralCard } from '@/components/GeneralCard';
-
-
+import ProductivityInsights from '@/components/dashboard/ProductivityInsightsWidget';
+import TopMetrics from '@/components/dashboard/TopMetrics';
+import StudyStreak from '@/components/dashboard/StudyStreak';
+import StudyStats from '@/components/dashboard/StudyStats';
+import CalendarHeatMap from '@/components/dashboard/CalendarHeatMap';
+import StudyCalendar from '@/components/dashboard/StudyCalendar';
 
 export default function Dashboard() {
   const { user } = useAuth();
   const [totalStudyTime, setTotalStudyTime] = useState(0);
   const [currentStreak, setCurrentStreak] = useState(0);
   const [longestStreak, setLongestStreak] = useState(0);
+  const [streakHistory, setStreakHistory] = useState([]);
   const [studyData, setStudyData] = useState([]);
   const [totalSessions, setTotalSessions] = useState(0);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [plan, setPlan] = useState('');
-
-  const handlePrevMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
-  };
-
-  const handleNextMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
-  };
 
   const username = user?.user_metadata?.username || 'there';
   useEffect(() => {
@@ -91,6 +88,7 @@ export default function Dashboard() {
         const streakData = await fetchStreakData(user.id);
         setCurrentStreak(streakData?.currentStreak || 0);
         setLongestStreak(streakData?.longestStreak || 0);
+        setStreakHistory(streakData?.streakHistory || []);
 
       } catch (error) {
         console.error('Error fetching user data:', error);
@@ -147,6 +145,9 @@ export default function Dashboard() {
           </h1>
         </div>
 
+        <TopMetrics />
+        <ProductivityInsights userId={user.id} currentDate={currentDate} />
+
         {/* Total study time with current session */}
         <TotalStudyTimeDisplay
           totalSeconds={totalStudyTime + (isRunning ? currentSessionTotalTime : 0)}
@@ -157,24 +158,28 @@ export default function Dashboard() {
           totalSessions={totalSessions}
         />
 
-        {/* Streak display */}
         {user && (
-          <StreakDisplay
-            currentStreak={currentStreak}
-            longestStreak={longestStreak}
-            studyData={studyData}
-            userId={user.id}
-            currentDate={currentDate}
-            onPrevMonth={handlePrevMonth}
-            onNextMonth={handleNextMonth}
-          />
+          <>
+            <StudyStreak
+              currentStreak={currentStreak}
+              longestStreak={longestStreak}
+              streakHistory={streakHistory}
+            />
+            <StudyCalendar
+              studyData={studyData}
+              currentDate={currentDate}
+              setCurrentDate={setCurrentDate}
+            />
+            <StudyPlots
+              studyData={studyData}
+              currentDate={currentDate}
+            />
+            <StudyStats
+              userId={user.id}
+              currentDate={currentDate}
+            />
+          </>
         )}
-
-        {/* Study plots section */}
-        <StudyPlots
-          studyData={studyData}
-          currentDate={currentDate}
-        />
       </div>
 
       {/* Grid Section */}

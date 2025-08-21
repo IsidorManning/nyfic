@@ -4,6 +4,7 @@ import { IconFlame, IconChartBar } from "@tabler/icons-react";
 import AnalysisLink from '@/components/UnderlineLink';
 import StudyStats from './StudyStats';
 import CalendarHeatMap from './CalendarHeatMap';
+import ActivityCalendar from './ActivityCalendar';
 
 const StreakDisplay = ({ currentStreak, longestStreak, studyData, userId, currentDate, onPrevMonth, onNextMonth }) => {
   return (
@@ -40,7 +41,7 @@ const StreakDisplay = ({ currentStreak, longestStreak, studyData, userId, curren
             currentDate={currentDate}
           />
         )}
-        <CalendarHeatMap
+        <ActivityCalendar
           studyData={studyData}
           currentDate={currentDate}
           onPrevMonth={onPrevMonth}
