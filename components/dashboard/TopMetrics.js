@@ -1,0 +1,105 @@
+"use client";
+import React, { useEffect, useState } from "react";
+import { useAuth } from "@/lib/AuthContext";
+import { fetchStudySessions } from "@/lib/utils/fetching";
+import { IconAward, IconBook, IconClock, IconTarget } from "@tabler/icons-react";
+import MetricCard from "./MetricCard";
+
+const TopMetrics = () => {
+  const { user } = useAuth();
+  const [metrics, setMetrics] = useState([]);
+
+  useEffect(() => {
+    const load = async () => {
+      if (!user) return;
+
+      // Fetch study sessions including topic info
+      const sessions = await fetchStudySessions(user.id, {
+        columns:
+          "total_seconds, break_time, paused_seconds, start_time, topic_name",
+      });
+
+      let totalSeconds = 0;
+      let activeSeconds = 0;
+      const topicTotals = new Map();
+      const weekStart = new Date();
+      weekStart.setDate(weekStart.getDate() - 6);
+      let weekTotal = 0;
+
+      sessions.forEach((s) => {
+        const total = s.total_seconds ?? 0;
+        const breakSec = s.break_time ?? 0;
+        const paused = s.paused_seconds ?? 0;
+        const start = new Date(s.start_time);
+        const topic = s.topic_name || "None";
+
+        totalSeconds += total;
+        activeSeconds += Math.max(0, total - breakSec - paused);
+
+        if (start >= weekStart) {
+          weekTotal += total;
+          topicTotals.set(topic, (topicTotals.get(topic) || 0) + total);
+        }
+      });
+
+      const focusQuality = totalSeconds ? activeSeconds / totalSeconds : 0;
+
+      // Calculate level from total hours (10h per level)
+      const totalHours = totalSeconds / 3600;
+      const level = Math.floor(totalHours / 10) + 1;
+      const levelProgress = (totalHours % 10) / 10;
+
+      const [topTopic, topTopicSeconds] =
+        [...topicTotals.entries()].sort((a, b) => b[1] - a[1])[0] || [];
+      const topTopicName = topTopic || "None";
+      const topTopicProgress = weekTotal
+        ? (topTopicSeconds || 0) / weekTotal
+        : 0;
+
+      setMetrics([
+        {
+          title: "Level",
+          value: level,
+          progress: levelProgress,
+          icon: IconAward,
+          tooltip: "Levels increase every 10 hours of total study time. Use them to track long-term progress.",
+        },
+        {
+          title: "Top Topic This Week",
+          value: topTopicName,
+          progress: topTopicProgress,
+          icon: IconBook,
+          tooltip: "Topic on which you spent the most time this week. Helps identify your current focus.",
+        },
+        {
+          title: "Total Stidy Time",
+          value: `${totalHours.toFixed(1)}h`,
+          progress: totalHours % 1,
+          icon: IconClock,
+          tooltip: "Sum of all study time recorded. Shows how much practice you've accumulated.",
+        },
+        {
+          title: "Focus Quality",
+          value: `${(focusQuality * 100).toFixed(0)}%`,
+          progress: focusQuality,
+          icon: IconTarget,
+          tooltip: "Active study time divided by total session time. Active time for a session is total_seconds - break_time - paused_seconds. Higher values mean fewer distractions.",
+        },
+      ]);
+    };
+
+    load();
+  }, [user]);
+
+  if (!metrics.length) return null;
+
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+      {metrics.map((m) => (
+        <MetricCard key={m.title} {...m} />
+      ))}
+    </div>
+  );
+};
+
+export default TopMetrics;

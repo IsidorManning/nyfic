@@ -1,16 +1,17 @@
 "use client";
 import React, { useEffect, useState } from 'react';
 import { fetchStudyStats } from '@/lib/utils/fetching';
+import InfoTooltip from '../InfoTooltip';
 import {
   IconClock,
   IconHourglass,
-  IconFlame,
   IconStar,
   IconTrophy,
   IconBook,
   IconBook2,
   IconCalendarTime,
   IconTarget,
+  IconAward,
 } from "@tabler/icons-react";
 import { formatDate } from '@/lib/utils/time';
 
@@ -38,78 +39,125 @@ const StudyStats = ({ userId, currentDate }) => {
     ? `${formatDate(new Date(stats.bestWeek.week))} - ${formatDate(new Date(new Date(stats.bestWeek.week).getTime() + 6 * 86400000))}`
     : 'N/A';
 
-  const metrics = [
+  const metricGroups = [
     {
-      label: 'Avg Focus Day',
-      value: formatHM(stats.avgHours),
-      icon: IconClock,
-      color: "#F4B393",
+      title: 'Performance',
+      metrics: [
+        {
+          label: 'Best Streak',
+          value: stats.bestStreak,
+          color: "#B4A7E7",
+          icon: IconTrophy,
+          tooltip: 'Longest run of consecutive study days ever achieved.',
+        },
+        {
+          label: 'Best Day',
+          value: stats.bestDay ? formatHM(stats.bestDay.seconds / 3600) : 'N/A',
+          color: "#CEABB1",
+          icon: IconStar,
+          secondary: stats.bestDay ? formatDate(new Date(stats.bestDay.date)) : null,
+          tooltip: 'Single day with the highest total focus time.',
+        },
+      ],
     },
     {
-      label: 'Total Focus',
-      value: formatHM(stats.totalHours),
-      icon: IconHourglass,
-      color: "#A7C5EB",
+      title: 'Time',
+      metrics: [
+        {
+          label: 'Avg Focus Day',
+          value: formatHM(stats.avgHours),
+          color: "#F4B393",
+          icon: IconClock,
+          tooltip: 'Average active study time on days when you studied.',
+        },
+        {
+          label: 'Total Focus',
+          value: formatHM(stats.totalHours),
+          color: "#A7C5EB",
+          icon: IconHourglass,
+          tooltip: 'All-time accumulated focus hours.',
+        },
+        {
+          label: 'Best Week',
+          value: stats.bestWeek.week ? formatHM(stats.bestWeek.seconds / 3600) : 'N/A',
+          color: "#A3D9B1",
+          icon: IconAward,
+          secondary: stats.bestWeek.week ? weekRange : null,
+          tooltip: 'Week with the most focus time recorded.',
+        },
+      ],
     },
     {
-      label: 'Best Streak',
-      value: stats.bestStreak,
-      icon: IconFlame,
-      color: "#B4A7E7",
+      title: 'Consistency',
+      metrics: [
+        {
+          label: 'Weekly Focus Avg',
+          value: `${(stats.weekFocusAvg * 100).toFixed(0)}%`,
+          color: "#FFBF69",
+          icon: IconTarget,
+          tooltip: 'Average percentage of days studied each week.',
+        },
+        {
+          label: 'This Week',
+          value: formatHM(stats.weekSeconds / 3600),
+          color: "#F0E17A",
+          icon: IconCalendarTime,
+          tooltip: 'Total focus time accumulated so far this week.',
+        },
+      ],
     },
     {
-      label: 'Best Day' + (stats.bestDay ? ` (${formatDate(new Date(stats.bestDay.date))})` : ''),
-      value: stats.bestDay
-        ? `${formatHM(stats.bestDay.seconds / 3600)}`
-        : 'N/A',
-      icon: IconStar,
-      color: "#CEABB1",
-    },
-    {
-      label: 'Best Week' + (stats.bestWeek.week ? ` (${weekRange})` : ''),
-      value: stats.bestWeek.week
-        ? `${formatHM(stats.bestWeek.seconds / 3600)}`
-        : 'N/A',
-      icon: IconTrophy,
-      color: "#A3D9B1",
-    },
-    {
-      label: 'This Week',
-      value: formatHM(stats.weekSeconds / 3600),
-      icon: IconCalendarTime,
-      color: "#F0E17A",
-    },
-    {
-      label: 'Weekly Focus Avg',
-      value: `${(stats.weekFocusAvg * 100).toFixed(0)}%`,
-      icon: IconTarget,
-      color: "#FFBF69",
-    },
-    {
-      label: 'Top Topic (Week)',
-      value: stats.topTopicWeek || 'None',
-      icon: IconBook2,
-      color: "#9AD4C2",
-    },
-    {
-      label: 'Top Topic (All time)',
-      value: stats.topTopicAllTime || 'None',
-      icon: IconBook,
-      color: "#F3AFAF",
+      title: 'Topics',
+      metrics: [
+        {
+          label: 'Top Topic',
+          value: stats.topTopicAllTime || 'None',
+          color: "#F3AFAF",
+          icon: IconBook,
+          secondary: 'All Time',
+          tooltip: 'Topic with the highest total focus time across all sessions.',
+        },
+        {
+          label: 'Top Topic',
+          value: stats.topTopicWeek || 'None',
+          color: "#9AD4C2",
+          icon: IconBook2,
+          secondary: 'Week',
+          tooltip: 'Topic you focused on the most during the current week.',
+        },
+      ],
     },
   ];
 
   return (
-    <div className="lg:pr-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-4 w-full">
-      {metrics.map(({ label, value, icon: Icon, color }, idx) => (
+    <div className="lg:pr-6 w-full mt-4 space-y-6 flex flex-col space-y-4 items-center border border-theme rounded-lg p-4 mb-8">
+      {metricGroups.map((group) => (
         <div
-          key={label}
-          className="aspect-square rounded-lg flex flex-col items-center justify-center text-center"
-          style={{ backgroundColor: color }}
+          key={group.title}
+          className="w-full"
         >
-          <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-white mb-1" />
-          <span className="text-sm sm:text-base font-semibold text-white">{value}</span>
-          <span className="text-[10px] sm:text-xs text-white/80">{label}</span>
+          <h3 className="text-sm sm:text-lg text-white mb-3 tracking-wider">
+            {group.title}
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {group.metrics.map(({ label, value, secondary, color, icon: Icon, tooltip }) => (
+              <div
+                key={`${group.title}-${label}-${secondary}`}
+                className="p-3 sm:p-4 bg-primary rounded-md border border-theme flex flex-col items-center justify-center text-center space-y-1"
+                style={{ borderColor: color ?? "theme" }}
+              >
+                <Icon className={`w-5 h-5 sm:w-6 sm:h-6`} style={color ? { color } : "pink"} />
+                <span className="text-[10px] sm:text-xs text-grey-3 tracking-wider flex items-center gap-1">
+                  {label}
+                  {tooltip && <InfoTooltip>{tooltip}</InfoTooltip>}
+                </span>
+                <span className="text-base sm:text-lg font-bold text-white">{value}</span>
+                {secondary && (
+                  <span className="text-[10px] sm:text-xs text-white">{secondary}</span>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       ))}
     </div>

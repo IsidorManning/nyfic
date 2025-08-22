@@ -53,12 +53,12 @@ export default function TopicsKnowledgePage() {
     if (user) {
       fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     }
-  }, [user]);
+  }, [user, fetchTopics, sortConfig]);
 
   const handleSort = (field, direction) => {
     setSortConfig({ field, direction });
     setSortAnchorEl(null);
-    fetchTopics({ sortField: field, sortDirection: direction });
+    // fetchTopics({ sortField: field, sortDirection: direction });
   };
 
   const handleSaveTopic = async (topicData) => {
