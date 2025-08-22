@@ -12,7 +12,6 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { CustomButton } from '@/components/ui';
-import { color } from 'd3';
 
 const StudyStreak = ({ currentStreak = 0, longestStreak = 0, streakHistory = [] }) => {
   const hasStreak = currentStreak > 0;
