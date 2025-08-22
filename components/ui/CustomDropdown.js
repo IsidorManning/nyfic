@@ -101,7 +101,6 @@ const CustomDropdown = ({
                 border: "1px solid #818181ff",
                 borderRadius: 1,
                 transition: "margin 0.2s ease-in-out",
-                "&:hover": { marginBottom: "2px" },
               }}
             >
               {labelText}

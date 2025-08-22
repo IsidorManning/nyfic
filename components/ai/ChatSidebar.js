@@ -149,7 +149,7 @@ const ChatSidebar = () => {
           Chat with Curiosity
           {usage && isFinite(usage.limit) && (
             <span className="ml-2 text-sm text-gray-300">
-              ({usage.message_count + 1}/{usage.limit} {periodLabel})
+              ({usage.message_count}/{usage.limit} {periodLabel})
             </span>
           )}
         </span>

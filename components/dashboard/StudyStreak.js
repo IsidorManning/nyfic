@@ -1,6 +1,7 @@
 "use client";
 import React, { useMemo, useState } from 'react';
 import { IconFlame } from "@tabler/icons-react";
+import InfoTooltip from "../InfoTooltip";
 import { motion } from 'framer-motion';
 import {
   AreaChart,
@@ -50,7 +51,12 @@ const StudyStreak = ({ currentStreak = 0, longestStreak = 0, streakHistory = [] 
             ))}
         </div>
         <div className="text-left ml-2">
-          <div className="text-orange-500 font-medium">Current Streak</div>
+          <div className="text-orange-500 font-medium flex items-center gap-1">
+            Current Streak
+            <InfoTooltip>
+              Number of consecutive days with at least one study session. Keep it up to build habit strength.
+            </InfoTooltip>
+          </div>
           <div className="text-white text-3xl font-bold">
             {currentStreak} day{currentStreak === 1 ? '' : 's'}
           </div>
@@ -63,6 +69,9 @@ const StudyStreak = ({ currentStreak = 0, longestStreak = 0, streakHistory = [] 
       </div>
       <div className="ml-8 flex-1 min-w-[200px] h-32 sm:h-40 md:h-52 lg:h-64">
         <div className="flex justify-end gap-2 mb-2 text-xs">
+          <InfoTooltip>
+            Toggle between week and month views to see your study streak trends.
+          </InfoTooltip>
           <CustomButton
             size="small"
             onClick={() => setRange('week')}

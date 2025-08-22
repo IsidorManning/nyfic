@@ -62,24 +62,28 @@ const TopMetrics = () => {
           value: level,
           progress: levelProgress,
           icon: IconAward,
+          tooltip: "Levels increase every 10 hours of total study time. Use them to track long-term progress.",
         },
         {
           title: "Top Topic This Week",
           value: topTopicName,
           progress: topTopicProgress,
           icon: IconBook,
+          tooltip: "Topic on which you spent the most time this week. Helps identify your current focus.",
         },
         {
-          title: "Total Focus",
+          title: "Total Stidy Time",
           value: `${totalHours.toFixed(1)}h`,
           progress: totalHours % 1,
           icon: IconClock,
+          tooltip: "Sum of all study time recorded. Shows how much practice you've accumulated.",
         },
         {
           title: "Focus Quality",
           value: `${(focusQuality * 100).toFixed(0)}%`,
           progress: focusQuality,
           icon: IconTarget,
+          tooltip: "Active study time divided by total session time. Active time for a session is total_seconds - break_time - paused_seconds. Higher values mean fewer distractions.",
         },
       ]);
     };

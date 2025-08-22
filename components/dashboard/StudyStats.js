@@ -1,10 +1,10 @@
 "use client";
 import React, { useEffect, useState } from 'react';
 import { fetchStudyStats } from '@/lib/utils/fetching';
+import InfoTooltip from '../InfoTooltip';
 import {
   IconClock,
   IconHourglass,
-  IconFlame,
   IconStar,
   IconTrophy,
   IconBook,
@@ -48,6 +48,7 @@ const StudyStats = ({ userId, currentDate }) => {
           value: stats.bestStreak,
           color: "#B4A7E7",
           icon: IconTrophy,
+          tooltip: 'Longest run of consecutive study days ever achieved.',
         },
         {
           label: 'Best Day',
@@ -55,6 +56,7 @@ const StudyStats = ({ userId, currentDate }) => {
           color: "#CEABB1",
           icon: IconStar,
           secondary: stats.bestDay ? formatDate(new Date(stats.bestDay.date)) : null,
+          tooltip: 'Single day with the highest total focus time.',
         },
       ],
     },
@@ -66,12 +68,14 @@ const StudyStats = ({ userId, currentDate }) => {
           value: formatHM(stats.avgHours),
           color: "#F4B393",
           icon: IconClock,
+          tooltip: 'Average active study time on days when you studied.',
         },
         {
           label: 'Total Focus',
           value: formatHM(stats.totalHours),
           color: "#A7C5EB",
           icon: IconHourglass,
+          tooltip: 'All-time accumulated focus hours.',
         },
         {
           label: 'Best Week',
@@ -79,6 +83,7 @@ const StudyStats = ({ userId, currentDate }) => {
           color: "#A3D9B1",
           icon: IconAward,
           secondary: stats.bestWeek.week ? weekRange : null,
+          tooltip: 'Week with the most focus time recorded.',
         },
       ],
     },
@@ -90,12 +95,14 @@ const StudyStats = ({ userId, currentDate }) => {
           value: `${(stats.weekFocusAvg * 100).toFixed(0)}%`,
           color: "#FFBF69",
           icon: IconTarget,
+          tooltip: 'Average percentage of days studied each week.',
         },
         {
           label: 'This Week',
           value: formatHM(stats.weekSeconds / 3600),
           color: "#F0E17A",
           icon: IconCalendarTime,
+          tooltip: 'Total focus time accumulated so far this week.',
         },
       ],
     },
@@ -108,6 +115,7 @@ const StudyStats = ({ userId, currentDate }) => {
           color: "#F3AFAF",
           icon: IconBook,
           secondary: 'All Time',
+          tooltip: 'Topic with the highest total focus time across all sessions.',
         },
         {
           label: 'Top Topic',
@@ -115,6 +123,7 @@ const StudyStats = ({ userId, currentDate }) => {
           color: "#9AD4C2",
           icon: IconBook2,
           secondary: 'Week',
+          tooltip: 'Topic you focused on the most during the current week.',
         },
       ],
     },
@@ -131,15 +140,16 @@ const StudyStats = ({ userId, currentDate }) => {
             {group.title}
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {group.metrics.map(({ label, value, secondary, color, icon: Icon }) => (
+            {group.metrics.map(({ label, value, secondary, color, icon: Icon, tooltip }) => (
               <div
                 key={`${group.title}-${label}-${secondary}`}
                 className="p-3 sm:p-4 bg-primary rounded-md border border-theme flex flex-col items-center justify-center text-center space-y-1"
                 style={{ borderColor: color ?? "theme" }}
               >
                 <Icon className={`w-5 h-5 sm:w-6 sm:h-6`} style={color ? { color } : "pink"} />
-                <span className="text-[10px] sm:text-xs text-grey-3 tracking-wider">
+                <span className="text-[10px] sm:text-xs text-grey-3 tracking-wider flex items-center gap-1">
                   {label}
+                  {tooltip && <InfoTooltip>{tooltip}</InfoTooltip>}
                 </span>
                 <span className="text-base sm:text-lg font-bold text-white">{value}</span>
                 {secondary && (

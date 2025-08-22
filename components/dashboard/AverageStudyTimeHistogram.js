@@ -13,10 +13,10 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { Button } from '@mui/material';
-import { IconArrowRight, IconInfoCircle } from '@tabler/icons-react';
-import CustomAccordion from '@/components/CustomAccordion';
+import { IconArrowRight } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import ResponsiveText from '@/components/ResponsiveText';
+import InfoTooltip from '../InfoTooltip';
 
 const AverageStudyTimeHistogram = () => {
   const { user } = useAuth();
@@ -24,7 +24,6 @@ const AverageStudyTimeHistogram = () => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showWeek, setShowWeek] = useState(true);
-  const [expandedSection, setExpandedSection] = useState('');
   const tz = getUserTimezone()
 
   const fetchData = useCallback(async () => {
@@ -47,7 +46,7 @@ const AverageStudyTimeHistogram = () => {
           const date = new Date(session.start_time);
           const dayOfWeek = date.getDay();
           const hourOfDay = date.getHours();
-          
+
           // Process by day of week
           if (!dayMap.has(dayOfWeek)) {
             dayMap.set(dayOfWeek, { total: 0, count: 0 });
@@ -67,7 +66,7 @@ const AverageStudyTimeHistogram = () => {
 
         const formatData = (map, isWeek) => {
           const result = [];
-          const labels = isWeek 
+          const labels = isWeek
             ? Array.from({ length: 24 }, (_, i) => `${i}:00`)
             : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -111,9 +110,13 @@ const AverageStudyTimeHistogram = () => {
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4">
-        <ResponsiveText variant="h5" className="text-primary font-semibold pb-2">
+        <ResponsiveText variant="h5" className="text-primary font-semibold pb-2 flex items-center justify-center gap-2">
           {showWeek ? 'Average Study Time by Hour' : 'Average Study Time by Day'}
+          <InfoTooltip>
+            Average minutes studied grouped by {showWeek ? 'hour of the day' : 'day of the week'}. Helps reveal when you study most.
+          </InfoTooltip>
         </ResponsiveText>
+
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outlined"
@@ -155,28 +158,28 @@ const AverageStudyTimeHistogram = () => {
       <div className="h-[200px] sm:h-[250px] md:h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 10, bottom: 0 }}>
-            <CartesianGrid 
-              strokeDasharray="3 3" 
+            <CartesianGrid
+              strokeDasharray="3 3"
               stroke="var(--color-border)"
               opacity={0.5}
             />
-            <XAxis 
-              dataKey="name" 
+            <XAxis
+              dataKey="name"
               stroke="var(--color-text-tertiary)"
-              tick={{ 
-                fill: 'var(--color-text-tertiary)', 
+              tick={{
+                fill: 'var(--color-text-tertiary)',
                 fontSize: 8
               }}
               interval={showWeek ? 2 : 0}
               height={showWeek ? 60 : 30}
             />
-            <YAxis 
+            <YAxis
               stroke="var(--color-text-tertiary)"
-              tick={{ 
-                fill: 'var(--color-text-tertiary)', 
+              tick={{
+                fill: 'var(--color-text-tertiary)',
                 fontSize: 10
               }}
-              
+
             />
             <Tooltip
               contentStyle={{
@@ -188,31 +191,13 @@ const AverageStudyTimeHistogram = () => {
               }}
               formatter={(value) => [`${value} minutes`, 'Average']}
             />
-            <Bar 
-              dataKey="average" 
+            <Bar
+              dataKey="average"
               fill="var(--color-pink)"
               radius={[4, 4, 0, 0]}
             />
           </BarChart>
         </ResponsiveContainer>
-      </div>
-      <div className="mt-4">
-        <CustomAccordion
-          id="avg-study-time-help"
-          title="How to use this plot?"
-          icon={IconInfoCircle}
-          expandedSection={expandedSection}
-          setExpandedSection={setExpandedSection}
-        >
-          <div className="prose prose-invert max-w-none text-white text-sm">
-            <p>
-              Higher bars highlight the times you usually study the most. Toggle
-              between “Show by Day” and “Show by Hour” to explore your habits.
-              Aim for consistency by reducing large differences between days or
-              hours.
-            </p>
-          </div>
-        </CustomAccordion>
       </div>
     </div>
   );

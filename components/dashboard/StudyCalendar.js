@@ -11,7 +11,6 @@ import {
   getDaysInMonth,
   startOfYear,
   endOfYear,
-  eachDayOfInterval,
   startOfWeek,
   endOfWeek,
   addWeeks,
@@ -21,6 +20,7 @@ import {
 import { formatInTimeZone } from 'date-fns-tz';
 import CustomButton from '../ui/CustomButton';
 import NewPing from '../NewPing';
+import InfoTooltip from '../InfoTooltip';
 
 // StudyCalendar component shows either a month grid or a year heatmap
 const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
@@ -230,6 +230,12 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
   return (
     <div className="bg-black rounded-lg p-4 sm:p-6 border border-theme mb-8">
       <div className="flex items-center justify-between mb-4">
+        <span className="text-white font-medium flex items-center gap-1">
+          Study Calendar
+          <InfoTooltip>
+            Displays study time per day. Use Month view for detailed tracking or switch to Year view for a broader overview.
+          </InfoTooltip>
+        </span>
         <div className="flex items-center gap-2">
           <CustomButton onClick={handlePrev} sx={{ minWidth: 0, p: '2px', border: "none" }}>
             <IconChevronLeft size={18} />
@@ -239,16 +245,16 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
               ? formatDateString(currentDate, 'MMMM yyyy')
               : formatDateString(currentDate, 'yyyy')}
           </div>
-          <CustomButton onClick={handleNext} sx={{ minWidth: 0, p: '2px', border: "none" }}>
+          <CustomButton onClick={handleNext} sx={{ minWidth: 0, p: '2px', border: "none", marginRight: '8px' }}>
             <IconChevronRight size={18} />
           </CustomButton>
+          <CustomButton
+            onClick={() => setView(view === 'month' ? 'year' : 'month')}
+            sx={{ minWidth: 0, px: '6px', py: '2px', fontSize: '0.75rem' }}
+          >
+            {view === 'month' ? 'Year' : 'Month'}
+          </CustomButton>
         </div>
-        <CustomButton
-          onClick={() => setView(view === 'month' ? 'year' : 'month')}
-          sx={{ minWidth: 0, px: '6px', py: '2px', fontSize: '0.75rem' }}
-        >
-          {view === 'month' ? 'Year' : 'Month'}
-        </CustomButton>
       </div>
       {view === 'month' ? renderMonth() : renderYear()}
     </div>

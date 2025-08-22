@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import UnderlineLink from '@/components/animations/UnderlineLink';
 import ResponsiveText from '@/components/ResponsiveText';
+import InfoTooltip from '../InfoTooltip';
 import { supabase } from '@/lib/supabaseClient';
 
 const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, formatTime, isBreak, totalSessions }) => {
@@ -63,13 +64,17 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
     <div className="bg-black rounded-lg p-4 sm:p-6 border border-theme mb-8">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div className="flex flex-col">
-          <ResponsiveText variant="h4" className="text-white">
+          <ResponsiveText variant="h4" className="text-white flex items-center gap-2">
             <span className="text-pink font-semibold">{formatStudyTimeReadable(totalTimeWithElapsed)}</span> of being curious
+            <InfoTooltip>
+              Total time you&apos;ve studied across all sessions, including the current one if running.
+            </InfoTooltip>
           </ResponsiveText>
 
           <div className="mt-2 pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between">
-            <ResponsiveText variant="h6" className="text-white/80">
+            <ResponsiveText variant="h6" className="text-white/80 flex items-center gap-1">
               <span className="text-pink font-semibold">{totalSessions}</span> {totalSessions === 1 ? 'session' : 'sessions'} completed
+              <InfoTooltip>Number of study sessions you&apos;ve recorded so far.</InfoTooltip>
             </ResponsiveText>
             <ResponsiveText variant="caption" className="text-white/60 sm:text-right mt-1 sm:mt-0">
               Together we&apos;ve studied {formatStudyTimeReadable(communityTimeWithElapsed)}!

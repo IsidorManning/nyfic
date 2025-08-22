@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useTopics } from '@/lib/hooks/useTopics';
 import CustomDropdown from '@/components/ui/CustomDropdown';
 import ResponsiveText from '@/components/ResponsiveText';
+import InfoTooltip from '../InfoTooltip';
 import {
   BarChart,
   Bar,
@@ -99,8 +100,11 @@ const TopicTimeDistribution = () => {
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-        <ResponsiveText variant="h5" className="text-white">
+        <ResponsiveText variant="h5" className="text-white flex items-center gap-2">
           Topic Study Time
+          <InfoTooltip>
+            Shows hours spent on the selected topic over the chosen range. Use it to balance your study focus.
+          </InfoTooltip>
         </ResponsiveText>
         <div className="flex gap-2 w-full sm:w-auto">
           <CustomDropdown

@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { fetchStudyStats } from "@/lib/utils/fetching";
+import InfoTooltip from "../InfoTooltip";
 
 const dayNames = [
   "Sunday",
@@ -37,24 +38,43 @@ const ProductivityInsights = ({ userId, currentDate }) => {
     : -1;
   const peakHour = peakHourIdx >= 0 ? `${peakHourIdx}:00` : "N/A";
 
-  const consistency = stats.weekGoal
-    ? `${stats.weekFocusedDays}/${stats.weekGoal}`
-    : stats.weekFocusedDays;
+  const formatHM = (h) => {
+    const hours = Math.floor(h);
+    const m = Math.round((h - hours) * 60);
+    return `${hours}h ${m}m`;
+  };
+
+  const avgDaily = stats.avgDailyHours ?? 0;
 
   return (
     <div className="p-4 mt-4 rounded-lg border border-theme bg-black text-white mb-8">
       <div className="flex flex-col sm:flex-row justify-between gap-4">
         <div className="flex-1 text-center">
-          <p className="text-sm text-gray-400">Most Productive Day</p>
+          <p className="text-sm text-gray-400 flex items-center justify-center gap-1">
+            Most Productive Day
+            <InfoTooltip>
+              The day of the week with the highest total focus time. Use it to plan important sessions.
+            </InfoTooltip>
+          </p>
           <p className="text-md font-semibold">{mostProductiveDay}</p>
         </div>
         <div className="flex-1 text-center">
-          <p className="text-sm text-gray-400">Peak Study Hour</p>
+          <p className="text-sm text-gray-400 flex items-center justify-center gap-1">
+            Peak Study Hour
+            <InfoTooltip>
+              Hour when you usually study the most. Schedule demanding tasks around this time.
+            </InfoTooltip>
+          </p>
           <p className="text-md font-semibold">{peakHour}</p>
         </div>
         <div className="flex-1 text-center">
-          <p className="text-sm text-gray-400">Weekly Consistency</p>
-          <p className="text-md font-semibold">{consistency}</p>
+          <p className="text-sm text-gray-400 flex items-center justify-center gap-1">
+            Avg Daily Study Time
+            <InfoTooltip>
+              Average amount of time you study per day across all tracked sessions. Use it to understand your typical daily commitment.
+            </InfoTooltip>
+          </p>
+          <p className="text-md font-semibold">{formatHM(avgDaily)}</p>
         </div>
       </div>
     </div>
