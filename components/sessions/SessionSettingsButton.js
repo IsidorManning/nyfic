@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const SessionSettingsButton = ({ 
-  icon: Icon, 
-  showPanel, 
-  onMouseEnter, 
-  onMouseLeave, 
+const SessionSettingsButton = ({
+  icon: Icon,
+  showPanel,
+  onMouseEnter,
+  onMouseLeave,
   panelContent,
   alignLeft = false,
   label
@@ -57,7 +57,7 @@ const SessionSettingsButton = ({
   }, []);
 
   return (
-    <div 
+    <div
       ref={containerRef}
       className="relative inline-block"
       onMouseEnter={handleMouseEnter}
@@ -66,7 +66,7 @@ const SessionSettingsButton = ({
       onTouchEnd={handleTouchEnd}
     >
       <button
-        className="w-auto px-4 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
+        className="w-auto ps-4 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
       >
         <Icon size={24} />
         {label && <span className="text-sm">{label}</span>}
@@ -75,17 +75,17 @@ const SessionSettingsButton = ({
       <AnimatePresence>
         {isHovered && showPanel && (
           <motion.div
-            initial={{ 
+            initial={{
               opacity: 0,
               y: 10,
               scale: 0.95
             }}
-            animate={{ 
+            animate={{
               opacity: 1,
               y: 0,
               scale: 1
             }}
-            exit={{ 
+            exit={{
               opacity: 0,
               y: 10,
               scale: 0.95
