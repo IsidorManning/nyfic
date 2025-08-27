@@ -4,7 +4,7 @@ import OpenAI from 'openai';
 import { getUserSummary, retrieveRelevantContext } from '@/lib/server/rag';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 import { getCache, setCache } from '@/lib/utils/cache';
-import { canSendMentorMessage, recordMentorMessage } from '@/lib/utils/subscriptionUtils';
+import { canSendMentorMessage, recordMentorMessage, canUseMentorInsight } from '@/lib/utils/subscriptionUtils';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 const SYSTEM_PROMPT = `
@@ -31,10 +31,14 @@ export async function POST(req) {
   // 2. Parse incoming chat messages
   let clientMessages = [];
   let conversationId = null;
+  let presetContext = {};
+  let isInsight = false;
   try {
     const body = await req.json();
     clientMessages = Array.isArray(body.messages) ? body.messages : [];
     conversationId = body.conversationId || null;
+    presetContext = body.context || {};
+    isInsight = body.insight || false;
   } catch {
     clientMessages = [];
   }
@@ -45,6 +49,13 @@ export async function POST(req) {
   const allowed = await canSendMentorMessage(user.id, supabase);
   if (!allowed) {
     return NextResponse.json({ summary: 'Message limit reached. Increase quota' }, { status: 403 });
+  }
+
+  if (isInsight) {
+    const insightAllowed = await canUseMentorInsight(user.id, supabase);
+    if (!insightAllowed) {
+      return NextResponse.json({ summary: 'Daily insight limit reached. Upgrade for more.' }, { status: 403 });
+    }
   }
 
   if (clientMessages.length === 0) {
@@ -103,6 +114,13 @@ Here are a few things I can do for you:
     }
   }
 
+  if (presetContext && Object.keys(presetContext).length > 0) {
+    messages.push({
+      role: 'system',
+      content: `Preset context:\n${JSON.stringify(presetContext)}`
+    });
+  }
+
   // 8. Call the LLM
   const chat = await openai.chat.completions.create({
     model: 'gpt-3.5-turbo',
@@ -129,8 +147,10 @@ Here are a few things I can do for you:
   await recordMentorMessage(
     user.id,
     userMsgForLog,
+    text,
     newConversationId,
     isNewConversation,
+    isInsight,
     supabase
   );
 

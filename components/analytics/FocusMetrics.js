@@ -21,6 +21,8 @@ const FocusMetrics = ({ data }) => {
       title="Focus Metrics"
       description="Track your focus levels throughout the day to optimize your study schedule"
       icon={IconBrain}
+      mentorPromptKey="analytics_insight"
+      mentorContext={{ chart: 'focus_metrics', data }}
       dataExplanation={
         <div className="space-y-4">
           <div>

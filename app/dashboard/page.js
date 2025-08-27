@@ -14,6 +14,9 @@ import TopMetrics from '@/components/dashboard/TopMetrics';
 import StudyStreak from '@/components/dashboard/StudyStreak';
 import StudyStats from '@/components/dashboard/StudyStats';
 import StudyCalendar from '@/components/dashboard/StudyCalendar';
+import PushNotification from '@/components/PushNotification';
+import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
+import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -27,6 +30,8 @@ export default function Dashboard() {
   const [plan, setPlan] = useState('');
 
   const username = user?.user_metadata?.username || 'there';
+  const openMentorWithPrompt = useOpenMentorWithPrompt();
+
   useEffect(() => {
     const fetchPlan = async () => {
       if (!user) return;
@@ -142,6 +147,25 @@ export default function Dashboard() {
             )}
           </h1>
         </div>
+
+        <PushNotification
+          text="View your mentor's daily reflection"
+          onClick={() =>
+            openMentorWithPrompt(
+              PRESET_MENTOR_PROMPTS.daily_reflection.prompt,
+              { type: 'daily', date: currentDate }
+            )
+          }
+        />
+        <PushNotification
+          text="View your mentor's weekly reflection"
+          onClick={() =>
+            openMentorWithPrompt(
+              PRESET_MENTOR_PROMPTS.weekly_report.prompt,
+              { type: 'weekly' }
+            )
+          }
+        />
 
         <TopMetrics />
         {user && (

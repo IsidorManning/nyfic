@@ -4,11 +4,15 @@ import { Button } from '@mui/material';
 import useQuiz, { saveQuizResult } from '@/lib/hooks/useQuiz';
 import { useAuth } from '@/lib/AuthContext';
 import { useEffect, useRef } from 'react';
+import MentorPrompt from '@/components/mentor/MentorPrompt';
+import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
+import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
 
 const FlashcardStudy = ({ cards, topicId, setId, onFinish }) => {
   const quiz = useQuiz(cards);
   const { user } = useAuth();
   const hasSaved = useRef(false);
+  const openMentorWithPrompt = useOpenMentorWithPrompt();
 
   useEffect(() => {
     if (quiz.isFinished && !hasSaved.current) {
@@ -41,6 +45,23 @@ const FlashcardStudy = ({ cards, topicId, setId, onFinish }) => {
         <p>
           Correct: {quiz.correctCount} | Wrong: {quiz.wrongCount}
         </p>
+        <MentorPrompt
+          text="You seem weak on this topic — want me to make a study plan?"
+          onClick={() =>
+            openMentorWithPrompt(
+              PRESET_MENTOR_PROMPTS.weak_topic_plan.prompt('this topic'),
+              {
+                topicId,
+                stats: {
+                  score: quiz.score,
+                  correct: quiz.correctCount,
+                  wrong: quiz.wrongCount,
+                  total: quiz.totalCards,
+                },
+              }
+            )
+          }
+        />
         <Button
           variant="contained"
           onClick={onFinish}

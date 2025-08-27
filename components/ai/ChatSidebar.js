@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { useAIPanel } from '@/lib/AIPanelContext';
 import MarkdownRenderer from '@/components/ai/MarkdownRenderer';
@@ -9,6 +9,7 @@ import { IconSend2 } from '@tabler/icons-react';
 import Loading from '@/components/ai/Loading';
 import LimitMessage from '../LimitMessage';
 import AiConsentPopup from '@/components/AiConsentPopup'
+import Link from 'next/link';
 
 const ChatSidebar = () => {
   const { isOpen, close } = useAIPanel();
@@ -19,6 +20,8 @@ const ChatSidebar = () => {
   const [loading, setLoading] = useState(false);
   const [usage, setUsage] = useState(null);
   const [conversationId, setConversationId] = useState(null);
+  const [presetContext, setPresetContext] = useState(null);
+  const [isPreset, setIsPreset] = useState(false);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -77,6 +80,17 @@ const ChatSidebar = () => {
     if (isOpen) scrollToBottom();
   }, [messages, isOpen]);
 
+  useEffect(() => {
+    const handler = (e) => {
+      const { prompt, context } = e.detail || {};
+      setInput(prompt || '');
+      setPresetContext(context || null);
+      setIsPreset(true);
+    };
+    window.addEventListener('mentor-prompt', handler);
+    return () => window.removeEventListener('mentor-prompt', handler);
+  }, []);
+
   const sendMessage = async () => {
     if (!input.trim()) return;
     const userMsg = { role: 'user', content: input.trim() };
@@ -86,15 +100,20 @@ const ChatSidebar = () => {
 
     try {
       const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
+      const payload = {
+        messages: [...messages, userMsg],
+        conversationId,
+      };
+      if (isPreset) {
+        payload.context = presetContext || {};
+        payload.insight = true;
+      }
       const res = await fetchWithAuth('/api/ai-chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          messages: [...messages, userMsg],
-          conversationId,
-        }),
+        body: JSON.stringify(payload),
       });
       if (res.status === 403) {
         setMessages(prev => [
@@ -111,7 +130,6 @@ const ChatSidebar = () => {
         throw new Error('AI chat request failed');
       }
 
-      // Handle JSON response
       const data = await res.json();
       const assistantReply = data.summary;
       if (data.conversationId) {
@@ -125,6 +143,8 @@ const ChatSidebar = () => {
       fetchUsage();
     } finally {
       setLoading(false);
+      setPresetContext(null);
+      setIsPreset(false);
       scrollToBottom();
     }
   };
@@ -152,6 +172,9 @@ const ChatSidebar = () => {
               ({usage.message_count}/{usage.limit} {periodLabel})
             </span>
           )}
+          <Link href="/ai/archive" className="ml-4 underline text-sm">
+            Archive
+          </Link>
         </span>
       }
     >

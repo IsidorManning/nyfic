@@ -9,9 +9,13 @@ import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
 import { CustomDateField, CustomTextField, CustomButton } from '@/components/ui';
 import { IconArrowDown } from '@tabler/icons-react';
+import MentorPrompt from '@/components/mentor/MentorPrompt';
+import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
+import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
 
 const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '', onNotesSave }) => {
   const { user } = useAuth();
+  const openMentorWithPrompt = useOpenMentorWithPrompt();
   const [showUpdate, setShowUpdate] = useState(false);
   const [values, setValues] = useState({
     theoretical: topic?.theoretical ?? 1,
@@ -136,6 +140,15 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
             }}
             className="relative z-10 flex items-center flex-col justify-center text-center bg-neutral-900 rounded-lg p-6 max-h-[90vh] overflow-y-auto w-11/12 sm:w-3/4 md:w-2/3 lg:w-1/2"
           >
+            <MentorPrompt
+              text="Ask your mentor: How could I improve next session?"
+              onClick={() =>
+                openMentorWithPrompt(
+                  PRESET_MENTOR_PROMPTS.reflect_on_session.prompt,
+                  { sessionId, notes }
+                )
+              }
+            />
             <motion.div
               initial={{ y: -20, opacity: 0, scale: 0.5 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
