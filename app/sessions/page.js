@@ -355,7 +355,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   return (
     <div className="pb-16 min-h-screen flex items-center flex-col bg-black justify-center mt-[-20px]">
       <div className="w-[80vw] px-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
-        <div className="bg-black rounded-3xl justify-center shadow-lg flex flex-col items-center sm:ml-8">
+        <div className="bg-black rounded-3xl justify-center shadow-lg flex flex-col items-center sm:ml-8 shadow-none">
           <div className="text-center mb-4">
             <h2 className="text-2xl font-bold text-white">
               {isPomodoro
@@ -397,8 +397,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
               />
             )}
           </div>
-
-          <div className="h-px bg-transparent mb-4 border-theme"></div>
 
           <div className="flex flex-col items-center gap-4 z-[30]">
             {!isBreak && !isPomodoro && (
@@ -468,7 +466,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   </motion.div>
                 )}
               </AnimatePresence>
-              <CustomTooltip title="Study Timers: Add session notes">
+              <CustomTooltip title="Study Timers: Add session notes box">
                 <button
                   onClick={() => setShowNotesSidebar(true)}
                   className="w-12 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
