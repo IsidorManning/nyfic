@@ -9,6 +9,9 @@ import {
   IconClock,
   IconBook,
   IconArrowRight,
+  IconArrowsMaximize,
+  IconArrowsMinimize,
+  IconBrush,
 } from '@tabler/icons-react';
 import { useTimerContext } from '@/lib/TimerContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -27,6 +30,9 @@ import AnalysisLink from '@/components/UnderlineLink';
 import SessionNotesSidebar from '@/components/sessions/SessionNotesSidebar';
 import SessionTodoSidebar from '@/components/sessions/SessionTodoSidebar';
 import SessionToolsMenu from '@/components/sessions/SessionToolsMenu';
+import SessionBackground from '@/components/sessions/SessionBackground';
+import SessionBackgroundSidebar from '@/components/sessions/SessionBackgroundSidebar';
+import { CustomButton } from '@/components/ui';
 
 const Timer = ({ initialDuration, initialTopic }) => {
   const { user } = useAuth();
@@ -51,7 +57,12 @@ const Timer = ({ initialDuration, initialTopic }) => {
     addTime,
     addStudyTime,
     activeSessionId,
+    selectedBackground,
+    setDefaultBackground,
   } = useTimerContext();
+
+
+  console.log(selectedBackground)
 
   const [isEditing, setIsEditing] = useState(false);
   const [inputTime, setInputTime] = useState('');
@@ -70,6 +81,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const [sessionNotes, setSessionNotes] = useState('');
   const [showTodoSidebar, setShowTodoSidebar] = useState(false);
   const [sessionTodos, setSessionTodos] = useState([])
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [showBackgroundSidebar, setShowBackgroundSidebar] = useState(false);
 
   const presets = [
     { label: '30 minutes', value: 30 * 60 },
@@ -193,6 +206,15 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   const [lastSessionId, setLastSessionId] = useState(null);
 
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => { });
+    } else {
+      document.exitFullscreen().catch(() => { });
+    }
+    setIsFullscreen((prev) => !prev);
+  };
+
   const handleExit = async () => {
     setCompletedTopic(selectedTopic);
     const res = await endTimer(false, sessionNotes);
@@ -217,6 +239,28 @@ const Timer = ({ initialDuration, initialTopic }) => {
       }
     }
   }, [remainingTime]);
+
+  useEffect(() => {
+    const navbar = document.getElementById('navbar-container');
+    if (navbar) {
+      navbar.style.display = isFullscreen ? 'none' : '';
+    }
+    return () => {
+      if (navbar) {
+        navbar.style.display = '';
+      }
+    };
+  }, [isFullscreen]);
+
+  useEffect(() => {
+    const handleChange = () => {
+      if (!document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleChange);
+    return () => document.removeEventListener('fullscreenchange', handleChange);
+  }, []);
 
   const handlePomodoroCases = async () => {
     /* (handlePomodoroCycleEnd return data)
@@ -394,7 +438,24 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-black pb-16">
+    <div className="pb-16 min-h-screen flex items-center flex-col bg-black justify-center mt-[-20px] relative">
+      <div className="flex items-center">
+        <CustomTooltip title="Customize Your Study Sessions" alignment="bottom">
+          <CustomButton
+            onClick={() => setShowBackgroundSidebar(true)}
+            className="!border-none !bg-transparent !min-w-[0px]"
+          >
+            <IconBrush size={24} />
+          </CustomButton>
+        </CustomTooltip>
+        <CustomButton
+          onClick={toggleFullscreen}
+          className="!border-none !bg-transparent !min-w-[0px]"
+        >
+          {isFullscreen ? <IconArrowsMinimize size={24} /> : <IconArrowsMaximize size={24} />}
+        </CustomButton>
+      </div>
+      <SessionBackground type={selectedBackground?.type} src={selectedBackground?.src} />
       <div className="w-full max-w-2xl px-6">
         <div className="flex flex-col items-center rounded-3xl">
           <div className="mb-4 text-center">
@@ -609,6 +670,12 @@ const Timer = ({ initialDuration, initialTopic }) => {
         onClose={() => setShowTodoSidebar(false)}
         initialTodos={sessionTodos}
         onChange={handleTodosChange}
+      />
+
+      <SessionBackgroundSidebar
+        isOpen={showBackgroundSidebar}
+        onClose={() => setShowBackgroundSidebar(false)}
+        onSelect={setDefaultBackground}
       />
 
     </div>

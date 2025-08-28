@@ -18,6 +18,8 @@ import {
   IconFolder,
   IconSparkles,
   IconTag,
+  IconCode,
+  IconHeart,
 } from "@tabler/icons-react";
 import { IconButton } from '@mui/material';
 import UnderlineLink from './animations/UnderlineLink';
@@ -36,6 +38,8 @@ const Navbar = () => {
   const [lastScrollY, setLastScrollY] = useState(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showFeedbackPopup, setShowFeedbackPopup] = useState(false);
+  const [isBlogDropdownOpen, setIsBlogDropdownOpen] = useState(false);
+  const [isMobileBlogOpen, setIsMobileBlogOpen] = useState(false);
   const pathname = usePathname();
   const { user, signOut } = useAuth();
   const { toggle } = useAIPanel();
@@ -103,13 +107,6 @@ const Navbar = () => {
       tooltip: 'Feedback: Share your thoughts and suggestions'
     },
     {
-      name: 'Blog',
-      href: '/blog',
-      icon: IconArticle,
-      tooltip: 'Blog: Read development updates & Nyfic Study Blog',
-      new: true,
-    },
-    {
       name: 'Pricing',
       href: '/pricing',
       icon: IconTag,
@@ -122,6 +119,21 @@ const Navbar = () => {
       tooltip: 'History: View your past study sessions',
       new: true,
     },
+  ];
+
+  const blogMenuItems = [
+    {
+      name: 'Development Blog',
+      href: '/blog/development',
+      icon: IconCode,
+      tooltip: 'Development Blog: Product updates and changes'
+    },
+    {
+      name: 'Nyfic Blog',
+      href: '/blog/nyfic',
+      icon: IconHeart,
+      tooltip: 'Nyfic Blog: Study journeys and tips'
+    }
   ];
 
   useEffect(() => {
@@ -195,7 +207,7 @@ const Navbar = () => {
     const Icon = item.icon;
     const isFeedback = item.href === '/feedback';
     return (
-      <div key={item.href} className="relative">
+      <div className="relative">
         <CustomTooltip title={item.tooltip} placement="bottom">
           <IconButton
             onClick={item.onClick}
@@ -231,6 +243,52 @@ const Navbar = () => {
     );
   };
 
+  const renderBlogDropdown = () => (
+    <div
+      key="blog"
+      className="relative"
+      onMouseEnter={() => setIsBlogDropdownOpen(true)}
+      onMouseLeave={() => setIsBlogDropdownOpen(false)}
+    >
+      <IconButton
+        onClick={() => setIsBlogDropdownOpen((prev) => !prev)}
+        sx={{
+          color: isBlogDropdownOpen ? '#CEABB1' : '#F8F8F8',
+          '&:hover': {
+            color: '#CEABB1',
+            backgroundColor: 'transparent'
+          }
+        }}
+        size="large"
+      >
+        <IconArticle className="w-6 h-6" stroke={1.5} />
+      </IconButton>
+      <NewPing />
+      <div
+        className={`absolute left-1/2 -translate-x-1/2 mt-2 flex space-x-2 bg-black border border-theme rounded-md p-2 transition-all duration-200 ${isBlogDropdownOpen ? 'opacity-100 visible translate-y-0' : 'opacity-0 invisible -translate-y-2'}`}
+      >
+        {blogMenuItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <CustomTooltip key={item.href} title={item.tooltip} placement="bottom">
+              <IconButton
+                component={Link}
+                href={item.href}
+                sx={{
+                  color: '#F8F8F8',
+                  '&:hover': { color: '#CEABB1', backgroundColor: 'transparent' }
+                }}
+                size="large"
+              >
+                <Icon className="w-5 h-5" stroke={1.5} />
+              </IconButton>
+            </CustomTooltip>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <>
       {/* Desktop Navbar */}
@@ -256,12 +314,19 @@ const Navbar = () => {
 
             {/* Desktop Navigation */}
             <div className="flex items-center space-x-1 text-white">
-              {mainMenuItems.map(renderNavItem)}
-
+              {mainMenuItems.map((item) => (
+                <React.Fragment key={item.href}>
+                  {renderNavItem(item)}
+                </React.Fragment>
+              ))}
               <div className="border-l border-theme h-6 mx-2"></div>
 
-              {otherMenuItems.map(renderNavItem)}
-
+              {otherMenuItems.map((item, idx) => (
+                <React.Fragment key={item.href}>
+                  {renderNavItem(item)}
+                  {idx === 1 && renderBlogDropdown()}
+                </React.Fragment>
+              ))}
             </div>
 
             {/* User Menu */}
@@ -354,7 +419,48 @@ const Navbar = () => {
               );
             })}
             <div className="border-t border-theme my-4"></div>
-            {otherMenuItems.map((item) => {
+            {otherMenuItems.slice(0, 2).map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center px-4 py-3 rounded-lg text-base font-medium ${pathname === item.href
+                    ? 'bg-black-2 text-pink'
+                    : 'text-white hover:bg-black-2 hover:text-pink'
+                    } transition-all duration-200`}
+                >
+                  <Icon className="w-5 h-5 mr-3" stroke={1.5} />
+                  <span>{item.name}</span>
+                </Link>
+              );
+            })}
+            <div>
+              <button
+                onClick={() => setIsMobileBlogOpen(!isMobileBlogOpen)}
+                className="flex items-center w-full px-4 py-3 rounded-lg text-base font-medium text-white hover:bg-black-2 hover:text-pink transition-all duration-200"
+              >
+                <IconArticle className="w-5 h-5 mr-3" stroke={1.5} />
+                <span>Blogs</span>
+              </button>
+              {isMobileBlogOpen && (
+                <div className="flex justify-center gap-4 mt-2">
+                  {blogMenuItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="p-2 rounded-lg text-white hover:text-pink transition-colors duration-200"
+                      >
+                        <Icon className="w-6 h-6" stroke={1.5} />
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            {otherMenuItems.slice(2).map((item) => {
               const Icon = item.icon;
               return (
                 <Link

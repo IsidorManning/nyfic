@@ -13,9 +13,9 @@ export default function NavbarWrapper() {
   }
 
   return (
-    <>
+    <div id="navbar-container">
       <Navbar />
       <div className="h-0 sm:h-[65px]"></div>
-    </>
+    </div>
   );
 }

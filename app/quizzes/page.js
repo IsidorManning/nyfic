@@ -2,13 +2,16 @@
 import { useState, useEffect } from 'react';
 import { Grid, Card, CardContent, CardActions, IconButton, Button, Typography } from '@mui/material';
 import { IconPlus, IconTrash, IconSparkles } from '@tabler/icons-react';
+import ConfirmDialog from '@/components/ConfirmDialog';
+import AverageScoreChart from '@/components/quizzes/AverageScoreChart';
+import SetDistributionChart from '@/components/quizzes/SetDistributionChart';
 import { useAuth } from '@/lib/AuthContext';
 import { fetchMaterials, deleteMaterial } from '@/lib/utils/materialUtils';
 import { fetchFlashcards, generateFlashcards } from '@/lib/utils/flashcardUtils';
 import MaterialUploadSidebar from '@/components/materials/MaterialUploadSidebar';
 import MaterialCard from '@/components/materials/MaterialCard';
-import FlashcardSetSidebar from '@/components/flashcards/FlashcardSidebar';
-import FlashcardStudy from '@/components/flashcards/FlashcardStudy';
+import FlashcardSetSidebar from '@/components/quizzes/FlashcardSidebar';
+import FlashcardStudy from '@/components/quizzes/FlashcardStudy';
 import useFlashcards from '@/lib/hooks/useFlashcards';
 import CustomTooltip from '@/components/CustomTooltip';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
@@ -23,6 +26,7 @@ export default function QuizzesPage() {
   const [editingSet, setEditingSet] = useState(null);
   const [materialForGen, setMaterialForGen] = useState(null);
   const [aiGenMode, setAiGenMode] = useState(false);
+  const [setToDelete, setSetToDelete] = useState(null);
   const { sets, quizAttempts, addSet, editSet, removeSet, loadSets, addCard, editCard, removeCard, loadCards } = useFlashcards(user);
 
   const loadMaterials = async () => {
@@ -68,6 +72,17 @@ export default function QuizzesPage() {
     setSetSidebarOpen(true);
   };
 
+  const handleDeleteSet = (set) => {
+    setSetToDelete(set);
+  };
+
+  const confirmDeleteSet = async () => {
+    if (setToDelete) {
+      await removeSet(setToDelete.id);
+      setSetToDelete(null);
+    }
+  };
+
   const totalCards = sets.reduce((sum, s) => sum + (s.cardCount || 0), 0);
   const totalAttempts = quizAttempts.length;
   const avgScore = totalAttempts
@@ -107,6 +122,14 @@ export default function QuizzesPage() {
             <div className="bg-[#1a1a1a] p-4 rounded">
               <p className="text-white/60 text-sm">Avg Quiz Score</p>
               <p className="text-2xl font-bold text-white">{avgScore}%</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+            <div className="bg-[#1a1a1a] p-4 rounded h-64">
+              <AverageScoreChart score={avgScore} />
+            </div>
+            <div className="bg-[#1a1a1a] p-4 rounded h-64">
+              <SetDistributionChart sets={sets} />
             </div>
           </div>
           <div className="space-y-4">
@@ -163,7 +186,7 @@ export default function QuizzesPage() {
                       >
                         Edit
                       </Button>
-                      <IconButton onClick={() => removeSet(set.id)} sx={{ color: 'red', marginLeft: 'auto' }}>
+                      <IconButton onClick={() => handleDeleteSet(set)} sx={{ color: 'red', marginLeft: 'auto' }}>
                         <IconTrash size={18} />
                       </IconButton>
                     </CardActions>
@@ -255,6 +278,14 @@ export default function QuizzesPage() {
           setSetSidebarOpen(false);
           setEditingSet(null);
         }}
+      />
+      <ConfirmDialog
+        isOpen={Boolean(setToDelete)}
+        onClose={() => setSetToDelete(null)}
+        onConfirm={confirmDeleteSet}
+        message="Are you sure you want to delete this flashcard set?"
+        confirmText="Delete Set"
+        cancelText="Cancel"
       />
     </div>
   );
