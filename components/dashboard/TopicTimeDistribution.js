@@ -15,6 +15,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import Link from 'next/link';
 
 const RANGE_OPTIONS = [
   { value: 'week', label: 'Last Week' },
@@ -25,12 +26,12 @@ const RANGE_OPTIONS = [
 const TopicTimeDistribution = () => {
   const { user } = useAuth();
   const { topics } = useTopics(user);
-  const [selectedTopic, setSelectedTopic] = useState('');
+  const [selectedTopic, setSelectedTopic] = useState(() => topics[0]?.topic_id || '');
   const [range, setRange] = useState('month');
   const [data, setData] = useState([]);
 
   const fetchData = useCallback(async () => {
-    if (!user || !selectedTopic) return;
+    if (!user || !selectedTopic || !topics.length) return;
     const now = new Date();
     const start = new Date(now);
     if (range === 'week') start.setDate(now.getDate() - 6);
@@ -83,7 +84,7 @@ const TopicTimeDistribution = () => {
       console.error('Error fetching topic study time', err);
       setData([]);
     }
-  }, [user, selectedTopic, range]);
+  }, [user, selectedTopic, range, topics.length]);
 
   useEffect(() => {
     if (!user || !topics.length || selectedTopic) return;
@@ -92,10 +93,23 @@ const TopicTimeDistribution = () => {
   }, [user, topics, selectedTopic]);
 
   useEffect(() => {
+    if (!topics.length) return;
     fetchData();
-  }, [fetchData]);
+  }, [fetchData, topics.length]);
 
   const formatHours = (v) => `${v.toFixed(2)}h`;
+
+  if (!topics.length) {
+    return (
+      <div className="text-center text-white">
+        No topics yet.{' '}
+        <Link href="/topics" className="underline">
+          Create one
+        </Link>{' '}
+        to view topic-specific study time.
+      </div>
+    );
+  }
 
   return (
     <div>

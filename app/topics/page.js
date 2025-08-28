@@ -212,9 +212,20 @@ export default function TopicsKnowledgePage() {
         </div>
       </div>
 
-      {topics.length !== 0 &&
+      {topics.length === 0 && (
+        <div className="text-center mb-6 sm:mb-8">
+          <Typography className="text-white text-base sm:text-lg mb-2">
+            You haven&apos;t created any topics yet. Click &apos;Add Topic&apos; to get started.
+          </Typography>
+          <Typography className="text-white/60 text-sm sm:text-base">
+            Topics help you track your knowledge and measure your progress.
+          </Typography>
+        </div>
+      )}
+
+      {topics.length !== 0 && (
         <TopicOverview topics={topics} />
-      }
+      )}
 
       <div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
         <div className="w-full sm:w-1/4">

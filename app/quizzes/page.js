@@ -195,7 +195,6 @@ export default function QuizzesPage() {
               </div>
             )}
           </div>
-
           <div className="space-y-4">
             <div className='flex justify-left items-center'>
               <Typography variant="h5" sx={{ color: 'white', fontWeight: 'bold' }}>Materials</Typography>

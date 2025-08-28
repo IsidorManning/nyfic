@@ -30,6 +30,7 @@ const ProductivityInsights = ({ userId, currentDate }) => {
   const mostProductiveIdx = stats.weekdayTotals?.length
     ? stats.weekdayTotals.indexOf(Math.max(...stats.weekdayTotals))
     : -1;
+
   const mostProductiveDay =
     mostProductiveIdx >= 0 ? dayNames[mostProductiveIdx] : "N/A";
 
@@ -44,7 +45,7 @@ const ProductivityInsights = ({ userId, currentDate }) => {
     return `${hours}h ${m}m`;
   };
 
-  const avgDaily = stats.avgDailyHours ?? 0;
+  const avgSession = stats.avgSessionHours ?? 0;
 
   return (
     <div className="p-4 mt-4 rounded-lg border border-theme bg-black text-white mb-8">
@@ -69,12 +70,12 @@ const ProductivityInsights = ({ userId, currentDate }) => {
         </div>
         <div className="flex-1 text-center">
           <p className="text-sm text-gray-400 flex items-center justify-center gap-1">
-            Avg Daily Study Time
+            Avg Study Time Per Session
             <InfoTooltip>
-              Average amount of time you study per day across all tracked sessions. Use it to understand your typical daily commitment.
+              Average length of your study sessions. Helps gauge your typical focus
             </InfoTooltip>
           </p>
-          <p className="text-md font-semibold">{formatHM(avgDaily)}</p>
+          <p className="text-md font-semibold">{formatHM(avgSession)}</p>
         </div>
       </div>
     </div>

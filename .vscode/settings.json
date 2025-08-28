@@ -28,5 +28,6 @@
   },
   "typescript.tsdk": "node_modules/typescript/lib",
   "javascript.updateImportsOnFileMove.enabled": "always",
-  "typescript.updateImportsOnFileMove.enabled": "always"
-} 
+  "typescript.updateImportsOnFileMove.enabled": "always",
+  "chatgpt.openOnStartup": true
+}
