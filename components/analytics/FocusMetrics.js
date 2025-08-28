@@ -8,7 +8,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Bar
 } from 'recharts';
 import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';

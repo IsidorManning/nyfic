@@ -9,7 +9,7 @@ import ResourceItem from './ResourceItem';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { CustomButton } from '@/components/ui';
 import { formatDate } from '@/lib/utils/time';
-import MentorPrompt from '@/components/mentor/MentorPrompt';
+import MentorPrompt from '@/components/ai/MentorPrompt';
 import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
 import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
 

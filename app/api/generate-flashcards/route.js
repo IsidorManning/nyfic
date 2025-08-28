@@ -18,10 +18,12 @@ export async function POST(req) {
     const {
       materialId,
       numCards = 5,
-      difficulty = 'medium',
+      customPrompt = '',
       title,
       topicId,
       topicName,
+      difficulty = 'None',
+      includeExplanations = true,
     } = await req.json();
 
     // `canGenerateFlashcards` counts cards created since the first day of the
@@ -67,9 +69,12 @@ export async function POST(req) {
     const pdfData = await pdfParse(buffer);
     const text = (pdfData.text || '').slice(0, 8000);
 
-    const prompt = `Create ${numCards} ${difficulty} difficulty flashcards in JSON format using the following study material. 
-    The output should be an array of objects with \"question\" and \"answer\" fields.
-    \n\n${text}`;
+    let instruction = customPrompt || 'Create flashcards that cover the key points of the material.';
+    const props = [];
+    if (difficulty && difficulty !== 'None') props.push(`Difficulty: ${difficulty}`);
+    props.push(includeExplanations ? 'Include brief explanations for answers' : 'Provide answers without explanations');
+    if (props.length) instruction += ` ${props.join('. ')}.`;
+    const prompt = `You are an AI mentor. ${instruction} Generate ${numCards} flashcards in JSON format with \"question\" and \"answer\" fields using the following study material.\n\n${text}`;
 
     const chat = await openai.chat.completions.create({
       model: 'gpt-3.5-turbo',
@@ -88,7 +93,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Failed to parse AI response' }, { status: 500 });
     }
 
-    const topicIdToUse = topicId || material.topic_id;
+    const topicIdToUse = topicId || (material ? material.topic_id : null);
     let nameToUse = topicName;
     if (!nameToUse && topicIdToUse) {
       const { data: tData } = await supabase
@@ -105,7 +110,7 @@ export async function POST(req) {
         user_id: user.id,
         topic_id: topicIdToUse,
         topic_name: nameToUse,
-        title: title || `${material.title} Flashcards`,
+        title: title || (material ? `${material.title} Flashcards` : 'AI Generated Flashcards'),
       })
       .select()
       .single();

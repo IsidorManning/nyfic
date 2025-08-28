@@ -3,9 +3,8 @@ import { useState, useEffect } from 'react';
 import {
   TextField,
   FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
+  FormControlLabel,
+  Checkbox,
   Button,
   IconButton,
   Typography,
@@ -26,13 +25,16 @@ const FlashcardSetSidebar = ({
   onGenerate,
   initialSet = null,
   materialId = null,
+  allowAIGeneration = false,
 }) => {
   const { user } = useAuth();
   const { topics } = useTopics(user);
   const [title, setTitle] = useState('');
   const [topicId, setTopicId] = useState('');
   const [numCards, setNumCards] = useState(5);
-  const [difficulty, setDifficulty] = useState('medium');
+  const [customPrompt, setCustomPrompt] = useState('');
+  const [difficulty, setDifficulty] = useState('None');
+  const [includeExplanations, setIncludeExplanations] = useState(true);
   const [cards, setCards] = useState([]);
   const [deletedIds, setDeletedIds] = useState([]);
   const [generating, setGenerating] = useState(false);
@@ -50,8 +52,10 @@ const FlashcardSetSidebar = ({
     }
     setDeletedIds([]);
     setNumCards(5);
-    setDifficulty('medium');
-  }, [initialSet, materialId, isOpen]);
+    setCustomPrompt('');
+    setDifficulty('None');
+    setIncludeExplanations(true);
+  }, [initialSet, materialId, isOpen, allowAIGeneration]);
 
   const addEmptyCard = () => {
     setCards((prev) => [...prev, { question: '', answer: '' }]);
@@ -86,7 +90,6 @@ const FlashcardSetSidebar = ({
   };
 
   const handleGenerate = async () => {
-    if (!materialId) return;
     const topicName =
       topics.find((t) => t.id === topicId || t.topic_id === topicId)?.name || null;
     setError('');
@@ -97,7 +100,9 @@ const FlashcardSetSidebar = ({
         topicId,
         topicName,
         numCards,
+        customPrompt,
         difficulty,
+        includeExplanations
       });
     } catch (err) {
       setError(<LimitMessage message={err.message} />);
@@ -109,7 +114,7 @@ const FlashcardSetSidebar = ({
     <SlideInSidebar
       isOpen={isOpen}
       onClose={onClose}
-      title={initialSet ? 'Edit Flashcard Set' : materialId ? 'Generate Flashcards' : 'New Flashcard Set'}
+      title={initialSet ? 'Edit Flashcard Set' : allowAIGeneration ? 'Generate Flashcards' : 'New Flashcard Set'}
     >
       <form onSubmit={handleSubmit} className="p-4 space-y-4">
         {error && (
@@ -147,7 +152,7 @@ const FlashcardSetSidebar = ({
             sx={{ marginBottom: 2 }}
           />
         </FormControl>
-        {materialId && !initialSet && (
+        {allowAIGeneration && !initialSet && (
           <>
             <TextField
               label="Number of Flashcards"
@@ -171,23 +176,56 @@ const FlashcardSetSidebar = ({
               }}
             />
             <FormControl fullWidth>
-              <InputLabel id="diff-label" sx={{ color: 'white' }}>Difficulty</InputLabel>
-              <Select
+              <CustomDropdown
                 labelId="diff-label"
                 value={difficulty}
                 label="Difficulty"
                 onChange={(e) => setDifficulty(e.target.value)}
-                sx={{ color: 'white', '.MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' } }}
-              >
-                <MenuItem value="easy">Easy</MenuItem>
-                <MenuItem value="medium">Medium</MenuItem>
-                <MenuItem value="hard">Hard</MenuItem>
-              </Select>
+                options={[
+                  { value: 'None', label: 'None' },
+                  { value: 'Easy', label: 'Easy' },
+                  { value: 'Medium', label: 'Medium' },
+                  { value: 'Hard', label: 'Hard' },
+                ]}
+                sx={{ marginBottom: 2 }}
+              />
             </FormControl>
+            <TextField
+              label="Custom Prompt"
+              value={customPrompt}
+              onChange={(e) => setCustomPrompt(e.target.value)}
+              fullWidth
+              multiline
+              sx={{
+                marginBottom: 2,
+                '& .MuiOutlinedInput-root': {
+                  '& fieldset': { borderColor: '#CEABB1' },
+                  '&:hover fieldset': { borderColor: '#CEABB1' },
+                  '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
+                  bgcolor: 'black',
+                },
+                '& .MuiInputLabel-root': {
+                  color: 'white',
+                  '&.Mui-focused': { color: '#CEABB1' },
+                },
+                '& .MuiInputBase-input': { color: 'white' },
+              }}
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={includeExplanations}
+                  onChange={(e) => setIncludeExplanations(e.target.checked)}
+                  sx={{ color: 'white', '&.Mui-checked': { color: '#CEABB1' } }}
+                />
+              }
+              label="Include Explanations"
+              sx={{ color: 'white' }}
+            />
           </>
         )}
 
-        {!materialId && (
+        {!allowAIGeneration && (
           <div className="space-y-4">
             <Typography sx={{ marginBottom: 2, marginTop: 2, color: 'white', fontWeight: 'bold' }}>
               Flashcards
@@ -252,7 +290,7 @@ const FlashcardSetSidebar = ({
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          {materialId && !initialSet && (
+          {allowAIGeneration && !initialSet && (
             <Button
               type="button"
               variant="contained"
@@ -263,12 +301,12 @@ const FlashcardSetSidebar = ({
               {generating ? <LoadingIndicator /> : 'Generate'}
             </Button>
           )}
+          {!allowAIGeneration && (
+            <Button type="submit" variant="contained" sx={{ bgcolor: '#CEABB1', color: 'white', '&:hover': { bgcolor: '#b88d93' } }}>
+              Save
+            </Button>
+          )}
         </div>
-        {initialSet && (
-          <Button type="submit" variant="contained" sx={{ bgcolor: '#CEABB1', color: 'white', '&:hover': { bgcolor: '#b88d93' } }}>
-            Save
-          </Button>
-        )}
       </form>
     </SlideInSidebar>
   );

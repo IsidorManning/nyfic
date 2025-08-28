@@ -1,16 +1,13 @@
-"use client"
+"use client";
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   IconPlayerPlay,
   IconPlayerPause,
-  IconList,
   IconX,
   IconMoon,
   IconClock,
   IconBook,
-  IconChartBar,
-  IconNotes,
   IconArrowRight,
 } from '@tabler/icons-react';
 import { useTimerContext } from '@/lib/TimerContext';
@@ -397,10 +394,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
   };
 
   return (
-    <div className="pb-16 min-h-screen flex items-center flex-col bg-black justify-center mt-[-20px]">
-      <div className="w-[80vw] px-6 xl:w-[60vw] rounded-mg sm:rounded-sm xl:rounded-full h-full">
-        <div className="bg-black rounded-3xl justify-center shadow-lg flex flex-col items-center sm:ml-8 shadow-none">
-          <div className="text-center mb-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-black pb-16">
+      <div className="w-full max-w-2xl px-6">
+        <div className="flex flex-col items-center rounded-3xl">
+          <div className="mb-4 text-center">
             <h2 className="text-2xl font-bold text-white">
               {isPomodoro
                 ? `Pomodoro ${pomodoroStatus?.cycle + 1}/${pomodoroStatus?.totalCycles} - ${pomodoroStatus?.isStudy ? 'Study' : pomodoroStatus?.isLongBreak ? 'Long Break' : 'Short Break'}`
@@ -409,12 +406,12 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   : 'Study Time'}
             </h2>
             {selectedTopic && (
-              <p className="text-white/80 mt-2">Studying: {selectedTopic.name}</p>
+              <p className="mt-2 text-white/80">Studying: {selectedTopic.name}</p>
             )}
           </div>
 
           <div
-            className="relative flex items-center justify-center h-[100px] sm:h-[180px] md:h-[200px]"
+            className="relative flex h-[100px] items-center justify-center sm:h-[180px] md:h-[200px]"
             onClick={handleTimerClickEvent}
           >
             {isEditing ? (
@@ -423,13 +420,13 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   type="text"
                   value={inputTime}
                   onChange={handleInputChange}
-                  className="w-full h-[100px] text-[50px] sm:text-[70px] md:text-[80px] xl:text-[100px] font-bold text-center bg-transparent text-white focus:outline-none appearance-none"
+                  className="h-[100px] w-full appearance-none bg-transparent text-center text-[50px] font-bold text-white focus:outline-none sm:text-[70px] md:text-[80px] xl:text-[100px]"
                   placeholder="0:00:00"
                   autoFocus
                 />
                 <button
                   type="submit"
-                  className="text-pink hover:text-white transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer"
+                  className="cursor-pointer text-pink transition-all duration-200 ease-in-out hover:scale-105 hover:text-white"
                 >
                   Press Enter to confirm
                 </button>
@@ -437,7 +434,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
             ) : (
               <AnimatedTimerText
                 timeString={formatTime(remainingTime)}
-                className="text-[50px] sm:text-[70px] md:text-[80px] xl:text-[100px] font-bold text-white text-center"
+                className="text-[50px] font-bold text-white sm:text-[70px] md:text-[80px] xl:text-[100px]"
               />
             )}
           </div>
@@ -449,7 +446,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                 onAdd={handleAddTime}
               />
             )}
-            <div className="flex items-center justify-center">
+            <div className="flex items-center justify-center gap-4">
               <AnimatePresence>
                 {!isBreak && !isPomodoro && !isRunning && (
                   <motion.div
@@ -457,7 +454,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 10 }}
                     transition={{ duration: 0.2 }}
-                    className="flex flex-wrap justify-center gap-2 mt-4 mr-4 sm:mt-0"
+                    className="flex flex-wrap justify-center gap-2"
                   >
                     <SessionSettingsButton
                       icon={IconClock}
@@ -465,13 +462,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
                       onMouseEnter={() => setShowPresets(true)}
                       onMouseLeave={() => setShowPresets(false)}
                       panelContent={
-                        <PresetsPanel
-                          presets={presets}
-                          onSelect={handlePresetSelect}
-                        />
+                        <PresetsPanel presets={presets} onSelect={handlePresetSelect} />
                       }
-                      alignLeft={true}
-
+                      alignLeft
                     />
                     <Popup
                       isVisible={showTopicReminder}
@@ -479,19 +472,19 @@ const Timer = ({ initialDuration, initialTopic }) => {
                       duration={5000}
                       position="top"
                       className="w-40"
-                      arrow='down'
+                      arrow="down"
                     >
                       <p>Track your topics here :)</p>
                       {topics.length === 0 && (
                         <div className="mt-2 flex flex-col items-center">
                           <AnalysisLink
-                            href='/topics'
+                            href="/topics"
                             icon={IconArrowRight}
-                            text='Add topics'
+                            text="Add topics"
                             iconSize={16}
-                            tooltipText='Create topics to track'
+                            tooltipText="Create topics to track"
                           />
-                          <span className="text-xs text-white/60 mt-1">Add some topics!</span>
+                          <span className="mt-1 text-xs text-white/60">Add some topics!</span>
                         </div>
                       )}
                     </Popup>
@@ -501,14 +494,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
                       onMouseEnter={() => setShowTopicSelector(true)}
                       onMouseLeave={() => setShowTopicSelector(false)}
                       panelContent={
-                        <TopicPanel
-                          topics={topics}
-                          loading={topicsLoading}
-                          onSelect={handleTopicSelect}
-                        />
+                        <TopicPanel topics={topics} loading={topicsLoading} onSelect={handleTopicSelect} />
                       }
                     />
-
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -518,7 +506,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
                 onOpenTodos={() => setShowTodoSidebar(true)}
               />
             </div>
-            <div className="flex flex-wrap justify-center items-center gap-4 relative w-full max-w-md mx-auto">
+
+            <div className="relative mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-4">
               {!isBreak && !isPomodoro && (
                 <div>
                   {!isRunning ? (

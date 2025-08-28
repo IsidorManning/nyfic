@@ -67,9 +67,9 @@ const Navbar = () => {
     },
     {
       name: 'Materials',
-      href: '/materials',
+      href: '/quizzes',
       icon: IconFolder,
-      tooltip: 'Flashcards & Quizzes: Upload and manage study materials',
+      tooltip: 'Quizzes: Upload study materials, generate flashcards, take quizzes and practice mock-up exams',
       new: true,
     },
     {

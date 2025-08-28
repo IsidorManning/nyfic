@@ -4,7 +4,7 @@ import { Button } from '@mui/material';
 import useQuiz, { saveQuizResult } from '@/lib/hooks/useQuiz';
 import { useAuth } from '@/lib/AuthContext';
 import { useEffect, useRef } from 'react';
-import MentorPrompt from '@/components/mentor/MentorPrompt';
+import MentorPrompt from '@/components/ai/MentorPrompt';
 import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
 import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
 

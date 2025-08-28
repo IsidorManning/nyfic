@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
 import { CustomDateField, CustomTextField, CustomButton } from '@/components/ui';
 import { IconArrowDown } from '@tabler/icons-react';
-import MentorPrompt from '@/components/mentor/MentorPrompt';
+import MentorPrompt from '@/components/ai/MentorPrompt';
 import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
 import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
 

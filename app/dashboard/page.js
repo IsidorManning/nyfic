@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import UnderlineLink from '@/components/animations/UnderlineLink';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -17,6 +17,10 @@ import StudyCalendar from '@/components/dashboard/StudyCalendar';
 import PushNotification from '@/components/PushNotification';
 import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
 import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
+import { toPng } from 'html-to-image';
+import { CustomButton } from '@/components/ui';
+import { IconDownload } from '@tabler/icons-react';
+import CustomTooltip from '@/components/CustomTooltip';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -28,8 +32,24 @@ export default function Dashboard() {
   const [totalSessions, setTotalSessions] = useState(0);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [plan, setPlan] = useState('');
+  const dashboardRef = useRef(null);
 
   const username = user?.user_metadata?.username || 'there';
+
+  const handleDownload = async () => {
+    if (!dashboardRef.current) return;
+    try {
+      const dataUrl = await toPng(dashboardRef.current, {
+        filter: (node) => node.id !== 'download-progress-btn'
+      });
+      const link = document.createElement('a');
+      link.download = 'study-progress.png';
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Error generating image:', err);
+    }
+  };
   const openMentorWithPrompt = useOpenMentorWithPrompt();
 
   useEffect(() => {
@@ -146,6 +166,15 @@ export default function Dashboard() {
               <span className="text-sm text-gray-400 ml-2">({plan})</span>
             )}
           </h1>
+          <CustomTooltip title="Share your progress!" placement="top">
+            <CustomButton
+              id="download-progress-btn"
+              onClick={handleDownload}
+              className="!border-none text-white"
+            >
+              <IconDownload className="mr-2" />
+            </CustomButton>
+          </CustomTooltip>
         </div>
 
         <PushNotification
@@ -167,45 +196,51 @@ export default function Dashboard() {
           }
         />
 
-        <TopMetrics />
-        {user && (
-          <ProductivityInsights userId={user.id} currentDate={currentDate} />
-        )}
+        <div ref={dashboardRef}>
 
-        {/* Total study time with current session */}
-        <TotalStudyTimeDisplay
-          totalSeconds={totalStudyTime + (isRunning ? currentSessionTotalTime : 0)}
-          currentSessionTime={time}
-          isRunning={isRunning}
-          formatTime={formatTime}
-          isBreak={isBreak}
-          totalSessions={totalSessions}
-        />
+          <TopMetrics />
+          {user && (
+            <ProductivityInsights userId={user.id} currentDate={currentDate} />
+          )}
 
-        {user && (
-          <>
-            <StudyStreak
-              currentStreak={currentStreak}
-              longestStreak={longestStreak}
-              streakHistory={streakHistory}
-            />
-            <StudyCalendar
-              studyData={studyData}
-              currentDate={currentDate}
-              setCurrentDate={setCurrentDate}
-            />
-            <StudyPlots
-              studyData={studyData}
-              currentDate={currentDate}
-            />
-            <StudyStats
-              userId={user.id}
-              currentDate={currentDate}
-            />
-          </>
-        )}
+          {/* Total study time with current session */}
+          <TotalStudyTimeDisplay
+            totalSeconds={totalStudyTime + (isRunning ? currentSessionTotalTime : 0)}
+            currentSessionTime={time}
+            isRunning={isRunning}
+            formatTime={formatTime}
+            isBreak={isBreak}
+            totalSessions={totalSessions}
+          />
+
+          {user && (
+            <>
+              <StudyStreak
+                currentStreak={currentStreak}
+                longestStreak={longestStreak}
+                streakHistory={streakHistory}
+              />
+              <StudyCalendar
+                studyData={studyData}
+                currentDate={currentDate}
+                setCurrentDate={setCurrentDate}
+              />
+            </>
+          )}
+        </div>
       </div>
-
+      {user && (
+        <>
+          <StudyPlots
+            studyData={studyData}
+            currentDate={currentDate}
+          />
+          <StudyStats
+            userId={user.id}
+            currentDate={currentDate}
+          />
+        </>
+      )}
       {/* Grid Section */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {dashboardCards.map((card, index) => (
