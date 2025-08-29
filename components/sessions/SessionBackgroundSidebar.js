@@ -18,7 +18,7 @@ const SessionBackgroundSidebar = ({ isOpen, onClose, onSelect }) => {
   const { user } = useAuth();
   const [backgrounds, setBackgrounds] = useState([]);
   const [uploadedFile, setUploadedFile] = useState(null);
-  const { selectedBackground } = useTimerContext();
+  const { selectedBackground, timerFontColor, setTimerFontColor, timerBgColor, setTimerBgColor } = useTimerContext();
 
   useEffect(() => {
     const loadBackgrounds = async () => {
@@ -124,6 +124,26 @@ const SessionBackgroundSidebar = ({ isOpen, onClose, onSelect }) => {
             <Typography sx={{ color: 'white' }}>{uploadedFile}</Typography>
           </div>
         )}
+        <div className="grid grid-cols-1 gap-4">
+          <div>
+            <Typography sx={{ color: 'white', fontWeight: 'bold' }}>Font Color</Typography>
+            <input
+              type="color"
+              value={timerFontColor}
+              onChange={(e) => setTimerFontColor(e.target.value)}
+              className="w-full h-10 cursor-pointer"
+            />
+          </div>
+          <div>
+            <Typography sx={{ color: 'white', fontWeight: 'bold' }}>Timer Background</Typography>
+            <input
+              type="color"
+              value={timerBgColor}
+              onChange={(e) => setTimerBgColor(e.target.value)}
+              className="w-full h-10 cursor-pointer"
+            />
+          </div>
+        </div>
         <button
           type="button"
           onClick={() => {

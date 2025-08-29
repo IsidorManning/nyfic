@@ -59,6 +59,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
     activeSessionId,
     selectedBackground,
     setDefaultBackground,
+    timerFontColor,
+    timerBgColor,
   } = useTimerContext();
 
 
@@ -460,22 +462,27 @@ const Timer = ({ initialDuration, initialTopic }) => {
           <CustomButton
             onClick={() => setShowBackgroundSidebar(true)}
             className="!border-none !bg-transparent !min-w-[0px]"
+            sx={{ color: timerFontColor }}
           >
-            <IconBrush size={24} className='text-white' />
+            <IconBrush size={24} />
           </CustomButton>
         </CustomTooltip>
         <CustomButton
           onClick={toggleFullscreen}
           className="!border-none !bg-transparent !min-w-[0px]"
+          sx={{ color: timerFontColor }}
         >
-          {isFullscreen ? <IconArrowsMinimize size={24} className='text-white' /> : <IconArrowsMaximize size={24} className='text-white' />}
+          {isFullscreen ? <IconArrowsMinimize size={24} /> : <IconArrowsMaximize size={24} />}
         </CustomButton>
       </div>
       <SessionBackground type={selectedBackground?.type} src={selectedBackground?.src} />
       <div className="w-full max-w-2xl px-6">
-        <div className="flex flex-col items-center rounded-3xl">
+        <div
+          className="flex flex-col items-center rounded-3xl"
+          style={{ backgroundColor: timerBgColor, color: timerFontColor }}
+        >
           <div className="mb-4 text-center">
-            <h2 className="text-2xl font-bold text-white">
+            <h2 className="text-2xl font-bold">
               {isPomodoro
                 ? `Pomodoro ${pomodoroStatus?.cycle + 1}/${pomodoroStatus?.totalCycles} - ${pomodoroStatus?.isStudy ? 'Study' : pomodoroStatus?.isLongBreak ? 'Long Break' : 'Short Break'}`
                 : isBreak
@@ -483,7 +490,9 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   : 'Study Time'}
             </h2>
             {selectedTopic && (
-              <p className="mt-2 text-white/80">Studying: {selectedTopic.name}</p>
+              <p className="mt-2" style={{ opacity: 0.8 }}>
+                Studying: {selectedTopic.name}
+              </p>
             )}
           </div>
 
@@ -497,13 +506,15 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   type="text"
                   value={inputTime}
                   onChange={handleInputChange}
-                  className="h-[100px] w-full appearance-none bg-transparent text-center text-[50px] font-bold text-white focus:outline-none sm:text-[70px] md:text-[80px] xl:text-[100px]"
+                  className="h-[100px] w-full appearance-none bg-transparent text-center text-[50px] font-bold focus:outline-none sm:text-[70px] md:text-[80px] xl:text-[100px]"
                   placeholder="0:00:00"
                   autoFocus
+                  style={{ color: timerFontColor }}
                 />
                 <button
                   type="submit"
-                  className="cursor-pointer text-white transition-all duration-200 ease-in-out hover:scale-105 hover:text-white"
+                  className="cursor-pointer transition-all duration-200 ease-in-out hover:scale-105"
+                  style={{ color: timerFontColor }}
                 >
                   Press Enter to confirm
                 </button>
@@ -511,7 +522,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
             ) : (
               <AnimatedTimerText
                 timeString={formatTime(remainingTime)}
-                className="text-[50px] font-bold text-white sm:text-[70px] md:text-[80px] xl:text-[100px]"
+                className="text-[50px] font-bold sm:text-[70px] md:text-[80px] xl:text-[100px]"
+                style={{ color: timerFontColor }}
               />
             )}
           </div>
@@ -561,7 +573,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                             iconSize={16}
                             tooltipText="Create topics to track"
                           />
-                          <span className="mt-1 text-xs text-white/60">Add some topics!</span>
+                          <span className="mt-1 text-xs" style={{ color: timerFontColor, opacity: 0.6 }}>Add some topics!</span>
                         </div>
                       )}
                     </Popup>
@@ -590,16 +602,16 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   {!isRunning ? (
                     <button
                       onClick={handlePlayButtonClick}
-                      className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
+                      className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
                     >
-                      <IconPlayerPlay size={24} />
+                      <IconPlayerPlay size={24} style={{ color: timerFontColor }} />
                     </button>
                   ) : (
                     <button
                       onClick={handlePause}
-                      className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] text-bg1 hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
+                      className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
                     >
-                      <IconPlayerPause size={24} />
+                      <IconPlayerPause size={24} style={{ color: timerFontColor }} />
                     </button>
                   )}
                 </div>
@@ -637,7 +649,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                           : 'bg-black hover:bg-black'
                           }`}
                       >
-                        <IconMoon size={24} className="text-white" />
+                        <IconMoon size={24} style={{ color: timerFontColor }} />
                       </button>
                     </CustomTooltip>
                   </motion.div>
@@ -645,7 +657,8 @@ const Timer = ({ initialDuration, initialTopic }) => {
               </AnimatePresence>
               <button
                 onClick={handleExit}
-                className="w-12 h-12 rounded-full bg-red-600 text-white hover:bg-red-700 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
+                className="w-12 h-12 rounded-full bg-red-600 hover:bg-red-700 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
+                style={{ color: timerFontColor }}
               >
                 <IconX size={24} />
               </button>

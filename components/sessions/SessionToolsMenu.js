@@ -12,9 +12,11 @@ import {
   IconTools,
 } from '@tabler/icons-react';
 import CustomTooltip from '@/components/CustomTooltip';
+import { useTimerContext } from '@/lib/TimerContext';
 
 const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { timerFontColor } = useTimerContext();
 
   const items = [
     { type: 'button', icon: IconClock, onClick: onPomodoroClick, tooltip: 'Pomodoro settings' },
@@ -46,7 +48,8 @@ const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
     >
       <button
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative w-12 h-12 flex items-center justify-center text-white rounded-md"
+        className="relative w-12 h-12 flex items-center justify-center rounded-md"
+        style={{ color: timerFontColor }}
       >
         <IconTools
           size={20}
@@ -65,7 +68,8 @@ const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
             animate="open"
             exit="closed"
             variants={containerVariants}
-            className="absolute left-full top-0 flex flex-row items-center gap-1 bg-black text-white p-1 rounded-xl"
+            className="absolute left-full top-0 flex flex-row items-center gap-1 bg-black p-1 rounded-xl"
+            style={{ color: timerFontColor }}
           >
             {items.map((item, idx) => {
               const Icon = item.icon;
