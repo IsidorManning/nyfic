@@ -19,6 +19,7 @@
     "@mui/material": "^7.1.0",
     "@mui/x-date-pickers": "^8.7.0",
     "@next/mdx": "^15.3.5",
+    "@notionhq/client": "^4.0.2",
     "@react-three/drei": "^10.7.4",
     "@react-three/fiber": "^9.3.0",
     "@react-three/postprocessing": "^3.0.4",
