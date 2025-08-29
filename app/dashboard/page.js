@@ -21,6 +21,7 @@ import { toPng } from 'html-to-image';
 import { CustomButton } from '@/components/ui';
 import { IconDownload } from '@tabler/icons-react';
 import CustomTooltip from '@/components/CustomTooltip';
+import OnboardingEmptyState from '@/components/dashboard/OnboardingEmptyState';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -30,6 +31,7 @@ export default function Dashboard() {
   const [streakHistory, setStreakHistory] = useState([]);
   const [studyData, setStudyData] = useState([]);
   const [totalSessions, setTotalSessions] = useState(0);
+  const [totalTopics, setTotalTopics] = useState(0);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [plan, setPlan] = useState('');
   const dashboardRef = useRef(null);
@@ -106,6 +108,14 @@ export default function Dashboard() {
         );
 
         setStudyData(processedStudyData);
+
+        // Fetch topic count
+        const { data: topics, error: topicsError } = await supabase
+          .from('topics')
+          .select('id')
+          .eq('user_id', user.id);
+        if (topicsError) throw topicsError;
+        setTotalTopics(topics.length);
 
         // Fetch streak data directly from study sessions
         const streakData = await fetchStreakData(user.id);
@@ -214,18 +224,22 @@ export default function Dashboard() {
           />
 
           {user && (
-            <>
-              <StudyStreak
-                currentStreak={currentStreak}
-                longestStreak={longestStreak}
-                streakHistory={streakHistory}
-              />
-              <StudyCalendar
-                studyData={studyData}
-                currentDate={currentDate}
-                setCurrentDate={setCurrentDate}
-              />
-            </>
+            totalSessions > 0 || totalTopics > 0 ? (
+              <>
+                <StudyStreak
+                  currentStreak={currentStreak}
+                  longestStreak={longestStreak}
+                  streakHistory={streakHistory}
+                />
+                <StudyCalendar
+                  studyData={studyData}
+                  currentDate={currentDate}
+                  setCurrentDate={setCurrentDate}
+                />
+              </>
+            ) : (
+              <OnboardingEmptyState />
+            )
           )}
         </div>
       </div>

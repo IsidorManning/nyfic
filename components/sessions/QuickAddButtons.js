@@ -3,7 +3,7 @@ import React from 'react';
 import { CustomButton } from '@/components/ui';
 
 const QuickAddButtons = ({ times, onAdd }) => (
-  <div className="flex flex-wrap justify-center gap-2 mb-4">
+  <div className="flex flex-wrap justify-center gap-2">
     {times.map(({ label, value }) => (
       <CustomButton
         key={value}

@@ -32,7 +32,7 @@ const StudyChallengesDisplay = ({ onSelect, selectedChallengeId }) => {
       const { data, error } = await supabase
         .from('study_challenges')
         .select('*')
-        .order('difficulty', { ascending: true });
+        .order('difficulty', { ascending: false });
 
       if (error) throw error;
       setChallenges(data || []);

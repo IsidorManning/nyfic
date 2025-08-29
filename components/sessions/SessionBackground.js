@@ -14,7 +14,7 @@ import React from 'react';
 const SessionBackground = ({ type = "image", src }) => {
   if (!src) return null;
 
-  const className = "absolute inset-0 w-full h-full object-cover z-[-100]";
+  const className = "absolute inset-0 w-full h-full object-cover z-[0]";
 
   return type === "video" ? (
     <video src={src} className={className} autoPlay loop muted playsInline />

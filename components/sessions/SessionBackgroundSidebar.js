@@ -8,6 +8,7 @@ import { useTimerContext } from '@/lib/TimerContext';
 import {
   fetchBackgrounds,
   uploadBackgroundFile,
+  insertBackground,
   deleteBackground,
 } from '@/lib/utils/backgroundUtils';
 import { Typography } from '@mui/material';
@@ -31,8 +32,14 @@ const SessionBackgroundSidebar = ({ isOpen, onClose, onSelect }) => {
   const onDrop = async (accepted) => {
     if (!user || accepted.length === 0) return;
     const file = accepted[0];
-    const { error } = await uploadBackgroundFile(user.id, file);
+    const { path, type, error } = await uploadBackgroundFile(user.id, file);
     if (!error) {
+      await insertBackground({
+        user_id: user.id,
+        type,
+        src: path,
+        path,
+      });
       const { data } = await fetchBackgrounds(user.id);
       setBackgrounds(data || []);
       setUploadedFile(file.name);
@@ -50,9 +57,9 @@ const SessionBackgroundSidebar = ({ isOpen, onClose, onSelect }) => {
 
   const handleDelete = async (e, bg) => {
     e.stopPropagation();
-    await deleteBackground(bg.path);
+    await deleteBackground(bg.id, bg.path);
     setBackgrounds((prev) => prev.filter((b) => b.id !== bg.id));
-    if (selectedBackground?.src === bg.src) {
+    if (selectedBackground?.path === bg.path) {
       onSelect?.(null);
     }
   };
@@ -85,7 +92,7 @@ const SessionBackgroundSidebar = ({ isOpen, onClose, onSelect }) => {
         >
           <IconTrash size={14} />
         </button>
-        {selectedBackground?.src === bg.src && (
+        {selectedBackground?.path === bg.path && (
           <div className="absolute top-1 left-1 bg-black/50 rounded-full p-1">
             <IconCheck size={14} className="text-green-500" />
           </div>

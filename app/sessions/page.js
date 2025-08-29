@@ -239,16 +239,32 @@ const Timer = ({ initialDuration, initialTopic }) => {
       }
     }
   }, [remainingTime]);
-
   useEffect(() => {
     const navbar = document.getElementById('navbar-container');
+    const html = document.documentElement;
+    const body = document.body;
     if (navbar) {
       navbar.style.display = isFullscreen ? 'none' : '';
+    }
+    if (isFullscreen) {
+      html.style.overflow = 'hidden';
+      body.style.overflow = 'hidden';
+      html.style.scrollbarGutter = 'auto';
+      html.style.backgroundColor = 'var(--color-bg-primary)';
+    } else {
+      html.style.overflow = '';
+      body.style.overflow = '';
+      html.style.scrollbarGutter = '';
+      html.style.backgroundColor = '';
     }
     return () => {
       if (navbar) {
         navbar.style.display = '';
       }
+      html.style.overflow = '';
+      body.style.overflow = '';
+      html.style.scrollbarGutter = '';
+      html.style.backgroundColor = '';
     };
   }, [isFullscreen]);
 
@@ -439,20 +455,20 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   return (
     <div className="pb-16 min-h-screen flex items-center flex-col bg-black justify-center mt-[-20px] relative">
-      <div className="flex items-center">
-        <CustomTooltip title="Customize Your Study Sessions" alignment="bottom">
+      <div className="flex items-center z-[1]">
+        <CustomTooltip title="Customize Your Study Sessions" alignment="bottom" >
           <CustomButton
             onClick={() => setShowBackgroundSidebar(true)}
             className="!border-none !bg-transparent !min-w-[0px]"
           >
-            <IconBrush size={24} />
+            <IconBrush size={24} className='text-white' />
           </CustomButton>
         </CustomTooltip>
         <CustomButton
           onClick={toggleFullscreen}
           className="!border-none !bg-transparent !min-w-[0px]"
         >
-          {isFullscreen ? <IconArrowsMinimize size={24} /> : <IconArrowsMaximize size={24} />}
+          {isFullscreen ? <IconArrowsMinimize size={24} className='text-white' /> : <IconArrowsMaximize size={24} className='text-white' />}
         </CustomButton>
       </div>
       <SessionBackground type={selectedBackground?.type} src={selectedBackground?.src} />
@@ -487,7 +503,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                 />
                 <button
                   type="submit"
-                  className="cursor-pointer text-pink transition-all duration-200 ease-in-out hover:scale-105 hover:text-white"
+                  className="cursor-pointer text-white transition-all duration-200 ease-in-out hover:scale-105 hover:text-white"
                 >
                   Press Enter to confirm
                 </button>
@@ -719,7 +735,7 @@ const SessionsPage = () => {
   }, [user]);
 
   return (
-    <main className="min-h-screen bg-main mainflex flex-col items-center justify-center px-2">
+    <main className="min-h-screen bg-main mainflex flex-col items-center justify-center p-0">
       {/* Main Timer Component (now contains the analytics link above the header)*/}
       <Timer
         initialDuration={initialDuration}

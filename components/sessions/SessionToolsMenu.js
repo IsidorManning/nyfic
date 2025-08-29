@@ -46,7 +46,7 @@ const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
     >
       <button
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative w-12 h-12 flex items-center justify-center bg-black text-white rounded-md"
+        className="relative w-12 h-12 flex items-center justify-center text-white rounded-md"
       >
         <IconTools
           size={20}
@@ -54,7 +54,7 @@ const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
         />
         <IconChevronDown
           size={20}
-          className={` mr-[-10] transition-transform rotate-270 ${isOpen ? '!rotate-90 opacity-100' : 'opacity-0'} cursor-pointer`}
+          className={` mr-[-60] transition-transform rotate-270 ${isOpen ? '!rotate-90 opacity-100' : 'opacity-0'} cursor-pointer`}
         />
       </button>
       <AnimatePresence>

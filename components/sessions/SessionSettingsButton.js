@@ -66,7 +66,7 @@ const SessionSettingsButton = ({
       onTouchEnd={handleTouchEnd}
     >
       <button
-        className="w-auto ps-4 h-12 rounded-full bg-black text-white hover:bg-black transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
+        className="w-auto ps-4 h-12 rounded-full text-white transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center gap-2"
       >
         <Icon size={24} />
         {label && <span className="text-sm">{label}</span>}
