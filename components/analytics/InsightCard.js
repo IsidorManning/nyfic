@@ -1,7 +1,7 @@
 import React from 'react';
 import { IconChevronDown, IconInfoCircle } from '@tabler/icons-react';
 import { Accordion, AccordionSummary, AccordionDetails, Typography } from '@mui/material';
-import MentorPrompt from '@/components/mentor/MentorPrompt';
+import MentorPrompt from '@/components/ai/MentorPrompt';
 import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
 import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
 

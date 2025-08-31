@@ -11,8 +11,7 @@ import {
   Checkbox,
   IconButton,
 } from '@mui/material';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import DeleteIcon from '@mui/icons-material/Delete';
+import { IconArrowDown, IconTrash } from '@tabler/icons-react';
 import {
   DndContext,
   closestCenter,
@@ -98,7 +97,7 @@ const SessionTodoSidebar = ({ isOpen, onClose, initialTodos = [], onChange }) =>
             onClick={() => removeTodo(todo.id)}
             sx={{ color: 'error.main' }}
           >
-            <DeleteIcon />
+            <IconTrash />
           </IconButton>
         }
       >
@@ -106,7 +105,7 @@ const SessionTodoSidebar = ({ isOpen, onClose, initialTodos = [], onChange }) =>
           {...listeners}
           sx={{ minWidth: 40, cursor: 'grab', color: 'text.pink' }}
         >
-          <ArrowDownwardIcon />
+          <IconArrowDown />
         </ListItemIcon>
         <Checkbox
           edge="start"
