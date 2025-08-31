@@ -14,7 +14,7 @@ import {
 import { CustomButton, CustomDropdown, CustomDateField } from '@/components/ui';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
-import { LoadingIndicator } from '@/components/ui';
+import { LoadingIndicator, CustomTextField } from '@/components/ui';
 
 const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallenge }) => {
   const { user } = useAuth();
@@ -147,55 +147,6 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
     }));
   };
 
-  const textFieldStyles = {
-    '& .MuiOutlinedInput-root': {
-      '& fieldset': { borderColor: '#CEABB1' },
-      '&:hover fieldset': { borderColor: '#CEABB1' },
-      '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-      bgcolor: 'black',
-    },
-    '& .MuiInputLabel-root': {
-      color: 'white',
-      '&.Mui-focused': {
-        color: '#CEABB1',
-      },
-      '&.MuiFormLabel-filled': {
-        color: 'white',
-      },
-    },
-    '& .MuiInputBase-input': { color: 'white' },
-    '& .MuiInputLabel-shrink': {
-      bgcolor: 'transparent',
-    },
-  };
-
-  const selectStyles = {
-    color: 'white',
-    bgcolor: 'black',
-    '& .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
-    '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
-    '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#CEABB1' },
-    '& .MuiSvgIcon-root': { color: 'white' },
-  };
-
-  const menuProps = {
-    PaperProps: {
-      sx: {
-        bgcolor: 'black',
-        color: 'white',
-        '& .MuiMenuItem-root': {
-          color: 'white',
-          '&:hover': {
-            bgcolor: 'rgba(206, 171, 177, 0.1)',
-          },
-          '&.Mui-selected': {
-            bgcolor: 'rgba(206, 171, 177, 0.2)',
-          },
-        },
-      },
-    },
-  };
-
   return (
     <SlideInSidebar
       isOpen={isOpen}
@@ -214,17 +165,16 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
             </Alert>
           )}
 
-          <TextField
+          <CustomTextField
             label="Title"
             value={formData.title}
             onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
             required
             fullWidth
             variant="outlined"
-            sx={textFieldStyles}
           />
 
-          <TextField
+          <CustomTextField
             label="Description"
             value={formData.description}
             onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
@@ -232,7 +182,6 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
             rows={3}
             fullWidth
             variant="outlined"
-            sx={textFieldStyles}
           />
 
           <CustomDropdown
@@ -248,7 +197,7 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
             ]}
           />
 
-          <TextField
+          <CustomTextField
             label="Target Value"
             type="number"
             value={formData.target_value}
@@ -256,7 +205,6 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
             required
             fullWidth
             variant="outlined"
-            sx={textFieldStyles}
           />
 
           <CustomDateField
@@ -288,15 +236,13 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
           />
 
           {formData.goal_type === 'streak' && (
-            <TextField
+            <CustomTextField
               label="Target Streak (days)"
               type="number"
               value={formData.streak_target}
               onChange={(e) => setFormData(prev => ({ ...prev, streak_target: e.target.value }))}
               fullWidth
               variant="outlined"
-              inputProps={{ min: 1 }}
-              sx={textFieldStyles}
             />
           )}
 
@@ -311,7 +257,7 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
 
               <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.1)' }}>
                 <Stack spacing={2}>
-                  <TextField
+                  <CustomTextField
                     label="Theoretical Study Hours"
                     type="number"
                     value={formData.topic_hours_theoretical}
@@ -319,10 +265,9 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
                     fullWidth
                     variant="outlined"
                     inputProps={{ min: 0 }}
-                    sx={textFieldStyles}
                   />
 
-                  <TextField
+                  <CustomTextField
                     label="Practical Study Hours"
                     type="number"
                     value={formData.topic_hours_practical}
@@ -330,10 +275,9 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
                     fullWidth
                     variant="outlined"
                     inputProps={{ min: 0 }}
-                    sx={textFieldStyles}
                   />
 
-                  <TextField
+                  <CustomTextField
                     label="Problem Solving Hours"
                     type="number"
                     value={formData.topic_hours_problem_solving}
@@ -341,7 +285,6 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
                     fullWidth
                     variant="outlined"
                     inputProps={{ min: 0 }}
-                    sx={textFieldStyles}
                   />
                 </Stack>
               </Paper>

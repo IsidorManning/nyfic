@@ -3,16 +3,22 @@ import { useState, useEffect, useMemo } from 'react';
 import useNotionAuth from '@/lib/hooks/useNotionAuth';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import LoadingIndicator from '@/components/ui/LoadingIndicator';
-import { CustomDropdown } from '@/components/ui';
+import { CustomDropdown, CustomTextField } from '@/components/ui';
 import { Box, Typography, Button, Stack, Alert } from '@mui/material';
+import { useAuth } from '@/lib/AuthContext';
+import { useTopics } from '@/lib/hooks/useTopics';
 
 export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) {
   const { mappings, refreshMappings } = useNotionAuth();
+  const { user } = useAuth();
+  const { topics } = useTopics(user);
   const [databases, setDatabases] = useState([]);
   const [selectedDb, setSelectedDb] = useState('');
   const [properties, setProperties] = useState([]);
   const [frontProp, setFrontProp] = useState('');
   const [backProp, setBackProp] = useState('');
+  const [importTopic, setImportTopic] = useState('');
+  const [importTitle, setImportTitle] = useState('Notion import');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -95,7 +101,7 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
     }
   };
 
-  const importMapping = async (mapping) => {
+  const importMapping = async (mapping, topicId, setTitle) => {
     const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
     const fetchRes = await fetchWithAuth('/api/notion/fetch', {
       method: 'POST',
@@ -112,6 +118,8 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
         cards: fetchJson.cards,
         mapping_id: mapping.id,
         sync_cursor: fetchJson.sync_cursor,
+        topic_id: topicId,
+        set_title: setTitle,
       }),
     });
     const createJson = await createRes.json();
@@ -120,12 +128,21 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
   };
 
   const handleImport = async (mapping) => {
+    if (!importTopic) {
+      setMessage('Please select a topic before importing');
+      return;
+    }
+    if (!importTitle.trim()) {
+      setMessage('Please enter a title before importing');
+      return;
+    }
     setLoading(true);
     setMessage('');
     try {
-      const count = await importMapping(mapping);
+      const count = await importMapping(mapping, importTopic, importTitle.trim());
       await refreshMappings();
       setMessage(`Imported ${count} cards`);
+      setImportTitle('Notion import');
       if (onImported) await onImported();
     } catch (e) {
       setMessage(e.message);
@@ -146,17 +163,28 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
   };
 
   const handleResync = async (dbId) => {
+    if (!importTopic) {
+      setMessage('Please select a topic before importing');
+      return;
+    }
+    if (!importTitle.trim()) {
+      setMessage('Please enter a title before importing');
+      return;
+    }
     setLoading(true);
     setMessage('');
     try {
+      const baseTitle = importTitle.trim();
       const dbMappings = mappings.filter((m) => m.source_id === dbId);
       let total = 0;
       for (const m of dbMappings) {
-        const c = await importMapping(m);
+        const title = dbMappings.length > 1 ? `${baseTitle} (${m.front_prop} → ${m.back_prop})` : baseTitle;
+        const c = await importMapping(m, importTopic, title);
         total += c;
       }
       await refreshMappings();
       if (onImported) await onImported();
+      setImportTitle('Notion import');
       setMessage(`Synced ${total} cards`);
     } catch (e) {
       setMessage(e.message);
@@ -223,6 +251,23 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
                 </Button>
               </Box>
             )}
+          </Stack>
+
+          <Typography variant="subtitle1" className="text-primary" sx={{ mt: 4 }} gutterBottom>
+            Import Options
+          </Typography>
+          <Stack spacing={2} sx={{ mt: 2 }}>
+            <CustomTextField
+              label="Title"
+              value={importTitle}
+              onChange={(e) => setImportTitle(e.target.value)}
+            />
+            <CustomDropdown
+              label="Topic"
+              value={importTopic}
+              onChange={(e) => setImportTopic(e.target.value)}
+              options={topics.map((t) => ({ value: t.topic_id, label: t.name }))}
+            />
           </Stack>
 
           {Object.keys(grouped).length > 0 && (

@@ -205,8 +205,8 @@ export default function AnalyticsPage() {
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-white">Analytics</h1>
-          <p className="text-white mt-2">
-            Gain insights into your study patterns and optimize your learning journey
+          <p className="text-white/60 text-sm sm:text-base mt-2">
+            Gain insights into your study patterns and optimize your learning journey.
           </p>
         </div>
         <div className="space-y-4 bg-black">

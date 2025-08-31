@@ -12,6 +12,7 @@ import {
   IconButton,
 } from '@mui/material';
 import { IconArrowDown, IconTrash } from '@tabler/icons-react';
+import { CustomTextField, CustomButton } from '../ui';
 import {
   DndContext,
   closestCenter,
@@ -140,7 +141,7 @@ const SessionTodoSidebar = ({ isOpen, onClose, initialTodos = [], onChange }) =>
     >
       <div className="p-4">
         <div className="flex gap-2 mb-4">
-          <TextField
+          <CustomTextField
             label="New Task"
             value={newTask}
             onChange={(e) => setNewTask(e.target.value)}
@@ -149,30 +150,13 @@ const SessionTodoSidebar = ({ isOpen, onClose, initialTodos = [], onChange }) =>
             }}
             fullWidth
             size="medium"
-            sx={{
-              '& .MuiInputLabel-root': { color: 'text.pink' },
-              '& .MuiInputLabel-root.Mui-focused': { color: 'text.pink' },
-              '& .MuiOutlinedInput-root': {
-                color: 'text.pink',
-                '& fieldset': { borderColor: 'text.pink' },
-                '&:hover fieldset': { borderColor: 'text.pink' },
-                '&.Mui-focused fieldset': { borderColor: 'text.pink' },
-              },
-            }}
           />
-          <Button
+          <CustomButton
             variant="contained"
             onClick={handleAdd}
-            sx={{
-              py: 1.5,
-              px: 3,
-              bgcolor: 'text.pink',
-              color: 'text.black',
-              '&:hover': { bgcolor: 'text.pink', opacity: 0.9 },
-            }}
           >
             Add
-          </Button>
+          </CustomButton>
         </div>
         <DndContext
           sensors={sensors}

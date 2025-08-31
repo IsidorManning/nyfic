@@ -17,6 +17,7 @@ import { IconTrash, IconPlus } from '@tabler/icons-react';
 import CustomDropdown from '@/components/ui/CustomDropdown';
 import LimitMessage from '../LimitMessage';
 import { LoadingIndicator } from '@/components/ui';
+import CustomTextField from '@/components/ui/CustomTextField';
 
 const FlashcardSetSidebar = ({
   isOpen,
@@ -120,24 +121,13 @@ const FlashcardSetSidebar = ({
         {error && (
           <Typography color="error">{error}</Typography>
         )}
-        <TextField
+        <CustomTextField
           label="Title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           fullWidth
           sx={{
             'marginBottom': 2,
-            '& .MuiOutlinedInput-root': {
-              '& fieldset': { borderColor: '#CEABB1' },
-              '&:hover fieldset': { borderColor: '#CEABB1' },
-              '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-              bgcolor: 'black',
-            },
-            '& .MuiInputLabel-root': {
-              color: 'white',
-              '&.Mui-focused': { color: '#CEABB1' },
-            },
-            '& .MuiInputBase-input': { color: 'white' },
           }}
         />
         <FormControl fullWidth>
@@ -154,7 +144,7 @@ const FlashcardSetSidebar = ({
         </FormControl>
         {allowAIGeneration && !initialSet && (
           <>
-            <TextField
+            <CustomTextField
               label="Number of Flashcards"
               type="number"
               value={numCards}
@@ -162,17 +152,6 @@ const FlashcardSetSidebar = ({
               fullWidth
               sx={{
                 marginBottom: 2,
-                '& .MuiOutlinedInput-root': {
-                  '& fieldset': { borderColor: '#CEABB1' },
-                  '&:hover fieldset': { borderColor: '#CEABB1' },
-                  '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-                  bgcolor: 'black',
-                },
-                '& .MuiInputLabel-root': {
-                  color: 'white',
-                  '&.Mui-focused': { color: '#CEABB1' },
-                },
-                '& .MuiInputBase-input': { color: 'white' },
               }}
             />
             <FormControl fullWidth>
@@ -190,7 +169,7 @@ const FlashcardSetSidebar = ({
                 sx={{ marginBottom: 2 }}
               />
             </FormControl>
-            <TextField
+            <CustomTextField
               label="Custom Prompt"
               value={customPrompt}
               onChange={(e) => setCustomPrompt(e.target.value)}
@@ -198,17 +177,6 @@ const FlashcardSetSidebar = ({
               multiline
               sx={{
                 marginBottom: 2,
-                '& .MuiOutlinedInput-root': {
-                  '& fieldset': { borderColor: '#CEABB1' },
-                  '&:hover fieldset': { borderColor: '#CEABB1' },
-                  '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-                  bgcolor: 'black',
-                },
-                '& .MuiInputLabel-root': {
-                  color: 'white',
-                  '&.Mui-focused': { color: '#CEABB1' },
-                },
-                '& .MuiInputBase-input': { color: 'white' },
               }}
             />
             <FormControlLabel
@@ -233,45 +201,19 @@ const FlashcardSetSidebar = ({
             {cards.map((card, idx) => (
               <Stack key={card.id || idx} direction="row" spacing={1} alignItems="center">
                 <div className="flex-1 space-y-1">
-                  <TextField
+                  <CustomTextField
                     label="Question"
                     value={card.question}
                     onChange={(e) => updateCard(idx, 'question', e.target.value)}
                     fullWidth
                     multiline
-                    sx={{
-                      '& .MuiOutlinedInput-root': {
-                        '& fieldset': { borderColor: '#CEABB1' },
-                        '&:hover fieldset': { borderColor: '#CEABB1' },
-                        '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-                        bgcolor: 'black',
-                      },
-                      '& .MuiInputLabel-root': {
-                        color: 'white',
-                        '&.Mui-focused': { color: '#CEABB1' },
-                      },
-                      '& .MuiInputBase-input': { color: 'white' },
-                    }}
                   />
-                  <TextField
+                  <CustomTextField
                     label="Answer"
                     value={card.answer}
                     onChange={(e) => updateCard(idx, 'answer', e.target.value)}
                     fullWidth
                     multiline
-                    sx={{
-                      '& .MuiOutlinedInput-root': {
-                        '& fieldset': { borderColor: '#CEABB1' },
-                        '&:hover fieldset': { borderColor: '#CEABB1' },
-                        '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-                        bgcolor: 'black',
-                      },
-                      '& .MuiInputLabel-root': {
-                        color: 'white',
-                        '&.Mui-focused': { color: '#CEABB1' },
-                      },
-                      '& .MuiInputBase-input': { color: 'white' },
-                    }}
                   />
                 </div>
                 <IconButton onClick={() => removeCard(idx)} sx={{ color: 'red' }}>

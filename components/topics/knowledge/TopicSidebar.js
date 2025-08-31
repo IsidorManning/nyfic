@@ -8,7 +8,7 @@ import {
   TextField,
   FormControl,
 } from '@mui/material';
-import { CustomButton, CustomDropdown, CustomDateField } from '@/components/ui';
+import { CustomButton, CustomDropdown, CustomDateField, CustomTextField } from '@/components/ui';
 import FieldSelector from './FieldSelector';
 import KnowledgeAspect from './KnowledgeAspect';
 import ResourceItem from './ResourceItem';
@@ -89,37 +89,16 @@ const TopicSidebar = ({ isOpen, onClose, onSave, error }) => {
         ref={formRef}
       >
         <Stack spacing={3}>
-          <TextField
+          <CustomTextField
             label="Topic Name"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             required
             fullWidth
             variant="outlined"
-            sx={{
-              '& .MuiOutlinedInput-root': {
-                '& fieldset': { borderColor: '#CEABB1' },
-                '&:hover fieldset': { borderColor: '#CEABB1' },
-                '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-                bgcolor: 'black',
-              },
-              '& .MuiInputLabel-root': {
-                color: 'white',
-                '&.Mui-focused': {
-                  color: '#CEABB1',
-                },
-                '&.MuiFormLabel-filled': {
-                  color: 'white',
-                },
-              },
-              '& .MuiInputBase-input': { color: 'white' },
-              '& .MuiInputLabel-shrink': {
-                bgcolor: 'transparent',
-              },
-            }}
           />
 
-          <TextField
+          <CustomTextField
             label="Description"
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -127,27 +106,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave, error }) => {
             rows={3}
             fullWidth
             variant="outlined"
-            sx={{
-              '& .MuiOutlinedInput-root': {
-                '& fieldset': { borderColor: '#CEABB1' },
-                '&:hover fieldset': { borderColor: '#CEABB1' },
-                '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-                bgcolor: 'black',
-              },
-              '& .MuiInputLabel-root': {
-                color: 'white',
-                '&.Mui-focused': {
-                  color: '#CEABB1',
-                },
-                '&.MuiFormLabel-filled': {
-                  color: 'white',
-                },
-              },
-              '& .MuiInputBase-input': { color: 'white' },
-              '& .MuiInputLabel-shrink': {
-                bgcolor: 'transparent',
-              },
-            }}
+
           />
 
           <FormControl fullWidth>
@@ -217,41 +176,20 @@ const TopicSidebar = ({ isOpen, onClose, onSave, error }) => {
                 />
               ))}
               <Stack direction="row" spacing={2}>
-                <TextField
+                <CustomTextField
                   placeholder="Resource title"
                   value={newResource.title}
                   onChange={(e) => setNewResource({ ...newResource, title: e.target.value })}
                   fullWidth
                   variant="outlined"
                   size="small"
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      '& fieldset': { borderColor: '#CEABB1' },
-                      '&:hover fieldset': { borderColor: '#CEABB1' },
-                      '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-                      bgcolor: 'black',
-                    },
-                    '& .MuiInputLabel-root': {
-                      color: 'white',
-                      '&.Mui-focused': {
-                        color: '#CEABB1',
-                      },
-                      '&.MuiFormLabel-filled': {
-                        color: 'white',
-                      },
-                    },
-                    '& .MuiInputBase-input': { color: 'white' },
-                    '& .MuiInputLabel-shrink': {
-                      bgcolor: 'transparent',
-                    },
-                  }}
                 />
                 <CustomDropdown
+                  label="Type"
                   value={newResource.type}
                   onChange={(e) => setNewResource({ ...newResource, type: e.target.value })}
                   size="small"
                   options={[
-                    { value: '', label: 'Type' },
                     { value: 'Book', label: 'Book' },
                     { value: 'Course', label: 'Course' },
                     { value: 'Paper', label: 'Paper' },
@@ -265,7 +203,7 @@ const TopicSidebar = ({ isOpen, onClose, onSave, error }) => {
             </Stack>
           </Paper>
 
-          <TextField
+          <CustomTextField
             label="Notes"
             value={formData.notes}
             onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -273,28 +211,6 @@ const TopicSidebar = ({ isOpen, onClose, onSave, error }) => {
             rows={3}
             fullWidth
             variant="outlined"
-            placeholder="Add any notes about this topic..."
-            sx={{
-              '& .MuiOutlinedInput-root': {
-                '& fieldset': { borderColor: '#CEABB1' },
-                '&:hover fieldset': { borderColor: '#CEABB1' },
-                '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-                bgcolor: 'black',
-              },
-              '& .MuiInputLabel-root': {
-                color: 'white',
-                '&.Mui-focused': {
-                  color: '#CEABB1',
-                },
-                '&.MuiFormLabel-filled': {
-                  color: 'white',
-                },
-              },
-              '& .MuiInputBase-input': { color: 'white' },
-              '& .MuiInputLabel-shrink': {
-                bgcolor: 'transparent',
-              },
-            }}
           />
 
           <CustomButton type="submit" fullWidth sx={{ py: 1.5, bgcolor: '#CEABB1', color: 'black' }} disabled={saving}>

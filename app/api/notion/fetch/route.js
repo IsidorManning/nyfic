@@ -89,7 +89,12 @@ export async function POST(req) {
     const rows = [];
 
     const filter = mapping.last_synced_at
-      ? { filter: { property: 'last_edited_time', last_edited_time: { after: mapping.last_synced_at } } }
+      ? {
+        filter: {
+          timestamp: 'last_edited_time',
+          last_edited_time: { after: mapping.last_synced_at }
+        }
+      }
       : {};
     let maxEdited = mapping.last_synced_at;
 
