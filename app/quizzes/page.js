@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from 'react';
 import { Grid, Card, CardContent, CardActions, IconButton, Button, Typography } from '@mui/material';
-import { IconPlus, IconTrash, IconSparkles } from '@tabler/icons-react';
+import { IconPlus, IconTrash, IconSparkles, IconBrandNotion } from '@tabler/icons-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import AverageScoreChart from '@/components/quizzes/AverageScoreChart';
 import SetDistributionChart from '@/components/quizzes/SetDistributionChart';
@@ -16,6 +16,7 @@ import useFlashcards from '@/lib/hooks/useFlashcards';
 import CustomTooltip from '@/components/CustomTooltip';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 import { supabase } from '@/lib/supabaseClient';
+import NotionFlashcardSidebar from '@/components/notion/NotionFlashcardSidebar';
 
 export default function QuizzesPage() {
   const { user } = useAuth();
@@ -27,6 +28,7 @@ export default function QuizzesPage() {
   const [materialForGen, setMaterialForGen] = useState(null);
   const [aiGenMode, setAiGenMode] = useState(false);
   const [setToDelete, setSetToDelete] = useState(null);
+  const [notionOpen, setNotionOpen] = useState(false);
   const { sets, quizAttempts, addSet, editSet, removeSet, loadSets, addCard, editCard, removeCard, loadCards } = useFlashcards(user);
 
   const loadMaterials = async () => {
@@ -145,6 +147,11 @@ export default function QuizzesPage() {
               <CustomTooltip title="Generate with AI">
                 <IconButton onClick={() => { setAiGenMode(true); setSetSidebarOpen(true); }} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
                   <IconSparkles size={24} />
+                </IconButton>
+              </CustomTooltip>
+              <CustomTooltip title="Import from Notion">
+                <IconButton onClick={() => setNotionOpen(true)} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
+                  <IconBrandNotion size={24} />
                 </IconButton>
               </CustomTooltip>
             </div>
@@ -277,6 +284,11 @@ export default function QuizzesPage() {
           setSetSidebarOpen(false);
           setEditingSet(null);
         }}
+      />
+      <NotionFlashcardSidebar
+        isOpen={notionOpen}
+        onClose={() => setNotionOpen(false)}
+        onImported={loadSets}
       />
       <ConfirmDialog
         isOpen={Boolean(setToDelete)}

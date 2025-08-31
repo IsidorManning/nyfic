@@ -8,6 +8,7 @@ import {
   useMediaQuery,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
+import { IconCheck } from "@tabler/icons-react";
 
 const CustomDropdown = ({
   label,
@@ -19,7 +20,7 @@ const CustomDropdown = ({
   ...props
 }) => {
   const theme = useTheme();
-  const isXs = useMediaQuery(theme.breakpoints.down("sm")); // <600px
+  const isXs = useMediaQuery(theme.breakpoints.down("sm"));
   const compact = autoCompact && isXs;
 
   return (
@@ -41,7 +42,6 @@ const CustomDropdown = ({
         value={value}
         onChange={onChange}
         label={label}
-        displayEmpty
         {...props}
         sx={{
           color: "white",
@@ -52,8 +52,8 @@ const CustomDropdown = ({
             py: { xs: 0.75, sm: 1, md: 1.25 },
             px: { xs: 1, sm: 1.25, md: 1.5 },
           },
-          "& .MuiOutlinedInput-notchedOutline": { borderColor: "#CEABB1" },
-          "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#CEABB1" },
+          "& .MuiOutlinedInput-notchedOutline": { borderColor: "#2a2a2a" },
+          "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#4a4a4a" },
           "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
             borderColor: "#CEABB1",
           },
@@ -70,42 +70,70 @@ const CustomDropdown = ({
             sx: {
               bgcolor: "black",
               color: "white",
-              border: "1px solid #2a2a2a",
-              boxShadow: 4,
+              border: "1px solid #1e1e1e",
+              boxShadow: 6,
+              borderRadius: 2,
+              // inner padding so we can show gutters
+              p: 0.5,
               width: { xs: "100%", sm: "auto" },
               maxHeight: { xs: 240, sm: 320 },
-              "& .MuiMenuItem-root": {
-                minHeight: compact ? 36 : 48,
-                py: compact ? 0.5 : 1,
-                fontSize: { xs: 12, sm: 14, md: 14 },
-                lineHeight: 1.25,
-                color: "white",
-                border: "1px solid #818181ff",
-                borderRadius: 0,
-                transition: "background-color 0.2s ease",
-                "&:hover": { bgcolor: "rgba(206, 171, 177, 0.1)" },
-                "&.Mui-selected": { bgcolor: "rgba(206, 171, 177, 0.2)" },
-              },
             },
           },
           MenuListProps: {
             dense: compact,
+            sx: {
+              // vertical gutters (space between items) instead of borders
+              display: "flex",
+              flexDirection: "column",
+              gap: 0.5, // 4px
+              p: 0,     // already padded via PaperProps
+            },
           },
+        }}
+        renderValue={(selected) => {
+          const current =
+            options.find((o) => (o?.value ?? o) === selected) ?? selected;
+          return typeof current === "object" ? current.label : String(current);
         }}
       >
         {options.map((opt) => {
           const val = (opt && opt.value) ?? opt;
           const labelText = (opt && opt.label) ?? String(opt);
+          const selected = value === val;
+
           return (
             <MenuItem
               key={String(val)}
               value={val}
               sx={{
-                border: "1px solid #818181ff",
-                borderRadius: 1,
-                transition: "margin 0.2s ease-in-out",
+                // "card-like" chip; no borders, uses elevation + subtle bg
+                borderRadius: 1.5,
+                bgcolor: "rgba(255,255,255,0.035)",
+                minHeight: compact ? 36 : 44,
+                py: compact ? 0.5 : 0.75,
+                px: 1,
+                fontSize: { xs: 12, sm: 14, md: 14 },
+                lineHeight: 1.25,
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                // very soft inset hairline to keep shape crisp on OLED blacks
+                boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.04)",
+                transition: "background-color 120ms ease, transform 80ms ease",
+                "&:hover": {
+                  bgcolor: "rgba(206,171,177,0.10)",
+                },
+                "&.Mui-selected": {
+                  bgcolor: "rgba(206,171,177,0.18)",
+                  "&:hover": { bgcolor: "rgba(206,171,177,0.22)" },
+                },
+                // tiny press feedback (optional)
+                "&:active": { transform: "translateY(1px)" },
               }}
             >
+              {selected && (
+                <IconCheck fontSize="small" sx={{ opacity: 0.9 }} />
+              )}
               {labelText}
             </MenuItem>
           );

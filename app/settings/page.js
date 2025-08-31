@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import useNotionAuth from '@/lib/hooks/useNotionAuth';
-import FieldMapper from '@/components/notion/FieldMapper';
 import {
   TextField,
   Button,
@@ -17,10 +16,6 @@ import {
   Stack,
   Switch,
   FormControlLabel,
-  MenuItem,
-  Select,
-  FormControl,
-  InputLabel,
 } from '@mui/material';
 import {
   IconUser,
@@ -29,6 +24,7 @@ import {
   IconTrash,
   IconEye,
   IconEyeOff,
+  IconBrandNotion,
 } from '@tabler/icons-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import UpgradeButton from '@/components/UpgradeButton';
@@ -137,6 +133,7 @@ export default function SettingsPage() {
     try {
       await connectNotion(notionToken);
       setNotionToken('');
+      setNotionMessage('Connected! Head over to the Quiz page to import from Notion.');
     } catch (err) {
       setNotionMessage(err.message);
     } finally {
@@ -743,6 +740,7 @@ export default function SettingsPage() {
         >
           <Typography variant="h6" className="text-pink" gutterBottom>
             Notion Integration
+            <IconBrandNotion className="inline-block ml-2 text-pink mb-1" size={24} />
           </Typography>
           {notionCredential ? (
             <Box>
@@ -762,12 +760,17 @@ export default function SettingsPage() {
               >
                 Disconnect
               </Button>
-              <FieldMapper />
+              {!notionCredential && notionMessage && (
+                <Alert severity="success" sx={{ mt: 2 }}>
+                  {notionMessage}
+                </Alert>
+              )}
             </Box>
           ) : (
             <Box component="form" onSubmit={handleNotionConnect}
               sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
             >
+
               <CustomTextField
                 label="Notion token (Internal Integration Secret)"
                 size="small"
