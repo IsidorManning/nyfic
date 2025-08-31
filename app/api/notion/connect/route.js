@@ -59,8 +59,14 @@ export async function POST(req) {
     const notion = new Client({ auth: accessToken });
     if (!meta.id) {
       // When a raw token is provided we still need workspace identifiers.
-      const info = await notion.users.me({});
-      meta = { id: info.workspace_id, name: info.workspace_name, bot_id: info.bot_id };
+      const info = await notion.users.me();
+      // The response nests workspace details under the `bot` key for integration
+      // tokens. Normalize these fields so we store meaningful metadata.
+      meta = {
+        id: info.bot?.workspace_id || info.workspace_id || null,
+        name: info.bot?.workspace_name || info.workspace_name || null,
+        bot_id: info.id,
+      };
     }
 
     // Save credential in Supabase, encrypting the token via notionUtils.

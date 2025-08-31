@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { useAIPanel } from '@/lib/AIPanelContext';
 import MarkdownRenderer from '@/components/ai/MarkdownRenderer';

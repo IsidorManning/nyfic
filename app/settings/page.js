@@ -60,6 +60,18 @@ export default function SettingsPage() {
   const [notionMessage, setNotionMessage] = useState(''); // status/error message
   const [notionLoading, setNotionLoading] = useState(false); // loading spinner for connect/disconnect
 
+  const oauthUrl = (() => {
+    if (!process.env.NOTION_AUTH_URL || !process.env.NOTION_CLIENT_ID) return null;
+    try {
+      const url = new URL(process.env.NOTION_AUTH_URL);
+      url.searchParams.set('client_id', process.env.NOTION_CLIENT_ID);
+      url.searchParams.set('response_type', 'code');
+      return url.toString();
+    } catch {
+      return null;
+    }
+  })();
+
   useEffect(() => {
     if (user) {
       setUsername(user.user_metadata?.username || user.user_metadata?.full_name || '');
@@ -186,30 +198,6 @@ export default function SettingsPage() {
         type: 'error',
         text: 'Failed to update AI data consent. Please try again.',
       });
-    }
-  };
-
-  const handleTimezoneChange = async (e) => {
-    const tz = e.target.value;
-    setTimezone(tz);
-    localStorage.setItem('timezone', tz);
-    try {
-      const { error } = await supabase
-        .from('user_settings')
-        .upsert(
-          {
-            user_id: user.id,
-            timezone: tz,
-          },
-          {
-            onConflict: 'user_id',
-            ignoreDuplicates: false,
-          }
-        );
-      if (error) throw error;
-    } catch (error) {
-      console.error('Error updating timezone:', error);
-      setMessage({ type: 'error', text: 'Failed to update timezone.' });
     }
   };
 
@@ -789,27 +777,24 @@ export default function SettingsPage() {
                 onChange={(e) => setNotionToken(e.target.value)}
                 sx={{ mt: 1 }}
               />
-              {process.env.NOTION_AUTH_URL && process.env.NOTION_CLIENT_ID && (
-                <Button
-                  type="submit"
-                  variant="outlined"
-                  disabled={loading}
-                  sx={{
+              <Button
+                type="submit"
+                variant="outlined"
+                disabled={notionLoading}
+                sx={{
+                  bgcolor: 'var(--color-pink)',
+                  color: 'var(--color-black)',
+                  '&:hover': {
                     bgcolor: 'var(--color-pink)',
-                    color: 'var(--color-black)',
-                    '&:hover': {
-                      bgcolor: 'var(--color-pink)',
-                      opacity: 0.9,
-                      transform: 'scale(1.02)',
-                    },
-                    transition: 'all 0.2s ease-in-out',
-                  }}
-                  component="a"
-                  href={`${process.env.NOTION_AUTH_URL}?client_id=${process.env.NOTION_CLIENT_ID}&response_type=code`}
-                >
-                  Connect with Notion
-                </Button>
-              )}
+                    opacity: 0.9,
+                    transform: 'scale(1.02)',
+                  },
+                  transition: 'all 0.2s ease-in-out',
+                  alignSelf: 'flex-start',
+                }}
+              >
+                Connect
+              </Button>
             </Box>
           )}
           <Typography variant="body2" className="text-secondary" sx={{ mt: 2 }}>

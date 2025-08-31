@@ -20,8 +20,10 @@ export async function GET(req) {
   try {
     // Query Notion's search endpoint for databases accessible by this token.
     const notion = new Client({ auth: cred.access_token });
-    const search = await notion.search({ filter: { property: 'object', value: 'database' } });
-
+    const search = await notion.search({
+      filter: { property: 'object', value: 'database' },
+      page_size: 100,
+    });
     // Map results to a lightweight shape for the client.
     const databases = search.results.map((db) => ({
       id: db.id,
