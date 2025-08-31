@@ -53,11 +53,11 @@ const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
       >
         <IconTools
           size={20}
-          className={`ml-2 ${isOpen ? 'opacity-0' : 'opacity-100'} transition-opacity`}
+          className={`absolute ${isOpen ? 'opacity-0' : 'opacity-100'} transition-all`}
         />
         <IconChevronDown
           size={20}
-          className={` mr-[-60] transition-transform rotate-270 ${isOpen ? '!rotate-90 opacity-100' : 'opacity-0'} cursor-pointer`}
+          className={`absolute  transition-all rotate-270 ${isOpen ? '!rotate-90 opacity-100' : 'opacity-0'} cursor-pointer`}
         />
       </button>
       <AnimatePresence>
@@ -68,7 +68,7 @@ const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
             animate="open"
             exit="closed"
             variants={containerVariants}
-            className="absolute left-full top-0 flex flex-row items-center gap-1 bg-black p-1 rounded-xl"
+            className="absolute left-full top-0 flex flex-row items-center gap-1 py-1 rounded-xl"
             style={{ color: timerFontColor }}
           >
             {items.map((item, idx) => {
@@ -80,7 +80,7 @@ const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
                     <motion.div variants={itemVariants}>
                       <Link
                         href={item.href}
-                        className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-black/70 transition-colors cursor-pointer"
+                        className="w-10 h-10 flex items-center justify-center rounded-md transition-colors cursor-pointer"
                       >
                         <Icon size={20} />
                       </Link>
@@ -94,7 +94,7 @@ const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
                   <motion.div variants={itemVariants}>
                     <button
                       onClick={item.onClick}
-                      className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-black/70 transition-colors cursor-pointer"
+                      className="w-10 h-10 flex items-center justify-center rounded-md transition-colors cursor-pointer"
                     >
                       <Icon size={20} />
                     </button>

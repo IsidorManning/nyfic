@@ -11,7 +11,7 @@ const QuickAddButtons = ({ times, onAdd }) => {
         <CustomButton
           key={value}
           onClick={() => onAdd(value)}
-          sx={{ px: 2, py: 1, border: "transparent", color: timerFontColor }}
+          sx={{ px: 2, py: 1, backgroundColor: "transparent", border: "transparent", color: timerFontColor }}
         >
           {label}
         </CustomButton>

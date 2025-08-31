@@ -30,7 +30,7 @@ import Image from 'next/image';
 import CustomTooltip from '@/components/CustomTooltip';
 import { motion } from 'framer-motion';
 import UpgradeButton from './UpgradeButton';
-import Popup from './Popup';
+import InlinePopup from './InlinePopup';
 import NewPing from './NewPing';
 
 const Navbar = () => {
@@ -227,7 +227,7 @@ const Navbar = () => {
         </CustomTooltip>
         {item.new && <NewPing />}
         {isFeedback && (
-          <Popup
+          <InlinePopup
             isVisible={showFeedbackPopup}
             onClose={() => setShowFeedbackPopup(false)}
             duration={5000}
@@ -236,8 +236,8 @@ const Navbar = () => {
             arrow='up'
           >
             <p className='text-[14px]'
-            >Send in your thoughts or ideas and I&apos;ll implement them!</p>
-          </Popup>
+            >Send in your thoughts or ideas!</p>
+          </InlinePopup>
         )}
       </div>
     );

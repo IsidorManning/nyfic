@@ -13,6 +13,8 @@ import {
   IconArrowsMinimize,
   IconBrush,
 } from '@tabler/icons-react';
+import { IconButton } from '@mui/material';
+import { CustomButton } from '@/components/ui';
 import { useTimerContext } from '@/lib/TimerContext';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -25,14 +27,13 @@ import QuickAddButtons from '@/components/sessions/QuickAddButtons';
 import PresetsPanel from '@/components/sessions/PresetsPanel';
 import TopicPanel from '@/components/sessions/TopicPanel';
 import CustomTooltip from '@/components/CustomTooltip';
-import Popup from '@/components/Popup';
+import InlinePopup from '@/components/InlinePopup';
 import AnalysisLink from '@/components/UnderlineLink';
 import SessionNotesSidebar from '@/components/sessions/SessionNotesSidebar';
 import SessionTodoSidebar from '@/components/sessions/SessionTodoSidebar';
 import SessionToolsMenu from '@/components/sessions/SessionToolsMenu';
-import SessionBackground from '@/components/sessions/SessionBackground';
-import SessionBackgroundSidebar from '@/components/sessions/SessionBackgroundSidebar';
-import { CustomButton } from '@/components/ui';
+import TimerBackground from '@/components/sessions/TimerBackground';
+import TimerCustomizationSidebar from '@/components/sessions/TimerCustomizationSidebar';
 
 const Timer = ({ initialDuration, initialTopic }) => {
   const { user } = useAuth();
@@ -57,14 +58,13 @@ const Timer = ({ initialDuration, initialTopic }) => {
     addTime,
     addStudyTime,
     activeSessionId,
-    selectedBackground,
-    setDefaultBackground,
+    timerBackground,
     timerFontColor,
     timerBgColor,
+    timerBgOpacity,
+    timerBgRadius,
+    timerBgEnabled,
   } = useTimerContext();
-
-
-  console.log(selectedBackground)
 
   const [isEditing, setIsEditing] = useState(false);
   const [inputTime, setInputTime] = useState('');
@@ -84,7 +84,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
   const [showTodoSidebar, setShowTodoSidebar] = useState(false);
   const [sessionTodos, setSessionTodos] = useState([])
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [showBackgroundSidebar, setShowBackgroundSidebar] = useState(false);
+  const [showCustomizationSidebar, setShowCustomizationSidebar] = useState(false);
 
   const presets = [
     { label: '30 minutes', value: 30 * 60 },
@@ -99,6 +99,16 @@ const Timer = ({ initialDuration, initialTopic }) => {
     { label: '+20m', value: 20 * 60 },
     { label: '+40m', value: 40 * 60 },
   ];
+
+  const hexToRgba = (hex, opacity) => {
+    if (!hex) return 'transparent';
+    const trimmed = hex.replace('#', '');
+    const bigint = parseInt(trimmed, 16);
+    const r = (bigint >> 16) & 255;
+    const g = (bigint >> 8) & 255;
+    const b = bigint & 255;
+    return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+  };
 
   useEffect(() => {
     if (!activeSessionId) {
@@ -457,30 +467,39 @@ const Timer = ({ initialDuration, initialTopic }) => {
 
   return (
     <div className="pb-16 min-h-screen flex items-center flex-col bg-black justify-center mt-[-20px] relative">
-      <div className="flex items-center z-[1]">
-        <CustomTooltip title="Customize Your Study Sessions" alignment="bottom" >
-          <CustomButton
-            onClick={() => setShowBackgroundSidebar(true)}
-            className="!border-none !bg-transparent !min-w-[0px]"
-            sx={{ color: timerFontColor }}
-          >
-            <IconBrush size={24} />
-          </CustomButton>
-        </CustomTooltip>
-        <CustomButton
-          onClick={toggleFullscreen}
-          className="!border-none !bg-transparent !min-w-[0px]"
-          sx={{ color: timerFontColor }}
-        >
-          {isFullscreen ? <IconArrowsMinimize size={24} /> : <IconArrowsMaximize size={24} />}
-        </CustomButton>
-      </div>
-      <SessionBackground type={selectedBackground?.type} src={selectedBackground?.src} />
-      <div className="w-full max-w-2xl px-6">
+      <TimerBackground type={timerBackground?.type} src={timerBackground?.src} />
+      <div className="w-full max-w-2xl px-6 z-[2] py-8">
         <div
-          className="flex flex-col items-center rounded-3xl"
-          style={{ backgroundColor: timerBgColor, color: timerFontColor }}
+          className="relative flex flex-col items-center rounded-3xl py-8 opacity-[1.0]"
         >
+          {timerBgEnabled && (
+            <div
+              className="absolute inset-0"
+              style={{
+                backgroundColor: hexToRgba(timerBgColor, timerBgOpacity),
+                borderRadius: `${timerBgRadius}px`,
+              }}
+            />
+          )}
+          <div className="flex items-center z-[1]">
+
+            <CustomTooltip title="Customize Your Study Sessions" alignment="bottom" >
+              <CustomButton
+                onClick={() => setShowCustomizationSidebar(true)}
+                className="!border-none !bg-transparent !min-w-[0px]"
+                sx={{ color: timerFontColor }}
+              >
+                <IconBrush size={24} />
+              </CustomButton>
+            </CustomTooltip>
+            <CustomButton
+              onClick={toggleFullscreen}
+              className="!border-none !bg-transparent !min-w-[0px]"
+              sx={{ color: timerFontColor }}
+            >
+              {isFullscreen ? <IconArrowsMinimize size={24} /> : <IconArrowsMaximize size={24} />}
+            </CustomButton>
+          </div>
           <div className="mb-4 text-center">
             <h2 className="text-2xl font-bold">
               {isPomodoro
@@ -507,13 +526,13 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   value={inputTime}
                   onChange={handleInputChange}
                   className="h-[100px] w-full appearance-none bg-transparent text-center text-[50px] font-bold focus:outline-none sm:text-[70px] md:text-[80px] xl:text-[100px]"
+                  style={{ color: timerFontColor }}
                   placeholder="0:00:00"
                   autoFocus
-                  style={{ color: timerFontColor }}
                 />
                 <button
                   type="submit"
-                  className="cursor-pointer transition-all duration-200 ease-in-out hover:scale-105"
+                  className="text-[50px] font-bold sm:text-[70px] md:text-[80px] xl:text-[100px]"
                   style={{ color: timerFontColor }}
                 >
                   Press Enter to confirm
@@ -527,7 +546,6 @@ const Timer = ({ initialDuration, initialTopic }) => {
               />
             )}
           </div>
-
           <div className="flex flex-col items-center gap-4 z-[30]">
             {!isBreak && !isPomodoro && (
               <QuickAddButtons
@@ -555,7 +573,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                       }
                       alignLeft
                     />
-                    <Popup
+                    <InlinePopup
                       isVisible={showTopicReminder}
                       onClose={() => setShowTopicReminder(false)}
                       duration={5000}
@@ -576,7 +594,7 @@ const Timer = ({ initialDuration, initialTopic }) => {
                           <span className="mt-1 text-xs" style={{ color: timerFontColor, opacity: 0.6 }}>Add some topics!</span>
                         </div>
                       )}
-                    </Popup>
+                    </InlinePopup>
                     <SessionSettingsButton
                       icon={IconBook}
                       showPanel={showTopicSelector}
@@ -600,19 +618,32 @@ const Timer = ({ initialDuration, initialTopic }) => {
               {!isBreak && !isPomodoro && (
                 <div>
                   {!isRunning ? (
-                    <button
+                    <IconButton
                       onClick={handlePlayButtonClick}
-                      className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
-                    >
+                      sx={{
+                        width: 48,
+                        height: 48,
+                        bgcolor: '#CEABB1',
+                        color: timerFontColor,
+                        transition: 'background-color 0.3s, transform 0.3s',
+                        '&:hover': { scale: 1.05, bgcolor: '#CEABB1' },
+                      }}                    >
                       <IconPlayerPlay size={24} style={{ color: timerFontColor }} />
-                    </button>
+                    </IconButton>
                   ) : (
-                    <button
+                    <IconButton
                       onClick={handlePause}
-                      className="w-12 h-12 rounded-full bg-gradient-to-r from-[#CEABB1] to-[#7DCEA0] hover:opacity-90 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
+                      sx={{
+                        width: 48,
+                        height: 48,
+                        bgcolor: '#CEABB1',
+                        color: timerFontColor,
+                        transition: 'background-color 0.3s, transform 0.3s',
+                        '&:hover': { scale: 1.05, bgcolor: '#CEABB1' },
+                      }}
                     >
                       <IconPlayerPause size={24} style={{ color: timerFontColor }} />
-                    </button>
+                    </IconButton>
                   )}
                 </div>
               )}
@@ -655,13 +686,20 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   </motion.div>
                 )}
               </AnimatePresence>
-              <button
+
+              <IconButton
                 onClick={handleExit}
-                className="w-12 h-12 rounded-full bg-red-600 hover:bg-red-700 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center"
-                style={{ color: timerFontColor }}
+                sx={{
+                  width: 48,
+                  height: 48,
+                  bgcolor: '#F44336',
+                  color: timerFontColor,
+                  transition: 'background-color 0.3s, transform 0.3s',
+                  '&:hover': { scale: 1.05, bgcolor: '#F44336' },
+                }}
               >
                 <IconX size={24} />
-              </button>
+              </IconButton>
             </div>
           </div>
         </div>
@@ -701,12 +739,10 @@ const Timer = ({ initialDuration, initialTopic }) => {
         onChange={handleTodosChange}
       />
 
-      <SessionBackgroundSidebar
-        isOpen={showBackgroundSidebar}
-        onClose={() => setShowBackgroundSidebar(false)}
-        onSelect={setDefaultBackground}
+      <TimerCustomizationSidebar
+        isOpen={showCustomizationSidebar}
+        onClose={() => setShowCustomizationSidebar(false)}
       />
-
     </div>
   );
 };

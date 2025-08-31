@@ -3,9 +3,9 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const AnimatedTimerText = ({ timeString, className = "" }) => {
+const AnimatedTimerText = ({ timeString, className = "", style }) => {
   return (
-    <span className={`${className} inline-flex`}>
+    <span className={`${className} inline-flex`} style={style}>
       {timeString.split("").map((char, idx) => {
         if (char === ":") {
           return (

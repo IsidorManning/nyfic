@@ -14,7 +14,6 @@ const CustomButton = ({ sx = {}, ...props }) => (
       textTransform: 'none',
       transition: 'all 0.2s ease-in-out',
       '&:hover': {
-        bgcolor: '#151515',
         borderColor: '#CEABB1',
         boxShadow: 'none',
         transform: 'scale(1.03)',
