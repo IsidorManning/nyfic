@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IconTrophy, IconX } from '@tabler/icons-react';
-import { IconButton, Button, Stack } from '@mui/material';
+import { IconButton, Stack } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
@@ -52,13 +52,6 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
     setSaving(true);
     const updates = {
       ...values,
-      average_knowledge: (
-        (values.theoretical +
-          values.practical +
-          values.problem_solving +
-          values.recent_practice) /
-        4
-      ).toFixed(2),
       updated_at: new Date().toISOString(),
     };
     if (nextReview) {
