@@ -10,7 +10,7 @@ const UpgradeLinkButton = ({ text = 'Upgrade', className = '', showBorder = true
       className={`flex items-center gap-2 px-3 py-2 rounded-md ${showBorder ? 'border border-pink' : ''} text-white hover:bg-pink hover:text-pink transition-colors duration-200`}
     >
       <span role="img" aria-label="upgrade">🚀</span>
-      <span className="font-semibold">{text}</span>
+      <span className="font-semibold text-pink">{text}</span>
     </Link>
   </motion.span>
 );

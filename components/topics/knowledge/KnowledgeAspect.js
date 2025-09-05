@@ -1,6 +1,6 @@
 "use client"
-import { useState } from 'react';
 import Slider from '@mui/material/Slider';
+import { CustomSlider } from '@/components/ui';
 
 const KnowledgeAspect = ({ label, value, onChange }) => {
   return (
@@ -9,18 +9,12 @@ const KnowledgeAspect = ({ label, value, onChange }) => {
         <span className="text-white/80">{label}</span>
         <span className="text-white">{value}/10</span>
       </div>
-      <Slider
+      <CustomSlider
         value={value}
         min={1}
         max={10}
         step={1}
         onChange={(_, newValue) => onChange(newValue)}
-        sx={{
-          color: '#CEABB1',
-          '& .MuiSlider-thumb': {
-            borderRadius: '2px',
-          },
-        }}
       />
     </div>
   );

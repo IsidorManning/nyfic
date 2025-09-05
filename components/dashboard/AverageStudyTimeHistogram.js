@@ -17,6 +17,7 @@ import { IconArrowRight } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import ResponsiveText from '@/components/ResponsiveText';
 import InfoTooltip from '../InfoTooltip';
+import UnderlineLink from '@/components/animations/UnderlineLink';
 
 const AverageStudyTimeHistogram = () => {
   const { user } = useAuth();
@@ -39,6 +40,9 @@ const AverageStudyTimeHistogram = () => {
       if (error) throw error;
 
       const processData = (sessions) => {
+        if (!sessions || sessions.length === 0) {
+          return [];
+        }
         const dayMap = new Map();
         const weekMap = new Map();
 
@@ -156,48 +160,61 @@ const AverageStudyTimeHistogram = () => {
         </div>
       </div>
       <div className="h-[200px] sm:h-[250px] md:h-[300px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 10, bottom: 0 }}>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="var(--color-border)"
-              opacity={0.5}
-            />
-            <XAxis
-              dataKey="name"
-              stroke="var(--color-text-tertiary)"
-              tick={{
-                fill: 'var(--color-text-tertiary)',
-                fontSize: 8
-              }}
-              interval={showWeek ? 2 : 0}
-              height={showWeek ? 60 : 30}
-            />
-            <YAxis
-              stroke="var(--color-text-tertiary)"
-              tick={{
-                fill: 'var(--color-text-tertiary)',
-                fontSize: 10
-              }}
+        {loading ? (
+          <div className="flex items-center justify-center h-full">Loading...</div>
+        ) : data.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full text-center gap-2">
+            <ResponsiveText variant="body2">
+              No study sessions yet. Start a session to view your study-time patterns.
+            </ResponsiveText>
+            <UnderlineLink href="/sessions" className="text-pink">
+              Start a session
+            </UnderlineLink>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} margin={{ top: 10, bottom: 0 }} data-testid="study-bar-chart">
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="var(--color-border)"
+                opacity={0.5}
+              />
+              <XAxis
+                dataKey="name"
+                stroke="var(--color-text-tertiary)"
+                tick={{
+                  fill: 'var(--color-text-tertiary)',
+                  fontSize: 8
+                }}
+                interval={showWeek ? 2 : 0}
+                height={showWeek ? 60 : 30}
+              />
+              <YAxis
+                stroke="var(--color-text-tertiary)"
+                tick={{
+                  fill: 'var(--color-text-tertiary)',
+                  fontSize: 10
+                }}
 
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: 'var(--color-bg-secondary)',
-                border: '1px solid var(--color-border)',
-                borderRadius: '4px',
-                color: 'var(--color-text-primary)',
-                fontSize: 10
-              }}
-              formatter={(value) => [`${value} minutes`, 'Average']}
-            />
-            <Bar
-              dataKey="average"
-              fill="var(--color-pink)"
-              radius={[4, 4, 0, 0]}
-            />
-          </BarChart>
-        </ResponsiveContainer>
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: 'var(--color-bg-secondary)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '4px',
+                  color: 'var(--color-text-primary)',
+                  fontSize: 10
+                }}
+                formatter={(value) => [`${value} minutes`, 'Average']}
+              />
+              <Bar
+                dataKey="average"
+                fill="var(--color-pink)"
+                radius={[4, 4, 0, 0]}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </div>
   );

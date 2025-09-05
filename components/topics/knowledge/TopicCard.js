@@ -9,6 +9,7 @@ import ResourceItem from './ResourceItem';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { CustomButton } from '@/components/ui';
 import { formatDate } from '@/lib/utils/time';
+import MentorPrompt from '@/components/ai/MentorPrompt';
 
 const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -427,6 +428,11 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
                           <p className="text-white/80 text-sm">{topic.notes}</p>
                         </div>
                       )}
+                      <MentorPrompt
+                        text="Discuss this topic with mentor"
+                        mentorPromptKey="discuss_topic"
+                        mentorContext={{ topicId: topic.id, topicName: topic.name }}
+                      />
                     </motion.div>
                   )}
                 </AnimatePresence>

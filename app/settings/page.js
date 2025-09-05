@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
+import useNotionAuth from '@/lib/hooks/useNotionAuth';
 import {
   TextField,
   Button,
@@ -15,10 +16,6 @@ import {
   Stack,
   Switch,
   FormControlLabel,
-  MenuItem,
-  Select,
-  FormControl,
-  InputLabel,
 } from '@mui/material';
 import {
   IconUser,
@@ -27,10 +24,12 @@ import {
   IconTrash,
   IconEye,
   IconEyeOff,
+  IconBrandNotion,
 } from '@tabler/icons-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import UpgradeButton from '@/components/UpgradeButton';
 import { formatDateTime } from '@/lib/utils/time';
+import { CustomTextField } from '@/components/ui';
 
 export default function SettingsPage() {
   const { user, session } = useAuth();
@@ -51,6 +50,23 @@ export default function SettingsPage() {
   const [cancelLoading, setCancelLoading] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [timezone, setTimezone] = useState('');
+  // Notion integration state and helpers
+  const { credential: notionCredential, connect: connectNotion, disconnect: disconnectNotion } = useNotionAuth();
+  const [notionToken, setNotionToken] = useState(''); // token input field
+  const [notionMessage, setNotionMessage] = useState(''); // status/error message
+  const [notionLoading, setNotionLoading] = useState(false); // loading spinner for connect/disconnect
+
+  const oauthUrl = (() => {
+    if (!process.env.NOTION_AUTH_URL || !process.env.NOTION_CLIENT_ID) return null;
+    try {
+      const url = new URL(process.env.NOTION_AUTH_URL);
+      url.searchParams.set('client_id', process.env.NOTION_CLIENT_ID);
+      url.searchParams.set('response_type', 'code');
+      return url.toString();
+    } catch {
+      return null;
+    }
+  })();
 
   useEffect(() => {
     if (user) {
@@ -109,6 +125,35 @@ export default function SettingsPage() {
     }
   };
 
+  // Submit a manually pasted token to the connect API.
+  const handleNotionConnect = async (e) => {
+    e.preventDefault();
+    setNotionMessage('');
+    setNotionLoading(true);
+    try {
+      await connectNotion(notionToken);
+      setNotionToken('');
+      setNotionMessage('Connected! Head over to the Quiz page to import from Notion.');
+    } catch (err) {
+      setNotionMessage(err.message);
+    } finally {
+      setNotionLoading(false);
+    }
+  };
+
+  // Disconnect current workspace credential.
+  const handleNotionDisconnect = async () => {
+    setNotionMessage('');
+    setNotionLoading(true);
+    try {
+      await disconnectNotion();
+    } catch (err) {
+      setNotionMessage(err.message);
+    } finally {
+      setNotionLoading(false);
+    }
+  };
+
   const fetchUserPlan = async () => {
     try {
       const { data, error } = await supabase
@@ -150,30 +195,6 @@ export default function SettingsPage() {
         type: 'error',
         text: 'Failed to update AI data consent. Please try again.',
       });
-    }
-  };
-
-  const handleTimezoneChange = async (e) => {
-    const tz = e.target.value;
-    setTimezone(tz);
-    localStorage.setItem('timezone', tz);
-    try {
-      const { error } = await supabase
-        .from('user_settings')
-        .upsert(
-          {
-            user_id: user.id,
-            timezone: tz,
-          },
-          {
-            onConflict: 'user_id',
-            ignoreDuplicates: false,
-          }
-        );
-      if (error) throw error;
-    } catch (error) {
-      console.error('Error updating timezone:', error);
-      setMessage({ type: 'error', text: 'Failed to update timezone.' });
     }
   };
 
@@ -703,6 +724,94 @@ export default function SettingsPage() {
             message="This will immediately cancel your subscription and you will lose access to Pro features right away."
             confirmText="Cancel Subscription"
           />
+        </Paper>
+
+        {/* Notion Integration */}
+        <Paper
+          elevation={3}
+          sx={{
+            p: 4,
+            mb: 4,
+            bgcolor: 'var(--color-bg-secondary)',
+            borderRadius: 2,
+            border: '1px solid',
+            borderColor: 'var(--color-border)'
+          }}
+        >
+          <Typography variant="h6" className="text-pink" gutterBottom>
+            Notion Integration
+            <IconBrandNotion className="inline-block ml-2 text-pink mb-1" size={24} />
+          </Typography>
+          {notionCredential ? (
+            <Box>
+              <Typography className="text-primary">
+                Connected to workspace: {notionCredential.workspace_name}
+              </Typography>
+              <Button
+                variant="outlined"
+                onClick={handleNotionDisconnect}
+                disabled={notionLoading}
+                sx={{
+                  mt: 2,
+                  color: 'var(--color-pink)',
+                  borderColor: 'var(--color-pink)',
+                  '&:hover': { bgcolor: 'var(--color-pink)', color: 'var(--color-black)' },
+                }}
+              >
+                Disconnect
+              </Button>
+              {!notionCredential && notionMessage && (
+                <Alert severity="success" sx={{ mt: 2 }}>
+                  {notionMessage}
+                </Alert>
+              )}
+            </Box>
+          ) : (
+            <Box component="form" onSubmit={handleNotionConnect}
+              sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+            >
+
+              <CustomTextField
+                label="Notion token (Internal Integration Secret)"
+                size="small"
+                type="password"
+                fullWidth
+                value={notionToken}
+                onChange={(e) => setNotionToken(e.target.value)}
+                sx={{ mt: 1 }}
+              />
+              <Button
+                type="submit"
+                variant="outlined"
+                disabled={notionLoading}
+                sx={{
+                  bgcolor: 'var(--color-pink)',
+                  color: 'var(--color-black)',
+                  '&:hover': {
+                    bgcolor: 'var(--color-pink)',
+                    opacity: 0.9,
+                    transform: 'scale(1.02)',
+                  },
+                  transition: 'all 0.2s ease-in-out',
+                  alignSelf: 'flex-start',
+                }}
+              >
+                Connect
+              </Button>
+            </Box>
+          )}
+          <Typography variant="body2" className="text-secondary" sx={{ mt: 2 }}>
+            Need a token?{' '}
+            <a href="https://www.notion.com/help/create-integrations-with-the-notion-api" target="_blank" rel="noopener noreferrer" className="text-pink underline">
+              Read Notion&apos;s guide here
+            </a>
+            .{' '}Scroll down to &ldquo;Create an internal integration&ldquo;
+          </Typography>
+          {notionMessage && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {notionMessage}
+            </Alert>
+          )}
         </Paper>
 
         {/* Delete Account Section */}

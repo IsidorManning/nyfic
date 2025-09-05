@@ -3,7 +3,13 @@ import OpenAI from 'openai';
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 import { extractJson } from '@/lib/utils/aiHelpers';
-import { canGenerateFlashcards, recordFlashcardGeneration } from '@/lib/utils/subscriptionUtils';
+import {
+  canGenerateFlashcards,
+  recordFlashcardGeneration,
+  canAddFlashcardSet,
+  canAddFlashcardsToSet,
+} from '@/lib/utils/subscriptionUtils';
+import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constants';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -18,10 +24,12 @@ export async function POST(req) {
     const {
       materialId,
       numCards = 5,
-      difficulty = 'medium',
+      customPrompt = '',
       title,
       topicId,
       topicName,
+      difficulty = 'None',
+      includeExplanations = true,
     } = await req.json();
 
     // `canGenerateFlashcards` counts cards created since the first day of the
@@ -30,6 +38,26 @@ export async function POST(req) {
     if (!allowed) {
       return NextResponse.json({ error: 'Flashcard limit reached' }, { status: 403 });
     }
+    const setAllowed = await canAddFlashcardSet(user.id, supabase);
+    if (!setAllowed) {
+      return NextResponse.json(
+        { error: `Free plan allows up to ${FLASHCARD_SET_LIMITS.free} flashcard sets.` },
+        { status: 403 }
+      );
+    }
+    const cardAllowed = await canAddFlashcardsToSet(
+      user.id,
+      null,
+      numCards,
+      supabase
+    );
+    if (!cardAllowed) {
+      return NextResponse.json(
+        { error: `Free plan allows up to ${CARDS_PER_SET_LIMITS.free} cards per set.` },
+        { status: 403 }
+      );
+    }
+
     if (!materialId) {
       return NextResponse.json({ error: 'Missing materialId' }, { status: 400 });
     }
@@ -62,14 +90,17 @@ export async function POST(req) {
     if (fetchErr || !fileData) {
       return NextResponse.json({ error: 'Failed to fetch material' }, { status: 500 });
     }
-    const buffer = Buffer.from(await fileData.arrayBuffer());
+    const buffer = Buffer.alloc(await fileData.arrayBuffer());
 
     const pdfData = await pdfParse(buffer);
     const text = (pdfData.text || '').slice(0, 8000);
 
-    const prompt = `Create ${numCards} ${difficulty} difficulty flashcards in JSON format using the following study material. 
-    The output should be an array of objects with \"question\" and \"answer\" fields.
-    \n\n${text}`;
+    let instruction = customPrompt || 'Create flashcards that cover the key points of the material.';
+    const props = [];
+    if (difficulty && difficulty !== 'None') props.push(`Difficulty: ${difficulty}`);
+    props.push(includeExplanations ? 'Include brief explanations for answers' : 'Provide answers without explanations');
+    if (props.length) instruction += ` ${props.join('. ')}.`;
+    const prompt = `You are an AI mentor. ${instruction} Generate ${numCards} flashcards in JSON format with \"question\" and \"answer\" fields using the following study material.\n\n${text}`;
 
     const chat = await openai.chat.completions.create({
       model: 'gpt-3.5-turbo',
@@ -88,7 +119,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Failed to parse AI response' }, { status: 500 });
     }
 
-    const topicIdToUse = topicId || material.topic_id;
+    const topicIdToUse = topicId || (material ? material.topic_id : null);
     let nameToUse = topicName;
     if (!nameToUse && topicIdToUse) {
       const { data: tData } = await supabase
@@ -105,7 +136,8 @@ export async function POST(req) {
         user_id: user.id,
         topic_id: topicIdToUse,
         topic_name: nameToUse,
-        title: title || `${material.title} Flashcards`,
+        title: title || (material ? `${material.title} Flashcards` : 'AI Generated Flashcards'),
+        type: 'AI',
       })
       .select()
       .single();

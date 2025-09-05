@@ -66,7 +66,7 @@ const MaterialCard = ({ material, onDelete, onGenerate }) => {
         {onGenerate && (
           <Button size="small" onClick={() => onGenerate(material)} sx={{ color: '#CEABB1' }}>
             <IconSparkles size={18} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
-            Gen Flashcards
+            Generate Flashcards
 
           </Button>
         )}

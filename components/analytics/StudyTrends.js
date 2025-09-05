@@ -26,6 +26,8 @@ const StudyTrends = ({ data, currentMonth, onMonthChange }) => {
       title="Study Trends"
       description="Track your study patterns and progress over time"
       icon={IconTrendingUp}
+      mentorPromptKey="analytics_insight"
+      mentorContext={{ chart: 'study_trends', data }}
       dataExplanation={
         <div className="space-y-4">
           <div>

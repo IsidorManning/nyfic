@@ -24,12 +24,14 @@ const TopicDistribution = ({ data }) => {
       title="Topic Distribution"
       description="Analyze your study time distribution across different topics"
       icon={IconBookOpen}
+      mentorPromptKey="analytics_insight"
+      mentorContext={{ chart: 'topic_distribution', data }}
       dataExplanation={
         <div className="space-y-4">
           <div>
             <h4 className="text-white font-semibold mb-2">Data Structure</h4>
             <pre className="bg-black p-3 rounded-lg text-sm">
-{`{
+              {`{
   topics: [
     {
       name: string,

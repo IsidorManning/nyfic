@@ -344,8 +344,13 @@ export default function GoalsPage() {
   return (
     <div className="p-8 bg-black pt-24 min-h-screen">
       <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold text-white">Goals</h1>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8 gap-4">
+          <div>
+            <h1 className="text-4xl font-bold text-white">Goals</h1>
+            <p className="text-white/60 text-sm sm:text-base">
+              Set study targets, monitor progress, and overcome challenges to stay on track.
+            </p>
+          </div>
           <div className="flex gap-4">
             <AnalysisLink
               analysisType="Goal"

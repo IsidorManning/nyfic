@@ -103,7 +103,7 @@ const SlideInSidebar = ({
         </div>
 
         {/* Content */}
-        <div className="h-[calc(100%-80px)] overflow-y-auto">{children}</div>
+        <div className="h-[calc(100%-80px)] overflow-y-auto overflow-x-hidden">{children}</div>
       </motion.div>
     </>
   );

@@ -9,6 +9,8 @@ import { IconSend2 } from '@tabler/icons-react';
 import Loading from '@/components/ai/Loading';
 import LimitMessage from '../LimitMessage';
 import AiConsentPopup from '@/components/AiConsentPopup'
+import Link from 'next/link';
+import InfoTooltip from '../InfoTooltip';
 
 const ChatSidebar = () => {
   const { isOpen, close } = useAIPanel();
@@ -19,6 +21,8 @@ const ChatSidebar = () => {
   const [loading, setLoading] = useState(false);
   const [usage, setUsage] = useState(null);
   const [conversationId, setConversationId] = useState(null);
+  const [presetContext, setPresetContext] = useState(null);
+  const [isPreset, setIsPreset] = useState(false);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -42,6 +46,9 @@ const ChatSidebar = () => {
     if (!isOpen) return;
     // If user or assistant has already spoken, skip init
     if (messages.filter(m => m.role !== 'system').length > 0) return;
+
+    // Skip initial greeting when using a preset insight
+    if (isPreset) return;
 
     const initChat = async () => {
       setLoading(true);
@@ -67,7 +74,7 @@ const ChatSidebar = () => {
 
     initChat();
     fetchUsage();
-  }, [isOpen, messages]);
+  }, [isOpen, messages, isPreset]);
 
   useEffect(() => {
     if (isOpen) fetchUsage();
@@ -76,6 +83,17 @@ const ChatSidebar = () => {
   useEffect(() => {
     if (isOpen) scrollToBottom();
   }, [messages, isOpen]);
+
+  useEffect(() => {
+    const handler = (e) => {
+      const { prompt, context } = e.detail || {};
+      setInput(prompt || '');
+      setPresetContext(context || null);
+      setIsPreset(true);
+    };
+    window.addEventListener('mentor-prompt', handler);
+    return () => window.removeEventListener('mentor-prompt', handler);
+  }, []);
 
   const sendMessage = async () => {
     if (!input.trim()) return;
@@ -86,24 +104,44 @@ const ChatSidebar = () => {
 
     try {
       const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
+      // Only send string-based messages to the server to avoid serializing
+      // React components such as <LimitMessage /> that are used for UI only.
+      const textMessages = messages
+        .filter(m => typeof m.content === 'string')
+        .map(({ role, content }) => ({ role, content }));
+      const payload = {
+        messages: [...textMessages, userMsg],
+        conversationId,
+      };
+      if (isPreset) {
+        payload.context = presetContext || {};
+        payload.insight = true;
+      }
       const res = await fetchWithAuth('/api/ai-chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          messages: [...messages, userMsg],
-          conversationId,
-        }),
+        body: JSON.stringify(payload),
       });
       if (res.status === 403) {
-        setMessages(prev => [
-          ...prev,
-          {
-            role: 'assistant',
-            content: <LimitMessage message={`You've reached your message limit ${periodLabel}.`} />,
-          },
-        ]);
+        const data = await res.json().catch(() => ({}));
+        const type = data.limit || (data.summary?.toLowerCase().includes('insight') ? 'insight' : 'messages');
+        setMessages(prev => {
+          const updated = prev.slice(0, -1); // remove last user message to clear context
+          const msg =
+            type === 'insight'
+              ? "You've reached your mentor insight limit for today."
+              : `You've reached your mentor chat limit ${periodLabel}.`;
+          return [
+            ...updated,
+            {
+              role: 'assistant',
+              content: <LimitMessage message={msg} />,
+            },
+          ];
+        });
+        fetchUsage();
         return;
       }
 
@@ -111,7 +149,6 @@ const ChatSidebar = () => {
         throw new Error('AI chat request failed');
       }
 
-      // Handle JSON response
       const data = await res.json();
       const assistantReply = data.summary;
       if (data.conversationId) {
@@ -125,18 +162,20 @@ const ChatSidebar = () => {
       fetchUsage();
     } finally {
       setLoading(false);
+      setPresetContext(null);
+      setIsPreset(false);
       scrollToBottom();
     }
   };
 
   const periodLabel = usage
-    ? usage.days >= 30
+    ? usage.messages.days >= 30
       ? 'this month'
-      : usage.days >= 7
+      : usage.messages.days >= 7
         ? 'this week'
-        : usage.days === 1
+        : usage.messages.days === 1
           ? 'today'
-          : `last ${usage.days}d`
+          : `last ${usage.messages.days}d`
     : '';
 
   return (
@@ -145,14 +184,32 @@ const ChatSidebar = () => {
       isOpen={isOpen}
       onClose={close}
       title={
-        <span>
+        <div className='flex flex-row justify-center items-center'>
           Chat with Curiosity
-          {usage && isFinite(usage.limit) && (
-            <span className="ml-2 text-sm text-gray-300">
-              ({usage.message_count}/{usage.limit} {periodLabel})
-            </span>
+          {usage && (
+            <div className='flex flex-row ml-2 sm:ml-8'>
+              <InfoTooltip>
+                <>
+                  <span className="ml-2 text-sm text-gray-300">
+                    {isFinite(usage.messages.limit) && (
+                      <> Regular chats: {usage.messages.message_count}/{usage.messages.limit} {periodLabel} </>
+                    )}
+                  </span>
+                  <span className="ml-2 text-sm text-gray-300">
+                    {isFinite(usage.insights.limit) && (
+                      <> Mentor Insights: {usage.insights.insight_count}/{usage.insights.limit} today</>
+                    )}
+                  </span>
+                </>
+
+              </InfoTooltip>
+              <p className='text-[12px] ml-2'>Usage</p>
+            </div>
           )}
-        </span>
+          <Link href="/ai/archive" className="ml-4 underline text-sm">
+            Archive
+          </Link>
+        </div>
       }
     >
       <AiConsentPopup>

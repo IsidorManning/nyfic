@@ -2,16 +2,16 @@
 
 import { useState, useEffect } from 'react';
 import { IconClock } from '@tabler/icons-react';
-import { 
+import {
   Button,
   TextField,
   Box,
   Stack,
-  Typography,
   Paper
 } from '@mui/material';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import CustomTooltip from '@/components/CustomTooltip';
+import { CustomTextField } from '../ui';
 
 const PomodoroSettings = ({
   isOpen,
@@ -41,87 +41,61 @@ const PomodoroSettings = ({
     onStart();
   };
 
-  const textFieldStyles = {
-    '& .MuiOutlinedInput-root': {
-      '& fieldset': { borderColor: '#CEABB1' },
-      '&:hover fieldset': { borderColor: '#CEABB1' },
-      '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-      bgcolor: 'black',
-    },
-    '& .MuiInputLabel-root': { 
-      color: 'white',
-      '&.Mui-focused': {
-        color: '#CEABB1',
-      },
-      '&.MuiFormLabel-filled': {
-        color: 'white',
-      },
-    },
-    '& .MuiInputBase-input': { color: 'white' },
-    '& .MuiInputLabel-shrink': {
-      bgcolor: 'transparent',
-    },
-  };
-
   return (
     <SlideInSidebar
       isOpen={isOpen}
       onClose={onClose}
       title="Pomodoro Settings"
     >
-      <Box 
-        component="form" 
-        onSubmit={handleSubmit} 
+      <Box
+        component="form"
+        onSubmit={handleSubmit}
         sx={{ p: 2 }}
       >
         <Stack spacing={3}>
           <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.1)' }}>
             <Stack spacing={3}>
               <CustomTooltip title="Set how long you want to study before taking a break">
-                <TextField
+                <CustomTextField
                   label="Study Duration (minutes)"
                   type="number"
                   value={localSettings.studyDuration}
                   onChange={(e) => handleChange('studyDuration', e.target.value)}
                   fullWidth
                   variant="outlined"
-                  sx={textFieldStyles}
                 />
               </CustomTooltip>
 
               <CustomTooltip title="Short breaks between study sessions to refresh your mind">
-                <TextField
+                <CustomTextField
                   label="Short Break Duration (minutes)"
                   type="number"
                   value={localSettings.shortBreakDuration}
                   onChange={(e) => handleChange('shortBreakDuration', e.target.value)}
                   fullWidth
                   variant="outlined"
-                  sx={textFieldStyles}
                 />
               </CustomTooltip>
 
               <CustomTooltip title="Longer breaks after completing multiple study sessions">
-                <TextField
+                <CustomTextField
                   label="Long Break Duration (minutes)"
                   type="number"
                   value={localSettings.longBreakDuration}
                   onChange={(e) => handleChange('longBreakDuration', e.target.value)}
                   fullWidth
                   variant="outlined"
-                  sx={textFieldStyles}
                 />
               </CustomTooltip>
 
               <CustomTooltip title="Number of study sessions before taking a long break">
-                <TextField
+                <CustomTextField
                   label="Number of Cycles"
                   type="number"
                   value={localSettings.cycles}
                   onChange={(e) => handleChange('cycles', e.target.value)}
                   fullWidth
                   variant="outlined"
-                  sx={textFieldStyles}
                 />
               </CustomTooltip>
             </Stack>
