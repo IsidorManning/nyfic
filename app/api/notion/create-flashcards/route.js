@@ -6,7 +6,8 @@ import {
 } from '@/lib/utils/flashcardUtils';
 import {
   canAddFlashcardSet,
-  canAddFlashcardsToSet,
+  getUserPlan,
+  getFlashcardCountInSet
 } from '@/lib/utils/subscriptionUtils';
 import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constants';
 
@@ -46,17 +47,18 @@ export async function POST(req) {
         );
       }
     }
-    const cardAllowed = await canAddFlashcardsToSet(
-      user.id,
-      setId,
-      cards.length,
-      supabase
-    );
-    if (!cardAllowed) {
-      return NextResponse.json(
-        { error: `Free plan allows up to ${CARDS_PER_SET_LIMITS.free} cards per set.` },
-        { status: 403 }
-      );
+
+    // Enforce per-set card limits for free plans
+    const plan = await getUserPlan(user.id, supabase);
+    const limit = CARDS_PER_SET_LIMITS[plan] ?? CARDS_PER_SET_LIMITS.free;
+    if (isFinite(limit)) {
+      const currentCount = await getFlashcardCountInSet(setId, supabase);
+      if (currentCount + cards.length > limit) {
+        return NextResponse.json(
+          { error: `Free plan allows up to ${CARDS_PER_SET_LIMITS.free} cards per set.` },
+          { status: 403 }
+        );
+      }
     }
 
     let topicName = null;

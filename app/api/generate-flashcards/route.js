@@ -38,7 +38,6 @@ export async function POST(req) {
     if (!allowed) {
       return NextResponse.json({ error: 'Flashcard limit reached' }, { status: 403 });
     }
-
     const setAllowed = await canAddFlashcardSet(user.id, supabase);
     if (!setAllowed) {
       return NextResponse.json(

@@ -8,6 +8,7 @@ import { Box, Typography, Button, Stack, Alert } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { supabase } from '@/lib/supabaseClient';
+import LimitMessage from '../LimitMessage';
 
 export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) {
   const { mappings, refreshMappings } = useNotionAuth();
@@ -96,7 +97,7 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
       await refreshMappings();
       setMessage('Mapping saved');
     } catch (e) {
-      setMessage(e.message);
+      setMessage(<LimitMessage message={e.message} />);
     } finally {
       setLoading(false);
     }
@@ -158,7 +159,7 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
       setImportTitle('Notion import');
       if (onImported) await onImported();
     } catch (e) {
-      setMessage(e.message);
+      setMessage(<LimitMessage message={e.message} />);
     } finally {
       setLoading(false);
     }

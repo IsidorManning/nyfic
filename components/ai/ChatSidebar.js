@@ -125,13 +125,23 @@ const ChatSidebar = () => {
         body: JSON.stringify(payload),
       });
       if (res.status === 403) {
-        setMessages(prev => [
-          ...prev,
-          {
-            role: 'assistant',
-            content: <LimitMessage message={`You've reached your message limit ${periodLabel}.`} />,
-          },
-        ]);
+        const data = await res.json().catch(() => ({}));
+        const type = data.limit || (data.summary?.toLowerCase().includes('insight') ? 'insight' : 'messages');
+        setMessages(prev => {
+          const updated = prev.slice(0, -1); // remove last user message to clear context
+          const msg =
+            type === 'insight'
+              ? "You've reached your mentor insight limit for today."
+              : `You've reached your mentor chat limit ${periodLabel}.`;
+          return [
+            ...updated,
+            {
+              role: 'assistant',
+              content: <LimitMessage message={msg} />,
+            },
+          ];
+        });
+        fetchUsage();
         return;
       }
 
@@ -159,11 +169,11 @@ const ChatSidebar = () => {
   };
 
   const periodLabel = usage
-    ? usage.days >= 30
+    ? usage.messages.days >= 30
       ? 'this month'
-      : usage.days >= 7
+      : usage.messages.days >= 7
         ? 'this week'
-        : usage.days === 1
+        : usage.messages.days === 1
           ? 'today'
           : `last ${usage.messages.days}d`
     : '';
