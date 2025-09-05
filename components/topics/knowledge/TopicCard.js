@@ -10,8 +10,6 @@ import ConfirmDialog from '@/components/ConfirmDialog';
 import { CustomButton } from '@/components/ui';
 import { formatDate } from '@/lib/utils/time';
 import MentorPrompt from '@/components/ai/MentorPrompt';
-import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
-import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
 
 const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -35,7 +33,6 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState(null);
   const { user } = useAuth();
-  const openMentorWithPrompt = useOpenMentorWithPrompt();
 
   useEffect(() => {
     const fetchStudyTime = async () => {
@@ -433,12 +430,8 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
                       )}
                       <MentorPrompt
                         text="Discuss this topic with mentor"
-                        onClick={() =>
-                          openMentorWithPrompt(
-                            PRESET_MENTOR_PROMPTS.discuss_topic.prompt(topic.name),
-                            { topicId: topic.id }
-                          )
-                        }
+                        mentorPromptKey="discuss_topic"
+                        mentorContext={{ topicId: topic.id, topicName: topic.name }}
                       />
                     </motion.div>
                   )}

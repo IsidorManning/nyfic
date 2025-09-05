@@ -10,12 +10,9 @@ import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
 import { CustomDateField, CustomTextField, CustomButton } from '@/components/ui';
 import { IconArrowDown } from '@tabler/icons-react';
 import MentorPrompt from '@/components/ai/MentorPrompt';
-import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
-import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
 
 const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '', onNotesSave }) => {
   const { user } = useAuth();
-  const openMentorWithPrompt = useOpenMentorWithPrompt();
   const [showUpdate, setShowUpdate] = useState(false);
   const [values, setValues] = useState({
     theoretical: topic?.theoretical ?? 1,
@@ -142,12 +139,8 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
           >
             <MentorPrompt
               text="Ask your mentor: How could I improve next session?"
-              onClick={() =>
-                openMentorWithPrompt(
-                  PRESET_MENTOR_PROMPTS.reflect_on_session.prompt,
-                  { sessionId, notes }
-                )
-              }
+              mentorPromptKey="reflect_on_session"
+              mentorContext={{ sessionId, notes }}
             />
             <motion.div
               initial={{ y: -20, opacity: 0, scale: 0.5 }}

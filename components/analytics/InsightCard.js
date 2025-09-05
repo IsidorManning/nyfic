@@ -2,13 +2,8 @@ import React from 'react';
 import { IconChevronDown, IconInfoCircle } from '@tabler/icons-react';
 import { Accordion, AccordionSummary, AccordionDetails, Typography } from '@mui/material';
 import MentorPrompt from '@/components/ai/MentorPrompt';
-import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
-import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
 
 const InsightCard = ({ title, description, icon: Icon, children, dataExplanation, mentorPromptKey, mentorContext, mentorLabel = 'Ask mentor for insights' }) => {
-  const openMentorWithPrompt = useOpenMentorWithPrompt();
-  const preset = mentorPromptKey ? PRESET_MENTOR_PROMPTS[mentorPromptKey] : null;
-
   return (
     <div className="!bg-black g-2 p-6 rounded-lg border border-theme">
       <div className="flex items-start gap-4 mb-4">
@@ -21,10 +16,11 @@ const InsightCard = ({ title, description, icon: Icon, children, dataExplanation
       </div>
       <div className="relative">
         {children}
-        {preset && (
+        {mentorPromptKey && (
           <MentorPrompt
             text={mentorLabel}
-            onClick={() => openMentorWithPrompt(preset.prompt, mentorContext)}
+            mentorPromptKey={mentorPromptKey}
+            mentorContext={mentorContext}
           />
         )}
         {dataExplanation && (

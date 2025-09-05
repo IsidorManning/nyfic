@@ -3,7 +3,13 @@ import OpenAI from 'openai';
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 import { extractJson } from '@/lib/utils/aiHelpers';
-import { canGenerateFlashcards, recordFlashcardGeneration } from '@/lib/utils/subscriptionUtils';
+import {
+  canGenerateFlashcards,
+  recordFlashcardGeneration,
+  canAddFlashcardSet,
+  canAddFlashcardsToSet,
+} from '@/lib/utils/subscriptionUtils';
+import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constants';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -32,6 +38,27 @@ export async function POST(req) {
     if (!allowed) {
       return NextResponse.json({ error: 'Flashcard limit reached' }, { status: 403 });
     }
+
+    const setAllowed = await canAddFlashcardSet(user.id, supabase);
+    if (!setAllowed) {
+      return NextResponse.json(
+        { error: `Free plan allows up to ${FLASHCARD_SET_LIMITS.free} flashcard sets.` },
+        { status: 403 }
+      );
+    }
+    const cardAllowed = await canAddFlashcardsToSet(
+      user.id,
+      null,
+      numCards,
+      supabase
+    );
+    if (!cardAllowed) {
+      return NextResponse.json(
+        { error: `Free plan allows up to ${CARDS_PER_SET_LIMITS.free} cards per set.` },
+        { status: 403 }
+      );
+    }
+
     if (!materialId) {
       return NextResponse.json({ error: 'Missing materialId' }, { status: 400 });
     }
@@ -64,7 +91,7 @@ export async function POST(req) {
     if (fetchErr || !fileData) {
       return NextResponse.json({ error: 'Failed to fetch material' }, { status: 500 });
     }
-    const buffer = Buffer.from(await fileData.arrayBuffer());
+    const buffer = Buffer.alloc(await fileData.arrayBuffer());
 
     const pdfData = await pdfParse(buffer);
     const text = (pdfData.text || '').slice(0, 8000);
@@ -111,6 +138,7 @@ export async function POST(req) {
         topic_id: topicIdToUse,
         topic_name: nameToUse,
         title: title || (material ? `${material.title} Flashcards` : 'AI Generated Flashcards'),
+        type: 'AI',
       })
       .select()
       .single();

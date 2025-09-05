@@ -8,7 +8,7 @@ export async function GET(req) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const { supabase, user } = auth;
-  const usage = await getMentorMessageUsage(user.id, supabase);
-  const insight = await getMentorInsightUsage(user.id, supabase);
-  return NextResponse.json({ ...usage, ...insight });
+  const messages = await getMentorMessageUsage(user.id, supabase);
+  const insights = await getMentorInsightUsage(user.id, supabase);
+  return NextResponse.json({ messages, insights });
 }

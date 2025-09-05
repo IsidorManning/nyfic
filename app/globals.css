@@ -160,6 +160,12 @@
     border-top: 1px solid #444;
     margin: 2rem 0;
   }
+
+  legend {
+    padding-bottom: 8px;
+  }
+
+
 }
 
 @layer utilities {

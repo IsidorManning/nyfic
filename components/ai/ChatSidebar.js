@@ -10,6 +10,7 @@ import Loading from '@/components/ai/Loading';
 import LimitMessage from '../LimitMessage';
 import AiConsentPopup from '@/components/AiConsentPopup'
 import Link from 'next/link';
+import InfoTooltip from '../InfoTooltip';
 
 const ChatSidebar = () => {
   const { isOpen, close } = useAIPanel();
@@ -46,6 +47,9 @@ const ChatSidebar = () => {
     // If user or assistant has already spoken, skip init
     if (messages.filter(m => m.role !== 'system').length > 0) return;
 
+    // Skip initial greeting when using a preset insight
+    if (isPreset) return;
+
     const initChat = async () => {
       setLoading(true);
       try {
@@ -70,7 +74,7 @@ const ChatSidebar = () => {
 
     initChat();
     fetchUsage();
-  }, [isOpen, messages]);
+  }, [isOpen, messages, isPreset]);
 
   useEffect(() => {
     if (isOpen) fetchUsage();
@@ -100,8 +104,13 @@ const ChatSidebar = () => {
 
     try {
       const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
+      // Only send string-based messages to the server to avoid serializing
+      // React components such as <LimitMessage /> that are used for UI only.
+      const textMessages = messages
+        .filter(m => typeof m.content === 'string')
+        .map(({ role, content }) => ({ role, content }));
       const payload = {
-        messages: [...messages, userMsg],
+        messages: [...textMessages, userMsg],
         conversationId,
       };
       if (isPreset) {
@@ -156,7 +165,7 @@ const ChatSidebar = () => {
         ? 'this week'
         : usage.days === 1
           ? 'today'
-          : `last ${usage.days}d`
+          : `last ${usage.messages.days}d`
     : '';
 
   return (
@@ -165,17 +174,32 @@ const ChatSidebar = () => {
       isOpen={isOpen}
       onClose={close}
       title={
-        <span>
+        <div className='flex flex-row justify-center items-center'>
           Chat with Curiosity
-          {usage && isFinite(usage.limit) && (
-            <span className="ml-2 text-sm text-gray-300">
-              ({usage.message_count}/{usage.limit} {periodLabel})
-            </span>
+          {usage && (
+            <div className='flex flex-row ml-2 sm:ml-8'>
+              <InfoTooltip>
+                <>
+                  <span className="ml-2 text-sm text-gray-300">
+                    {isFinite(usage.messages.limit) && (
+                      <> Regular chats: {usage.messages.message_count}/{usage.messages.limit} {periodLabel} </>
+                    )}
+                  </span>
+                  <span className="ml-2 text-sm text-gray-300">
+                    {isFinite(usage.insights.limit) && (
+                      <> Mentor Insights: {usage.insights.insight_count}/{usage.insights.limit} today</>
+                    )}
+                  </span>
+                </>
+
+              </InfoTooltip>
+              <p className='text-[12px] ml-2'>Usage</p>
+            </div>
           )}
           <Link href="/ai/archive" className="ml-4 underline text-sm">
             Archive
           </Link>
-        </span>
+        </div>
       }
     >
       <AiConsentPopup>

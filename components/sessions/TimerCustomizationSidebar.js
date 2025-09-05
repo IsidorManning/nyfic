@@ -20,12 +20,20 @@ import {
   CustomCheckbox,
   CustomColorPicker,
 } from '@/components/ui';
+import LimitMessage from '../LimitMessage';
+import {
+  getUserPlan,
+  canAddTimerBackground,
+} from '@/lib/utils/subscriptionUtils';
+import { TIMER_BACKGROUND_LIMITS } from '@/lib/utils/constants';
 
 const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
   const { user } = useAuth();
   const [backgrounds, setBackgrounds] = useState([]);
   const [defaultBackgrounds, setDefaultBackgrounds] = useState([]);
   const [uploadedFile, setUploadedFile] = useState(null);
+  const [error, setError] = useState(null);
+  const [backgroundLimit, setBackgroundLimit] = useState(Infinity);
   const {
     timerBackground,
     setTimerBackground,
@@ -45,6 +53,10 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
   useEffect(() => {
     const loadBackgrounds = async () => {
       if (!user) return;
+      const plan = await getUserPlan(user.id);
+      setBackgroundLimit(
+        TIMER_BACKGROUND_LIMITS[plan] ?? TIMER_BACKGROUND_LIMITS.free
+      );
       const { data } = await fetchTimerBackgrounds(user.id);
       setBackgrounds(data || []);
       const { data: defaults } = await fetchDefaultTimerBackgrounds();
@@ -55,9 +67,19 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
 
   const onDrop = async (accepted) => {
     if (!user || accepted.length === 0) return;
+    const allowed = await canAddTimerBackground(user.id);
+    if (!allowed) {
+      setError(
+        <LimitMessage message="Background limit reached. Please upgrade for more uploads." />
+      );
+      return;
+    }
     const file = accepted[0];
-    const { path, type, error } = await uploadTimerBackgroundFile(user.id, file);
-    if (!error) {
+    const { path, type, error: uploadError } = await uploadTimerBackgroundFile(
+      user.id,
+      file
+    );
+    if (!uploadError) {
       await insertTimerBackground({
         user_id: user.id,
         type,
@@ -67,6 +89,7 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
       const { data } = await fetchTimerBackgrounds(user.id);
       setBackgrounds(data || []);
       setUploadedFile(file.name);
+      setError(null);
     }
   };
 
@@ -151,6 +174,7 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
             <Typography sx={{ color: 'white' }}>{uploadedFile}</Typography>
           </div>
         )}
+        {error && <Typography color="error">{error}</Typography>}
 
         <CustomButton
           onClick={() => {
@@ -221,24 +245,33 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
         </div>
 
         <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Typography sx={{ color: 'white', fontWeight: 'bold' }}>
+              Images & GIFs
+            </Typography>
+            <Typography sx={{ color: 'white', fontSize: '0.875rem' }}>
+              {`${backgrounds.length}/${isFinite(backgroundLimit) ? backgroundLimit : '∞'}`}
+            </Typography>
+          </div>
           {images.length > 0 && (
-            <>
-              <Typography sx={{ color: 'white', fontWeight: 'bold' }}>Images & GIFs</Typography>
-              <div className="grid grid-cols-2 gap-2">
-                {images.map((bg) => renderBackground(bg))}
-              </div>
-            </>
+            <div className="grid grid-cols-2 gap-2">
+              {images.map((bg) => renderBackground(bg))}
+            </div>
           )}
           {videos.length > 0 && (
             <>
-              <Typography sx={{ color: 'white', fontWeight: 'bold', mt: 2 }}>Videos</Typography>
+              <Typography sx={{ color: 'white', fontWeight: 'bold', mt: 2 }}>
+                Videos
+              </Typography>
               <div className="grid grid-cols-2 gap-2">
                 {videos.map((bg) => renderBackground(bg))}
               </div>
             </>
           )}
           {images.length === 0 && videos.length === 0 && (
-            <Typography sx={{ color: 'white', opacity: 0.7 }}>No backgrounds uploaded.</Typography>
+            <Typography sx={{ color: 'white', opacity: 0.7 }}>
+              No backgrounds uploaded.
+            </Typography>
           )}
         </div>
         {(defaultImages.length > 0 || defaultVideos.length > 0) && (

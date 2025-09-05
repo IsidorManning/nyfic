@@ -33,7 +33,7 @@ const UpgradeButton = ({
       type="button"
       onClick={handleCheckout}
       whileTap={{ scale: 0.95 }}
-      className={`hover:cursor-pointer flex items-center gap-2 px-3 py-2 rounded-md ${showBorder ? 'border border-pink' : ''} text-white hover:bg-pink hover:text-pink transition-colors duration-200 ${className}`}
+      className={`hover:cursor-pointer flex items-center gap-2 px-3 py-2 rounded-md ${showBorder ? 'border border-pink' : ''} text-pink hover:bg-pink hover:text-pink transition-colors duration-200 ${className}`}
       disabled={loading}
     >
       <span role="img" aria-label="upgrade">🚀</span>

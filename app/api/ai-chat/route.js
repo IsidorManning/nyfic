@@ -21,12 +21,6 @@ export async function POST(req) {
     return NextResponse.json({ summary: 'Unauthorized' }, { status: 401 });
   }
   const { supabase, user } = auth;
-  // Check if user has consented to AI data usage
-  const { data: settings } = await supabase
-    .from('user_settings')
-    .select('ai_data_consent')
-    .eq('user_id', user.id)
-    .maybeSingle();
 
   // 2. Parse incoming chat messages
   let clientMessages = [];

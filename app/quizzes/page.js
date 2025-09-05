@@ -18,6 +18,12 @@ import CustomTooltip from '@/components/CustomTooltip';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 import { supabase } from '@/lib/supabaseClient';
 import NotionFlashcardSidebar from '@/components/notion/NotionFlashcardSidebar';
+import NotionFlashcardEditSidebar from '@/components/notion/NotionFlashcardEditSidebar';
+import {
+  canAddFlashcardSet,
+  canAddFlashcardsToSet,
+} from '@/lib/utils/subscriptionUtils';
+import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constants';
 
 export default function QuizzesPage() {
   const { user } = useAuth();
@@ -29,6 +35,8 @@ export default function QuizzesPage() {
   const [aiGenMode, setAiGenMode] = useState(false);
   const [setToDelete, setSetToDelete] = useState(null);
   const [notionOpen, setNotionOpen] = useState(false);
+  const [editingNotion, setEditingNotion] = useState(null);
+  const [notionEditOpen, setNotionEditOpen] = useState(false);
   const { sets, quizAttempts, addSet, editSet, removeSet, loadSets, addCard, editCard, removeCard, loadCards } = useFlashcards(user);
 
   const loadMaterials = async () => {
@@ -67,11 +75,29 @@ export default function QuizzesPage() {
     setSetSidebarOpen(true);
   };
 
-  const handleEditSet = async (set) => {
+  // Editing handlers split by source to avoid unnecessary fetching
+  const handleEditManualSet = async (set) => {
     const { data } = await fetchFlashcards(set.id);
     setEditingSet({ ...set, cards: data || [] });
     setAiGenMode(false);
     setSetSidebarOpen(true);
+  };
+
+  const handleEditNotionSet = async (set) => {
+    const { data: mapping, error } = await supabase
+      .from('notion_mappings')
+      .select('*')
+      .eq('id', set.notion_mapping_id)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (error) {
+      console.error('Failed to load Notion mapping', error);
+      return;
+    }
+    if (mapping) {
+      setEditingNotion({ ...set, mapping });
+      setNotionEditOpen(true);
+    }
   };
 
   const handleDeleteSet = (set) => {
@@ -179,7 +205,11 @@ export default function QuizzesPage() {
                       Study
                     </CustomButton>
                     <CustomButton
-                      onClick={() => handleEditSet(set)}
+                      onClick={() =>
+                        set.type === 'notion'
+                          ? handleEditNotionSet(set)
+                          : handleEditManualSet(set)
+                      }
                       variant="outlined"
                     >
                       Edit
@@ -250,7 +280,21 @@ export default function QuizzesPage() {
           }}
           onSave={async ({ id, title, topic_id, topic_name, cards, deletedIds }) => {
             if (id) {
+              const newCards = cards.filter((c) => !c.id);
+              const allowed = await canAddFlashcardsToSet(
+                user.id,
+                id,
+                newCards.length - deletedIds.length
+              );
+              if (!allowed) {
+                throw new Error(
+                  `Free plan allows up to ${CARDS_PER_SET_LIMITS.free} cards per set.`
+                );
+              }
               await editSet(id, { title, topic_id, topic_name });
+              for (const d of deletedIds) {
+                await removeCard(d);
+              }
               for (const c of cards) {
                 if (c.id) {
                   await editCard(c.id, { question: c.question, answer: c.answer, topic_name });
@@ -258,20 +302,81 @@ export default function QuizzesPage() {
                   await addCard({ set_id: id, question: c.question, answer: c.answer, topic_name });
                 }
               }
-              for (const d of deletedIds) {
-                await removeCard(d);
-              }
             } else {
-              const { data: newSet } = await addSet({ title, topic_id, topic_name });
+              const setAllowed = await canAddFlashcardSet(user.id);
+              if (!setAllowed) {
+                throw new Error(
+                  `Free plan allows up to ${FLASHCARD_SET_LIMITS.free} flashcard sets.`
+                );
+              }
+              const cardAllowed = await canAddFlashcardsToSet(
+                user.id,
+                null,
+                cards.length
+              );
+              if (!cardAllowed) {
+                throw new Error(
+                  `Free plan allows up to ${CARDS_PER_SET_LIMITS.free} cards per set.`
+                );
+              }
+              const { data: newSet } = await addSet({
+                title,
+                topic_id,
+                topic_name,
+                type: 'default',
+              });
               if (newSet) {
                 for (const c of cards) {
-                  await addCard({ set_id: newSet.id, question: c.question, answer: c.answer, topic_name });
+                  await addCard({
+                    set_id: newSet.id,
+                    question: c.question,
+                    answer: c.answer,
+                    topic_name,
+                  });
                 }
               }
             }
             await loadSets();
             setSetSidebarOpen(false);
             setEditingSet(null);
+          }}
+        />
+        <NotionFlashcardEditSidebar
+          isOpen={notionEditOpen}
+          initialSet={editingNotion}
+          mapping={editingNotion?.mapping}
+          onClose={() => {
+            setNotionEditOpen(false);
+            setEditingNotion(null);
+          }}
+          onSaved={async ({ id, title, topic_id, topic_name }) => {
+            await editSet(id, { title, topic_id, topic_name });
+            await loadSets();
+          }}
+          onResynced={async ({ mappingId, databaseId, title, topic_id }) => {
+            const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
+            const fetchRes = await fetchWithAuth('/api/notion/fetch', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ database_id: databaseId, mapping_id: mappingId }),
+            });
+            const fetchJson = await fetchRes.json();
+            if (!fetchRes.ok) throw new Error(fetchJson.error || 'Fetch failed');
+            const createRes = await fetchWithAuth('/api/notion/create-flashcards', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                cards: fetchJson.cards,
+                mapping_id: mappingId,
+                sync_cursor: fetchJson.sync_cursor,
+                topic_id,
+                set_title: title,
+              }),
+            });
+            const createJson = await createRes.json();
+            if (!createRes.ok) throw new Error(createJson.error || 'Import failed');
+            await loadSets();
+            return createJson.count || 0;
           }}
         />
         <NotionFlashcardSidebar

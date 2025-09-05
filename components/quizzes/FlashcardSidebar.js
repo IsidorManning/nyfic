@@ -76,18 +76,23 @@ const FlashcardSetSidebar = ({
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const topicName =
       topics.find((t) => t.id === topicId || t.topic_id === topicId)?.name || null;
-    onSave({
-      id: initialSet?.id,
-      title,
-      topic_id: topicId || null,
-      topic_name: topicName,
-      cards,
-      deletedIds,
-    });
+    setError('');
+    try {
+      await onSave({
+        id: initialSet?.id,
+        title,
+        topic_id: topicId || null,
+        topic_name: topicName,
+        cards,
+        deletedIds,
+      });
+    } catch (err) {
+      setError(<LimitMessage message={err.message} />);
+    }
   };
 
   const handleGenerate = async () => {

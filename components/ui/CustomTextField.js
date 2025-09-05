@@ -5,8 +5,6 @@ import { useTheme } from "@mui/material/styles";
 
 const CONTROL_HEIGHT = { xs: 40, sm: 44 };        // keep in sync with Select
 // inside CustomTextField sx (replace the input sizing parts)
-const PY = { xs: 9, sm: 11 };                 // vertical padding
-const LABEL_Y = { xs: 13, sm: 14 };           // unfocused label baseline
 
 const CustomTextField = ({ sx = {}, autoCompact = true, ...props }) => {
   const theme = useTheme();

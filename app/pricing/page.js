@@ -45,10 +45,12 @@ export default function PricingPage() {
   const proFeatures = [
     'Everything in Free',
     'Unlimited topics',
-    'Unlimited AI-generated flashcards',
+    'Unlimited flashcards & Sets',
     `Chat with the mentor up to ${MENTOR_LIMITS.pro.limit} messages every ${MENTOR_LIMITS.pro.days} day`,
     `Larger uploads: ${PLAN_LIMITS.pro / MB}MB per file (${PLAN_TOTAL_LIMITS.pro / MB}MB total)`,
     'Advanced analytics',
+    'Unlimited Timer Background Uploads',
+    'Nyfic Discord & Early Supporter Status',
   ];
 
   return (
@@ -68,7 +70,7 @@ export default function PricingPage() {
           <p className="font-bold text-pink">$0 / month</p>
         </div>
         <div className="scale-[1.02] relative border-2 border-pink p-6 rounded-lg flex flex-col shadow-lg bg-gradient-to-br from-pink/10 to-black">
-          <h2 className="text-2xl font-semibold mb-4 text-pink">Pro</h2>
+          <h2 className="text-2xl font-semibold mb-4 text-pink">Nyfic Pro</h2>
           <ul className="flex-1 space-y-2 mb-6 list-none">
             {proFeatures.map((f) => (
               <li key={f} className="flex items-center">

@@ -7,7 +7,7 @@ export default function HomePage() {
   return (
     <div className="bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
       {/* Hero */}
-      <section className="w-full pt-48 pb-24">
+      <section className="w-full h-screen flex justify-center items-center mb-20">
         <div className="mx-auto max-w-5xl px-4 text-center">
           <h1 className="mb-6 text-4xl font-bold sm:text-5xl">Study that compounds.</h1>
           <p className="mb-8 text-lg text-[var(--color-text-secondary)]">

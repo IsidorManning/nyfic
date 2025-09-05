@@ -7,6 +7,7 @@ import { CustomDropdown, CustomTextField } from '@/components/ui';
 import { Box, Typography, Button, Stack, Alert } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
+import { supabase } from '@/lib/supabaseClient';
 
 export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) {
   const { mappings, refreshMappings } = useNotionAuth();
@@ -103,6 +104,17 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
 
   const importMapping = async (mapping, topicId, setTitle) => {
     const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
+
+    let topicIdToUse = topicId;
+    if (!topicIdToUse && mapping.flashcard_set_id) {
+      const { data: setData } = await supabase
+        .from('flashcard_sets')
+        .select('topic_id')
+        .eq('id', mapping.flashcard_set_id)
+        .maybeSingle();
+      topicIdToUse = setData?.topic_id || null;
+    }
+
     const fetchRes = await fetchWithAuth('/api/notion/fetch', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -119,6 +131,7 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
         mapping_id: mapping.id,
         sync_cursor: fetchJson.sync_cursor,
         topic_id: topicId,
+        topic_id: topicIdToUse,
         set_title: setTitle,
       }),
     });
@@ -128,7 +141,7 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
   };
 
   const handleImport = async (mapping) => {
-    if (!importTopic) {
+    if (!importTopic && !mapping.flashcard_set_id) {
       setMessage('Please select a topic before importing');
       return;
     }
@@ -162,37 +175,6 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
     }
   };
 
-  const handleResync = async (dbId) => {
-    if (!importTopic) {
-      setMessage('Please select a topic before importing');
-      return;
-    }
-    if (!importTitle.trim()) {
-      setMessage('Please enter a title before importing');
-      return;
-    }
-    setLoading(true);
-    setMessage('');
-    try {
-      const baseTitle = importTitle.trim();
-      const dbMappings = mappings.filter((m) => m.source_id === dbId);
-      let total = 0;
-      for (const m of dbMappings) {
-        const title = dbMappings.length > 1 ? `${baseTitle} (${m.front_prop} → ${m.back_prop})` : baseTitle;
-        const c = await importMapping(m, importTopic, title);
-        total += c;
-      }
-      await refreshMappings();
-      if (onImported) await onImported();
-      setImportTitle('Notion import');
-      setMessage(`Synced ${total} cards`);
-    } catch (e) {
-      setMessage(e.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const grouped = useMemo(() => {
     const g = {};
     mappings.forEach((m) => {
@@ -211,7 +193,7 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
       ) : (
         <Box className="space-y-4 p-2">
           <Typography variant="subtitle1" className="text-primary" gutterBottom>
-            Create Mapping
+            Select Database & Fields
           </Typography>
           <Stack spacing={2} sx={{ mt: 2 }}>
             <CustomDropdown
@@ -254,7 +236,7 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
           </Stack>
 
           <Typography variant="subtitle1" className="text-primary" sx={{ mt: 4 }} gutterBottom>
-            Import Options
+            Create Flashcard Set
           </Typography>
           <Stack spacing={2} sx={{ mt: 2 }}>
             <CustomTextField
@@ -274,19 +256,9 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
             <Box sx={{ mt: 2 }}>
               {Object.entries(grouped).map(([dbId, list]) => (
                 <Box key={dbId} sx={{ mb: 2 }}>
-                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                    <Typography sx={{ flexGrow: 1 }} className="text-secondary">
-                      {getDbTitle(dbId)}
-                    </Typography>
-                    <Button
-                      size="small"
-                      variant="contained"
-                      onClick={() => handleResync(dbId)}
-                      sx={{ bgcolor: '#CEABB1', color: 'black', '&:hover': { bgcolor: '#b88d93' } }}
-                    >
-                      Re-sync Database
-                    </Button>
-                  </Stack>
+                  <Typography sx={{ mb: 1 }} className="text-secondary">
+                    {getDbTitle(dbId)}
+                  </Typography>
                   {list.map((m) => (
                     <Stack key={m.id} direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
                       <Typography sx={{ flexGrow: 1 }} className="text-primary">
@@ -298,7 +270,7 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
                         onClick={() => handleImport(m)}
                         sx={{ color: '#CEABB1', borderColor: '#CEABB1', '&:hover': { bgcolor: '#CEABB1', color: 'black' } }}
                       >
-                        {m.sync_cursor ? 'Re-sync Mapping' : 'Generate'}
+                        {m.sync_cursor ? 'Re-sync' : 'Import'}
                       </Button>
                       <Button size="small" color="error" onClick={() => handleDelete(m.id)}>
                         Delete
