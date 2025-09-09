@@ -10,7 +10,7 @@ export default function PrivacyPolicy() {
       <div className="max-w-3xl mx-auto space-y-6">
         <h1 className="text-3xl font-bold text-pink">Privacy Policy</h1>
         <p className='text-sm font-bold'>
-          Last Updated: 30 July 2025 (07-30-2025)
+          Last Updated: 9 September 2025 (9-9-2025)
         </p>
         <p>
           We use Sign in with Google and GitHub to authenticate users.
@@ -27,6 +27,7 @@ export default function PrivacyPolicy() {
           <li>Subscription status and related Stripe identifiers</li>
           <li>Cookies & analytics (essential vs. optional)</li>
           <li>User-provided content (feedback, messages)</li>
+          <li>Notion access tokens and imported content when you connect your workspace</li>
         </ul>
         <h2 className="text-2xl font-semibold">How We Use the Data</h2>
         <ul className="list-disc list-outside space-y-2">
@@ -37,6 +38,7 @@ export default function PrivacyPolicy() {
           <li>Processing subscription payments and renewals through Stripe.</li>
           <li>Allowing you to start or cancel your plan from the Settings page.</li>
           <li>Sending service-related emails through providers like Resend.</li>
+          <li>Accessing connected Notion pages to import study material and generate flashcards.</li>
         </ul>
 
 
@@ -74,6 +76,7 @@ export default function PrivacyPolicy() {
           <li>OpenAI processes your messages to provide AI responses.</li>
           <li>Stripe handles subscription billing information.</li>
           <li>Google and GitHub are used for authentication and may set their own cookies.</li>
+          <li>Notion receives requests for data from any workspace you connect; your use of Notion is governed by their own terms and privacy policy.</li>
         </ul>
 
         <h2 className="text-2xl font-semibold">User Rights</h2>

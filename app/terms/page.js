@@ -10,8 +10,9 @@ export default function TermsOfService() {
       <div className="max-w-3xl mx-auto space-y-6">
         <h1 className="text-3xl font-bold text-pink">Terms of Service</h1>
         <p className='text-sm font-bold'>
-          Last Updated: 30 July 2025 (07-30-2025)
+          Last Updated: 9 September 2025 (9-9-2025)
         </p>
+
         <h2 className="text-2xl font-semibold">Acceptance of Terms</h2>
         <ul className="list-disc list-outside space-y-2">
           <li>By accessing or using Nyfic.app (the “Service”), whether through the website on your desktop, mobile, or any related software, you (“you” or “User”) agree to be bound by these Terms of Service (“Terms”). If you do not agree to all of these Terms, you may not access or use the Service.</li>
@@ -22,11 +23,23 @@ export default function TermsOfService() {
           <li>If you are under 13 (U.S.) or under 16 (EU/EEA), you must obtain verifiable parental permission before providing us with any personal data.</li>
           <li>Parents may review or delete their child’s data by contacting us at contact@nyfic.app.</li>
         </ul>
+
         <h2 className="text-2xl font-semibold">Use of the Service</h2>
         <ul className="list-disc list-outside space-y-2">
           <li>You may only use the Service for lawful purposes and in accordance with these Terms. You are responsible for any content you upload or generate.</li>
           <li>AI features are provided via OpenAI’s ChatGPT API and learn from your study data. Responses may be inaccurate or incomplete, so always verify important information.</li>
           <li>We reserve the right to suspend or terminate accounts that violate these Terms or misuse the Service.</li>
+        </ul>
+
+        <h2 className="text-2xl font-semibold">Third-Party Services</h2>
+        <p>
+          The Service may integrate with third-party providers such as Notion. Connecting a Notion workspace stores an access token and enables us to read the content you select. Your use of Notion is governed by their own terms and privacy policy, and we are not responsible for third-party services.
+        </p>
+
+        <h2 className="text-2xl font-semibold">User Research Communications</h2>
+        <ul className="list-disc list-outside space-y-2">
+          <li>By creating an account, you agree that Nyfic may occasionally contact you by email for user research purposes, such as requesting feedback on new features, usability, or product direction.</li>
+          <li>These communications will never be promotional marketing. You can opt out at any time by replying to the email or contacting us at support@nyfic.app</li>
         </ul>
 
         <h2 className="text-2xl font-semibold">Ownership of Content</h2>
