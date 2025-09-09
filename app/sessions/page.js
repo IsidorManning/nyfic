@@ -530,13 +530,13 @@ const Timer = ({ initialDuration, initialTopic }) => {
                   placeholder="0:00:00"
                   autoFocus
                 />
-                <button
+                <CustomButton
                   type="submit"
-                  className="text-[50px] font-bold sm:text-[70px] md:text-[80px] xl:text-[100px]"
-                  style={{ color: timerFontColor }}
+                  className="text-sm sm:text-base font-medium"
+                  style={{ color: timerFontColor, marginTop: "12px" }}
                 >
-                  Press Enter to confirm
-                </button>
+                  Press Enter to Start
+                </CustomButton>
               </form>
             ) : (
               <AnimatedTimerText
