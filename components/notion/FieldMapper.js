@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from 'react';
-import useNotionAuth from '@/lib/hooks/useNotionAuth';
+import useNotionAuth from '@/lib/hooks/quizzes/useNotionAuth';
 import {
   Box,
   Typography,

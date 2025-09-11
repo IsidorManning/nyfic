@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
-import useNotionAuth from '@/lib/hooks/useNotionAuth';
+import useNotionAuth from '@/lib/hooks/quizzes/useNotionAuth';
 import {
   TextField,
   Button,

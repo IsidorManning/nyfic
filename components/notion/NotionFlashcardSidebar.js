@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo } from 'react';
-import useNotionAuth from '@/lib/hooks/useNotionAuth';
+import useNotionAuth from '@/lib/hooks/quizzes/useNotionAuth';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import LoadingIndicator from '@/components/ui/LoadingIndicator';
 import { CustomDropdown, CustomTextField } from '@/components/ui';

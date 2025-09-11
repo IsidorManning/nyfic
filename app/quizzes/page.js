@@ -13,7 +13,7 @@ import MaterialCard from '@/components/materials/MaterialCard';
 import FlashcardSetSidebar from '@/components/quizzes/FlashcardSidebar';
 import Link from 'next/link';
 import { CustomButton } from '@/components/ui';
-import useFlashcards from '@/lib/hooks/useFlashcards';
+import useFlashcards from '@/lib/hooks/quizzes/useFlashcards';
 import CustomTooltip from '@/components/CustomTooltip';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 import { supabase } from '@/lib/supabaseClient';
