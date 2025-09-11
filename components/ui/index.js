@@ -6,3 +6,4 @@ export { default as CustomSlider } from './CustomSlider';
 export { default as CustomCheckbox } from './CustomCheckbox';
 export { default as CustomColorPicker } from './CustomColorPicker';
 export { default as LoadingIndicator } from './LoadingIndicator';
+export { default as CustomToggle } from './CustomToggle';
