@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from 'next/navigation';
-import Navbar from './Navbar';
+import Navbar from './navbar/Navbar';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function NavbarWrapper() {
