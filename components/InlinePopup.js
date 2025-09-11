@@ -1,3 +1,5 @@
+"use client"
+
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IconArrowUp, IconArrowDown } from '@tabler/icons-react';

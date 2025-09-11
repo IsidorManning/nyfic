@@ -7,6 +7,7 @@ import { TimerProvider } from '@/lib/TimerContext';
 import ThemeRegistry from '@/components/ThemeRegistry';
 import { AIPanelProvider } from '@/lib/AIPanelContext';
 import AIOverlay from '@/components/ai/ChatSidebar';
+import StillTherePrompt from '@/components/sessions/StillTherePrompt';
 
 const inter = Inter({
   subsets: ["latin"],
@@ -31,6 +32,7 @@ export default function RootLayout({ children }) {
                 </main>
                 <Footer />
                 <AIOverlay />
+                <StillTherePrompt />
               </ThemeRegistry>
             </AIPanelProvider>
           </TimerProvider>

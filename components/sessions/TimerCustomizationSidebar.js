@@ -10,7 +10,7 @@ import {
   fetchDefaultTimerBackgrounds,
   uploadTimerBackgroundFile,
   insertTimerBackground,
-  deleteTimerBackground,
+  resetTimerCustomizationSettings,
 } from '@/lib/utils/timerCustomizationUtils';
 import { Typography, FormControlLabel } from '@mui/material';
 import { IconCheck, IconTrash } from '@tabler/icons-react';
@@ -53,13 +53,16 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
   useEffect(() => {
     const loadBackgrounds = async () => {
       if (!user) return;
+
       const plan = await getUserPlan(user.id);
       setBackgroundLimit(
         TIMER_BACKGROUND_LIMITS[plan] ?? TIMER_BACKGROUND_LIMITS.free
       );
-      const { data } = await fetchTimerBackgrounds(user.id);
+      const [{ data }, { data: defaults }] = await Promise.all([
+        fetchTimerBackgrounds(user.id),
+        fetchDefaultTimerBackgrounds(),
+      ]);
       setBackgrounds(data || []);
-      const { data: defaults } = await fetchDefaultTimerBackgrounds();
       setDefaultBackgrounds(defaults || []);
     };
     loadBackgrounds();
@@ -79,18 +82,21 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
       user.id,
       file
     );
-    if (!uploadError) {
-      await insertTimerBackground({
-        user_id: user.id,
-        type,
-        src: path,
-        path,
-      });
-      const { data } = await fetchTimerBackgrounds(user.id);
-      setBackgrounds(data || []);
-      setUploadedFile(file.name);
-      setError(null);
+    if (uploadError) {
+      setError('Failed to upload background');
+      return;
     }
+
+    await insertTimerBackground({
+      user_id: user.id,
+      type,
+      src: path,
+      path,
+    });
+    const { data } = await fetchTimerBackgrounds(user.id);
+    setBackgrounds(data || []);
+    setUploadedFile(file.name);
+    setError(null);
   };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -104,7 +110,7 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
 
   const handleDelete = async (e, bg) => {
     e.stopPropagation();
-    await deleteTimerBackground(bg.id, bg.path);
+    await resetTimerCustomizationSettings(bg.id, bg.path);
     setBackgrounds((prev) => prev.filter((b) => b.id !== bg.id));
     if (timerBackground?.path === bg.path) {
       setTimerBackground(null);
