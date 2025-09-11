@@ -9,7 +9,7 @@ const SessionSettingsButton = ({
   onMouseLeave,
   panelContent,
   alignLeft = false,
-  label
+  label = ""
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const timeoutRef = useRef(null);
