@@ -11,7 +11,7 @@ import { Button, IconButton, Menu, MenuItem, Typography } from '@mui/material';
 import TopicSidebar from '@/components/topics/TopicSidebar';
 import FieldSection from '@/components/topics/FieldSection';
 import TopicOverview from '@/components/topics/TopicOverview';
-import AnalysisLink from '@/components/UnderlineLink';
+import UnderlineLink from '@/components/UnderlineLink';
 import CustomTooltip from '@/components/CustomTooltip';
 {/* Disabled imports due to spacedRepitition being disabled currently
 import CustomAccordion from '@/components/CustomAccordion';
@@ -204,7 +204,7 @@ export default function TopicsKnowledgePage() {
           </p>
         </div>
         <div className="flex items-center gap-4">
-          <AnalysisLink
+          <UnderlineLink
             analysisType="Advanced Topic"
             href="/analytics/#topic-analysis"
             tooltipText="View detailed topic analytics, knowledge graphs, and learning patterns"

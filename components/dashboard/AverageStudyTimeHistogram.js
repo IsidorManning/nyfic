@@ -17,7 +17,7 @@ import { IconArrowRight } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import ResponsiveText from '@/components/ResponsiveText';
 import InfoTooltip from '../InfoTooltip';
-import UnderlineLink from '@/components/animations/UnderlineLink';
+import UnderlineLink from '@/components/UnderlineLink';
 
 const AverageStudyTimeHistogram = () => {
   const { user } = useAuth();

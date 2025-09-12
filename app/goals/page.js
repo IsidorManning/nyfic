@@ -6,7 +6,7 @@ import { AnimatePresence } from 'framer-motion';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { IconButton } from '@mui/material';
 import GoalCompletionMetrics from '@/components/goals/GoalCompletionMetrics';
-import AnalysisLink from '@/components/UnderlineLink';
+import UnderlineLink from '@/components/UnderlineLink';
 import GoalsSidebar from '@/components/goals/GoalsSidebar';
 import CustomTooltip from '@/components/CustomTooltip';
 import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
@@ -63,7 +63,7 @@ export default function GoalsPage() {
             </p>
           </div>
           <div className="flex gap-4">
-            <AnalysisLink
+            <UnderlineLink
               analysisType="Goal"
               href="/analytics/#goal-analysis"
               className="ml-2"

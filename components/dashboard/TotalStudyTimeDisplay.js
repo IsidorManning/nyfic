@@ -1,6 +1,6 @@
 "use client"
 import React, { useState, useEffect } from 'react';
-import UnderlineLink from '@/components/animations/UnderlineLink';
+import UnderlineLink from '@/components/UnderlineLink';
 import ResponsiveText from '@/components/ResponsiveText';
 import InfoTooltip from '../InfoTooltip';
 import { supabase } from '@/lib/supabaseClient';
