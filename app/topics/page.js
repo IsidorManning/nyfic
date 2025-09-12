@@ -18,7 +18,7 @@ import CustomAccordion from '@/components/CustomAccordion';
 import { IconInfoCircle } from '@tabler/icons-react';
 */}
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
-import { canAddTopic } from '@/lib/utils/subscriptionUtils';
+import { canAddTopic } from '@/lib/utils/quota/topicQuota';
 import { TOPIC_LIMITS } from '@/lib/utils/constants';
 import LimitMessage from '@/components/LimitMessage';
 import { LoadingIndicator } from '@/components/ui';

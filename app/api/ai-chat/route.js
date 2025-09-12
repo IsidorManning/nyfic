@@ -4,7 +4,11 @@ import OpenAI from 'openai';
 import { getUserSummary, retrieveRelevantContext } from '@/lib/server/rag';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
 import { getCache, setCache } from '@/lib/utils/cache';
-import { canSendMentorMessage, recordMentorMessage, canUseMentorInsight } from '@/lib/utils/subscriptionUtils';
+import {
+  canSendMentorMessage,
+  recordMentorMessage,
+  canUseMentorInsight,
+} from '@/lib/utils/quota/mentorQuota';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 const SYSTEM_PROMPT = `

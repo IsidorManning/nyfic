@@ -21,10 +21,8 @@ import {
   CustomColorPicker,
 } from '@/components/ui';
 import LimitMessage from '../LimitMessage';
-import {
-  getUserPlan,
-  canAddTimerBackground,
-} from '@/lib/utils/subscriptionUtils';
+import { getUserPlan } from '@/lib/utils/subscriptionUtils';
+import { canAddTimerBackground } from '@/lib/utils/quota/storageQuota';
 import { TIMER_BACKGROUND_LIMITS } from '@/lib/utils/constants';
 
 const TimerCustomizationSidebar = ({ isOpen, onClose }) => {

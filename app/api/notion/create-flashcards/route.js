@@ -4,11 +4,11 @@ import {
   createFlashcardSet,
   createFlashcard,
 } from '@/lib/utils/flashcardUtils';
+import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 import {
   canAddFlashcardSet,
-  getUserPlan,
-  getFlashcardCountInSet
-} from '@/lib/utils/subscriptionUtils';
+  getFlashcardCountInSet,
+} from '@/lib/utils/quota/flashcardQuota';
 import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constants';
 
 // POST /api/notion/create-flashcards

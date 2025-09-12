@@ -10,7 +10,11 @@ import LimitMessage from '../LimitMessage';
 import { IconCheck } from '@tabler/icons-react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { uploadMaterialFile, insertMaterial } from '@/lib/utils/materialUtils';
-import { canUploadFile, getUserStorageUsage, getUserPlan } from '@/lib/utils/subscriptionUtils';
+import { getUserPlan } from '@/lib/utils/subscriptionUtils';
+import {
+  canUploadFile,
+  getUserStorageUsage,
+} from '@/lib/utils/quota/storageQuota';
 import { PLAN_TOTAL_LIMITS } from '@/lib/utils/constants';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { useAuth } from '@/lib/AuthContext';

@@ -22,7 +22,7 @@ import NotionFlashcardEditSidebar from '@/components/notion/NotionFlashcardEditS
 import {
   canAddFlashcardSet,
   canAddFlashcardsToSet,
-} from '@/lib/utils/subscriptionUtils';
+} from '@/lib/utils/quota/flashcardQuota';
 import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constants';
 
 export default function QuizzesPage() {

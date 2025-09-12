@@ -8,7 +8,7 @@ import {
   recordFlashcardGeneration,
   canAddFlashcardSet,
   canAddFlashcardsToSet,
-} from '@/lib/utils/subscriptionUtils';
+} from '@/lib/utils/quota/flashcardQuota';
 import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constants';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });

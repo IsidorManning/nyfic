@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { authenticateRequest } from '@/lib/supabaseServerClient';
-import { getMentorMessageUsage, getMentorInsightUsage } from '@/lib/utils/subscriptionUtils';
+import {
+  getMentorMessageUsage,
+  getMentorInsightUsage,
+} from '@/lib/utils/quota/mentorQuota';
 
 export async function GET(req) {
   const auth = await authenticateRequest(req);
