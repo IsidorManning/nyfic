@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 const DOT_COUNT = 8;
 const dots = Array.from({ length: DOT_COUNT });
 
-export default function LoadingIndicator({ text, dotSize = 4, radius = 10 }) {
+export default function NyficLoadingIndicator({ text, dotSize = 4, radius = 10 }) {
   return (
     <div className="flex flex-col items-center justify-center p-4 h-full w-full">
       <div

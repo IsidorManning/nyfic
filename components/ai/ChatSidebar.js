@@ -6,7 +6,7 @@ import MarkdownRenderer from '@/components/ai/MarkdownRenderer';
 import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
 import { IconSend2 } from '@tabler/icons-react';
-import Loading from '@/components/ai/Loading';
+import Loading from '@/components/ai/AILoadingIndicator';
 import LimitMessage from '../LimitMessage';
 import AiConsentPopup from '@/components/AiConsentPopup'
 import Link from 'next/link';

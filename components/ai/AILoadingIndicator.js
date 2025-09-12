@@ -15,7 +15,7 @@ const Dot = ({ delay = 0 }) => (
   />
 );
 
-export default function LoadingDots({ text = "" }) {
+export default function AILoadingIndicator({ text = "" }) {
   return (
     <div className="flex items-center space-x-1 text-white">
       {text && (

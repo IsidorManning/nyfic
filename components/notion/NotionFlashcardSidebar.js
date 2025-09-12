@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import useNotionAuth from '@/lib/hooks/quizzes/useNotionAuth';
 import SlideInSidebar from '@/components/SlideInSidebar';
-import LoadingIndicator from '@/components/ui/LoadingIndicator';
+import NyficLoadingIndicator from '@/components/ui/NyficLoadingIndicator';
 import { CustomDropdown, CustomTextField } from '@/components/ui';
 import { Box, Typography, Button, Stack, Alert } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
@@ -190,7 +190,7 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
   return (
     <SlideInSidebar isOpen={isOpen} onClose={onClose} title="Notion Flashcards">
       {loading ? (
-        <LoadingIndicator text="Loading..." />
+        <NyficLoadingIndicator text="Loading..." />
       ) : (
         <Box className="space-y-4 p-2">
           <Typography variant="subtitle1" className="text-primary" gutterBottom>
