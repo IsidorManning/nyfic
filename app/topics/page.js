@@ -8,9 +8,9 @@ import {
   IconFilter,
 } from '@tabler/icons-react';
 import { Button, IconButton, Menu, MenuItem, Typography } from '@mui/material';
-import TopicSidebar from '@/components/topics/knowledge/TopicSidebar';
-import FieldSection from '@/components/topics/knowledge/FieldSection';
-import TopicOverview from '@/components/topics/knowledge/TopicOverview';
+import TopicSidebar from '@/components/topics/TopicSidebar';
+import FieldSection from '@/components/topics/FieldSection';
+import TopicOverview from '@/components/topics/TopicOverview';
 import AnalysisLink from '@/components/UnderlineLink';
 import CustomTooltip from '@/components/CustomTooltip';
 {/* Disabled imports due to spacedRepitition being disabled currently

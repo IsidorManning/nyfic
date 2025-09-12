@@ -51,7 +51,9 @@ const StudyStreak = ({ currentStreak = 0, longestStreak = 0, streakHistory = [] 
         </div>
         <div className="text-left ml-2">
           <div className="text-orange-500 font-medium flex items-center gap-1">
-            Current Streak
+            <h3 className={`${hasStreak ? 'text-orange-500' : 'text-tertiary'}`}>
+              Current Streak
+            </h3>
             <InfoTooltip>
               Number of consecutive days with at least one study session. Keep it up to build habit strength.
             </InfoTooltip>

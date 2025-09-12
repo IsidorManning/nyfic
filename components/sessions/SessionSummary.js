@@ -6,7 +6,7 @@ import { IconTrophy, IconX } from '@tabler/icons-react';
 import { IconButton, Stack } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
-import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
+import KnowledgeAspect from '@/components/topics/KnowledgeAspect';
 import { CustomDateField, CustomTextField, CustomButton } from '@/components/ui';
 import { IconArrowDown } from '@tabler/icons-react';
 import MentorPrompt from '@/components/ai/MentorPrompt';

@@ -1,15 +1,16 @@
-"use client"
-import { useState, useEffect } from 'react';
+"use client";
+import { useState } from 'react';
 import { IconChevronUp, IconChevronDown } from '@tabler/icons-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
-import KnowledgeAspect from './KnowledgeAspect';
-import ResourceItem from './ResourceItem';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { CustomButton } from '@/components/ui';
 import { formatDate, formatHoursMinutes } from '@/lib/utils/time';
 import MentorPrompt from '@/components/ai/MentorPrompt';
+import TopicEditForm from './TopicEditForm';
+import TopicResources from './TopicResources';
+import { useTopicStudyTime } from '@/lib/hooks/topics/useTopicStudyTime';
 
 const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -29,33 +30,10 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
     notes: topic.notes || '',
     end_date: topic.end_date ? new Date(topic.end_date).toISOString().split('T')[0] : '',
   });
-  const [totalStudyTime, setTotalStudyTime] = useState(0);
+  const totalStudyTime = useTopicStudyTime(topic.topic_id);
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState(null);
   const { user } = useAuth();
-
-  useEffect(() => {
-    const fetchStudyTime = async () => {
-      if (!user || !topic.topic_id) return;
-
-      try {
-        const { data, error } = await supabase
-          .from('study_sessions')
-          .select('total_seconds')
-          .eq('user_id', user.id)
-          .eq('topic_id', topic.topic_id);
-
-        if (error) throw error;
-
-        const totalSeconds = data.reduce((sum, session) => sum + (session.total_seconds || 0), 0);
-        setTotalStudyTime(totalSeconds);
-      } catch (error) {
-        console.error('Error fetching study time:', error);
-      }
-    };
-
-    fetchStudyTime();
-  }, [user, topic.topic_id]);
 
   const formatStudyTime = (seconds) => {
     const formatted = formatHoursMinutes(seconds / 3600);
@@ -72,7 +50,6 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
     setError(null);
 
     try {
-      // Transform the data to match the database schema
       const updateData = {
         name: editData.name,
         description: editData.description,
@@ -96,7 +73,6 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
 
       if (updateError) throw updateError;
 
-      // Call the parent's onUpdate with the updated data
       await onUpdateTopic(topic.id, {
         ...topic,
         ...updateData,
@@ -113,10 +89,10 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
 
   const handleResourceDelete = async (resourceId) => {
     try {
-      const updatedResources = editData.resources.filter(r => r.id !== resourceId);
-      setEditData(prev => ({
+      const updatedResources = editData.resources.filter((r) => r.id !== resourceId);
+      setEditData((prev) => ({
         ...prev,
-        resources: updatedResources
+        resources: updatedResources,
       }));
 
       const { error } = await supabase
@@ -129,7 +105,7 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
 
       await onUpdateTopic(topic.id, {
         ...topic,
-        resources: updatedResources
+        resources: updatedResources,
       });
     } catch (error) {
       console.error('Error deleting resource:', error);
@@ -160,9 +136,7 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
       >
         <div className="p-6">
           {error && (
-            <div className="mb-4 p-3 bg-red-500/10 text-red-500 rounded-lg text-sm">
-              {error}
-            </div>
+            <div className="mb-4 p-3 bg-red-500/10 text-red-500 rounded-lg text-sm">{error}</div>
           )}
 
           <div className="flex justify-between items-start mb-4">
@@ -202,23 +176,31 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${(averageRating / 10) * 100}%` }}
-                  transition={{ duration: 0.5, ease: "easeOut" }}
+                  transition={{ duration: 0.5, ease: 'easeOut' }}
                   className="bg-yellow-400 h-2 rounded-full"
                 />
               </div>
             </div>
-            <div className="px-3 py-1 rounded-full text-sm font-medium"
+            <div
+              className="px-3 py-1 rounded-full text-sm font-medium"
               style={{
                 backgroundColor:
-                  topic.status === 'not_started' ? '#4B5563' :
-                    topic.status === 'in_progress' ? '#3B82F6' :
-                      topic.status === 'reviewing' ? '#8B5CF6' :
-                        '#10B981'
-              }}>
-              {topic.status === 'not_started' ? 'Not Started' :
-                topic.status === 'in_progress' ? 'In Progress' :
-                  topic.status === 'reviewing' ? 'Reviewing' :
-                    'Mastered'}
+                  topic.status === 'not_started'
+                    ? '#4B5563'
+                    : topic.status === 'in_progress'
+                      ? '#3B82F6'
+                      : topic.status === 'reviewing'
+                        ? '#8B5CF6'
+                        : '#10B981',
+              }}
+            >
+              {topic.status === 'not_started'
+                ? 'Not Started'
+                : topic.status === 'in_progress'
+                  ? 'In Progress'
+                  : topic.status === 'reviewing'
+                    ? 'Reviewing'
+                    : 'Mastered'}
             </div>
           </div>
 
@@ -226,12 +208,12 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
             {isExpanded && (
               <motion.div
                 initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
+                animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
                 transition={{
                   duration: 0.3,
                   ease: [0.4, 0, 0.2, 1],
-                  opacity: { duration: 0.2 }
+                  opacity: { duration: 0.2 },
                 }}
                 className="mt-6 space-y-6 overflow-hidden"
               >
@@ -243,112 +225,18 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
                       animate={{ y: 0, opacity: 1 }}
                       exit={{ y: -20, opacity: 0 }}
                       transition={{ duration: 0.2 }}
-                      className="space-y-4"
                     >
-                      <div>
-                        <label className="block text-white mb-1">Topic Name</label>
-                        <input
-                          type="text"
-                          value={editData.name}
-                          onChange={(e) => setEditData({ ...editData, name: e.target.value })}
-                          className="w-full p-2 rounded-lg bg-black-3 border border-theme text-white"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-white mb-1">Description</label>
-                        <textarea
-                          value={editData.description}
-                          onChange={(e) => setEditData({ ...editData, description: e.target.value })}
-                          className="w-full p-2 rounded-lg bg-black-3 border border-theme text-white"
-                          rows="3"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-white mb-1">Learning Status</label>
-                        <select
-                          value={editData.status}
-                          onChange={(e) => setEditData({ ...editData, status: e.target.value })}
-                          className="w-full p-2 rounded-lg bg-black-3 border border-theme text-white"
-                        >
-                          <option value="not_started">Not Started</option>
-                          <option value="in_progress">In Progress</option>
-                          <option value="reviewing">Reviewing</option>
-                          <option value="mastered">Mastered</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-white mb-1">Target End Date (Optional)</label>
-                        <input
-                          type="date"
-                          value={editData.end_date}
-                          onChange={(e) => setEditData({ ...editData, end_date: e.target.value })}
-                          className="w-full p-2 rounded-lg bg-black-3 border border-theme text-white"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-white mb-1">Knowledge Assessment</label>
-                        <div className="space-y-4 mt-2">
-                          <KnowledgeAspect
-                            label="Theoretical Understanding"
-                            value={editData.theoretical}
-                            onChange={(value) => setEditData({ ...editData, theoretical: value })}
-                          />
-                          <KnowledgeAspect
-                            label="Practical Application"
-                            value={editData.practical}
-                            onChange={(value) => setEditData({ ...editData, practical: value })}
-                          />
-                          <KnowledgeAspect
-                            label="Problem-Solving Ability"
-                            value={editData.problem_solving}
-                            onChange={(value) => setEditData({ ...editData, problem_solving: value })}
-                          />
-                          <KnowledgeAspect
-                            label="Recent Practice"
-                            value={editData.recent_practice}
-                            onChange={(value) => setEditData({ ...editData, recent_practice: value })}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-white mb-1">Notes</label>
-                        <textarea
-                          value={editData.notes}
-                          onChange={(e) => setEditData({ ...editData, notes: e.target.value })}
-                          className="w-full p-2 rounded-lg bg-black-3 border border-theme text-white"
-                          rows="3"
-                          placeholder="Add any notes about this topic..."
-                        />
-                      </div>
-
-                      <div className="flex gap-2">
-                        <button
-                          onClick={handleSave}
-                          disabled={isUpdating}
-                          className={`flex-1 bg-pink text-white py-2 rounded-lg transition-colors ${isUpdating ? 'opacity-50 cursor-not-allowed' : 'hover:bg-pink/80'
-                            }`}
-                        >
-                          {isUpdating ? 'Saving...' : 'Save Changes'}
-                        </button>
-                        <button
-                          onClick={() => {
-                            setEditData(topic);
-                            setIsEditing(false);
-                            setError(null);
-                          }}
-                          disabled={isUpdating}
-                          className={`flex-1 bg-black-3 text-white py-2 rounded-lg transition-colors ${isUpdating ? 'opacity-50 cursor-not-allowed' : 'hover:bg-black-4'
-                            }`}
-                        >
-                          Cancel
-                        </button>
-                      </div>
+                      <TopicEditForm
+                        editData={editData}
+                        setEditData={setEditData}
+                        isUpdating={isUpdating}
+                        onSave={handleSave}
+                        onCancel={() => {
+                          setEditData(topic);
+                          setIsEditing(false);
+                          setError(null);
+                        }}
+                      />
                     </motion.div>
                   ) : (
                     <motion.div
@@ -400,22 +288,10 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
                             </CustomButton>
                           </div>
                         </div>
-                        <div>
-                          <h4 className="text-white font-medium mb-2">Learning Resources</h4>
-                          {topic.resources?.length > 0 ? (
-                            <div className="space-y-2">
-                              {topic.resources.map((resource) => (
-                                <ResourceItem
-                                  key={resource.id}
-                                  resource={resource}
-                                  onDelete={handleResourceDelete}
-                                />
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="text-white/60 text-sm">No resources added yet</p>
-                          )}
-                        </div>
+                        <TopicResources
+                          resources={topic.resources}
+                          onDelete={handleResourceDelete}
+                        />
                       </div>
                       {topic.notes && (
                         <div className="mt-4">
@@ -440,9 +316,9 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
         isOpen={showDeleteDialog}
         onClose={() => setShowDeleteDialog(false)}
         onConfirm={handleDeleteConfirm}
-        message={'Delete ' + topic.name + "?"}
-        confirmText='Delete Topic'
-        cancelText='Cancel'
+        message={'Delete ' + topic.name + '?'}
+        confirmText="Delete Topic"
+        cancelText="Cancel"
       />
     </>
   );

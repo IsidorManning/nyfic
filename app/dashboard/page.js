@@ -18,7 +18,7 @@ import { CustomButton } from '@/components/ui';
 import { IconDownload } from '@tabler/icons-react';
 import CustomTooltip from '@/components/CustomTooltip';
 import OnboardingEmptyState from '@/components/dashboard/OnboardingEmptyState';
-import useDashboardData from '@/lib/hooks/useDashboardData';
+import useDashboardData from '@/lib/hooks/dashboard/useDashboardData';
 import { dashboardCards } from './dashboardCards';
 
 export default function Dashboard() {
