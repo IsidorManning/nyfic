@@ -5,12 +5,12 @@ import {
   fetchWeeklyStudyTime,
   fetchWeeklyData,
   fetchFocusData,
-  fetchStreakData,
   fetchTopicData,
   fetchTopicDistributionData,
   fetchGoalsData,
-  fetchStudySessions,
-} from "@/lib/utils/analyticsUtils";
+} from "@/lib/utils/fetching/analyticsFetchers";
+import { fetchStudySessions } from "@/lib/utils/fetching/sessionFetchers";
+import { fetchStreakData } from "@/lib/utils/fetching/streakFetchers";
 import StudyTrends from "@/components/analytics/StudyTrends";
 import WeeklyPatterns from "@/components/analytics/WeeklyPatterns";
 import FocusMetrics from "@/components/analytics/FocusMetrics";
@@ -125,7 +125,7 @@ export default function SmartReportPage() {
             <p className="text-2xl font-bold text-white">{topicsCount}</p>
           </div>
         </div>
-        
+
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <div className="bg-black-2 p-4 rounded-lg">
             <h4 className="text-white text-sm mb-1">Goals Completed</h4>
@@ -141,7 +141,7 @@ export default function SmartReportPage() {
           </div>
         </div>
 
-        <StudyTrends data={trendData} currentMonth={new Date()} onMonthChange={() => {}} />
+        <StudyTrends data={trendData} currentMonth={new Date()} onMonthChange={() => { }} />
         <WeeklyPatterns data={weeklyData} />
         <FocusMetrics data={focusData} />
         <TopicDistribution data={topicDist} />

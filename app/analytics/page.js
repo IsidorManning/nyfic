@@ -7,16 +7,16 @@ import {
   fetchProductivityData,
   fetchWeeklyData,
   fetchFocusData,
-  fetchStreakData,
   fetchTopicData,
-  fetchLearningPathData,
   fetchTopicDistributionData,
   fetchGoalsData,
   fetchEfficiencyMetrics,
   fetchAddedTimeData,
   fetchMonthlySessions,
   fetchAIUsage,
-} from '@/lib/utils/analyticsUtils';
+} from '@/lib/utils/fetching/analyticsFetchers';
+import { fetchStreakData } from '@/lib/utils/fetching/streakFetchers';
+import { fetchLearningPathData } from '@/lib/utils/processing';
 import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 import {
   fetchFlashcardSets,

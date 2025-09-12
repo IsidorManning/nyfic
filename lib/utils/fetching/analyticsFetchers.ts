@@ -1,5 +1,5 @@
-// Analytics data fetching helpers
 import { supabase } from '@/lib/supabaseClient';
+import { fetchStudySessions } from './sessionFetchers';
 import {
   processMonthlyData,
   processDateRangeData,
@@ -8,13 +8,12 @@ import {
   processFocusData,
   processEfficiencyMetrics,
   processAddedTimeData,
-} from './processing';
-import { parseSupabaseTimestamp, validateTopicId } from './sessionUtils';
-import { applySpacedRepetitionDecay } from './spacedRepetitionUtils';
-import { getUserTimezone, toLocalDayKey } from './time';
+} from '../processing';
+import { applySpacedRepetitionDecay } from '../spacedRepetitionUtils';
+import { getUserTimezone, toLocalDayKey } from '../time';
 
 // Get the start of the week (Monday) for a given date
-const getWeekStart = (date) => {
+const getWeekStart = (date: Date) => {
   const start = new Date(date);
   start.setHours(0, 0, 0, 0);
   const diffToMonday = (start.getDay() + 6) % 7;
@@ -25,207 +24,84 @@ const getWeekStart = (date) => {
 /**
  * Fetch study sessions with optional date range and column selection.
  */
-export const fetchStudySessions = async (
-  userId,
-  { startDate, endDate, columns = '*' } = {},
+export const fetchMonthlyData = async (
+  userId: string,
+  date: Date,
   client = supabase
 ) => {
-  if (!userId) return [];
-
-  let query = client.from('study_sessions').select(columns).eq('user_id', userId);
-  if (startDate) query = query.gte('start_time', startDate.toISOString());
-  if (endDate) query = query.lte('start_time', endDate.toISOString());
-
-  const { data, error } = await query;
-  if (error) {
-    console.error('Error fetching study sessions:', error);
-    return [];
-  }
-  return data || [];
-};
-
-/**
- * Fetch session history with optional filters and pagination.
- */
-export const fetchSessionHistory = async (
-  userId,
-  { startDate, endDate, topicId, pomodoroOnly, limit, offset } = {},
-  client = supabase
-) => {
-  if (!userId) return [];
-
-  let query = client
-    .from('study_sessions')
-    .select('*')
-    .eq('user_id', userId);
-
-  if (startDate) query = query.gte('start_time', startDate.toISOString());
-  if (endDate) query = query.lte('start_time', endDate.toISOString());
-  const validTopicId = validateTopicId(topicId);
-  if (validTopicId) query = query.eq('topic_id', validTopicId);
-  if (pomodoroOnly) query = query.eq('pomodoro', true);
-  if (limit !== undefined) {
-    const from = offset || 0;
-    query = query.range(from, from + limit - 1);
-  }
-
-  query = query.order('start_time', { ascending: false });
-
-  const { data, error } = await query;
-  if (error) {
-    console.error('Error fetching session history:', error);
-    return [];
-  }
-  return data || [];
-};
-
-
-// --------------------- wrapped processing ---------------------
-
-export const processStreakData = async (userId, client = supabase) => {
-  const data = await fetchStudySessions(userId, { columns: 'start_time' }, client = client);
-  data.sort((a, b) =>
-    parseSupabaseTimestamp(a.start_time) - parseSupabaseTimestamp(b.start_time)
-  );
-  const dates = new Set(
-    data.map((s) =>
-      parseSupabaseTimestamp(s.start_time).toISOString().split('T')[0]
-    )
-  );
-
-  const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
-  const earliest = data.length
-    ? new Date(
-      parseSupabaseTimestamp(data[0].start_time)
-        .toISOString()
-        .split('T')[0]
-    )
-    : new Date(today.getFullYear(), today.getMonth() - 1, 1);
-  const streakHistory = [];
-  let currentStreak = 0;
-  let longestStreak = 0;
-  let totalStreakDays = 0;
-  let streakCount = 0;
-
-  for (let d = new Date(earliest); d <= today; d.setDate(d.getDate() + 1)) {
-    const dateStr = d.toISOString().split('T')[0];
-    const studied = dates.has(dateStr);
-
-    if (studied) {
-      currentStreak++;
-      totalStreakDays++;
-    } else {
-      if (dateStr !== todayStr) {
-        if (currentStreak > 0) {
-          longestStreak = Math.max(longestStreak, currentStreak);
-          streakCount++;
-        }
-        currentStreak = 0;
-      }
-    }
-
-    streakHistory.push({
-      date: dateStr,
-      currentStreak,
-      longestStreak,
-      totalStreakDays,
-    });
-  }
-
-  if (currentStreak > 0) {
-    longestStreak = Math.max(longestStreak, currentStreak);
-    streakCount++;
-  }
-
-  const averageStreakLength = streakCount > 0 ? totalStreakDays / streakCount : 0;
-
-  return {
-    currentStreak,
-    longestStreak,
-    totalStreakDays,
-    streakHistory,
-    averageStreakLength,
-  };
-};
-
-// --------------------- higher level fetchers ---------------------
-
-export const fetchMonthlyData = async (userId, date, client = supabase) => {
   const startDate = new Date(date.getFullYear(), date.getMonth(), 1);
   const endDate = new Date(date.getFullYear(), date.getMonth() + 1, 0);
-  const sessions = await fetchStudySessions(userId, { startDate, endDate }, client = client);
+  const sessions = await fetchStudySessions(userId, { startDate, endDate }, client);
   return processMonthlyData(sessions, startDate, endDate);
 };
 
-export const fetchMonthlyStudyTime = async (userId, date, client = supabase) => {
+export const fetchMonthlyStudyTime = async (
+  userId: string,
+  date: Date,
+  client = supabase
+) => {
   const startDate = new Date(date.getFullYear(), date.getMonth(), 1);
   const endDate = new Date(date.getFullYear(), date.getMonth() + 1, 0);
-  const sessions = await fetchStudySessions(userId, { startDate, endDate }, client = client);
-  const processed = sessions.map((s) => ({ ...s, time_studied: s.total_seconds / 3600 }));
+  const sessions = await fetchStudySessions(userId, { startDate, endDate }, client);
+  const processed = sessions.map((s: any) => ({ ...s, time_studied: s.total_seconds / 3600 }));
   return processMonthlyData(processed, startDate, endDate);
 };
 
-export const fetchMonthlySessions = async (userId, date) => {
+export const fetchMonthlySessions = async (userId: string, date: Date) => {
   const startDate = new Date(date.getFullYear(), date.getMonth(), 1);
   const endDate = new Date(date.getFullYear(), date.getMonth() + 1, 0);
   return await fetchStudySessions(userId, {
     startDate,
     endDate,
-    columns:
-      'start_time,total_seconds,break_time,paused_seconds',
+    columns: 'start_time,total_seconds,break_time,paused_seconds',
   });
 };
 
-export const fetchWeeklyStudyTime = async (userId, endDate = new Date(), client = supabase) => {
+export const fetchWeeklyStudyTime = async (
+  userId: string,
+  endDate = new Date(),
+  client = supabase
+) => {
   const end = new Date(endDate);
   const start = new Date(end);
   start.setDate(end.getDate() - 6);
-  const sessions = await fetchStudySessions(userId, { startDate: start, endDate: end }, client = client);
-  const processed = sessions.map((s) => ({ ...s, time_studied: s.total_seconds / 3600 }));
+  const sessions = await fetchStudySessions(userId, { startDate: start, endDate: end }, client);
+  const processed = sessions.map((s: any) => ({ ...s, time_studied: s.total_seconds / 3600 }));
   return processDateRangeData(processed, start, end);
 };
 
-export const fetchProductivityData = async (userId, client = supabase) => {
-  const sessions = await fetchStudySessions(userId, client = client);
+export const fetchProductivityData = async (userId: string, client = supabase) => {
+  const sessions = await fetchStudySessions(userId, {}, client);
   return processProductivityData(sessions);
 };
 
-export const fetchWeeklyData = async (userId, client = supabase) => {
-  const sessions = await fetchStudySessions(userId, client = client);
+export const fetchWeeklyData = async (userId: string, client = supabase) => {
+  const sessions = await fetchStudySessions(userId, {}, client);
   return processWeeklyData(sessions);
 };
 
-export const fetchFocusData = async (userId, client = supabase) => {
-  const sessions = await fetchStudySessions(userId, client = client);
+export const fetchFocusData = async (userId: string, client = supabase) => {
+  const sessions = await fetchStudySessions(userId, {}, client);
   return processFocusData(sessions);
 };
 
-export const fetchEfficiencyMetrics = async (userId, client = supabase) => {
-  const sessions = await fetchStudySessions(userId, {
-    columns: 'pause_count, paused_seconds, break_time, interrupted',
-  }, client = client);
+export const fetchEfficiencyMetrics = async (userId: string, client = supabase) => {
+  const sessions = await fetchStudySessions(
+    userId,
+    { columns: 'pause_count, paused_seconds, break_time, interrupted' },
+    client
+  );
   return processEfficiencyMetrics(sessions);
 };
 
-export const fetchAddedTimeData = async (userId) => {
+export const fetchAddedTimeData = async (userId: string) => {
   const sessions = await fetchStudySessions(userId, {
     columns: 'added_time, start_time',
   });
   return processAddedTimeData(sessions);
 };
 
-export const fetchStreakData = async (userId, client = supabase) => {
-  if (!userId) return null;
-  try {
-    return await processStreakData(userId, client = client);
-  } catch (error) {
-    console.error('Error fetching streak data:', error);
-    return null;
-  }
-};
-
-export const fetchTopicData = async (userId, client = supabase) => {
+export const fetchTopicData = async (userId: string, client = supabase) => {
   if (!userId) return [];
   try {
     const { data, error } = await client.from('topics').select('*').eq('user_id', userId);
@@ -238,17 +114,23 @@ export const fetchTopicData = async (userId, client = supabase) => {
   }
 };
 
-export const fetchTopicDistributionData = async (userId, topicData, client = supabase) => {
+export const fetchTopicDistributionData = async (
+  userId: string,
+  topicData: any,
+  client = supabase
+) => {
   if (!userId) return [];
 
   try {
-    const sessions = await fetchStudySessions(userId, {
-      columns: 'topic_name,total_seconds',
-    }, client = client);
+    const sessions = await fetchStudySessions(
+      userId,
+      { columns: 'topic_name,total_seconds' },
+      client
+    );
 
-    const distribution = new Map();
+    const distribution = new Map<string, { name: string; studyTime: number; sessions: number }>();
 
-    sessions.forEach((s) => {
+    sessions.forEach((s: any) => {
       const name = s.topic_name || null;
       if (!name) return;
 
@@ -259,7 +141,7 @@ export const fetchTopicDistributionData = async (userId, topicData, client = sup
     });
 
     if (Array.isArray(topicData)) {
-      topicData.forEach((topic) => {
+      topicData.forEach((topic: any) => {
         if (
           topic?.name &&
           !distribution.has(topic.name) &&
@@ -275,7 +157,7 @@ export const fetchTopicDistributionData = async (userId, topicData, client = sup
     }
 
     return Array.from(distribution.values()).sort(
-      (a, b) => b.studyTime - a.studyTime,
+      (a, b) => b.studyTime - a.studyTime
     );
   } catch (error) {
     console.error('Error fetching topic distribution data:', error);
@@ -283,7 +165,7 @@ export const fetchTopicDistributionData = async (userId, topicData, client = sup
   }
 };
 
-export const fetchGoalsData = async (userId, client = supabase) => {
+export const fetchGoalsData = async (userId: string, client = supabase) => {
   if (!userId) return [];
   try {
     const { data, error } = await client.from('study_goals').select('*').eq('user_id', userId);
@@ -295,12 +177,17 @@ export const fetchGoalsData = async (userId, client = supabase) => {
   }
 };
 
-export const fetchWeeklyFocusData = async (userId, startDate, endDate, client = supabase) => {
-  const sessions = await fetchStudySessions(userId, { startDate, endDate }, client = client);
+export const fetchWeeklyFocusData = async (
+  userId: string,
+  startDate: Date,
+  endDate: Date,
+  client = supabase
+) => {
+  const sessions = await fetchStudySessions(userId, { startDate, endDate }, client);
   return processFocusData(sessions);
 };
 
-export const fetchAIUsage = async (userId, client = supabase) => {
+export const fetchAIUsage = async (userId: string, client = supabase) => {
   if (!userId) return null;
   try {
     const { data, error } = await client
@@ -309,7 +196,6 @@ export const fetchAIUsage = async (userId, client = supabase) => {
       .eq('user_id', userId)
       .single();
     if (error) {
-      // If no row exists yet return zeros instead of throwing
       if (error.code === 'PGRST116' || error.message?.includes('0 rows')) {
         return { message_count: 0, conversation_count: 0 };
       }
@@ -322,23 +208,27 @@ export const fetchAIUsage = async (userId, client = supabase) => {
   }
 };
 
-export const fetchStudyStats = async (userId, date = new Date(), client = supabase) => {
+export const fetchStudyStats = async (
+  userId: string,
+  date = new Date(),
+  client = supabase
+) => {
   if (!userId) return null;
   try {
     const allSessions = await fetchStudySessions(
       userId,
       { columns: 'total_seconds,break_time,paused_seconds,start_time,topic_name' },
-      client = client,
+      client,
     );
 
     const startDate = new Date(date.getFullYear(), date.getMonth(), 1);
     const endDate = new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
     const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-    const dailyMap = new Map();
-    const allDailyMap = new Map();
-    const weekMap = new Map();
-    const daySet = new Set();
+    const dailyMap = new Map<string, number>();
+    const allDailyMap = new Map<string, number>();
+    const weekMap = new Map<string, number>();
+    const daySet = new Set<string>();
 
     const weekdayTotals = Array(7).fill(0);
     const hourlyTotals = Array(24).fill(0);
@@ -346,15 +236,15 @@ export const fetchStudyStats = async (userId, date = new Date(), client = supaba
     let weekSeconds = 0;
     let weekFocusSum = 0;
     let weekSessionCount = 0;
-    const weekTopicMap = new Map();
-    const allTopicMap = new Map();
-    const weekDaySet = new Set();
+    const weekTopicMap = new Map<string, number>();
+    const allTopicMap = new Map<string, number>();
+    const weekDaySet = new Set<string>();
 
     const tz = getUserTimezone();
     const now = new Date();
     const startOfWeek = getWeekStart(now);
 
-    allSessions.forEach((s) => {
+    allSessions.forEach((s: any) => {
       const startTime = new Date(s.start_time);
       const dateKey = toLocalDayKey(startTime, tz);
       const total = s.total_seconds ?? s.duration ?? 0;
@@ -367,21 +257,17 @@ export const fetchStudyStats = async (userId, date = new Date(), client = supaba
       const hour = startTime.getHours();
       hourlyTotals[hour] += total;
 
-      // aggregate all-time data
       allDailyMap.set(dateKey, (allDailyMap.get(dateKey) || 0) + total);
 
-      // aggregate month data
       if (startTime >= startDate && startTime <= endDate) {
         dailyMap.set(dateKey, (dailyMap.get(dateKey) || 0) + total);
       }
 
-      // best day/week and streak across all time
       daySet.add(dateKey);
       const weekStart = getWeekStart(startTime);
       const weekKey = weekStart.toISOString().split('T')[0];
       weekMap.set(weekKey, (weekMap.get(weekKey) || 0) + total);
 
-      // week-specific metrics
       if (startTime >= startOfWeek && startTime <= now) {
         weekSeconds += total;
         if (total > 0) {
@@ -397,8 +283,7 @@ export const fetchStudyStats = async (userId, date = new Date(), client = supaba
       }
     });
 
-    // build month array with precise hour values
-    const monthData = [];
+    const monthData: { date: string; hours: number }[] = [];
     let totalHours = 0;
     let daysFocused = 0;
     for (let day = 1; day <= daysInMonth; day++) {
@@ -413,28 +298,25 @@ export const fetchStudyStats = async (userId, date = new Date(), client = supaba
 
     const avgHours = daysFocused ? totalHours / daysFocused : 0;
 
-    // best day across all time
-    let bestDay = null;
+    let bestDay: { date: string; seconds: number } | null = null;
     allDailyMap.forEach((seconds, dateStr) => {
       if (!bestDay || seconds > bestDay.seconds) {
         bestDay = { date: dateStr, seconds };
       }
     });
 
-    // best week
-    let bestWeek = { week: null, seconds: 0 };
+    let bestWeek = { week: null as string | null, seconds: 0 };
     weekMap.forEach((seconds, week) => {
       if (seconds > bestWeek.seconds) bestWeek = { week, seconds };
     });
 
-    // best streak
     const sortedDates = Array.from(daySet).sort();
     let bestStreak = 0;
     let current = 0;
-    let prev = null;
+    let prev: string | null = null;
     sortedDates.forEach((dateStr) => {
       if (prev) {
-        const diff = (new Date(dateStr) - new Date(prev)) / 86400000;
+        const diff = (new Date(dateStr).getTime() - new Date(prev).getTime()) / 86400000;
         current = diff === 1 ? current + 1 : 1;
       } else {
         current = 1;
@@ -449,7 +331,7 @@ export const fetchStudyStats = async (userId, date = new Date(), client = supaba
 
     const totalAllSeconds = Array.from(allDailyMap.values()).reduce(
       (sum, seconds) => sum + seconds,
-      0,
+      0
     );
     const avgDailyHours = allDailyMap.size
       ? totalAllSeconds / allDailyMap.size / 3600

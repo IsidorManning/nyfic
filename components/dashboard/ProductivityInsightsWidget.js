@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { fetchStudyStats } from "@/lib/utils/fetching";
+import { fetchStudyStats } from "@/lib/utils/fetching/analyticsFetchers";
 import InfoTooltip from "../InfoTooltip";
 import { formatHoursMinutes } from "@/lib/utils/time";
 

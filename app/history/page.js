@@ -5,7 +5,7 @@ import { useTopics } from '@/lib/hooks/useTopics';
 import SessionFilters from '@/components/history/SessionFilters';
 import SessionHistoryTable from '@/components/history/SessionHistoryTable';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { fetchSessionHistory } from '@/lib/utils/fetching';
+import { fetchSessionHistory } from '@/lib/utils/fetching/sessionFetchers';
 import { CustomButton } from '@/components/ui';
 
 export default function SessionHistoryPage() {

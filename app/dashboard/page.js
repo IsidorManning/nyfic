@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useTimerContext } from '@/lib/TimerContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';
-import { fetchStreakData } from '@/lib/utils/analyticsUtils';
+import { fetchStreakData } from '@/lib/utils/fetching/streakFetchers';
 import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 import { GeneralCard } from '@/components/GeneralCard';
 import ProductivityInsights from '@/components/dashboard/ProductivityInsightsWidget';

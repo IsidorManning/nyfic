@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import { fetchStudySessions } from "@/lib/utils/fetching";
+import { fetchStudySessions } from "@/lib/utils/fetching/sessionFetchers";
 import { toLocalDayKey } from "@/lib/utils/time";
 import { IconAward, IconBook, IconClock, IconTarget } from "@tabler/icons-react";
 import MetricCard from "./MetricCard";
