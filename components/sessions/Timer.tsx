@@ -87,7 +87,7 @@ const Timer: React.FC<TimerProps> = ({
   const [initialTime, setInitialTime] = useState(initialDuration || 0);
   const [showTopicSelector, setShowTopicSelector] = useState(false);
   const [showTopicReminder, setShowTopicReminder] = useState(false);
-  const [hasShownTopicRemainder, setHasShownTopicRemainder] = useState(false);
+  const [hasShownTopicReminder, setHasShownTopicReminder] = useState(false)
   const { topics, loading: topicsLoading } = useTopics(user);
   const [showPomodoroSettings, setShowPomodoroSettings] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
@@ -191,9 +191,9 @@ const Timer: React.FC<TimerProps> = ({
 
   const handleTimeSubmit = async (e?: React.FormEvent) => {
     if (e && e.preventDefault) e.preventDefault();
-    if (!selectedTopic && !hasShownTopicRemainder) {
+    if (!selectedTopic && !hasShownTopicReminder) {
       setShowTopicReminder(true);
-      setHasShownTopicRemainder(true);
+      setHasShownTopicReminder(true);
       return;
     }
     setHasStarted(true);
@@ -221,9 +221,9 @@ const Timer: React.FC<TimerProps> = ({
   };
 
   const handleStart = async () => {
-    if (!selectedTopic && !hasShownTopicRemainder) {
+    if (!selectedTopic && !hasShownTopicReminder) {
       setShowTopicReminder(true);
-      setHasShownTopicRemainder(true);
+      setHasShownTopicReminder(true);
       return;
     }
     if (remainingTime > 0) {
@@ -258,9 +258,9 @@ const Timer: React.FC<TimerProps> = ({
   };
 
   const handlePresetSelect = async (seconds: number) => {
-    if (!selectedTopic && !hasShownTopicRemainder) {
+    if (!selectedTopic && !hasShownTopicReminder) {
       setShowTopicReminder(true);
-      setHasShownTopicRemainder(true);
+      setHasShownTopicReminder(true);
       return;
     }
     await startTimer(seconds);

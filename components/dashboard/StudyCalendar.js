@@ -24,7 +24,7 @@ import InfoTooltip from '../InfoTooltip';
 import { formatHoursMinutes } from '@/lib/utils/time';
 
 // StudyCalendar component shows either a month grid or a year heatmap
-const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
+const StudyCalendar = ({ dailyStudyData, currentDate, setCurrentDate }) => {
   const [view, setView] = useState('month');
 
   const timezone = useMemo(
@@ -35,11 +35,11 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
   // map of date string -> total seconds studied
   const dataMap = useMemo(() => {
     const map = {};
-    studyData.forEach((d) => {
+    dailyStudyData.forEach((d) => {
       map[d.date] = d.total_seconds;
     });
     return map;
-  }, [studyData]);
+  }, [dailyStudyData]);
 
   const toDateKey = (d) => formatInTimeZone(d, timezone, 'yyyy-MM-dd');
 
