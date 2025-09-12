@@ -1,5 +1,5 @@
 "use client"
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { useAIPanel } from '@/lib/AIPanelContext';
@@ -8,7 +8,7 @@ import MobileNav from './MobileNav';
 
 const Navbar = () => {
   const [isVisible, setIsVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollY = useRef(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showFeedbackPopup, setShowFeedbackPopup] = useState(false);
   const pathname = usePathname();
@@ -22,7 +22,7 @@ const Navbar = () => {
       if (currentScrollY <= 0) {
         // At the top of the page
         setIsVisible(true);
-      } else if (currentScrollY > lastScrollY) {
+      } else if (currentScrollY > lastScrollY.current) {
         // Scrolling down
         setIsVisible(false);
       } else {
@@ -30,7 +30,7 @@ const Navbar = () => {
         setIsVisible(true);
       }
 
-      setLastScrollY(currentScrollY);
+      lastScrollY.current = currentScrollY;
     };
 
     window.addEventListener('scroll', controlNavbar);
@@ -39,7 +39,7 @@ const Navbar = () => {
     return () => {
       window.removeEventListener('scroll', controlNavbar);
     };
-  }, [lastScrollY]);
+  }, []);
 
   // Close mobile menu when route changes
   useEffect(() => {

@@ -1,9 +1,6 @@
 import { createMiddlewareClient } from '@supabase/auth-helpers-nextjs';
 import { NextResponse } from 'next/server';
 
-// Log when the middleware file loads so we know it's being executed
-console.log('Middleware file loaded');
-
 export async function middleware(req) {
   // Skip middleware for static files and public assets
   if (
@@ -22,10 +19,8 @@ export async function middleware(req) {
     // Create Supabase client
     const supabase = createMiddlewareClient({ req, res });
 
-    // Attempt to fetch the current session and user
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+    // Ensure the session is loaded and fetch the current user
+    await supabase.auth.getSession();
     const {
       data: { user },
       error,
