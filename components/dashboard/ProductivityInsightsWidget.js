@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { fetchStudyStats } from "@/lib/utils/fetching";
 import InfoTooltip from "../InfoTooltip";
+import { formatHoursMinutes } from "@/lib/utils/time";
 
 const dayNames = [
   "Sunday",
@@ -39,12 +40,6 @@ const ProductivityInsights = ({ userId, currentDate }) => {
     : -1;
   const peakHour = peakHourIdx >= 0 ? `${peakHourIdx}:00` : "N/A";
 
-  const formatHM = (h) => {
-    const hours = Math.floor(h);
-    const m = Math.round((h - hours) * 60);
-    return `${hours}h ${m}m`;
-  };
-
   const avgSession = stats.avgSessionHours ?? 0;
 
   return (
@@ -75,7 +70,7 @@ const ProductivityInsights = ({ userId, currentDate }) => {
               Average length of your study sessions. Helps gauge your typical focus
             </InfoTooltip>
           </p>
-          <p className="text-md font-semibold">{formatHM(avgSession)}</p>
+          <p className="text-md font-semibold">{formatHoursMinutes(avgSession)}</p>
         </div>
       </div>
     </div>

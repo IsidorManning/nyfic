@@ -13,16 +13,12 @@ import {
   Cell
 } from 'recharts';
 import { IconBook, IconClock, IconBrain } from '@tabler/icons-react';
+import { formatHoursMinutes } from '@/lib/utils/time';
 
 const COLORS = ['#CEABB1', '#6366f1', '#7DCEA0', '#F59E0B'];
 
 const TopicOverview = ({ topics }) => {
-  const formatDuration = (seconds) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-
-    return `${hours}h ${minutes}m`;
-  };
+  const formatDuration = (seconds) => formatHoursMinutes(seconds / 3600);
 
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {

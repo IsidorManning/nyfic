@@ -21,6 +21,7 @@ import { formatInTimeZone } from 'date-fns-tz';
 import CustomButton from '../ui/CustomButton';
 import NewPing from '../NewPing';
 import InfoTooltip from '../InfoTooltip';
+import { formatHoursMinutes } from '@/lib/utils/time';
 
 // StudyCalendar component shows either a month grid or a year heatmap
 const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
@@ -41,12 +42,6 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
   }, [studyData]);
 
   const toDateKey = (d) => formatInTimeZone(d, timezone, 'yyyy-MM-dd');
-
-  const formatHM = (sec) => {
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    return `${h}h ${m}m`;
-  };
 
   const formatDateString = (d, fmt) => formatInTimeZone(d, timezone, fmt);
 
@@ -101,8 +96,7 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
       cells.push(
         <div
           key={i}
-          title={`${formatDateString(date, 'PPP')}: ${seconds ? formatHM(seconds) : 'No study'
-            }`}
+          title={`${formatDateString(date, 'PPP')}: ${seconds ? formatHoursMinutes(seconds / 3600) : 'No study'}`}
           className="relative w-full aspect-[12/5] flex flex-col items-center justify-center rounded-md border border-white/10 bg-bg-secondary text-center"
           style={{
             backgroundColor: seconds
@@ -114,7 +108,7 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
           {isToday && <NewPing />}
           <span className="text-[11px] sm:text-base text-white leading-none">{dayNum}</span>
           <span className="text-[10px] sm:text-xs leading-none text-white">
-            {formatHM(seconds)}
+            {formatHoursMinutes(seconds / 3600)}
           </span>
         </div>
       );
@@ -208,8 +202,7 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
                 return (
                   <div
                     key={`${i}-${j}`}
-                    title={`${formatDateString(day.date, 'PPP')}: ${day.seconds ? formatHM(day.seconds) : 'No study'
-                      }`}
+                    title={`${formatDateString(day.date, 'PPP')}: ${day.seconds ? formatHoursMinutes(day.seconds / 3600) : 'No study'}`}
                     className="w-full aspect-square rounded-sm"
                     style={{
                       backgroundColor: day.seconds

@@ -8,7 +8,7 @@ import KnowledgeAspect from './KnowledgeAspect';
 import ResourceItem from './ResourceItem';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { CustomButton } from '@/components/ui';
-import { formatDate } from '@/lib/utils/time';
+import { formatDate, formatHoursMinutes } from '@/lib/utils/time';
 import MentorPrompt from '@/components/ai/MentorPrompt';
 
 const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
@@ -58,13 +58,8 @@ const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
   }, [user, topic.topic_id]);
 
   const formatStudyTime = (seconds) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
+    const formatted = formatHoursMinutes(seconds / 3600);
+    return formatted.startsWith('0h ') ? formatted.slice(3) : formatted;
   };
 
   const handleSave = async () => {
