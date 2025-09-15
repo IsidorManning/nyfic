@@ -5,11 +5,10 @@ import { IconChartBar } from '@tabler/icons-react';
 import ResponsiveText from './ResponsiveText';
 
 const UnderlineLink = ({
-  analysisType,
   href,
   className = '',
   iconSize = 24,
-  tooltipText = 'View detailed analysis',
+  tooltipText = '',
   icon: Icon = IconChartBar,
   text,
   noText = false,
@@ -30,9 +29,7 @@ const UnderlineLink = ({
         )}
 
         {!noText && (
-          <ResponsiveText variant="p" className="text-lg font-semibold">
-            {text || `View Your ${analysisType} Analysis`}
-          </ResponsiveText>
+          text
         )}
       </Link>
     </CustomTooltip>

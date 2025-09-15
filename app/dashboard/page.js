@@ -69,7 +69,7 @@ export default function Dashboard() {
         {/* Welcome section */}
         <div className="flex justify-left items-center mb-4">
           <h1 className="text-4xl font-bold text-white mr-8">
-            Welcome back <UnderlineLink href="/settings" className="text-pink inline">{username}</UnderlineLink>
+            Welcome back {username}
             {plan && (
               <span className="text-sm text-gray-400 ml-2">({plan})</span>
             )}
@@ -130,7 +130,7 @@ export default function Dashboard() {
                   streakHistory={streakHistory}
                 />
                 <StudyCalendar
-                  dailyStudyData={dailyStudyData}
+                  dailyStudyData={studyData}
                   currentDate={currentDate}
                   setCurrentDate={setCurrentDate}
                 />
@@ -144,7 +144,6 @@ export default function Dashboard() {
       {user && (
         <>
           <StudyPlots
-            dailyStudyData={dailyStudyData}
             currentDate={currentDate}
           />
           <StudyStats

@@ -128,7 +128,8 @@ const DesktopNav = ({
             <UnderlineLink
               className="mr-4 font-bold text-xl text-white"
               href="/"
-              textColor="text-white"
+              noIcon
+              text="Nyfic"
             >
               Nyfic
             </UnderlineLink>

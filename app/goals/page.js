@@ -12,7 +12,7 @@ import CustomTooltip from '@/components/CustomTooltip';
 import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
 import { LoadingIndicator } from '@/components/ui';
 import GoalCard from '@/components/goals/GoalCard';
-import { useGoals } from '@/lib/hooks/useGoals';
+import { useGoals } from '@/lib/hooks/goals/useGoals';
 
 export default function GoalsPage() {
   const { user } = useAuth();

@@ -35,27 +35,31 @@ export default function PricingPage() {
 
   const MB = 1024 * 1024;
   const freeFeatures = [
-    'Core study tracking features',
-    `Up to ${TOPIC_LIMITS.free} topics`,
+    'Track your study time & topics',
+    `Create up to ${TOPIC_LIMITS.free} topics`,
     `${FLASHCARD_MONTHLY_LIMITS.free} AI-generated flashcards per month`,
     `Chat with the mentor up to ${MENTOR_LIMITS.free.limit} messages every ${MENTOR_LIMITS.free.days} days`,
     `Upload limit: ${PLAN_LIMITS.free / MB}MB per file (${PLAN_TOTAL_LIMITS.free / MB}MB total)`,
   ];
 
-  const proFeatures = [
-    'Everything in Free',
-    'Unlimited topics',
-    'Unlimited flashcards & Sets',
-    `Chat with the mentor up to ${MENTOR_LIMITS.pro.limit} messages every ${MENTOR_LIMITS.pro.days} day`,
-    `Larger uploads: ${PLAN_LIMITS.pro / MB}MB per file (${PLAN_TOTAL_LIMITS.pro / MB}MB total)`,
-    'Advanced analytics',
-    'Unlimited Timer Background Uploads',
-    'Nyfic Discord & Early Supporter Status',
-  ];
+  const proFeatures = {
+    "Your AI Study Mentor, without limits": [
+      `${MENTOR_LIMITS.pro.limit} AI mentor messages every ${MENTOR_LIMITS.pro.days} day`,
+      `Smart reminders & advanced analytics on your study habits`
+    ],
+    "Unlimited everything": [
+      "Unlimited flashcards & sets",
+      "Unlimited study topics",
+      "Unlimited timer background uploads"
+    ],
+    "Go further with Pro tools": [
+      `Larger uploads: ${PLAN_LIMITS.pro / MB}MB per file (${PLAN_TOTAL_LIMITS.pro / MB}MB total)`,
+      'Exclusive Discord access',
+    ]
+  }
 
   return (
     <div className="min-h-screen bg-black text-white flex flex-col items-center py-12 px-4">
-      <h1 className="text-4xl font-bold mb-8">Upgrade Your Plan!</h1>
       <div className="grid md:grid-cols-2 gap-8 w-full max-w-4xl">
         <div className="border border-theme p-6 rounded-lg flex flex-col">
           <h2 className="text-2xl font-semibold mb-4">Free</h2>
@@ -70,20 +74,32 @@ export default function PricingPage() {
           <p className="font-bold text-pink">$0 / month</p>
         </div>
         <div className="scale-[1.02] relative border-2 border-pink p-6 rounded-lg flex flex-col shadow-lg bg-gradient-to-br from-pink/10 to-black">
-          <h2 className="text-2xl font-semibold mb-4 text-pink">Nyfic Pro</h2>
-          <ul className="flex-1 space-y-2 mb-6 list-none">
-            {proFeatures.map((f) => (
-              <li key={f} className="flex items-center">
-                <IconCheck className="w-5 h-5 text-pink mr-2" />
-                {f}
+          <h3 className="text-2xl font-semibold mb-4 text-pink">Nyfic Pro: Your Personal AI Study Mentor</h3>
+          <ul className="flex-1 space-y-4 mb-6 list-none">
+            {Object.entries(proFeatures).map(([category, features]) => (
+              <li key={category}>
+                <p className="mb-2 font-semibold">{category}</p>
+                <ul className="space-y-2">
+                  {features.map((feature) => (
+                    <li key={feature} className="flex items-center">
+                      <IconCheck className="w-5 h-5 text-pink mr-2" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>
-          <p className="font-bold text-pink mb-4">{'$' + PRO_MONTHLY_PRICE.toFixed(2)} / month</p>
+          <p className='text-[14px] mb-4'>First 10 Pro users get Early Supporter Status (personal help, you get to be a part of the development, sneak peeks, priority)</p>
+          <p className="font-bold text-pink mb-2">{'$' + PRO_MONTHLY_PRICE.toFixed(2)}/month </p>
+          <p className='text-[14px] text-pink font-bold mb-4 italic'>Just {'$' + (PRO_MONTHLY_PRICE / 31).toFixed(2)}/day to have a personal AI study mentor</p>
           <CustomButton
             onClick={handleUpgrade}
             disabled={loading}
-            className="bg-pink text-pink font-semibold py-2 rounded hover:opacity-90 disabled:opacity-70"
+            sx={{
+              backgroundColor: "pink",
+              color: "white"
+            }}
           >
             {loading ? <LoadingIndicator /> : 'Buy Pro'}
           </CustomButton>
