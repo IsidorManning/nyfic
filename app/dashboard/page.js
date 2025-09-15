@@ -10,6 +10,7 @@ import StudyStreak from '@/components/dashboard/StudyStreak';
 import StudyStats from '@/components/dashboard/StudyStats';
 import StudyCalendar from '@/components/dashboard/StudyCalendar';
 import PushNotification from '@/components/PushNotification';
+import NewsWidget from '@/components/dashboard/NewsWidget';
 import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
 import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
 import { toPng } from 'html-to-image';
@@ -19,6 +20,19 @@ import CustomTooltip from '@/components/CustomTooltip';
 import OnboardingEmptyState from '@/components/dashboard/OnboardingEmptyState';
 import useDashboardData from '@/lib/hooks/dashboard/useDashboardData';
 import { dashboardCards } from './dashboardCards';
+
+const nyficNewsItems = [
+  {
+    title: 'New Blog Post: Upcoming Features to 1.2',
+    description: 'The workflows and features coming to Nyfic 1.2 ',
+    href: '/blog/1.2-sneakpeak',
+  },
+  {
+    title: 'New Tutorial Page',
+    description: 'Watch videos on how to use Nyfic, tips & tricks! First video on automated Notion flashcards posted today.',
+    href: '/tutorials/notion-flashcards',
+  }
+];
 
 export default function Dashboard() {
   const {
@@ -84,41 +98,49 @@ export default function Dashboard() {
           </CustomTooltip>
         </div>
 
-        <PushNotification
-          text="View your mentor's daily reflection"
-          onClick={() =>
-            openMentorWithPrompt(
-              PRESET_MENTOR_PROMPTS.daily_reflection.prompt,
-              { type: 'daily', date: currentDate }
-            )
-          }
-        />
-        <PushNotification
-          text="View your mentor's weekly reflection"
-          onClick={() =>
-            openMentorWithPrompt(
-              PRESET_MENTOR_PROMPTS.weekly_report.prompt,
-              { type: 'weekly' }
-            )
-          }
-        />
-
         <div ref={dashboardRef}>
+          <div className="mt-6">
+            <TotalStudyTimeDisplay
+              totalSeconds={totalStudyTime + (isRunning ? currentSessionTotalTime : 0)}
+              currentSessionTime={time}
+              isRunning={isRunning}
+              formatTime={formatTime}
+              isBreak={isBreak}
+              totalSessions={totalSessions}
+            />
+          </div>
 
           <TopMetrics />
           {user && (
             <ProductivityInsights userId={user.id} currentDate={currentDate} />
           )}
 
-          {/* Total study time with current session */}
-          <TotalStudyTimeDisplay
-            totalSeconds={totalStudyTime + (isRunning ? currentSessionTotalTime : 0)}
-            currentSessionTime={time}
-            isRunning={isRunning}
-            formatTime={formatTime}
-            isBreak={isBreak}
-            totalSessions={totalSessions}
+          <NewsWidget
+            title="Nyfic News"
+            items={nyficNewsItems}
+            className="mb-8"
           />
+
+          <div className="flex flex-col gap-4 mb-8">
+            <PushNotification
+              text="View your mentor's daily reflection"
+              onClick={() =>
+                openMentorWithPrompt(
+                  PRESET_MENTOR_PROMPTS.daily_reflection.prompt,
+                  { type: 'daily', date: currentDate }
+                )
+              }
+            />
+            <PushNotification
+              text="View your mentor's weekly reflection"
+              onClick={() =>
+                openMentorWithPrompt(
+                  PRESET_MENTOR_PROMPTS.weekly_report.prompt,
+                  { type: 'weekly' }
+                )
+              }
+            />
+          </div>
 
           {user && (
             totalSessions > 0 || totalTopics > 0 ? (
