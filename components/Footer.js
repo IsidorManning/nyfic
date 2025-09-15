@@ -17,6 +17,10 @@ const Footer = () => {
           <UpgradeButton />
         </div>
         <div className="mt-4 text-sm">
+          <Link href="/about" className="underline text-pink">
+            About Nyfic
+          </Link>
+          {" | "}
           <Link href="/privacy" className="underline text-pink">
             Privacy Policy
           </Link>

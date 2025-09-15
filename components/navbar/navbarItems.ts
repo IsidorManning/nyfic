@@ -10,7 +10,8 @@ import {
   IconList,
   IconFolder,
   IconCode,
-  IconHeart
+  IconHeart,
+  IconInfoCircle
 } from '@tabler/icons-react';
 
 type NavItem = {
@@ -78,6 +79,12 @@ export const otherMenuItems: NavItem[] = [
     href: '/feedback',
     icon: IconMessage,
     tooltip: 'Feedback: Share your thoughts and suggestions',
+  },
+  {
+    name: 'About',
+    href: '/about',
+    icon: IconInfoCircle,
+    tooltip: 'About: Meet the founder and learn about Nyfic\'s mission',
   },
   {
     name: 'Pricing',
