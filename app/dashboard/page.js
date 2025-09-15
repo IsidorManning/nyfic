@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useRef } from 'react';
-import UnderlineLink from '@/components/UnderlineLink';
 import { useTimerContext } from '@/lib/TimerContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';

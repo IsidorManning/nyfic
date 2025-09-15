@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { supabase } from '@/lib/supabaseClient';
 import LimitMessage from '../LimitMessage';
+import { fetchWithAuth } from '@/lib/utils/apiUtils';
 
 export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) {
   const { mappings, refreshMappings } = useNotionAuth();
@@ -31,7 +32,6 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
       setLoading(true);
       setMessage('');
       try {
-        const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
         const res = await fetchWithAuth('/api/notion/databases');
         if (res.ok) {
           const json = await res.json();
@@ -57,7 +57,6 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
     if (!id) return;
     setLoading(true);
     try {
-      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
       const res = await fetchWithAuth(`/api/notion/database-properties?database_id=${id}`);
       if (res.ok) {
         const json = await res.json();
@@ -77,7 +76,6 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
     setLoading(true);
     setMessage('');
     try {
-      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
       const res = await fetchWithAuth('/api/notion/save-mapping', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -104,8 +102,6 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
   };
 
   const importMapping = async (mapping, topicId, setTitle) => {
-    const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
-
     let topicIdToUse = topicId;
     if (!topicIdToUse && mapping.flashcard_set_id) {
       const { data: setData } = await supabase
@@ -168,7 +164,6 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
   const handleDelete = async (id) => {
     setLoading(true);
     try {
-      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
       await fetchWithAuth(`/api/notion/save-mapping?id=${id}`, { method: 'DELETE' });
       await refreshMappings();
     } finally {

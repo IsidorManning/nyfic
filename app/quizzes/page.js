@@ -27,6 +27,7 @@ import {
 import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constants';
 import PushNotification from '@/components/PushNotification';
 import { useRouter } from 'next/navigation';
+import { fetchWithAuth } from '@/lib/utils/apiUtils';
 
 export default function QuizzesPage() {
   const { user } = useAuth();
@@ -384,7 +385,6 @@ export default function QuizzesPage() {
             await loadSets();
           }}
           onResynced={async ({ mappingId, databaseId, title, topic_id }) => {
-            const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
             const fetchRes = await fetchWithAuth('/api/notion/fetch', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },

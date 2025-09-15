@@ -11,6 +11,7 @@ import LimitMessage from '../LimitMessage';
 import AiConsentPopup from '@/components/AiConsentPopup'
 import Link from 'next/link';
 import InfoTooltip from '../InfoTooltip';
+import { fetchWithAuth } from '@/lib/utils/apiUtils';
 
 const ChatSidebar = () => {
   const { isOpen, close } = useAIPanel();
@@ -31,7 +32,6 @@ const ChatSidebar = () => {
 
   const fetchUsage = async () => {
     try {
-      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
       const res = await fetchWithAuth('/api/ai-chat/usage');
       if (res.ok) {
         const data = await res.json();
@@ -53,7 +53,6 @@ const ChatSidebar = () => {
     const initChat = async () => {
       setLoading(true);
       try {
-        const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
         const res = await fetchWithAuth('/api/ai-chat', {
           method: 'POST',
           headers: {
@@ -103,7 +102,6 @@ const ChatSidebar = () => {
     setLoading(true);
 
     try {
-      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
       // Only send string-based messages to the server to avoid serializing
       // React components such as <LimitMessage /> that are used for UI only.
       const textMessages = messages

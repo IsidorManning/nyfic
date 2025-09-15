@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
 import { CustomButton, LoadingIndicator } from '@/components/ui';
 import Link from 'next/link';
+import { fetchWithAuth } from '@/lib/utils/apiUtils';
 import {
   PLAN_LIMITS,
   PLAN_TOTAL_LIMITS,
@@ -18,7 +19,6 @@ export default function PricingPage() {
   const handleUpgrade = async () => {
     setLoading(true);
     try {
-      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
       const res = await fetchWithAuth('/api/create-checkout-session', {
         method: 'POST'
       });
