@@ -13,3 +13,11 @@ export const canAddTopic = async (userId, client = supabase) => {
   const count = await getTopicCount(userId, client);
   return count < limit;
 };
+
+export const getTopicQuota = async (userId, client = supabase) => {
+  const plan = await getUserPlan(userId, client);
+  const limit = TOPIC_LIMITS[plan] ?? TOPIC_LIMITS.free;
+  const count = await getTopicCount(userId, client);
+  const remaining = isFinite(limit) ? Math.max(limit - count, 0) : Infinity;
+  return { plan, limit, count, remaining };
+};

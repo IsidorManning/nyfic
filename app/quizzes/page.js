@@ -22,8 +22,11 @@ import NotionFlashcardEditSidebar from '@/components/notion/NotionFlashcardEditS
 import {
   canAddFlashcardSet,
   canAddFlashcardsToSet,
+  getFlashcardSetQuota,
 } from '@/lib/utils/quota/flashcardQuota';
 import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constants';
+import PushNotification from '@/components/PushNotification';
+import { useRouter } from 'next/navigation';
 
 export default function QuizzesPage() {
   const { user } = useAuth();
@@ -38,6 +41,8 @@ export default function QuizzesPage() {
   const [editingNotion, setEditingNotion] = useState(null);
   const [notionEditOpen, setNotionEditOpen] = useState(false);
   const { sets, quizAttempts, addSet, editSet, removeSet, loadSets, addCard, editCard, removeCard, loadCards } = useFlashcards(user);
+  const [flashcardQuota, setFlashcardQuota] = useState(null);
+  const router = useRouter();
 
   const loadMaterials = async () => {
     if (!user) return;
@@ -48,6 +53,15 @@ export default function QuizzesPage() {
   useEffect(() => {
     loadMaterials();
   }, [user]);
+
+  useEffect(() => {
+    const fetchQuota = async () => {
+      if (!user) return;
+      const q = await getFlashcardSetQuota(user.id);
+      setFlashcardQuota(q);
+    };
+    fetchQuota();
+  }, [user, sets]);
 
   const handleDelete = async (id, fileUrl) => {
     let path = null;
@@ -119,6 +133,12 @@ export default function QuizzesPage() {
     )
     : 0;
 
+  const showQuotaNotice =
+    flashcardQuota &&
+    isFinite(flashcardQuota.limit) &&
+    flashcardQuota.limit > 0 &&
+    flashcardQuota.remaining / flashcardQuota.limit < 0.1;
+
   return (
     <div className="p-8 pt-24 bg-black min-h-screen">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -128,6 +148,16 @@ export default function QuizzesPage() {
             Create and review flashcards while tracking quiz performance to reinforce your learning.
           </p>
         </div>
+
+        {showQuotaNotice && (
+          <PushNotification
+            text={`Only ${flashcardQuota?.remaining} flashcard sets left on your plan. Upgrade for more.`}
+            openText={false}
+            icon='alert'
+            onClick={() => router.push('/pricing')}
+            upgradeButton={true}
+          />
+        )}
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           <div className="p-4 rounded-lg border border-theme bg-black">

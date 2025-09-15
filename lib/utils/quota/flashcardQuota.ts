@@ -44,6 +44,14 @@ export const canAddFlashcardSet = async (userId, client = supabase) => {
   return count < limit;
 };
 
+export const getFlashcardSetQuota = async (userId, client = supabase) => {
+  const plan = await getUserPlan(userId, client);
+  const limit = FLASHCARD_SET_LIMITS[plan] ?? FLASHCARD_SET_LIMITS.free;
+  const count = await getFlashcardSetCount(userId, client);
+  const remaining = isFinite(limit) ? Math.max(limit - count, 0) : Infinity;
+  return { plan, limit, count, remaining };
+};
+
 export const getFlashcardCountInSet = async (setId, client = supabase) => {
   if (!setId) return 0;
   const { count } = await client

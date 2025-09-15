@@ -18,10 +18,12 @@ import CustomAccordion from '@/components/CustomAccordion';
 import { IconInfoCircle } from '@tabler/icons-react';
 */}
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
-import { canAddTopic } from '@/lib/utils/quota/topicQuota';
+import { canAddTopic, getTopicQuota } from '@/lib/utils/quota/topicQuota';
 import { TOPIC_LIMITS } from '@/lib/utils/constants';
 import LimitMessage from '@/components/LimitMessage';
 import { LoadingIndicator } from '@/components/ui';
+import PushNotification from '@/components/PushNotification';
+import { useRouter } from 'next/navigation';
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
@@ -34,6 +36,8 @@ export default function TopicsKnowledgePage() {
     field: 'created_at',
     direction: 'desc'
   });
+  const [topicQuota, setTopicQuota] = useState(null);
+  const router = useRouter();
 
   const menuProps = {
     PaperProps: {
@@ -54,6 +58,15 @@ export default function TopicsKnowledgePage() {
       fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     }
   }, [user, fetchTopics, sortConfig]);
+
+  useEffect(() => {
+    const fetchQuota = async () => {
+      if (!user) return;
+      const q = await getTopicQuota(user.id);
+      setTopicQuota(q);
+    };
+    fetchQuota();
+  }, [user, topics]);
 
   const handleSort = (field, direction) => {
     setSortConfig({ field, direction });
@@ -194,6 +207,12 @@ export default function TopicsKnowledgePage() {
     );
   }
 
+  const showQuotaNotice =
+    topicQuota &&
+    isFinite(topicQuota.limit) &&
+    topicQuota.limit > 0 &&
+    topicQuota.remaining / topicQuota.limit < 0.5;
+
   return (
     <main className="bg-black min-h-screen p-4 sm:p-6 md:p-8 lg:p-10 xl:p-20">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 sm:mb-8">
@@ -211,6 +230,16 @@ export default function TopicsKnowledgePage() {
           />
         </div>
       </div>
+
+      {showQuotaNotice && (
+        <PushNotification
+          text={`Only ${topicQuota?.remaining} topic ${topicQuota.remaining == 1 ? '' : 's'} left on your plan.`}
+          openText={false}
+          icon='alert'
+          onClick={() => router.push('/pricing')}
+          upgradeButton={true}
+        />
+      )}
 
       {topics.length === 0 && (
         <div className="text-center mb-6 sm:mb-8">
