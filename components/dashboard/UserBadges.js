@@ -1,7 +1,11 @@
 "use client";
 
 import { IconMedal } from '@tabler/icons-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import CustomTooltip from '@/components/CustomTooltip';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 const BADGE_DEFINITIONS = {
   early_supporter: {
@@ -13,75 +17,112 @@ const BADGE_DEFINITIONS = {
   },
 };
 
-const extractBadgeKeys = (user) => {
-  if (!user) return [];
+const sanitizeBadgeKeys = (value) => {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value
+    .map((key) => (typeof key === 'string' ? key.trim() : ''))
+    .filter((key) => key.length > 0);
+};
+
+const extractLegacyBadgeKeys = (user) => {
+  if (!user) {
+    return [];
+  }
 
   const metadata = user.user_metadata || {};
-  const keys = new Set();
-
-  if (Array.isArray(metadata.badges)) {
-    metadata.badges
-      .filter((key) => typeof key === 'string' && key.trim().length > 0)
-      .forEach((key) => keys.add(key));
-  }
+  const legacyKeys = new Set(sanitizeBadgeKeys(metadata.badges));
 
   if (metadata.early_supporter || metadata.early_status || metadata.early_user) {
-    keys.add('early_supporter');
+    legacyKeys.add('early_supporter');
   }
 
-  return Array.from(keys);
+  return Array.from(legacyKeys);
 };
 
 const BadgeWithTooltip = ({ badge }) => {
-  const [open, setOpen] = useState(false);
   const BadgeIcon = badge.icon;
 
-  const handleToggle = () => setOpen((current) => !current);
-  const handleOpen = () => setOpen(true);
-  const handleClose = () => setOpen(false);
-
   return (
-    <div className="relative" onMouseLeave={handleClose}>
+    <CustomTooltip
+      placement="bottom"
+      content={(
+        <div className="text-left">
+          <p className="text-sm font-semibold text-white">{badge.label}</p>
+          <p className="mt-1 text-xs leading-relaxed text-white/80">{badge.description}</p>
+        </div>
+      )}
+    >
       <button
         type="button"
         className="flex items-center gap-2 rounded-full border border-theme bg-black px-3 py-1.5 text-white shadow-sm transition-colors duration-200 hover:border-pink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink"
-        onMouseEnter={handleOpen}
-        onFocus={handleOpen}
-        onBlur={handleClose}
-        onClick={handleToggle}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            handleClose();
-          }
-        }}
-        aria-label={`${badge.label} badge details`}
-        aria-haspopup="true"
-        aria-expanded={open}
       >
         <BadgeIcon size={18} className="text-pink" />
         <span className="text-sm font-medium leading-none">{badge.label}</span>
       </button>
-      <div
-        role="tooltip"
-        className={`absolute z-50 w-64 rounded-md border border-theme bg-black p-3 text-left text-xs text-white shadow-lg transition-all duration-200 ${open ? 'opacity-100 translate-y-0' : 'pointer-events-none opacity-0 -translate-y-2'}`}
-        style={{ top: 'calc(100% + 0.5rem)', left: '50%', transform: 'translateX(-50%)' }}
-        onMouseEnter={handleOpen}
-      >
-        <p className="text-sm font-semibold text-white">{badge.label}</p>
-        <p className="mt-1 leading-relaxed text-white/80">{badge.description}</p>
-      </div>
-    </div>
+    </CustomTooltip>
   );
 };
 
 const UserBadges = ({ user, className = '' }) => {
-  const badges = useMemo(
-    () =>
-      extractBadgeKeys(user)
-        .map((key) => BADGE_DEFINITIONS[key])
-        .filter(Boolean),
-    [user]
-  );
+  const [dbBadgeKeys, setDbBadgeKeys] = useState([]);
+  const legacyBadgeKeys = useMemo(() => extractLegacyBadgeKeys(user), [user]);
+  const userId = user?.id;
+
+  useEffect(() => {
+    let isActive = true;
+
+    const fetchBadges = async () => {
+      if (!userId) {
+        if (isActive) {
+          setDbBadgeKeys([]);
+        }
+        return;
+      }
+
+      if (isActive) {
+        setDbBadgeKeys([]);
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('user_settings')
+          .select('badges')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        if (!isActive) {
+          return;
+        }
+
+        if (error && error.code !== 'PGRST116') {
+          console.error('Error fetching user badges:', error);
+        }
+
+        setDbBadgeKeys(sanitizeBadgeKeys(data?.badges));
+      } catch (err) {
+        if (isActive) {
+          console.error('Unexpected error fetching user badges:', err);
+          setDbBadgeKeys([]);
+        }
+      }
+    };
+
+    fetchBadges();
+
+    return () => {
+      isActive = false;
+    };
+  }, [userId]);
+
+  const badges = useMemo(() => {
+    const keys = new Set([...legacyBadgeKeys, ...dbBadgeKeys]);
+    return Array.from(keys)
+      .map((key) => BADGE_DEFINITIONS[key])
+      .filter(Boolean);
+  }, [dbBadgeKeys, legacyBadgeKeys]);
 
   if (!badges.length) {
     return null;

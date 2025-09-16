@@ -61,9 +61,16 @@ export default function SignupPage() {
       const defaultTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
       const { error: SettingsError } = await supabase
         .from('user_settings')
-        .insert([{ user_id: data.user.id, theme_preference: 'dark', ai_data_consent: false, timezone: defaultTz }]);
+        .insert([
+          {
+            user_id: data.user.id,
+            theme_preference: 'dark',
+            ai_data_consent: false,
+            timezone: defaultTz,
+            badges: [],
+          },
+        ]);
       if (SettingsError) throw SettingsError;
-
       router.push('/');
     } catch (err) {
       if (err.message && err.message.toLowerCase().includes('registered')) {

@@ -232,7 +232,7 @@ export default function Dashboard() {
       {/* Overview section */}
       <div className="mb-12">
         {/* Welcome section */}
-        <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div className="mb-4 flex flex-col gap-4 md:flex-row items-center md:justify-between">
           <div className="flex flex-wrap items-center gap-4">
             <h1 className="text-4xl font-bold text-white">
               Welcome back {username}
