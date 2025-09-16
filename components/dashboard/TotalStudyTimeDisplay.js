@@ -1,7 +1,6 @@
 "use client"
 import React, { useState, useEffect } from 'react';
 import UnderlineLink from '@/components/UnderlineLink';
-import ResponsiveText from '@/components/ResponsiveText';
 import CustomTooltip from '../CustomTooltip';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 
@@ -66,26 +65,26 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
     <div className="bg-black rounded-lg p-4 sm:p-6 border border-theme mb-8">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div className="flex flex-col">
-          <ResponsiveText variant="h4" className="text-white flex items-center gap-2">
+          <h2 className="text-white flex items-center gap-2 text-2xl sm:text-[26px] md:text-3xl font-semibold leading-snug">
             <span className="text-pink font-semibold">{formatStudyTimeReadable(totalTimeWithElapsed)}</span> of being curious
             <CustomTooltip content='Total time you&apos;ve studied across all sessions, including the current one if running.' icon />
-          </ResponsiveText>
+          </h2>
 
           <div className="mt-2 pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between">
-            <ResponsiveText variant="h6" className="text-white/80 flex items-center gap-1">
+            <p className="text-white/80 flex items-center gap-1 text-base sm:text-lg leading-relaxed">
               <span className="text-pink font-semibold">{totalSessions}</span> {totalSessions === 1 ? 'session' : 'sessions'} completed
               <CustomTooltip content='Number of study sessions you&apos;ve recorded so far.' icon />
-            </ResponsiveText>
-            <ResponsiveText variant="caption" className="text-white/60 sm:text-right mt-1 sm:mt-0">
+            </p>
+            <p className="text-white/60 sm:text-right mt-1 sm:mt-0 text-sm leading-snug">
               Together we&apos;ve studied {formatStudyTimeReadable(communityTimeWithElapsed)}!
-            </ResponsiveText>
+            </p>
           </div>
         </div>
         {isRunning && (
           <UnderlineLink href="/sessions" className="text-white hover:text-pink transition-colors duration-200">
-            <ResponsiveText variant="h6">
+            <span className="text-base sm:text-lg font-medium">
               {isBreak ? 'Break' : 'Current session'}: <span className="text-pink font-semibold">{formatTime(currentSessionTime)}</span>
-            </ResponsiveText>
+            </span>
           </UnderlineLink>
         )}
       </div>

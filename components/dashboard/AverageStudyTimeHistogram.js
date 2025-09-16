@@ -14,7 +14,6 @@ import {
 import { Button } from '@mui/material';
 import { IconArrowRight } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
-import ResponsiveText from '@/components/ResponsiveText';
 import CustomTooltip from '../CustomTooltip';
 import UnderlineLink from '@/components/UnderlineLink';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
@@ -116,10 +115,10 @@ const AverageStudyTimeHistogram = () => {
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4">
-        <ResponsiveText variant="h5" className="text-primary font-semibold pb-2 flex items-center justify-center gap-2">
+        <h3 className="text-primary font-semibold pb-2 flex items-center justify-center gap-2 text-xl sm:text-2xl leading-tight">
           {showWeek ? 'Average Study Time by Hour' : 'Average Study Time by Day'}
           <CustomTooltip content={`Average minutes studied grouped by ${showWeek ? 'hour of the day' : 'day of the week'}. Helps reveal when you study most.`} icon />
-        </ResponsiveText>
+        </h3>
 
         <div className="flex flex-wrap gap-2">
           <Button
@@ -135,9 +134,9 @@ const AverageStudyTimeHistogram = () => {
               },
             }}
           >
-            <ResponsiveText variant="button">
+            <span className="text-xs font-semibold uppercase tracking-wide">
               {showWeek ? 'Show by Day' : 'Show by Hour'}
-            </ResponsiveText>
+            </span>
           </Button>
           <Button
             variant="outlined"
@@ -153,9 +152,9 @@ const AverageStudyTimeHistogram = () => {
               },
             }}
           >
-            <ResponsiveText variant="button">
+            <span className="text-xs font-semibold uppercase tracking-wide">
               Advanced Analytics
-            </ResponsiveText>
+            </span>
           </Button>
         </div>
       </div>
@@ -164,9 +163,9 @@ const AverageStudyTimeHistogram = () => {
           <div className="flex items-center justify-center h-full">Loading...</div>
         ) : data.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center gap-2">
-            <ResponsiveText variant="body2">
+            <p className="text-sm text-white/80">
               No study sessions yet. Start a session to view your study-time patterns.
-            </ResponsiveText>
+            </p>
             <UnderlineLink href="/sessions" className="text-pink">
               Start a session
             </UnderlineLink>

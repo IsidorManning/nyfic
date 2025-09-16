@@ -3,7 +3,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
 import CustomDropdown from '@/components/ui/CustomDropdown';
-import ResponsiveText from '@/components/ResponsiveText';
 import CustomTooltip from '../CustomTooltip';
 import {
   BarChart,
@@ -116,10 +115,10 @@ const TopicTimeDistribution = () => {
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-        <ResponsiveText variant="h5" className="text-white flex items-center gap-2">
+        <h3 className="text-white flex items-center gap-2 text-xl sm:text-2xl font-semibold leading-tight">
           Topic Study Time
           <CustomTooltip content='Shows hours spent on the selected topic over the chosen range. Use it to balance your study focus.' icon />
-        </ResponsiveText>
+        </h3>
         <div className="flex gap-2 w-full sm:w-auto">
           <CustomDropdown
             label="Topic"

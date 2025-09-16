@@ -2,7 +2,6 @@ import React from 'react';
 import Link from 'next/link';
 import CustomTooltip from './CustomTooltip';
 import { IconChartBar } from '@tabler/icons-react';
-import ResponsiveText from './ResponsiveText';
 
 const UnderlineLink = ({
   href,
