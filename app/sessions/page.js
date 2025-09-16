@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import Timer from '@/components/sessions/Timer';
 import { useAuth } from '@/lib/AuthContext';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
-import { useTimerContext } from '@/lib/TimerContext';
+import { useSession } from '@/lib/hooks/sessions/useSessionContext';
 import { useSessionData } from '@/lib/hooks/sessions/useSessionData';
 import { useTodoNotes } from '@/lib/hooks/sessions/useTodoNotes';
 
@@ -11,7 +11,7 @@ const supabase = createBrowserSupabase();
 
 const SessionsPage = () => {
   const { user } = useAuth();
-  const { activeSessionId } = useTimerContext();
+  const { activeSessionId } = useSession();
   const [initialDuration, setInitialDuration] = useState(null);
   const [selectedTopic, setSelectedTopic] = useState(null);
   const { sessionNotes, setSessionNotes, sessionTodos, setSessionTodos } = useSessionData(activeSessionId);

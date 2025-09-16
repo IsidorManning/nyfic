@@ -12,11 +12,11 @@ import {
   IconTools,
 } from '@tabler/icons-react';
 import CustomTooltip from '@/components/CustomTooltip';
-import { useTimerContext } from '@/lib/TimerContext';
+import { useTimerPreferences } from '@/lib/hooks/sessions/useTimerPreferences';
 
 const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const { timerFontColor } = useTimerContext();
+  const { timerFontColor } = useTimerPreferences();
 
   const items = [
     { type: 'button', icon: IconClock, onClick: onPomodoroClick, tooltip: 'Pomodoro settings' },

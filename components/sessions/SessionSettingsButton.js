@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useTimerContext } from '@/lib/TimerContext';
+import { useTimerPreferences } from '@/lib/hooks/sessions/useTimerPreferences';
 
 const SessionSettingsButton = ({
   icon: Icon,
@@ -14,7 +14,7 @@ const SessionSettingsButton = ({
   const [isHovered, setIsHovered] = useState(false);
   const timeoutRef = useRef(null);
   const containerRef = useRef(null);
-  const { timerFontColor } = useTimerContext();
+  const { timerFontColor } = useTimerPreferences();
 
   const handleMouseEnter = () => {
     if (timeoutRef.current) {

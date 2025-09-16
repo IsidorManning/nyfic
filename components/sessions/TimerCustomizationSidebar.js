@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { useAuth } from '@/lib/AuthContext';
-import { useTimerContext } from '@/lib/TimerContext';
+import { useTimerPreferences } from '@/lib/hooks/sessions/useTimerPreferences';
 import {
   fetchTimerBackgrounds,
   fetchDefaultTimerBackgrounds,
@@ -46,7 +46,7 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
     timerBgEnabled,
     setTimerBgEnabled,
     resetTimerCustomization,
-  } = useTimerContext();
+  } = useTimerPreferences();
 
   useEffect(() => {
     const loadBackgrounds = async () => {

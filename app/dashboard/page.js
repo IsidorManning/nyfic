@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useRef, useEffect } from 'react';
-import { useTimerContext } from '@/lib/TimerContext';
+import { useSession } from '@/lib/hooks/sessions/useSessionContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';
 import { GeneralCard } from '@/components/GeneralCard';
@@ -214,7 +214,7 @@ export default function Dashboard() {
     totalStudyTime: currentSessionTotalTime,
     formatTime,
     isBreak
-  } = useTimerContext();
+  } = useSession();
 
   return (
     <main className="bg-black min-h-screen flex justify-center flex-col p-10 xl:px-40 xl:py-8">

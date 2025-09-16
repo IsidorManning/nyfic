@@ -15,7 +15,9 @@ import {
 } from '@tabler/icons-react';
 import { IconButton } from '@mui/material';
 import { CustomButton } from '@/components/ui';
-import { useTimerContext } from '@/lib/TimerContext';
+import { useSession } from '@/lib/hooks/sessions/useSessionContext';
+import { usePomodoro } from '@/lib/hooks/sessions/usePomodoroContext';
+import { useTimerPreferences } from '@/lib/hooks/sessions/useTimerPreferences';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
 import SessionSettingsButton from '@/components/sessions/SessionSettingsButton';
@@ -52,6 +54,7 @@ const Timer: React.FC<TimerProps> = ({
   onTodosChange,
 }) => {
   const { user } = useAuth() as any;
+
   const {
     remainingTime,
     isRunning,
@@ -62,23 +65,30 @@ const Timer: React.FC<TimerProps> = ({
     isBreak,
     startBreak,
     handleBreakEnd,
+    selectedTopic,
+    setSelectedTopic,
+    addTime,
+    activeSessionId,
+  } = useSession();
+
+  const {
     isPomodoro,
     startPomodoro,
     handlePomodoroCycleEnd,
     getPomodoroStatus,
-    selectedTopic,
-    setSelectedTopic,
     pomodoroSettings,
     setPomodoroSettings,
-    addTime,
-    activeSessionId,
+    endPomodoroTimer,
+  } = usePomodoro();
+
+  const {
     timerBackground,
     timerFontColor,
     timerBgColor,
     timerBgOpacity,
     timerBgRadius,
     timerBgEnabled,
-  } = useTimerContext();
+  } = useTimerPreferences();
 
   const [isEditing, setIsEditing] = useState(false);
   const [inputTime, setInputTime] = useState('');
@@ -247,6 +257,9 @@ const Timer: React.FC<TimerProps> = ({
 
   const handleExit = async () => {
     await endTimer();
+    if (isPomodoro) {
+      await endPomodoroTimer();
+    }
     setShowSummary(true);
     setCompletedTopic(selectedTopic);
     setLastSessionId(activeSessionId);
