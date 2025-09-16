@@ -193,17 +193,17 @@ export default function QuizzesPage() {
           <div className='flex justify-left items-center'>
             <Typography variant="h5" sx={{ color: 'white', fontWeight: 'bold' }}>Flashcard Sets</Typography>
 
-            <CustomTooltip title="Flashcards & Quizzes: New flashcard set">
+            <CustomTooltip content="Flashcards & Quizzes: New flashcard set">
               <IconButton onClick={() => { setAiGenMode(false); setSetSidebarOpen(true); }} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
                 <IconPlus size={24} />
               </IconButton>
             </CustomTooltip>
-            <CustomTooltip title="Generate with AI">
+            <CustomTooltip content="Generate with AI">
               <IconButton onClick={() => { setAiGenMode(true); setSetSidebarOpen(true); }} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
                 <IconSparkles size={24} />
               </IconButton>
             </CustomTooltip>
-            <CustomTooltip title="Import from Notion">
+            <CustomTooltip content="Import from Notion">
               <IconButton onClick={() => setNotionOpen(true)} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
                 <IconBrandNotion size={24} />
               </IconButton>
@@ -260,7 +260,7 @@ export default function QuizzesPage() {
           <div className='flex justify-left items-center'>
             <Typography variant="h5" sx={{ color: 'white', fontWeight: 'bold' }}>Materials</Typography>
 
-            <CustomTooltip title="Flashcards & Quizzes: Upload material">
+            <CustomTooltip content="Flashcards & Quizzes: Upload material">
               <IconButton onClick={() => setUploadOpen(true)} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
                 <IconPlus size={24} />
               </IconButton>

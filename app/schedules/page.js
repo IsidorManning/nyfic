@@ -221,7 +221,7 @@ export default function SchedulesPage() {
         </div>
         <div className="flex items-center gap-4">
           {/* Button to open the sidebar */}
-          <CustomTooltip title="Study Schedules: Add new schedule" placement="left">
+          <CustomTooltip content="Study Schedules: Add new schedule" placement="left">
             <Button
               onClick={() => setIsSidebarOpen(true)}
               sx={{

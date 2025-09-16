@@ -15,7 +15,7 @@ import { Button } from '@mui/material';
 import { IconArrowRight } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import ResponsiveText from '@/components/ResponsiveText';
-import InfoTooltip from '../InfoTooltip';
+import CustomTooltip from '../CustomTooltip';
 import UnderlineLink from '@/components/UnderlineLink';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 
@@ -118,9 +118,7 @@ const AverageStudyTimeHistogram = () => {
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4">
         <ResponsiveText variant="h5" className="text-primary font-semibold pb-2 flex items-center justify-center gap-2">
           {showWeek ? 'Average Study Time by Hour' : 'Average Study Time by Day'}
-          <InfoTooltip>
-            Average minutes studied grouped by {showWeek ? 'hour of the day' : 'day of the week'}. Helps reveal when you study most.
-          </InfoTooltip>
+          <CustomTooltip content={`Average minutes studied grouped by ${showWeek ? 'hour of the day' : 'day of the week'}. Helps reveal when you study most.`} icon />
         </ResponsiveText>
 
         <div className="flex flex-wrap gap-2">

@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { fetchStudyStats } from "@/lib/utils/fetching/analyticsFetchers";
-import InfoTooltip from "../InfoTooltip";
+import CustomTooltip from "../CustomTooltip";
 import { formatHoursMinutes } from "@/lib/utils/time";
 
 const dayNames = [
@@ -48,27 +48,22 @@ const ProductivityInsights = ({ userId, currentDate }) => {
         <div className="flex-1 text-center">
           <p className="text-sm text-gray-400 flex items-center justify-center gap-1">
             Most Productive Day
-            <InfoTooltip>
-              The day of the week with the highest total focus time. Use it to plan important sessions.
-            </InfoTooltip>
+            <CustomTooltip content='The day of the week with the highest total focus time. Use it to plan important sessions.' icon />
           </p>
           <p className="text-md font-semibold">{mostProductiveDay}</p>
         </div>
         <div className="flex-1 text-center">
           <p className="text-sm text-gray-400 flex items-center justify-center gap-1">
             Peak Study Hour
-            <InfoTooltip>
-              Hour when you usually study the most. Schedule demanding tasks around this time.
-            </InfoTooltip>
+            <CustomTooltip content='Hour when you usually study the most. Schedule demanding tasks around this time.' icon />
+
           </p>
           <p className="text-md font-semibold">{peakHour}</p>
         </div>
         <div className="flex-1 text-center">
           <p className="text-sm text-gray-400 flex items-center justify-center gap-1">
             Avg Study Time Per Session
-            <InfoTooltip>
-              Average length of your study sessions. Helps gauge your typical focus
-            </InfoTooltip>
+            <CustomTooltip content="Average length of your study sessions. Helps gauge your typical focus" icon />
           </p>
           <p className="text-md font-semibold">{formatHoursMinutes(avgSession)}</p>
         </div>

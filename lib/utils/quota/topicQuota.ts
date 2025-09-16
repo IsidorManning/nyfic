@@ -4,7 +4,7 @@ import { createBrowserSupabase } from '@/lib/supabase/browser';
 
 const supabase = createBrowserSupabase();
 
-export const getTopicCount = async (userId, client = supabase) => {
+const getTopicCount = async (userId, client = supabase) => {
   return getTableCount('topics', userId, client);
 };
 

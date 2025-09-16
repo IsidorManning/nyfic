@@ -276,7 +276,7 @@ export default function TopicsKnowledgePage() {
           >
             Add Topic
           </Button>
-          <CustomTooltip title="Topics: Sort topics" placement="right">
+          <CustomTooltip content="Topics: Sort topics" placement="right">
             <IconButton
               onClick={(e) => setSortAnchorEl(e.currentTarget)}
               sx={{

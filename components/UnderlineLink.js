@@ -15,7 +15,7 @@ const UnderlineLink = ({
   noIcon = false,
 }) => {
   return (
-    <CustomTooltip title={tooltipText}>
+    <CustomTooltip content={tooltipText}>
       <Link
         href={href}
         passHref

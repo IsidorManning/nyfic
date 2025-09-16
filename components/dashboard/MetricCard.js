@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import InfoTooltip from "../InfoTooltip";
+import CustomTooltip from "../CustomTooltip";
 
 const MetricCard = ({ icon: Icon, title, value, progress = 0, tooltip }) => {
   return (
@@ -9,7 +9,7 @@ const MetricCard = ({ icon: Icon, title, value, progress = 0, tooltip }) => {
         {Icon && <Icon className="w-5 h-5 text-pink" />}
         <span className="text-sm text-gray-400 flex items-center gap-1">
           {title}
-          {tooltip && <InfoTooltip>{tooltip}</InfoTooltip>}
+          {tooltip && <CustomTooltip content={tooltip} icon />}
         </span>
       </div>
       <div className="text-xl font-bold text-white">{value}</div>

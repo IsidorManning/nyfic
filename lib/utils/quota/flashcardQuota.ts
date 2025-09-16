@@ -8,7 +8,7 @@ import { createBrowserSupabase } from '@/lib/supabase/browser';
 
 const supabase = createBrowserSupabase();
 
-export const getMonthlyAIFlashcardCount = async (userId, client = supabase) => {
+const getMonthlyAIFlashcardCount = async (userId, client = supabase) => {
   if (!userId) return 0;
   const start = new Date();
   start.setUTCDate(1);
@@ -34,7 +34,7 @@ export const canGenerateFlashcards = async (
   return current + requested <= limit;
 };
 
-export const getFlashcardSetCount = async (userId, client = supabase) => {
+const getFlashcardSetCount = async (userId, client = supabase) => {
   return getTableCount('flashcard_sets', userId, client);
 };
 

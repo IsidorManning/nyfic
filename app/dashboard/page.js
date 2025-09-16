@@ -22,6 +22,7 @@ import UserOnboardingFeedbackModal from '@/components/dashboard/UserOnboardingFe
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 import useDashboardData from '@/lib/hooks/dashboard/useDashboardData';
 import { dashboardCards } from './dashboardCards';
+import UserBadges from '@/components/dashboard/UserBadges';
 
 const supabase = createBrowserSupabase();
 
@@ -231,22 +232,25 @@ export default function Dashboard() {
       {/* Overview section */}
       <div className="mb-12">
         {/* Welcome section */}
-        <div className="flex justify-left items-center mb-4">
-          <h1 className="text-4xl font-bold text-white mr-8">
-            Welcome back {username}
-            {plan && (
-              <span className="text-sm text-gray-400 ml-2">({plan})</span>
-            )}
-          </h1>
-          <CustomTooltip title="Share your progress!" placement="top">
-            <CustomButton
-              id="download-progress-btn"
-              onClick={handleDownload}
-              className="!border-none text-white"
-            >
-              <IconDownload className="mr-2" />
-            </CustomButton>
-          </CustomTooltip>
+        <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="flex flex-wrap items-center gap-4">
+            <h1 className="text-4xl font-bold text-white">
+              Welcome back {username}
+              {plan && (
+                <span className="ml-2 text-sm text-gray-400">({plan})</span>
+              )}
+            </h1>
+            <CustomTooltip content="Share your progress!" placement="top">
+              <CustomButton
+                id="download-progress-btn"
+                onClick={handleDownload}
+                className="!border-none text-white"
+              >
+                <IconDownload className="mr-2" />
+              </CustomButton>
+            </CustomTooltip>
+          </div>
+          <UserBadges user={user} className="justify-start md:justify-end" />
         </div>
 
         <div ref={dashboardRef}>

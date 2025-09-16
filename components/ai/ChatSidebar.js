@@ -10,7 +10,7 @@ import Loading from '@/components/ai/AILoadingIndicator';
 import LimitMessage from '../LimitMessage';
 import AiConsentPopup from '@/components/AiConsentPopup'
 import Link from 'next/link';
-import InfoTooltip from '../InfoTooltip';
+import CustomTooltip from '../CustomTooltip';
 import { fetchWithAuth } from '@/lib/utils/apiUtils';
 
 const ChatSidebar = () => {
@@ -186,21 +186,24 @@ const ChatSidebar = () => {
           Chat with Curiosity
           {usage && (
             <div className='flex flex-row ml-2 sm:ml-8'>
-              <InfoTooltip>
-                <>
-                  <span className="ml-2 text-sm text-gray-300">
-                    {isFinite(usage.messages.limit) && (
-                      <> Regular chats: {usage.messages.message_count}/{usage.messages.limit} {periodLabel} </>
-                    )}
-                  </span>
-                  <span className="ml-2 text-sm text-gray-300">
-                    {isFinite(usage.insights.limit) && (
-                      <> Mentor Insights: {usage.insights.insight_count}/{usage.insights.limit} today</>
-                    )}
-                  </span>
-                </>
-
-              </InfoTooltip>
+              <CustomTooltip
+                icon
+                triggerClassName="items-center"
+                content={(
+                  <>
+                    <span className="ml-2 text-sm text-gray-300">
+                      {isFinite(usage.messages.limit) && (
+                        <> Regular chats: {usage.messages.message_count}/{usage.messages.limit} {periodLabel} </>
+                      )}
+                    </span>
+                    <span className="ml-2 text-sm text-gray-300">
+                      {isFinite(usage.insights.limit) && (
+                        <> Mentor Insights: {usage.insights.insight_count}/{usage.insights.limit} today</>
+                      )}
+                    </span>
+                  </>
+                )}
+              />
               <p className='text-[12px] ml-2'>Usage</p>
             </div>
           )}

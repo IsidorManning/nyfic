@@ -27,7 +27,7 @@ export const canUploadFile = async (userId, file, client = supabase) => {
   return currentUsage + fileSize <= totalLimit;
 };
 
-export const getTimerBackgroundCount = async (userId, client = supabase) => {
+const getTimerBackgroundCount = async (userId, client = supabase) => {
   return getTableCount('session_backgrounds', userId, client);
 };
 

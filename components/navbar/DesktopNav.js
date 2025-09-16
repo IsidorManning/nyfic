@@ -36,7 +36,7 @@ const DesktopNav = ({
 
     return (
       <div className="relative">
-        <CustomTooltip title={item.tooltip} placement="bottom">
+        <CustomTooltip content={item.tooltip} placement="bottom">
           <IconButton
             onClick={() => handleItemClick(item)}
             component={componentType}
@@ -98,7 +98,7 @@ const DesktopNav = ({
         {blogMenuItems.map((item) => {
           const Icon = item.icon;
           return (
-            <CustomTooltip key={item.href} title={item.tooltip} placement="bottom">
+            <CustomTooltip key={item.href} content={item.tooltip} placement="bottom">
               <IconButton
                 component={Link}
                 href={item.href}

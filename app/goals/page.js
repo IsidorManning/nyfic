@@ -70,7 +70,7 @@ export default function GoalsPage() {
               iconSize={20}
               tooltipText="View detailed goal analytics and progress"
             />
-            <CustomTooltip title="Goals: Create New Goal">
+            <CustomTooltip content="Goals: Create New Goal">
               <IconButton
                 onClick={() => {
                   setEditingGoal(null);
@@ -110,7 +110,7 @@ export default function GoalsPage() {
             <IconSearch className="absolute left-2 top-2.5 text-acc-2 group-focus-within:text-pink transition-colors" size={20} />
           </div>
           <div className="relative group">
-            <CustomTooltip title="Goals: Filter by Status">
+            <CustomTooltip content="Goals: Filter by Status">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}

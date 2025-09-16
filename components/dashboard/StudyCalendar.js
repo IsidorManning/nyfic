@@ -20,7 +20,7 @@ import {
 import { formatInTimeZone } from 'date-fns-tz';
 import CustomButton from '../ui/CustomButton';
 import NewPing from '../NewPing';
-import InfoTooltip from '../InfoTooltip';
+import CustomTooltip from '../CustomTooltip';
 import { formatHoursMinutes } from '@/lib/utils/time';
 
 // StudyCalendar component shows either a month grid or a year heatmap
@@ -225,9 +225,7 @@ const StudyCalendar = ({ dailyStudyData, currentDate, setCurrentDate }) => {
       <div className="flex items-center justify-between mb-4">
         <span className="text-white font-medium flex items-center gap-1">
           Study Calendar
-          <InfoTooltip>
-            Displays study time per day. Use Month view for detailed tracking or switch to Year view for a broader overview.
-          </InfoTooltip>
+          <CustomTooltip content='Displays study time per day. Use Month view for detailed tracking or switch to Year view for a broader overview.' icon />
         </span>
         <div className="flex items-center gap-2">
           <CustomButton onClick={handlePrev} sx={{ minWidth: 0, p: '2px', border: "none" }}>

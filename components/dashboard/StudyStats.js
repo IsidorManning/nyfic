@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from 'react';
 import { fetchStudyStats } from '@/lib/utils/fetching/analyticsFetchers';
-import InfoTooltip from '../InfoTooltip';
+import CustomTooltip from '../CustomTooltip';
 import {
   IconClock,
   IconHourglass,
@@ -143,7 +143,7 @@ const StudyStats = ({ userId, currentDate }) => {
                 <Icon className={`w-5 h-5 sm:w-6 sm:h-6`} style={color ? { color } : "pink"} />
                 <span className="text-[10px] sm:text-xs text-grey-3 tracking-wider flex items-center gap-1">
                   {label}
-                  {tooltip && <InfoTooltip>{tooltip}</InfoTooltip>}
+                  {tooltip && <CustomTooltip content={tooltip} icon />}
                 </span>
                 <span className="text-base sm:text-lg font-bold text-white">{value}</span>
                 {secondary && (

@@ -340,7 +340,7 @@ const Timer: React.FC<TimerProps> = ({
             />
           )}
           <div className="flex items-center z-[1]">
-            <CustomTooltip title="Customize Your Study Sessions" alignment="bottom" >
+            <CustomTooltip content="Customize Your Study Sessions" alignment="bottom" >
               <CustomButton
                 onClick={() => setShowCustomizationSidebar(true)}
                 className="!border-none !bg-transparent !min-w-[0px]"
@@ -508,7 +508,7 @@ const Timer: React.FC<TimerProps> = ({
                     transition={{ duration: 0.2 }}
                   >
                     <CustomTooltip
-                      title="Study Timers: Take a 5-minute break to refresh your mind"
+                      content="Study Timers: Take a 5-minute break to refresh your mind"
                       arrow
                       placement="top"
                       sx={{
