@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useTimerContext } from '@/lib/TimerContext';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';
@@ -18,6 +18,8 @@ import { CustomButton } from '@/components/ui';
 import { IconDownload } from '@tabler/icons-react';
 import CustomTooltip from '@/components/CustomTooltip';
 import OnboardingEmptyState from '@/components/dashboard/OnboardingEmptyState';
+import UserOnboardingFeedbackModal from '@/components/dashboard/UserOnboardingFeedbackModal';
+import { supabase } from '@/lib/supabaseClient';
 import useDashboardData from '@/lib/hooks/dashboard/useDashboardData';
 import { dashboardCards } from './dashboardCards';
 
@@ -48,6 +50,143 @@ export default function Dashboard() {
   } = useDashboardData();
   const [currentDate, setCurrentDate] = useState(new Date());
   const dashboardRef = useRef(null);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [isFeedbackLoading, setIsFeedbackLoading] = useState(false);
+  const [feedbackRecord, setFeedbackRecord] = useState(null);
+  const [feedbackError, setFeedbackError] = useState('');
+  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadFeedbackPreference = async () => {
+      if (!user) {
+        if (isMounted) {
+          setShowFeedbackModal(false);
+          setFeedbackRecord(null);
+          setIsFeedbackLoading(false);
+        }
+        return;
+      }
+
+      if (isMounted) {
+        setIsFeedbackLoading(true);
+        setFeedbackError('');
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('user_feedback')
+          .select('*')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (!isMounted) return;
+
+        if (error) {
+          console.error('Error fetching user feedback status:', error);
+          setShowFeedbackModal(false);
+        } else {
+          setFeedbackRecord(data);
+          setShowFeedbackModal(!data || !data.is_answered);
+        }
+      } catch (err) {
+        if (!isMounted) return;
+        console.error('Unexpected error fetching user feedback status:', err);
+        setShowFeedbackModal(false);
+      } finally {
+        if (isMounted) {
+          setIsFeedbackLoading(false);
+        }
+      }
+    };
+
+    loadFeedbackPreference();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user]);
+
+  const handleFeedbackSubmit = async ({ answerOption, otherText }) => {
+    if (!user) return;
+
+    setIsSubmittingFeedback(true);
+    setFeedbackError('');
+
+    const sanitizedOtherText = otherText?.trim() || '';
+    const payload = {
+      user_id: user.id,
+      answer_option: answerOption,
+      other_text: sanitizedOtherText ? sanitizedOtherText : null,
+      is_answered: true,
+      remind_me_later_count: feedbackRecord?.remind_me_later_count ?? 0,
+    };
+
+    if (feedbackRecord?.id) {
+      payload.id = feedbackRecord.id;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('user_feedback')
+        .upsert(payload, { onConflict: 'user_id' })
+        .select();
+
+      if (error) {
+        throw error;
+      }
+
+      const savedRecord = data?.[0] ?? { ...(feedbackRecord || {}), ...payload };
+      setFeedbackRecord(savedRecord);
+      setShowFeedbackModal(false);
+    } catch (err) {
+      console.error('Error saving user feedback response:', err);
+      setFeedbackError('We could not save your response. Please try again.');
+    } finally {
+      setIsSubmittingFeedback(false);
+    }
+  };
+
+  const handleRemindLater = async () => {
+    if (!user) return;
+
+    setIsSubmittingFeedback(true);
+    setFeedbackError('');
+
+    const newCount = (feedbackRecord?.remind_me_later_count ?? 0) + 1;
+    const payload = {
+      user_id: user.id,
+      answer_option: feedbackRecord?.answer_option ?? null,
+      other_text: feedbackRecord?.other_text ?? null,
+      is_answered: false,
+      remind_me_later_count: newCount,
+    };
+
+    if (feedbackRecord?.id) {
+      payload.id = feedbackRecord.id;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('user_feedback')
+        .upsert(payload, { onConflict: 'user_id' })
+        .select();
+
+      if (error) {
+        throw error;
+      }
+
+      const savedRecord = data?.[0] ?? { ...(feedbackRecord || {}), ...payload };
+      setFeedbackRecord(savedRecord);
+      setShowFeedbackModal(false);
+    } catch (err) {
+      console.error('Error updating feedback reminder preference:', err);
+      setFeedbackError('We could not update your preference. Please try again.');
+    } finally {
+      setIsSubmittingFeedback(false);
+    }
+  };
 
   const username = user?.user_metadata?.username || 'there';
 
@@ -77,6 +216,16 @@ export default function Dashboard() {
 
   return (
     <main className="bg-black min-h-screen flex justify-center flex-col p-10 xl:px-40 xl:py-8">
+      <UserOnboardingFeedbackModal
+        isOpen={Boolean(user) && !isFeedbackLoading && showFeedbackModal}
+        onSubmit={handleFeedbackSubmit}
+        onRemindLater={handleRemindLater}
+        isSubmitting={isSubmittingFeedback}
+        errorMessage={feedbackError}
+        initialAnswer={feedbackRecord?.answer_option ?? ''}
+        initialOtherText={feedbackRecord?.other_text ?? ''}
+        remindCount={feedbackRecord?.remind_me_later_count ?? 0}
+      />
       {/* Overview section */}
       <div className="mb-12">
         {/* Welcome section */}
