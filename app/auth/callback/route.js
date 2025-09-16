@@ -15,7 +15,7 @@
  * and establishing a proper authentication session.
  */
 
-import { createServerSupabase } from '@/lib/utils/createServerSupabase';
+import { createServerSupabase } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 
 export async function GET(request) {

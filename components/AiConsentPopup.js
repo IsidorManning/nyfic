@@ -1,10 +1,12 @@
 "use client";
 import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/lib/AuthContext';
 import ConfirmDialog from './ConfirmDialog';
 import { CustomButton } from './ui';
 import { IconLock } from '@tabler/icons-react';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export default function AiConsentPopup({ children }) {
   const { user } = useAuth();

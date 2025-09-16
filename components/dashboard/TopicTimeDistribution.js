@@ -1,7 +1,6 @@
 "use client";
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
 import { useTopics } from '@/lib/hooks/useTopics';
 import CustomDropdown from '@/components/ui/CustomDropdown';
 import ResponsiveText from '@/components/ResponsiveText';
@@ -16,6 +15,9 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import Link from 'next/link';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 const RANGE_OPTIONS = [
   { value: 'week', label: 'Last Week' },

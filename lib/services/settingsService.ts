@@ -1,4 +1,6 @@
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export async function fetchOrCreateSettings(userId: string) {
   const { data, error } = await supabase

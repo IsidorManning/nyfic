@@ -7,9 +7,11 @@ import { CustomDropdown, CustomTextField } from '@/components/ui';
 import { Box, Typography, Button, Stack, Alert } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
-import { supabase } from '@/lib/supabaseClient';
 import LimitMessage from '../LimitMessage';
 import { fetchWithAuth } from '@/lib/utils/apiUtils';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) {
   const { mappings, refreshMappings } = useNotionAuth();

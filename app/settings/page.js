@@ -1,7 +1,7 @@
 "use client"
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 import useNotionAuth from '@/lib/hooks/quizzes/useNotionAuth';
 import {
   Box,
@@ -25,6 +25,8 @@ import {
   upsertAiConsent,
   deleteUserAccount,
 } from '@/lib/services/settingsService';
+
+const supabase = createBrowserSupabase()
 
 export default function SettingsPage() {
   const { user, session } = useAuth();

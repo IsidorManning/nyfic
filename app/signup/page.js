@@ -1,6 +1,5 @@
 "use client";
 import React, { useState } from 'react';
-import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/lib/AuthContext';
 import { useRouter } from 'next/navigation';
 import { Box, Button, Container, Paper, Typography } from '@mui/material';
@@ -8,6 +7,9 @@ import Link from 'next/link';
 import AuthForm from '@/components/auth/AuthForm';
 import SocialButtons from '@/components/auth/SocialButtons';
 import { LoadingIndicator, CustomTextField } from '@/components/ui';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export default function SignupPage() {
   const [username, setUsername] = useState('');

@@ -4,7 +4,9 @@ import { useRouter } from 'next/navigation';
 import { TextField, FormControlLabel, Checkbox, Button, Typography, Stack } from '@mui/material';
 import CustomDropdown from '@/components/ui/CustomDropdown';
 import { fetchFlashcards } from '@/lib/utils/flashcardUtils';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export default function StartMenu({ params }) {
   const { id } = use(params);

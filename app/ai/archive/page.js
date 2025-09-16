@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export default function MentorArchivePage() {
   const { user } = useAuth();

@@ -1,4 +1,3 @@
-import { supabase } from '@/lib/supabaseClient';
 import {
   MENTOR_LIMITS,
   MENTOR_INSIGHT_LIMITS,
@@ -7,6 +6,9 @@ import { getUserPlan, fetchUserTimezone } from '../subscriptionUtils';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 dayjs.extend(utc);
 dayjs.extend(timezone);

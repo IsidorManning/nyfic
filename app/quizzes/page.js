@@ -16,7 +16,7 @@ import { CustomButton } from '@/components/ui';
 import useFlashcards from '@/lib/hooks/quizzes/useFlashcards';
 import CustomTooltip from '@/components/CustomTooltip';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 import NotionFlashcardSidebar from '@/components/notion/NotionFlashcardSidebar';
 import NotionFlashcardEditSidebar from '@/components/notion/NotionFlashcardEditSidebar';
 import {
@@ -28,6 +28,8 @@ import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constant
 import PushNotification from '@/components/PushNotification';
 import { useRouter } from 'next/navigation';
 import { fetchWithAuth } from '@/lib/utils/apiUtils';
+
+const supabase = createBrowserSupabase();
 
 export default function QuizzesPage() {
   const { user } = useAuth();

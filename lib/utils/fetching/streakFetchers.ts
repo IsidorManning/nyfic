@@ -1,6 +1,8 @@
-import { supabase } from '@/lib/supabaseClient';
 import { parseSupabaseTimestamp } from '../sessionUtils';
 import { fetchStudySessions } from './sessionFetchers';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export const processStreakData = async (userId: string, client = supabase) => {
   const data = await fetchStudySessions(userId, { columns: 'start_time' }, client);

@@ -1,5 +1,7 @@
-import { supabase } from '@/lib/supabaseClient';
 import { validateTopicId } from '../sessionUtils';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export interface SessionQueryOptions {
   startDate?: Date;

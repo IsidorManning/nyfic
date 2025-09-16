@@ -1,74 +1,49 @@
-import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
-import { createMiddlewareClient } from '@supabase/auth-helpers-nextjs'
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import { createServerClient } from '@supabase/ssr';
 
-export async function middleware(req: NextRequest) {
-  // Skip static/public
-  if (
-    req.nextUrl.pathname.startsWith('/_next') ||
-    req.nextUrl.pathname.startsWith('/static') ||
-    req.nextUrl.pathname.startsWith('/favicon.ico') ||
-    req.nextUrl.pathname.startsWith('/public')
-  ) {
-    return NextResponse.next()
-  }
+const PUBLIC = [
+  '/', '/login', '/signup', '/privacy', '/terms',
+  '/forgot-password', '/reset-password', '/auth/confirm'
+];
 
-  try {
-    const res = NextResponse.next()
-    const supabase = createMiddlewareClient({ req, res })
-
-    // getUser() will refresh tokens if needed and set cookies on `res`
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser()
-
-
-    if (error && error.name !== 'AuthSessionMissingError') {
-      console.error('Error getting user in middleware:', error)
-      return res
-    }
-
-    // Public routes
-    const publicRoutes = [
-      '/',
-      '/login',
-      '/signup',
-      '/privacy',
-      '/terms',
-      '/forgot-password',
-      '/reset-password',
-      '/auth/callback',
-    ]
-    const isPublicRoute = publicRoutes.some((route) =>
-      req.nextUrl.pathname.startsWith(route)
-    )
-
-    // If authenticated and on a public route -> send to dashboard
-    if (user && isPublicRoute) {
-      console.log('Authenticated user on public route, redirecting to /dashboard')
-      return NextResponse.redirect(new URL('/dashboard', req.url));
-    }
-
-    // If not authenticated and trying to access a protected route -> send home
-    if (!user && !isPublicRoute) {
-      console.log('Unauthenticated user trying to access protected route, redirecting to landing page');
-      return NextResponse.redirect(new URL('/', req.url));
-    }
-
-    // Otherwise continue
-    return res
-  } catch (e) {
-    console.error('Middleware error:', e);
-    return NextResponse.redirect(new URL('/', req.url));
-  }
+function matches(pathname: string, route: string) {
+  if (route === '/') return pathname === '/';
+  return pathname === route || pathname.startsWith(route + '/');
 }
 
-export const config = {
-  matcher: [
-    // exclude static/image/favicon/public
-    '/((?!_next/static|_next/image|favicon.ico|public/).*)',
-    // (Optionally) ensure auth callback is handled but not blocked by static rule:
-    // '/auth/callback',
-  ],
+export async function middleware(req: NextRequest) {
+  const isPublic = PUBLIC.some((r) => matches(req.nextUrl.pathname, r));
+  let res = NextResponse.next();
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        get: (name) => req.cookies.get(name)?.value,
+        set: (name, value, options) => res.cookies.set({ name, value, ...options }),
+        remove: (name, options) => res.cookies.set({ name, value: '', ...options, maxAge: 0 }),
+      },
+    }
+  );
+
+  const { data: { user } } = await supabase.auth.getUser();
+
+  const onDashboard = req.nextUrl.pathname === '/dashboard';
+  const onRoot = req.nextUrl.pathname === '/';
+
+  if (user && isPublic && !onDashboard) {
+    const rd = NextResponse.redirect(new URL('/dashboard', req.url));
+    res.headers.forEach((v, k) => rd.headers.append(k, v));
+    return rd;
+  }
+
+  if (!user && !isPublic && !onRoot) {
+    const rd = NextResponse.redirect(new URL('/', req.url));
+    res.headers.forEach((v, k) => rd.headers.append(k, v));
+    return rd;
+  }
+
+  return res;
 }

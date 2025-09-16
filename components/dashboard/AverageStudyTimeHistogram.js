@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getUserTimezone } from '@/lib/utils/time';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
 import {
   BarChart,
   Bar,
@@ -18,6 +17,9 @@ import { useRouter } from 'next/navigation';
 import ResponsiveText from '@/components/ResponsiveText';
 import InfoTooltip from '../InfoTooltip';
 import UnderlineLink from '@/components/UnderlineLink';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 const AverageStudyTimeHistogram = () => {
   const { user } = useAuth();

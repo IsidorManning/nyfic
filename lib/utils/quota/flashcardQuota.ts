@@ -1,10 +1,12 @@
-import { supabase } from '@/lib/supabaseClient';
 import {
   FLASHCARD_MONTHLY_LIMITS,
   FLASHCARD_SET_LIMITS,
   CARDS_PER_SET_LIMITS,
 } from '../constants';
 import { getUserPlan, getTableCount } from '../subscriptionUtils';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export const getMonthlyAIFlashcardCount = async (userId, client = supabase) => {
   if (!userId) return 0;

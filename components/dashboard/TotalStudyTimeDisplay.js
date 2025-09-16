@@ -3,7 +3,9 @@ import React, { useState, useEffect } from 'react';
 import UnderlineLink from '@/components/UnderlineLink';
 import ResponsiveText from '@/components/ResponsiveText';
 import InfoTooltip from '../InfoTooltip';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, formatTime, isBreak, totalSessions }) => {
   const [elapsedTime, setElapsedTime] = useState(0);

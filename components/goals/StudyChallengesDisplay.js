@@ -8,7 +8,9 @@ import {
   Typography,
 } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 const StudyChallengesDisplay = ({ onSelect, selectedChallengeId }) => {
   const [challenges, setChallenges] = useState([]);

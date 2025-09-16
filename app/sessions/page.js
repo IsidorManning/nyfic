@@ -2,10 +2,12 @@
 import React, { useEffect, useState } from 'react';
 import Timer from '@/components/sessions/Timer';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { useTimerContext } from '@/lib/TimerContext';
 import { useSessionData } from '@/lib/hooks/sessions/useSessionData';
 import { useTodoNotes } from '@/lib/hooks/sessions/useTodoNotes';
+
+const supabase = createBrowserSupabase();
 
 const SessionsPage = () => {
   const { user } = useAuth();

@@ -1,7 +1,6 @@
 "use client"
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
 import { useTopics } from '@/lib/hooks/useTopics';
 import {
   IconPlus,
@@ -24,6 +23,9 @@ import LimitMessage from '@/components/LimitMessage';
 import { LoadingIndicator } from '@/components/ui';
 import PushNotification from '@/components/PushNotification';
 import { useRouter } from 'next/navigation';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();

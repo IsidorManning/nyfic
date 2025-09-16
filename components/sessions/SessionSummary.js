@@ -5,11 +5,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { IconTrophy, IconX } from '@tabler/icons-react';
 import { IconButton, Stack } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
 import KnowledgeAspect from '@/components/topics/KnowledgeAspect';
 import { CustomDateField, CustomTextField, CustomButton } from '@/components/ui';
 import { IconArrowDown } from '@tabler/icons-react';
 import MentorPrompt from '@/components/ai/MentorPrompt';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '', onNotesSave }) => {
   const { user } = useAuth();

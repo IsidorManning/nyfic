@@ -19,8 +19,10 @@ import { PLAN_TOTAL_LIMITS } from '@/lib/utils/constants';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { useAuth } from '@/lib/AuthContext';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
-import { supabase } from '@/lib/supabaseClient';
 import { CustomButton, CustomDropdown } from '../ui';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
   const { user } = useAuth();

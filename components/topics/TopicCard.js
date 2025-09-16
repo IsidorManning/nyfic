@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { IconChevronUp, IconChevronDown } from '@tabler/icons-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { CustomButton } from '@/components/ui';
 import { formatDate, formatHoursMinutes } from '@/lib/utils/time';
@@ -11,6 +10,9 @@ import MentorPrompt from '@/components/ai/MentorPrompt';
 import TopicEditForm from './TopicEditForm';
 import TopicResources from './TopicResources';
 import { useTopicStudyTime } from '@/lib/hooks/topics/useTopicStudyTime';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 const TopicCard = ({ topic, onUpdateTopic, onDeleteTopic }) => {
   const [isExpanded, setIsExpanded] = useState(false);

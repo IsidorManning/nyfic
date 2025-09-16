@@ -1,11 +1,12 @@
 "use client"
 import { useState } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { useRouter } from 'next/navigation';
 import { Container, Box, Paper, Typography, TextField, Button } from '@mui/material';
 import { LoadingIndicator } from '@/components/ui';
 
 export default function ResetPassword() {
+  const supabase = createBrowserSupabase();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [message, setMessage] = useState('');

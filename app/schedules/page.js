@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { IconPlus, IconClock, IconBook, IconTarget, IconChartBar } from '@tabler/icons-react';
 import ScheduleItem from '@/components/schedules/ScheduleItem';
 import ScheduleSidebar from '@/components/schedules/ScheduleSidebar';
@@ -46,6 +46,8 @@ const TopicCard = ({ topic, onClick }) => (
     </div>
   </button>
 );
+
+const supabase = createBrowserSupabase();
 
 export default function SchedulesPage() {
   const { user } = useAuth();

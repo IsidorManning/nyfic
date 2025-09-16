@@ -1,4 +1,3 @@
-import { supabase } from '@/lib/supabaseClient';
 import { fetchStudySessions } from './sessionFetchers';
 import {
   processMonthlyData,
@@ -11,6 +10,9 @@ import {
 } from '../processing';
 import { applySpacedRepetitionDecay } from '../spacedRepetitionUtils';
 import { getUserTimezone, toLocalDayKey } from '../time';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 // Get the start of the week (Monday) for a given date
 const getWeekStart = (date: Date) => {

@@ -19,9 +19,11 @@ import { IconDownload } from '@tabler/icons-react';
 import CustomTooltip from '@/components/CustomTooltip';
 import OnboardingEmptyState from '@/components/dashboard/OnboardingEmptyState';
 import UserOnboardingFeedbackModal from '@/components/dashboard/UserOnboardingFeedbackModal';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 import useDashboardData from '@/lib/hooks/dashboard/useDashboardData';
 import { dashboardCards } from './dashboardCards';
+
+const supabase = createBrowserSupabase();
 
 const nyficNewsItems = [
   {

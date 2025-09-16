@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { useRouter } from 'next/navigation';
 import {
   Button,
@@ -15,6 +15,8 @@ import { CustomCheckbox } from '@/components/ui';
 import Link from 'next/link';
 import AuthForm from '@/components/auth/AuthForm';
 import SocialButtons from '@/components/auth/SocialButtons';
+
+const supabase = createBrowserSupabase();
 
 const LoginPage = () => {
   const [rememberMe, setRememberMe] = useState(false);
@@ -34,7 +36,8 @@ const LoginPage = () => {
 
   useEffect(() => {
     if (session) {
-      router.push('/dashboard');
+      router.refresh();
+      router.replace('/dashboard');
     }
   }, [session, router]);
 
@@ -52,7 +55,8 @@ const LoginPage = () => {
         localStorage.removeItem('rememberEmail');
       }
 
-      router.push('/dashboard');
+      router.refresh();
+      router.replace('/dashboard');
     } catch (err) {
       console.error('❌ LoginPage: Login failed:', err);
       setError(err.message);

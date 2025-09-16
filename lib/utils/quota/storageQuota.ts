@@ -1,10 +1,12 @@
-import { supabase } from '@/lib/supabaseClient';
 import {
   PLAN_LIMITS,
   PLAN_TOTAL_LIMITS,
   TIMER_BACKGROUND_LIMITS,
 } from '../constants';
 import { getUserPlan, getTableCount } from '../subscriptionUtils';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export const getUserStorageUsage = async (userId, client = supabase) => {
   if (!userId) return 0;

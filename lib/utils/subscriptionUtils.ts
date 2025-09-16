@@ -1,5 +1,6 @@
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 
+const supabase = createBrowserSupabase();
 // Retrieve the user's current subscription plan. Defaults to 'free'.
 export const getUserPlan = async (userId, client = supabase) => {
   if (!userId) return 'free';

@@ -1,6 +1,8 @@
-import { supabase } from '@/lib/supabaseClient';
 import { TOPIC_LIMITS } from '../constants';
 import { getUserPlan, getTableCount } from '../subscriptionUtils';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export const getTopicCount = async (userId, client = supabase) => {
   return getTableCount('topics', userId, client);
