@@ -13,10 +13,8 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next()
   }
 
-  // IMPORTANT: single mutable response object
-  let res = NextResponse.next()
-
   try {
+    const res = NextResponse.next()
     const supabase = createMiddlewareClient({ req, res })
 
     // getUser() will refresh tokens if needed and set cookies on `res`
@@ -25,7 +23,6 @@ export async function middleware(req: NextRequest) {
       error,
     } = await supabase.auth.getUser()
 
-    console.log(user)
 
     if (error && error.name !== 'AuthSessionMissingError') {
       console.error('Error getting user in middleware:', error)
@@ -50,24 +47,20 @@ export async function middleware(req: NextRequest) {
     // If authenticated and on a public route -> send to dashboard
     if (user && isPublicRoute) {
       console.log('Authenticated user on public route, redirecting to /dashboard')
-      const url = new URL('/dashboard', req.url)
-      res = NextResponse.redirect(url)
-      return res
+      return NextResponse.redirect(new URL('/dashboard', req.url));
     }
 
     // If not authenticated and trying to access a protected route -> send home
     if (!user && !isPublicRoute) {
-      console.log('Unauthenticated user on protected route, redirecting to /')
-      const url = new URL('/', req.url)
-      res = NextResponse.redirect(url)
-      return res
+      console.log('Unauthenticated user trying to access protected route, redirecting to landing page');
+      return NextResponse.redirect(new URL('/', req.url));
     }
 
     // Otherwise continue
     return res
   } catch (e) {
-    console.error('Middleware error:', e)
-    return res
+    console.error('Middleware error:', e);
+    return NextResponse.redirect(new URL('/', req.url));
   }
 }
 
