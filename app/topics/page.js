@@ -21,7 +21,7 @@ import { canAddTopic, getTopicQuota } from '@/lib/utils/quota/topicQuota';
 import { TOPIC_LIMITS } from '@/lib/utils/constants';
 import UpgradeNotice from '@/components/UpgradeNotice';
 import { LoadingIndicator } from '@/components/ui';
-import PushNotification from '@/components/PushNotification';
+import Notification from '@/components/Notification';
 import { useRouter } from 'next/navigation';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 
@@ -32,7 +32,6 @@ export default function TopicsKnowledgePage() {
   const { topics, loading, error, fetchTopics } = useTopics(user);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sortAnchorEl, setSortAnchorEl] = useState(null);
-  const [expandedSection, setExpandedSection] = useState('');
   const [limitError, setLimitError] = useState('');
   const [sortConfig, setSortConfig] = useState({
     field: 'created_at',
@@ -234,7 +233,7 @@ export default function TopicsKnowledgePage() {
       </div>
 
       {showQuotaNotice && (
-        <PushNotification
+        <Notification
           text={`Only ${topicQuota?.remaining} topic ${topicQuota.remaining == 1 ? '' : 's'} left on your plan.`}
           openText={false}
           icon='alert'

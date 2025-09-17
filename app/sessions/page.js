@@ -6,6 +6,7 @@ import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { useSession } from '@/lib/hooks/sessions/useSessionContext';
 import { useSessionData } from '@/lib/hooks/sessions/useSessionData';
 import { useTodoNotes } from '@/lib/hooks/sessions/useTodoNotes';
+import { useNotificationComponent } from '@/lib/TimerContext';
 
 const supabase = createBrowserSupabase();
 
@@ -14,10 +15,13 @@ const SessionsPage = () => {
   const { activeSessionId } = useSession();
   const [initialDuration, setInitialDuration] = useState(null);
   const [selectedTopic, setSelectedTopic] = useState(null);
+  const [topicError, setTopicError] = useState('');
   const { sessionNotes, setSessionNotes, sessionTodos, setSessionTodos } = useSessionData(activeSessionId);
   const { handleNotesSave, handleTodosChange } = useTodoNotes(activeSessionId, setSessionNotes, setSessionTodos);
+  const NotificationComponent = useNotificationComponent();
 
   useEffect(() => {
+    let isMounted = true;
     const params = new URLSearchParams(window.location.search);
     const duration = params.get('duration');
     const topicId = params.get('topicId');
@@ -36,17 +40,40 @@ const SessionsPage = () => {
             .eq('id', topicId)
             .eq('user_id', user.id)
             .single();
-          if (!error) setSelectedTopic(data);
+          if (!isMounted) return;
+          if (error) {
+            console.error('Error fetching topic:', error);
+            setTopicError('We could not load the selected topic. Please try again.');
+          } else {
+            setSelectedTopic(data);
+            setTopicError('');
+          }
         } catch (error) {
+          if (!isMounted) return;
           console.error('Error fetching topic:', error);
+          setTopicError('We could not load the selected topic. Please try again.');
         }
       };
       fetchTopic();
+    } else if (isMounted) {
+      setTopicError('');
     }
+    return () => {
+      isMounted = false;
+    };
   }, [user]);
 
   return (
     <main className="min-h-screen bg-main mainflex flex-col items-center justify-center !m-0 !p-0">
+      {topicError && (
+        <NotificationComponent
+          text={topicError}
+          icon="alert"
+          openText="Dismiss"
+          onClick={() => setTopicError('')}
+          className="mb-4 max-w-xl"
+        />
+      )}
       <Timer
         initialDuration={initialDuration}
         initialTopic={selectedTopic}

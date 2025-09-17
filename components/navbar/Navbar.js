@@ -5,15 +5,17 @@ import { useAuth } from '@/lib/AuthContext';
 import { useAIPanel } from '@/lib/AIPanelContext';
 import DesktopNav from './DesktopNav';
 import MobileNav from './MobileNav';
+import { useNotificationComponent } from '@/lib/TimerContext';
 
 const Navbar = () => {
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollY = useRef(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [showFeedbackPopup, setShowFeedbackPopup] = useState(false);
+  const [showFeedbackNotification, setShowFeedbackNotification] = useState(false);
   const pathname = usePathname();
   const { user, signOut } = useAuth();
   const { toggle } = useAIPanel();
+  const Notification = useNotificationComponent();
 
   useEffect(() => {
     const controlNavbar = () => {
@@ -49,8 +51,8 @@ const Navbar = () => {
   // Show feedback popup on dashboard load
   useEffect(() => {
     if (pathname === '/dashboard') {
-      setShowFeedbackPopup(true);
-      const t = setTimeout(() => setShowFeedbackPopup(false), 4000);
+      setShowFeedbackNotification(true);
+      const t = setTimeout(() => setShowFeedbackNotification(false), 4000);
       return () => clearTimeout(t);
     }
   }, [pathname]);
@@ -82,14 +84,27 @@ const Navbar = () => {
     }
   };
 
+  const feedbackNotification = (
+    <Notification
+      variant="inline"
+      isVisible={showFeedbackNotification}
+      onClose={() => setShowFeedbackNotification(false)}
+      duration={5000}
+      position="bottom"
+      className="w-56"
+      arrow="up"
+    >
+      <p className="text-[14px]">Send in your thoughts or ideas!</p>
+    </Notification>
+  );
+
   return (
     <>
       <DesktopNav
         isVisible={isVisible}
         pathname={pathname}
         toggle={toggle}
-        showFeedbackPopup={showFeedbackPopup}
-        setShowFeedbackPopup={setShowFeedbackPopup}
+        feedbackNotification={feedbackNotification}
         getAvatarUrl={getAvatarUrl}
         handleSignOut={handleSignOut}
       />

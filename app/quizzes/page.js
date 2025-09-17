@@ -25,7 +25,7 @@ import {
   getFlashcardSetQuota,
 } from '@/lib/utils/quota/flashcardQuota';
 import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constants';
-import PushNotification from '@/components/PushNotification';
+import Notification from '@/components/Notification';
 import { useRouter } from 'next/navigation';
 import { fetchWithAuth } from '@/lib/utils/apiUtils';
 
@@ -153,7 +153,7 @@ export default function QuizzesPage() {
         </div>
 
         {showQuotaNotice && (
-          <PushNotification
+          <Notification
             text={`Only ${flashcardQuota?.remaining} flashcard sets left on your plan. Upgrade for more.`}
             openText={false}
             icon='alert'

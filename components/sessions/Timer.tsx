@@ -28,7 +28,7 @@ import QuickAddButtons from '@/components/sessions/QuickAddButtons';
 import PresetsPanel from '@/components/sessions/PresetsPanel';
 import TopicPanel from '@/components/sessions/TopicPanel';
 import CustomTooltip from '@/components/CustomTooltip';
-import InlinePopup from '@/components/InlinePopup';
+import { useNotificationComponent } from '@/lib/TimerContext';
 import SessionNotesSidebar from '@/components/sessions/SessionNotesSidebar';
 import SessionTodoSidebar from '@/components/sessions/SessionTodoSidebar';
 import SessionToolsMenu from '@/components/sessions/SessionToolsMenu';
@@ -54,6 +54,7 @@ const Timer: React.FC<TimerProps> = ({
   onTodosChange,
 }) => {
   const { user } = useAuth() as any;
+  const NotificationComponent = useNotificationComponent();
 
   const {
     remainingTime,
@@ -424,7 +425,8 @@ const Timer: React.FC<TimerProps> = ({
                       }
                       alignLeft
                     />
-                    <InlinePopup
+                    <NotificationComponent
+                      variant="inline"
                       isVisible={showTopicReminder}
                       onClose={() => setShowTopicReminder(false)}
                       duration={5000}
@@ -445,7 +447,7 @@ const Timer: React.FC<TimerProps> = ({
                           <span className="mt-1 text-xs" style={{ color: timerFontColor, opacity: 0.6 }}>Add some topics!</span>
                         </div>
                       )}
-                    </InlinePopup>
+                    </NotificationComponent>
                     <SessionSettingsButton
                       icon={IconBook}
                       showPanel={showTopicSelector}

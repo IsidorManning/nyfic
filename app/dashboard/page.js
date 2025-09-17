@@ -9,7 +9,7 @@ import TopMetrics from '@/components/dashboard/TopMetrics';
 import StudyStreak from '@/components/dashboard/StudyStreak';
 import StudyStats from '@/components/dashboard/StudyStats';
 import StudyCalendar from '@/components/dashboard/StudyCalendar';
-import PushNotification from '@/components/PushNotification';
+import Notification from '@/components/Notification';
 import NewsWidget from '@/components/dashboard/NewsWidget';
 import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
 import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
@@ -279,7 +279,7 @@ export default function Dashboard() {
             className="mb-8"
           />
 
-          <PushNotification
+          <Notification
             text="View your mentor's daily reflection"
             onClick={() =>
               openMentorWithPrompt(
@@ -322,7 +322,7 @@ export default function Dashboard() {
             currentDate={currentDate}
           />
 
-          <PushNotification
+          <Notification
             text="View your mentor's weekly reflection"
             onClick={() =>
               openMentorWithPrompt(

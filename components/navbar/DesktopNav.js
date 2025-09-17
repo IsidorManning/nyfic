@@ -5,7 +5,7 @@ import { IconButton } from '@mui/material';
 import { IconArticle } from '@tabler/icons-react';
 import UnderlineLink from '@/components/UnderlineLink';
 import CustomTooltip from '@/components/CustomTooltip';
-import InlinePopup from '../InlinePopup';
+import Notification from '@/components/Notification';
 import NewPing from '../NewPing';
 import UserMenu from './UserMenu';
 import { mainMenuItems, otherMenuItems, blogMenuItems } from './navbarItems';
@@ -14,8 +14,7 @@ const DesktopNav = ({
   isVisible,
   pathname,
   toggle,
-  showFeedbackPopup,
-  setShowFeedbackPopup,
+  feedbackNotification,
   getAvatarUrl,
   handleSignOut,
 }) => {
@@ -54,18 +53,7 @@ const DesktopNav = ({
           </IconButton>
         </CustomTooltip>
         {item.new && <NewPing />}
-        {isFeedback && (
-          <InlinePopup
-            isVisible={showFeedbackPopup}
-            onClose={() => setShowFeedbackPopup(false)}
-            duration={5000}
-            position="bottom"
-            className="w-56"
-            arrow="up"
-          >
-            <p className="text-[14px]">Send in your thoughts or ideas!</p>
-          </InlinePopup>
-        )}
+        {isFeedback && feedbackNotification}
       </div>
     );
   };
