@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Typography, Stack } from '@mui/material';
 import { CustomButton } from '@/components/ui';
-import UpgradeButton from '@/components/UpgradeButton';
+import CtaButton from '@/components/CtaButton';
 import ConfirmDialog from '@/components/ConfirmDialog';
 
 export default function SubscriptionPanel({ userPlan, onCancel, cancelLoading }) {
@@ -29,7 +29,7 @@ export default function SubscriptionPanel({ userPlan, onCancel, cancelLoading })
           />
         </>
       ) : (
-        <UpgradeButton />
+        <CtaButton />
       )}
     </Stack>
   );

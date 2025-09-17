@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { IconLock } from '@tabler/icons-react';
-import UpgradeButton from './UpgradeButton';
+import CtaButton from '@/components/CtaButton';
 
 const UpgradeNotice = ({
   mode = 'inline',
@@ -32,7 +32,7 @@ const UpgradeNotice = ({
             {blockMessage}
           </p>
         </div>
-        <UpgradeButton text={buttonText || 'Upgrade to Pro'} />
+        <CtaButton text={buttonText || 'Upgrade to Pro'} />
         <p className="text-xs text-white/60">
           See{' '}
           <Link href="/pricing" className="text-pink underline">
@@ -49,7 +49,7 @@ const UpgradeNotice = ({
   return (
     <span className={`inline-flex items-center gap-2 flex-wrap ${className}`}>
       <span>{inlineMessage}</span>
-      <UpgradeButton
+      <CtaButton
         text={buttonText || 'Upgrade'}
         showBorder={false}
       />

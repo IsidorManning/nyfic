@@ -9,7 +9,7 @@ import {
   IconSettings,
   IconLogout,
 } from '@tabler/icons-react';
-import UpgradeButton from '../UpgradeButton';
+import CtaButton from '@/components/CtaButton';
 import { mainMenuItems, otherMenuItems, blogMenuItems } from './navbarItems';
 
 const MobileNav = ({
@@ -109,8 +109,8 @@ const MobileNav = ({
             </div>
             {otherMenuItems.slice(2).map(renderNavLink)}
             <div className="border-t border-theme my-4"></div>
-            <UpgradeButton
-              showBorder={false}
+            <CtaButton
+              withBorder={false}
               className="flex items-center w-full text-left px-4 py-3 rounded-lg text-base font-medium text-white hover:bg-black-2 hover:text-pink transition-all duration-200 mb-1"
             />
             <Link

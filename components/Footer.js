@@ -1,5 +1,5 @@
 import React from 'react';
-import UpgradeButton from './UpgradeButton';
+import CtaButton from '@/components/CtaButton';
 import Link from 'next/link';
 
 const Footer = () => {
@@ -14,7 +14,7 @@ const Footer = () => {
 
       <div className="text-sm text-center">
         <div className="mt-8">
-          <UpgradeButton />
+          <CtaButton />
         </div>
         <div className="mt-4 text-sm">
           <Link href="/about" className="underline text-pink">

@@ -8,7 +8,7 @@ import {
   IconSparkles,
   IconAlertSquareRounded,
 } from '@tabler/icons-react';
-import UpgradeButton from './UpgradeButton';
+import CtaButton from '@/components/CtaButton';
 
 const inlinePositions = {
   top: 'bottom-full left-1/2 -translate-x-1/2',
@@ -115,7 +115,7 @@ const BannerNotification = ({
       <div className="flex items-center">
         {Icon && <Icon fontSize="small" className="mr-2 text-pink" />}
         <span>{text ?? children}</span>
-        {upgradeButton && <UpgradeButton text="Upgrade" className="!border-none ml-3" />}
+        {upgradeButton && <CtaButton text="Upgrade" className="!border-none ml-3" />}
       </div>
       {resolvedActionLabel && (
         <span className="text-pink text-sm">{resolvedActionLabel}</span>
