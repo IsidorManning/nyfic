@@ -27,7 +27,7 @@ const StudyStreak = ({ currentStreak = 0, longestStreak = 0, streakHistory = [] 
   }, [streakHistory, range]);
 
   return (
-    <div className="bg-black rounded-lg p-6 border border-theme flex items-center justify-between mb-8">
+    <div className="bg-black rounded-lg p-6 border border-theme flex items-center justify-between mb-2">
       <div className="flex items-center">
         <div className="relative w-24 h-24 flex items-center justify-center mx-4">
           {hasStreak && (

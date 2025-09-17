@@ -7,7 +7,7 @@ import { CustomDropdown, CustomTextField } from '@/components/ui';
 import { Box, Typography, Button, Stack, Alert } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
-import LimitMessage from '../LimitMessage';
+import UpgradeNotice from '@/components/UpgradeNotice';
 import { fetchWithAuth } from '@/lib/utils/apiUtils';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 
@@ -97,7 +97,7 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
       await refreshMappings();
       setMessage('Mapping saved');
     } catch (e) {
-      setMessage(<LimitMessage message={e.message} />);
+      setMessage(<UpgradeNotice message={e.message} />);
     } finally {
       setLoading(false);
     }
@@ -157,7 +157,7 @@ export default function NotionFlashcardSidebar({ isOpen, onClose, onImported }) 
       setImportTitle('Notion import');
       if (onImported) await onImported();
     } catch (e) {
-      setMessage(<LimitMessage message={e.message} />);
+      setMessage(<UpgradeNotice message={e.message} />);
     } finally {
       setLoading(false);
     }

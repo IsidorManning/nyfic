@@ -51,7 +51,7 @@ import AddedTimeAnalytics from '@/components/analytics/AddedTimeAnalytics';
 import AIUsageAnalytics from '@/components/analytics/AIUsageAnalytics';
 import FlashcardOverview from '@/components/analytics/FlashcardOverview';
 import QuizAnalytics from '@/components/analytics/QuizAnalytics';
-import ProOnlyWrapper from '@/components/ProOnlyWrapper';
+import UpgradeNotice from '@/components/UpgradeNotice';
 import { LoadingIndicator } from '@/components/ui';
 import NewPing from '@/components/NewPing';
 
@@ -230,12 +230,12 @@ export default function AnalyticsPage() {
             </div>
             <FocusMetrics data={focusData} />
 
-            <ProOnlyWrapper plan={plan} title="Efficiency Metrics">
+            <UpgradeNotice mode="block" plan={plan} title="Efficiency Metrics">
               <EfficiencyMetrics data={efficiencyMetrics} />
-            </ProOnlyWrapper>
-            <ProOnlyWrapper plan={plan} title="Added Time Analytics">
+            </UpgradeNotice>
+            <UpgradeNotice mode="block" plan={plan} title="Added Time Analytics">
               <AddedTimeAnalytics data={addedTimeData} />
-            </ProOnlyWrapper>
+            </UpgradeNotice>
           </CustomAccordion>
 
           {/* Streak & Consistency Section */}
@@ -265,13 +265,13 @@ export default function AnalyticsPage() {
             expandedSection={expandedSection}
             setExpandedSection={setExpandedSection}
           >
-            <ProOnlyWrapper plan={plan} title="Learning Efficiency">
+            <UpgradeNotice mode="block" plan={plan} title="Learning Efficiency">
               <LearningEfficiency
                 sessions={monthlySessions}
                 topics={topicData}
                 currentMonth={currentMonth}
               />
-            </ProOnlyWrapper>
+            </UpgradeNotice>
           </CustomAccordion>
 
           {/* Topic Analysis Section */}
@@ -286,9 +286,9 @@ export default function AnalyticsPage() {
             <TopicDistribution data={topicDistributionData} />
             <TopicKnowledge data={topicData} />
             <LearningPath data={learningPathData} />
-            <ProOnlyWrapper plan={plan} title="Advanced Topic Analysis">
+            <UpgradeNotice mode="block" plan={plan} title="Advanced Topic Analysis">
               <AdvancedTopicAnalysis data={topicData} />
-            </ProOnlyWrapper>
+            </UpgradeNotice>
           </CustomAccordion>
 
           {/* Goal Analysis Section */}
@@ -300,7 +300,7 @@ export default function AnalyticsPage() {
             expandedSection={expandedSection}
             setExpandedSection={setExpandedSection}
           >
-            <ProOnlyWrapper plan={plan} title="Goal Analytics">
+            <UpgradeNotice mode="block" plan={plan} title="Goal Analytics">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <GoalCompletionRate goals={goalsData} />
                 <GoalTypeDistribution goals={goalsData} />
@@ -308,7 +308,7 @@ export default function AnalyticsPage() {
                 <StreakAnalysis goals={goalsData} />
               </div>
               <GoalAnalytics goalsData={goalsData} />
-            </ProOnlyWrapper>
+            </UpgradeNotice>
           </CustomAccordion>
 
           {/* Flashcards & AI Section */}
@@ -323,13 +323,13 @@ export default function AnalyticsPage() {
               setExpandedSection={setExpandedSection}
             >
 
-              <ProOnlyWrapper plan={plan} title="AI Usage Analytics">
+              <UpgradeNotice mode="block" plan={plan} title="AI Usage Analytics">
                 <AIUsageAnalytics data={aiUsage} />
-              </ProOnlyWrapper>
+              </UpgradeNotice>
               <FlashcardOverview sets={flashcardSets} flashcards={flashcards} />
-              <ProOnlyWrapper plan={plan} title="Quiz Analytics">
+              <UpgradeNotice mode="block" plan={plan} title="Quiz Analytics">
                 <QuizAnalytics attempts={quizAttempts} sets={flashcardSets} />
-              </ProOnlyWrapper>
+              </UpgradeNotice>
             </CustomAccordion>
           </div>
 

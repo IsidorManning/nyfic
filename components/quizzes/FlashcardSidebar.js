@@ -15,7 +15,7 @@ import { useTopics } from '@/lib/hooks/useTopics';
 import { useAuth } from '@/lib/AuthContext';
 import { IconTrash, IconPlus } from '@tabler/icons-react';
 import CustomDropdown from '@/components/ui/CustomDropdown';
-import LimitMessage from '../LimitMessage';
+import UpgradeNotice from '@/components/UpgradeNotice';
 import { LoadingIndicator } from '@/components/ui';
 import CustomTextField from '@/components/ui/CustomTextField';
 
@@ -91,7 +91,7 @@ const FlashcardSetSidebar = ({
         deletedIds,
       });
     } catch (err) {
-      setError(<LimitMessage message={err.message} />);
+      setError(<UpgradeNotice message={err.message} />);
     }
   };
 
@@ -111,7 +111,7 @@ const FlashcardSetSidebar = ({
         includeExplanations
       });
     } catch (err) {
-      setError(<LimitMessage message={err.message} />);
+      setError(<UpgradeNotice message={err.message} />);
     }
     setGenerating(false);
   };

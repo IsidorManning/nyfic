@@ -266,9 +266,12 @@ export default function Dashboard() {
           </div>
 
           <TopMetrics />
-          {user && (
-            <ProductivityInsights userId={user.id} currentDate={currentDate} />
-          )}
+
+          <StudyCalendar
+            dailyStudyData={studyData}
+            currentDate={currentDate}
+            setCurrentDate={setCurrentDate}
+          />
 
           <NewsWidget
             title="Nyfic News"
@@ -276,26 +279,21 @@ export default function Dashboard() {
             className="mb-8"
           />
 
-          <div className="flex flex-col gap-4 mb-8">
-            <PushNotification
-              text="View your mentor's daily reflection"
-              onClick={() =>
-                openMentorWithPrompt(
-                  PRESET_MENTOR_PROMPTS.daily_reflection.prompt,
-                  { type: 'daily', date: currentDate }
-                )
-              }
-            />
-            <PushNotification
-              text="View your mentor's weekly reflection"
-              onClick={() =>
-                openMentorWithPrompt(
-                  PRESET_MENTOR_PROMPTS.weekly_report.prompt,
-                  { type: 'weekly' }
-                )
-              }
-            />
-          </div>
+          <PushNotification
+            text="View your mentor's daily reflection"
+            onClick={() =>
+              openMentorWithPrompt(
+                PRESET_MENTOR_PROMPTS.daily_reflection.prompt,
+                { type: 'daily', date: currentDate }
+              )
+            }
+            className='mb-4'
+          />
+
+          {user && (
+            <ProductivityInsights userId={user.id} currentDate={currentDate} />
+          )}
+
 
           {user && (
             totalSessions > 0 || totalTopics > 0 ? (
@@ -305,11 +303,7 @@ export default function Dashboard() {
                   longestStreak={longestStreak}
                   streakHistory={streakHistory}
                 />
-                <StudyCalendar
-                  dailyStudyData={studyData}
-                  currentDate={currentDate}
-                  setCurrentDate={setCurrentDate}
-                />
+
               </>
             ) : (
               <OnboardingEmptyState />
@@ -317,6 +311,7 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
       {user && (
         <>
           <StudyPlots
@@ -326,8 +321,20 @@ export default function Dashboard() {
             userId={user.id}
             currentDate={currentDate}
           />
+
+          <PushNotification
+            text="View your mentor's weekly reflection"
+            onClick={() =>
+              openMentorWithPrompt(
+                PRESET_MENTOR_PROMPTS.weekly_report.prompt,
+                { type: 'weekly' }
+              )
+            }
+            className='mb-4'
+          />
         </>
       )}
+
       {/* Grid Section */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {dashboardCards.map((card, index) => (

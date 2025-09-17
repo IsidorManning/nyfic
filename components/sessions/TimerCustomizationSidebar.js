@@ -20,7 +20,7 @@ import {
   CustomCheckbox,
   CustomColorPicker,
 } from '@/components/ui';
-import LimitMessage from '../LimitMessage';
+import UpgradeNotice from '@/components/UpgradeNotice';
 import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 import { canAddTimerBackground } from '@/lib/utils/quota/storageQuota';
 import { TIMER_BACKGROUND_LIMITS } from '@/lib/utils/constants';
@@ -71,7 +71,7 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
     const allowed = await canAddTimerBackground(user.id);
     if (!allowed) {
       setError(
-        <LimitMessage message="Background limit reached. Please upgrade for more uploads." />
+        <UpgradeNotice message="Background limit reached. Please upgrade for more uploads." />
       );
       return;
     }

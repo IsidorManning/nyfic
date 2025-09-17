@@ -6,7 +6,7 @@ import {
   Typography,
   Alert
 } from '@mui/material';
-import LimitMessage from '../LimitMessage';
+import UpgradeNotice from '../UpgradeNotice';
 import { IconCheck } from '@tabler/icons-react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { uploadMaterialFile, insertMaterial } from '@/lib/utils/materialUtils';
@@ -60,7 +60,7 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
     const allowed = await canUploadFile(user.id, file.size);
     if (!allowed) {
       setError(
-        <LimitMessage
+        <UpgradeNotice
           message="Upload limit reached: File too large or total quota (5MB for free users and 500MB for pro) exceeded. Please increase your quota."
         />
       );

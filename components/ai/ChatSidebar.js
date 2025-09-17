@@ -7,7 +7,7 @@ import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
 import { IconSend2 } from '@tabler/icons-react';
 import Loading from '@/components/ai/AILoadingIndicator';
-import LimitMessage from '../LimitMessage';
+import UpgradeNotice from '../UpgradeNotice';
 import AiConsentPopup from '@/components/AiConsentPopup'
 import Link from 'next/link';
 import CustomTooltip from '../CustomTooltip';
@@ -103,7 +103,7 @@ const ChatSidebar = () => {
 
     try {
       // Only send string-based messages to the server to avoid serializing
-      // React components such as <LimitMessage /> that are used for UI only.
+      // React components such as <UpgradeNotice /> that are used for UI only.
       const textMessages = messages
         .filter(m => typeof m.content === 'string')
         .map(({ role, content }) => ({ role, content }));
@@ -135,7 +135,7 @@ const ChatSidebar = () => {
             ...updated,
             {
               role: 'assistant',
-              content: <LimitMessage message={msg} />,
+              content: <UpgradeNotice message={msg} />,
             },
           ];
         });

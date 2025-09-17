@@ -62,7 +62,7 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
   const communityTimeWithElapsed = communityTotal + elapsedTime;
 
   return (
-    <div className="bg-black rounded-lg p-4 sm:p-6 border border-theme mb-8">
+    <div className="bg-black rounded-lg px-4 sm:p-6 !pt-0 border border-theme mb-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div className="flex flex-col">
           <h2 className="text-white flex items-center gap-2 text-2xl sm:text-[26px] md:text-3xl font-semibold leading-snug">
@@ -70,7 +70,7 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
             <CustomTooltip content='Total time you&apos;ve studied across all sessions, including the current one if running.' icon />
           </h2>
 
-          <div className="mt-2 pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <p className="text-white/80 flex items-center gap-1 text-base sm:text-lg leading-relaxed">
               <span className="text-pink font-semibold">{totalSessions}</span> {totalSessions === 1 ? 'session' : 'sessions'} completed
               <CustomTooltip content='Number of study sessions you&apos;ve recorded so far.' icon />

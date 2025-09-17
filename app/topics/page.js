@@ -19,7 +19,7 @@ import { IconInfoCircle } from '@tabler/icons-react';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 import { canAddTopic, getTopicQuota } from '@/lib/utils/quota/topicQuota';
 import { TOPIC_LIMITS } from '@/lib/utils/constants';
-import LimitMessage from '@/components/LimitMessage';
+import UpgradeNotice from '@/components/UpgradeNotice';
 import { LoadingIndicator } from '@/components/ui';
 import PushNotification from '@/components/PushNotification';
 import { useRouter } from 'next/navigation';
@@ -83,7 +83,7 @@ export default function TopicsKnowledgePage() {
       const allowed = await canAddTopic(user.id);
       if (!allowed) {
         setLimitError(
-          <LimitMessage
+          <UpgradeNotice
             message={`Free plan allows up to ${TOPIC_LIMITS.free} topics.`}
           />
         );
