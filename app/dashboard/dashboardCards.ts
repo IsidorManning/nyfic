@@ -14,10 +14,9 @@ export const dashboardCards = [
     icon: "🧠",
   },
   {
-    title: "Materials",
-    description:
-      "Upload your study materials, create flashcard sets or generate them on the fly!",
-    href: "/materials",
+    title: "Flashcards & Quizzes",
+    description: "Create and review flashcards while tracking quiz performance to reinforce your learning.",
+    href: "/quizzes",
     icon: "📁",
   },
   {

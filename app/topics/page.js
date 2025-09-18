@@ -228,7 +228,9 @@ export default function TopicsKnowledgePage() {
             analysisType="Advanced Topic"
             href="/analytics/#topic-analysis"
             tooltipText="View detailed topic analytics, knowledge graphs, and learning patterns"
-          />
+          >
+            Topic analytics
+          </UnderlineLink>
         </div>
       </div>
 

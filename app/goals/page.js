@@ -69,7 +69,9 @@ export default function GoalsPage() {
               className="ml-2"
               iconSize={20}
               tooltipText="View detailed goal analytics and progress"
-            />
+            >
+              Goal analytics
+            </UnderlineLink>
             <CustomTooltip content="Goals: Create New Goal">
               <IconButton
                 onClick={() => {

@@ -12,24 +12,44 @@ const UnderlineLink = ({
   text,
   noText = false,
   noIcon = false,
+  ariaLabel,
+  children,
 }) => {
+
+  const content = children ?? text;
+  const showIcon = !noIcon && Icon;
+  const showText = !noText && content !== undefined && content !== null;
+
+  const derivedAriaLabel =
+    ariaLabel ||
+    (typeof content === 'string' ? content : undefined) ||
+    (typeof tooltipText === 'string' && tooltipText.trim() ? tooltipText : undefined) ||
+    undefined;
+
+  const linkAriaProps =
+    showIcon && !showText
+      ? {
+        'aria-label': derivedAriaLabel || 'Open link',
+      }
+      : {};
+
   return (
     <CustomTooltip content={tooltipText}>
       <Link
         href={href}
         passHref
         className={`flex items-center justify-center gap-2 text-white hover:text-[#CEABB1] transition-all duration-200 ease-in-out group ${className}`}
+        {...linkAriaProps}
       >
-        {!noIcon && (
+        {showIcon && (
           <Icon
             size={iconSize}
             className="text-white group-hover:text-[#CEABB1] transition-all duration-200 ease-in-out"
+            aria-hidden="true"
           />
         )}
 
-        {!noText && (
-          text
-        )}
+        {showText && content}
       </Link>
     </CustomTooltip>
   );
