@@ -50,6 +50,7 @@ export default function Dashboard() {
     longestStreak,
     streakHistory,
     plan,
+    todayStudyTime,
   } = useDashboardData();
   const [currentDate, setCurrentDate] = useState(new Date());
   const dashboardRef = useRef(null);
@@ -217,6 +218,10 @@ export default function Dashboard() {
     isBreak
   } = useSession();
 
+  const activeSessionStudyTime = isRunning ? currentSessionTotalTime : 0;
+  const totalSecondsWithSession = totalStudyTime + activeSessionStudyTime;
+  const todaySecondsWithSession = todayStudyTime + activeSessionStudyTime;
+
   return (
     <main className="bg-black min-h-screen flex justify-center flex-col p-10 xl:px-40 xl:py-8">
       <UserOnboardingFeedbackModal
@@ -256,7 +261,8 @@ export default function Dashboard() {
         <div ref={dashboardRef}>
           <div className="mt-6">
             <TotalStudyTimeDisplay
-              totalSeconds={totalStudyTime + (isRunning ? currentSessionTotalTime : 0)}
+              totalSeconds={totalSecondsWithSession}
+              todaySeconds={todaySecondsWithSession}
               currentSessionTime={time}
               isRunning={isRunning}
               formatTime={formatTime}

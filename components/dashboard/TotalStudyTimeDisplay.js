@@ -6,7 +6,15 @@ import { createBrowserSupabase } from '@/lib/supabase/browser';
 
 const supabase = createBrowserSupabase();
 
-const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, formatTime, isBreak, totalSessions }) => {
+const TotalStudyTimeDisplay = ({
+  totalSeconds,
+  todaySeconds = 0,
+  currentSessionTime,
+  isRunning,
+  formatTime,
+  isBreak,
+  totalSessions,
+}) => {
   const [elapsedTime, setElapsedTime] = useState(0);
   const [communityTotal, setCommunityTotal] = useState(0);
 
@@ -41,50 +49,109 @@ const TotalStudyTimeDisplay = ({ totalSeconds, currentSessionTime, isRunning, fo
     fetchCommunityTime();
   }, []);
 
-  const formatStudyTimeReadable = (seconds) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
+  const formatDurationCompact = (seconds) => {
+    const total = Math.max(0, Math.floor(seconds));
+    if (total <= 0) return '0m';
 
-    const timeParts = []; // [hours, minutes, seconds]
-    if (hours > 0) timeParts.push(`${hours} hour${hours === 1 ? '' : 's'}`);
-    if (minutes > 0) timeParts.push(`${minutes} minute${minutes === 1 ? '' : 's'}`);
-    if (secs > 0) timeParts.push(`${secs} second${secs === 1 ? '' : 's'}`);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
 
-    if (timeParts.length === 0) return "0 seconds";
+    if (hours > 0) {
+      const hoursLabel = `${hours.toLocaleString()}h`;
+      return minutes > 0 ? `${hoursLabel} ${minutes}m` : hoursLabel;
+    }
 
-    if (timeParts.length === 1) return timeParts[0];
-    if (timeParts.length === 2) return `${timeParts[0]} and ${timeParts[1]}`;
-    return `${timeParts[0]}, ${timeParts[1]}, and ${timeParts[2]}`;
+    if (minutes > 0) {
+      return secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
+    }
+
+    return `${secs}s`;
   };
+
+  const formatCommunityHours = (seconds) => {
+    const total = Math.max(0, Math.floor(seconds));
+    const hours = total / 3600;
+
+    if (hours < 1) {
+      const minutes = Math.floor((total % 3600) / 60);
+      if (minutes > 0) return `${minutes}m`;
+      return total > 0 ? `${total}s` : '0m';
+    }
+
+    return `${Math.floor(hours).toLocaleString()}h`;
+  };
+
+  const formatHeadlineDuration = (seconds) => {
+    const total = Math.max(0, Math.floor(seconds));
+    const hours = Math.floor(total / 3600);
+
+    if (hours > 0) {
+      return `${hours.toLocaleString()}h`;
+    }
+
+    return formatDurationCompact(total);
+  };
+
+  const StatItem = ({ label, value, tooltip }) => (
+    <div className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3">
+      <div className="flex items-center gap-2">
+        <span className="text-sm text-gray-400 flex items-center gap-1">{label}</span>
+        {tooltip ? <CustomTooltip content={tooltip} icon iconSize={16} /> : null}
+      </div>
+      <p className="mt-2 text-lg sm:text-xl font-semibold text-white">{value}</p>
+    </div>
+  );
 
   const totalTimeWithElapsed = totalSeconds + elapsedTime;
   const communityTimeWithElapsed = communityTotal + elapsedTime;
+  const todayTimeWithElapsed = todaySeconds + elapsedTime;
 
   return (
-    <div className="bg-black rounded-lg px-4 sm:p-6 !pt-0 border border-theme mb-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-        <div className="flex flex-col">
-          <h2 className="text-white flex items-center gap-2 text-2xl sm:text-[26px] md:text-3xl font-semibold leading-snug">
-            <span className="text-pink font-semibold">{formatStudyTimeReadable(totalTimeWithElapsed)}</span> of being curious
-            <CustomTooltip content='Total time you&apos;ve studied across all sessions, including the current one if running.' icon />
-          </h2>
-
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-white/80 flex items-center gap-1 text-base sm:text-lg leading-relaxed">
-              <span className="text-pink font-semibold">{totalSessions}</span> {totalSessions === 1 ? 'session' : 'sessions'} completed
-              <CustomTooltip content='Number of study sessions you&apos;ve recorded so far.' icon />
-            </p>
-            <p className="text-white/60 sm:text-right mt-1 sm:mt-0 text-sm leading-snug">
-              Together we&apos;ve studied {formatStudyTimeReadable(communityTimeWithElapsed)}!
-            </p>
+    <div className="bg-black border border-theme mb-6 rounded-lg px-4 py-3 sm:px-5 sm:py-4">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2 text-white/50">
+              <span className="text-sm text-gray-400 flex items-center gap-1">Total Study Time</span>
+              <CustomTooltip
+                content="Total time you've studied across all sessions, including the current one if it's running."
+                icon
+                iconSize={14}
+              />
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="text-3xl font-semibold text-pink sm:text-[34px]">
+                {formatHeadlineDuration(totalTimeWithElapsed)}
+              </span>
+              <span className="text-lg font-medium text-white sm:text-xl">of being curious</span>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-2 sm:items-end">
+            <StatItem
+              label="Today"
+              value={formatDurationCompact(todayTimeWithElapsed)}
+              tooltip="Time you've studied today, including the current session if it's running."
+            />
+            <StatItem
+              label="Sessions completed"
+              value={totalSessions.toLocaleString()}
+              tooltip="Number of study sessions you've recorded so far."
+            />
+            <StatItem
+              label="Community Time"
+              value={formatCommunityHours(communityTimeWithElapsed)}
+              tooltip="Combined study time from everyone currently using Nyfic."
+            />
           </div>
         </div>
         {isRunning && (
-          <UnderlineLink href="/sessions" className="text-white hover:text-pink transition-colors duration-200">
-            <span className="text-base sm:text-lg font-medium">
-              {isBreak ? 'Break' : 'Current session'}: <span className="text-pink font-semibold">{formatTime(currentSessionTime)}</span>
-            </span>
+          <UnderlineLink
+            href="/sessions"
+            className="self-start text-sm font-medium text-white transition-colors duration-200 hover:text-pink sm:self-end sm:text-base"
+          >
+            {isBreak ? 'Break' : 'Current session'}:{' '}
+            <span className="font-semibold text-pink">{formatTime(currentSessionTime)}</span>
           </UnderlineLink>
         )}
       </div>

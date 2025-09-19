@@ -43,7 +43,7 @@ export default function DesktopNav({
         <Icon className="h-5 w-5 shrink-0" stroke={1.5} />
         <span
           className={[
-            "ml-2 truncate",
+            "ml-2 truncate text-sm",
             "hidden xl:block",
             isActive ? "lg:inline" : "lg:hidden",
           ].join(" ")}

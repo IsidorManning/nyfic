@@ -115,7 +115,7 @@ const StudyCalendar = ({ dailyStudyData, currentDate, setCurrentDate }) => {
     }
 
     return (
-      <div className="grid grid-cols-7 gap-1 w-full mx-auto">
+      <div className="grid grid-cols-7 gap-1 mx-auto">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
           <div key={d} className="text-center text-[10px] text-tertiary mb-1">
             {d}
@@ -221,7 +221,7 @@ const StudyCalendar = ({ dailyStudyData, currentDate, setCurrentDate }) => {
   };
 
   return (
-    <div className="bg-black rounded-lg p-4 sm:p-6 border border-theme mb-8">
+    <div className="bg-black rounded-lg sm:p-6 border border-theme mb-8">
       <div className="flex items-center justify-between mb-4">
         <span className="text-white font-medium flex items-center gap-1">
           Study Calendar
