@@ -111,7 +111,7 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
     await resetTimerCustomizationSettings(bg.id, bg.path);
     setBackgrounds((prev) => prev.filter((b) => b.id !== bg.id));
     if (timerBackground?.path === bg.path) {
-      setTimerBackground(null);
+      setTimerBackground(null, true);
     }
   };
 
@@ -125,7 +125,7 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
         key={bg.id}
         className="relative cursor-pointer"
         onClick={() => {
-          setTimerBackground(bg);
+          setTimerBackground(bg, true);
         }}
       >
         {bg.type === 'video' ? (

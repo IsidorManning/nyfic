@@ -28,15 +28,15 @@ const supabase = createBrowserSupabase();
 
 const nyficNewsItems = [
   {
-    title: 'New Blog Post: Upcoming Features to 1.2',
-    description: 'The workflows and features coming to Nyfic 1.2 ',
-    href: '/blog/1.2-sneakpeak',
+    title: 'A tiny 1.1.1 update is live!',
+    description: 'Some improvements.',
+    href: '/blog/development',
   },
   {
-    title: 'New Tutorial Page',
-    description: 'Watch videos on how to use Nyfic, tips & tricks! First video on automated Notion flashcards posted today.',
-    href: '/tutorials/notion-flashcards',
-  }
+    title: 'New Blog Post: Upcoming Features to 1.2',
+    description: 'The workflows and features coming to Nyfic 1.2 ',
+    href: '/blog/development',
+  },
 ];
 
 export default function Dashboard() {
