@@ -4,27 +4,44 @@ import { createBrowserSupabase } from '@/lib/supabase/browser';
 
 const supabase = createBrowserSupabase();
 
-export const processStreakData = async (userId: string, client = supabase) => {
-  const data = await fetchStudySessions(userId, { columns: 'start_time' }, client);
-  data.sort(
-    (a: any, b: any) =>
-      parseSupabaseTimestamp(a.start_time) - parseSupabaseTimestamp(b.start_time)
-  );
-  const dates = new Set(
-    data.map((s: any) =>
-      parseSupabaseTimestamp(s.start_time).toISOString().split('T')[0]
-    )
-  );
+interface SessionWithStartTime {
+  start_time: string | null;
+  [key: string]: unknown;
+}
 
-  const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
-  const earliest = data.length
-    ? new Date(
-      parseSupabaseTimestamp(data[0].start_time)
-        .toISOString()
-        .split('T')[0]
-    )
-    : new Date(today.getFullYear(), today.getMonth() - 1, 1);
+const toValidDate = (value: unknown): Date | null => {
+  const parsed = parseSupabaseTimestamp(value as string | null | undefined) as Date | null;
+  if (!parsed) return null;
+
+  const time = parsed.getTime();
+  if (Number.isNaN(time)) return null;
+
+  return new Date(time);
+};
+
+const toDateKey = (date: Date) => date.toISOString().split('T')[0];
+
+const startOfDay = (date: Date) => new Date(toDateKey(date));
+
+export const processStreakData = async (userId: string, client = supabase) => {
+  const data = (await fetchStudySessions(
+    userId,
+    { columns: 'start_time' },
+    client
+  )) as unknown as SessionWithStartTime[];
+
+  const startDates = data
+    .map((session) => toValidDate(session.start_time))
+    .filter((date): date is Date => date !== null)
+    .sort((a, b) => a.getTime() - b.getTime());
+
+  const dates = new Set(startDates.map(toDateKey));
+
+  const today = startOfDay(new Date());
+  const todayStr = toDateKey(today);
+  const earliest = startDates.length
+    ? startOfDay(startDates[0])
+    : startOfDay(new Date(today.getFullYear(), today.getMonth() - 1, 1));
   const streakHistory: any[] = [];
   let currentStreak = 0;
   let longestStreak = 0;
