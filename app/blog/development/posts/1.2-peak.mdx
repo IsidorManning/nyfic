@@ -4,19 +4,30 @@ export const meta = {
   major_update: false,
 };
 
-## Habit Tracking & Scheduling Page 
+## Habit Tracking & Scheduling Page
 
-Initially, I wanted to include the habit page in the most recent update, 1.1, however, I will need to push it further in development. I want to make it as useful as possible and really have it be its own page rather than just "scheduling sessions". I might also look into how to integrate other Calendar apps into this like Apple and Google Calendar
+I originally hoped to sneak the habit page into the 1.1 release, but it quickly became clear that it deserves its own spotlight. The goal is to deliver something more purposeful than a "schedule a session" screen. I'm currently exploring a weekly planner that highlights streaks, planned breaks, and recovery days so you can see the bigger picture of your study rhythm. I'm also prototyping lightweight automations, like nudges to reschedule a missed habit or convert a planned habit directly into a study session.
 
-## Session history management
+Calendar integrations are cool. Google Calendar will land first, followed by Apple Calendar and maybe Notion. The idea is to let you view and adjust your plan from the tools you already use every day.
 
-I will work on some quality-of-life features that one user requestd:
+## Session History Management
 
-1. Edit sessions: remove and change topic on previous study sessions, and more.
-2. Merge topics: I have found that I sometimes want to transfer the time I have spent in one topic to another, and I think such feature would be useful.
-3. Block websites: It would be nice to have the ability to block different websites during your study sessions
-4. I think I'll integrate a spotify API so that you can play your music from the timer page itself, without switching tabs or opening spotify itself. 
+One of the most common themes in recent feedback is control over past sessions, so 1.2 leans into history management improvements.
+
+1. **Edit sessions.** You'll be able to tweak titles, swap topics, fix notes, and adjust time when something unexpected happened mid-session.
+2. **Merge topics.** Sometimes a topic evolves or gets renamed; merging will let you consolidate the time you've already invested without losing momentum.
+3. **Bulk clean-up.** Expect an option to select multiple entries and archive or delete them in one go so you can keep your dashboard tidy.
+4. **Export improvements.** I'm experimenting with richer CSV exports (including tags and interruptions) to make it easier to share logs with mentors or import them elsewhere.
+
+## Focus & Flow Enhancements
+
+Staying in flow while the timer runs is just as important as logging the time afterward. Two experiments are underway:
+
+- **Website blocking.** A lightweight blocker that activates only while a session is running. The first version will support custom blocklists and gentle reminders before a site is blocked outright.
+- **Built-in soundtracks.** I'm testing a Spotify integration so you can start playlists from the timer without opening another tab. Long-term I'd like to offer curated focus playlists right in Nyfic.
 
 ## Where Are We Going?
 
-I've realized that it's pointless for me to sit here and just develop stuff I think would be cool. I am currently spending more time talking to you, users, getting feedback, and just generally getting to know all of you, because I want to make this an amazing motivation and study tool, built by all of us! With that said, I will continue to spend time on this. I'm looking forward to find out how to make Nyfic the most helpful study tool you use, and see how we can make it as valuable as possible.
+Shipping features for the sake of it isn't the goal—building the right things with you is. Over the past few weeks I've spent more time in feedback conversations and email threads than inside the code, and that's not going to change. I want upcoming updates to be shaped collaboratively, where every iteration starts with someone in the community.
+
+If you're willing to share how you study, what slows you down, or where Nyfic falls short today, I want to hear it. 

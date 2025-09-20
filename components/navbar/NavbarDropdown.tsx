@@ -49,7 +49,7 @@ export default function NavbarDropdown({
           ? trigger
           : TriggerIcon && <TriggerIcon className="h-[18px] w-[18px]" stroke={1.5} />}
         {label ? (
-          <span className="ml-2 hidden xl:block lg:hidden text-[12px] leading-[18px] tracking-tight">
+          <span className="ml-2 hidden xl:block lg:hidden text-sm leading-[18px] tracking-tight">
             {label}
           </span>
         ) : null}

@@ -98,7 +98,7 @@ const Timer: React.FC<TimerProps> = ({
   const [initialTime, setInitialTime] = useState(initialDuration || 0);
   const [showTopicSelector, setShowTopicSelector] = useState(false);
   const [showTopicReminder, setShowTopicReminder] = useState(false);
-  const [hasShownTopicReminder, setHasShownTopicReminder] = useState(false)
+  const [hasShownTopicReminder, setHasShownTopicReminder] = useState(false);
   const { topics, loading: topicsLoading } = useTopics(user);
   const [showPomodoroSettings, setShowPomodoroSettings] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
@@ -299,7 +299,7 @@ const Timer: React.FC<TimerProps> = ({
 
   const handleStartPomodoro = () => {
     setShowPomodoroSettings(false);
-    startPomodoro();
+    startPomodoro(pomodoroSettings);
   };
 
   const handlePlayButtonClick = async () => {

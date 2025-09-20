@@ -207,10 +207,9 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
                   checked={!timerBgEnabled}
                   onChange={(e) => {
                     const disabled = e.target.checked;
-                    setTimerBgEnabled(!disabled);
+                    setTimerBgEnabled(!disabled, true);
                     if (disabled) setTimerBgColor('');
                   }}
-                  onBlur={(e) => setTimerFontColor(e.target.value, true)}
                 />
               }
               label={<Typography sx={{ color: 'white', fontSize: '0.875rem' }}>Disable Background</Typography>}
