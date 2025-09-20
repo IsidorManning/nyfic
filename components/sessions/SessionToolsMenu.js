@@ -19,7 +19,7 @@ const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
   const { timerFontColor } = useTimerPreferences();
 
   const items = [
-    { type: 'button', icon: IconClock, onClick: onPomodoroClick, tooltip: 'Pomodoro settings' },
+    // { type: 'button', icon: IconClock, onClick: onPomodoroClick, tooltip: 'Pomodoro settings' },
     { type: 'button', icon: IconListCheck, onClick: onOpenTodos, tooltip: 'Session todos' },
     { type: 'button', icon: IconNotes, onClick: onOpenNotes, tooltip: 'Add session notes' },
     { type: 'link', icon: IconList, href: '/history', tooltip: 'View past sessions' },

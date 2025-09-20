@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   IconPlayerPlay,
@@ -111,6 +111,7 @@ const Timer: React.FC<TimerProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showCustomizationSidebar, setShowCustomizationSidebar] = useState(false);
   const [lastSessionId, setLastSessionId] = useState<any>(null);
+  const pomodoroTransitionRef = useRef(false);
 
   useEffect(() => {
     setSessionNotesState(sessionNotes);
@@ -170,6 +171,12 @@ const Timer: React.FC<TimerProps> = ({
       setInitialTime(remainingTime);
     }
   }, [remainingTime, initialTime]);
+
+  useEffect(() => {
+    if (!isPomodoro) {
+      pomodoroTransitionRef.current = false;
+    }
+  }, [isPomodoro]);
 
   const handleNotesSaveLocal = async (notes: string) => {
     setSessionNotesState(notes);
@@ -299,6 +306,7 @@ const Timer: React.FC<TimerProps> = ({
 
   const handleStartPomodoro = () => {
     setShowPomodoroSettings(false);
+    setHasStarted(true);
     startPomodoro(pomodoroSettings);
   };
 
@@ -323,6 +331,59 @@ const Timer: React.FC<TimerProps> = ({
       setIsFullscreen(false);
     }
   };
+
+  useEffect(() => {
+    if (!isPomodoro) return;
+    if (!activeSessionId) return;
+    if (isRunning || remainingTime > 0) return;
+    if (pomodoroTransitionRef.current) return;
+
+    pomodoroTransitionRef.current = true;
+
+    const processPomodoroTransition = async () => {
+      try {
+        if (!isBreak) {
+          const cycleResult = await handlePomodoroCycleEnd();
+          if (!cycleResult) return;
+
+          if (cycleResult.shouldEnd) {
+            await endPomodoroTimer();
+            return;
+          }
+
+          if (cycleResult.isBreak && cycleResult.duration > 0) {
+            setHasStarted(true);
+            setInitialTime(cycleResult.duration);
+            await startTimer(cycleResult.duration, true);
+          }
+        } else {
+          const status = getPomodoroStatus();
+          if (!status) return;
+
+          await handleBreakEnd(status.nextDuration);
+          setHasStarted(true);
+          setInitialTime(status.nextDuration);
+        }
+      } catch (err) {
+        console.error('Pomodoro transition error:', err);
+      } finally {
+        pomodoroTransitionRef.current = false;
+      }
+    };
+
+    processPomodoroTransition();
+  }, [
+    isPomodoro,
+    activeSessionId,
+    isRunning,
+    remainingTime,
+    isBreak,
+    handlePomodoroCycleEnd,
+    getPomodoroStatus,
+    startTimer,
+    handleBreakEnd,
+    endPomodoroTimer,
+  ]);
 
   const pomodoroStatus = getPomodoroStatus();
 
