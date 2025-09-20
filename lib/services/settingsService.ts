@@ -46,10 +46,10 @@ export async function updateUserProfile(username: string) {
 }
 
 export async function updateUserEmail(email: string) {
-  return supabase.auth.updateUser({
-    email: email,
-    options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-  });
+  return supabase.auth.updateUser(
+    { email },
+    { emailRedirectTo: `${window.location.origin}/auth/callback` }
+  );
 }
 
 export async function updateUserPassword(password: string) {

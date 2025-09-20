@@ -26,9 +26,6 @@ const nextConfig = {
     ],
   },
   transpilePackages: ['framer-motion'],
-  eslint: {
-    ignoreDuringBuilds: true, // <-- disables ESLint blocking Vercel builds
-  },
 };
 
 module.exports = withMDX(nextConfig);
