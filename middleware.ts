@@ -13,6 +13,9 @@ function matches(pathname: string, route: string) {
 }
 
 export async function middleware(req: NextRequest) {
+  if (req.nextUrl.pathname.startsWith('/_next/')) {
+    return NextResponse.next();
+  }
   const isPublic = PUBLIC.some((r) => matches(req.nextUrl.pathname, r));
   let res = NextResponse.next();
 
@@ -54,3 +57,9 @@ export async function middleware(req: NextRequest) {
 
   return res;
 }
+
+export const config = {
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)',
+  ],
+};

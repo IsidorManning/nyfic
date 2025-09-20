@@ -16,63 +16,56 @@ const CustomTextField = ({ sx = {}, autoCompact = true, ...props }) => {
       {...props}
       fullWidth
       variant="outlined"
+      label={props.label ?? "New Password"}
       InputLabelProps={{
         sx: {
-          color: "white",
+          color: "grey",
+          top: "-10%",
+          transformOrigin: "left top",
+          pointerEvents: "none",
+
           "&.Mui-focused": { color: "#CEABB1" },
           "&.MuiFormLabel-filled": { color: "white" },
+
+          // float when focused/filled (match MUI’s default spot)
+          "&.MuiInputLabel-shrink": {
+            top: 0,
+            transform: "translate(14px, -9px) scale(0.75)",
+          },
         },
       }}
       sx={{
-        // OUTER WRAPPER
         "& .MuiOutlinedInput-root": {
+          height: h,
           backgroundColor: "black",
           transition: "background-color 120ms ease, border-color 120ms ease",
 
-          // equalized height via input padding
+          // use padding (not fixed height) so label math works
           "& .MuiOutlinedInput-input": {
-            height: h,               // fixes overall control height
+            padding: { xs: "10px 12px", sm: "12px 12px" },
             boxSizing: "border-box",
-            padding: "0 12px",       // vertical center handled by height
-            display: "flex",
-            alignItems: "center",
             color: "white",
             fontSize: { xs: 12, sm: 14, md: 16 },
             lineHeight: 1.25,
           },
 
-          '& .MuiOutlinedInput-root': {
-            '& fieldset': { borderColor: '#CEABB1' },
-            '&:hover fieldset': { borderColor: '#CEABB1' },
-            '&.Mui-focused fieldset': { borderColor: '#CEABB1' },
-            bgcolor: 'black',
-          },
-          '& .MuiInputLabel-root': {
-            color: 'white',
-            '&.Mui-focused': { color: '#CEABB1' },
-          },
-          '& .MuiInputBase-input': { color: 'white' },
-
-          // border colors
           "& fieldset": { borderColor: "#2a2a2a" },
           "&:hover fieldset": { borderColor: "#4a4a4a" },
           "&.Mui-focused fieldset": { borderColor: "#CEABB1" },
 
-          // background tints
-          "&:hover": {
-            backgroundColor: "rgba(206,171,177,0.06)",
-          },
-          "&.Mui-focused": {
-            backgroundColor: "rgba(206,171,177,0.12)",
-          },
+          "&:hover": { backgroundColor: "rgba(206,171,177,0.06)" },
+          "&.Mui-focused": { backgroundColor: "rgba(206,171,177,0.12)" },
+
+          "& .MuiInputBase-input": { color: "white" },
         },
 
-        // ensure label doesn't clip the notch
+        // don’t clip the notch
         "& .MuiInputLabel-shrink": { backgroundColor: "transparent" },
-
         ...sx,
       }}
     />
+
+
   );
 };
 
