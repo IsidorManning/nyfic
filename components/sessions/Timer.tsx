@@ -1,5 +1,30 @@
+/**
+ * Module: components/sessions/Timer.tsx
+ *
+ * Purpose:
+ *   - Render the study timer experience and route UI interactions to the session engine.
+ *
+ * Responsibilities:
+ *   - Display timer state, notes, todos, and configuration controls.
+ *   - Call context-provided actions (start, pause, breakPress, etc.) without inferring transitions.
+ *   - Manage local UI state for menus, editing, and layout.
+ *
+ * Out of scope:
+ *   - Computing timer transitions or persistence side effects.
+ *
+ * Key invariants:
+ *   - Never mutate timer values directly; defer to context actions.
+ *   - breakPress is the sole handler for the moon/quick break button.
+ *
+ * Side effects:
+ *   - Limited to UI state (e.g., toggling panels) and callback invocation.
+ *
+ * Public API:
+ *   - Timer React component consumed by the Sessions page.
+ */
+
 'use client';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   IconPlayerPlay,
@@ -15,9 +40,7 @@ import {
 } from '@tabler/icons-react';
 import { IconButton } from '@mui/material';
 import { CustomButton } from '@/components/ui';
-import { useSession } from '@/lib/hooks/sessions/useSessionContext';
-import { usePomodoro } from '@/lib/hooks/sessions/usePomodoroContext';
-import { useTimerPreferences } from '@/lib/hooks/sessions/useTimerPreferences';
+import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
 import SessionSettingsButton from '@/components/sessions/SessionSettingsButton';
@@ -35,6 +58,8 @@ import SessionToolsMenu from '@/components/sessions/SessionToolsMenu';
 import TimerBackground from '@/components/sessions/TimerBackground';
 import TimerCustomizationSidebar from '@/components/sessions/TimerCustomizationSidebar';
 import UnderlineLink from '@/components/UnderlineLink';
+import { useSessionEngine } from '@/lib/timer/context/SessionEngineProvider';
+import { set } from 'date-fns';
 
 interface TimerProps {
   initialDuration?: number;
@@ -57,30 +82,21 @@ const Timer: React.FC<TimerProps> = ({
   const NotificationComponent = useNotificationComponent();
 
   const {
-    remainingTime,
-    isRunning,
-    formatTime,
-    startTimer,
-    pauseTimer,
-    endTimer,
-    isBreak,
-    startBreak,
-    handleBreakEnd,
-    selectedTopic,
-    setSelectedTopic,
+    state,
+    start,
+    pause,
     addTime,
-    activeSessionId,
-  } = useSession();
-
-  const {
-    isPomodoro,
+    reset,
+    startCustom,
     startPomodoro,
-    handlePomodoroCycleEnd,
-    getPomodoroStatus,
-    pomodoroSettings,
-    setPomodoroSettings,
-    endPomodoroTimer,
-  } = usePomodoro();
+    breakPress,
+    selectTopic,
+    selectedTopic,
+    activeSessionId,
+    formatTime,
+    lastFinalizedSession,
+    clearFinalizedSession,
+  } = useSessionEngine();
 
   const {
     timerBackground,
@@ -111,7 +127,19 @@ const Timer: React.FC<TimerProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showCustomizationSidebar, setShowCustomizationSidebar] = useState(false);
   const [lastSessionId, setLastSessionId] = useState<any>(null);
-  const pomodoroTransitionRef = useRef(false);
+  const previousTopicRef = useRef<any>(null);
+
+  const isRunning = state.running;
+  const remainingTime = state.remaining;
+  const isBreak = state.phase === 'short_break' || state.phase === 'long_break';
+  const isPomodoro = state.mode === 'pomodoro';
+
+  const [pomodoroSettings, setPomodoroSettings] = useState({
+    studyDuration: 25,
+    shortBreakDuration: 5,
+    longBreakDuration: 15,
+    cycles: 4,
+  });
 
   useEffect(() => {
     setSessionNotesState(sessionNotes);
@@ -120,6 +148,33 @@ const Timer: React.FC<TimerProps> = ({
   useEffect(() => {
     setSessionTodosState(sessionTodos);
   }, [sessionTodos]);
+
+  useEffect(() => {
+    if (selectedTopic) {
+      previousTopicRef.current = selectedTopic;
+    }
+  }, [selectedTopic]);
+
+  useEffect(() => {
+    if (!isPomodoro) return;
+    const nextSettings = {
+      studyDuration: Math.round(state.settings.studyDuration / 60) || 0,
+      shortBreakDuration: Math.round(state.settings.shortBreakDuration / 60) || 0,
+      longBreakDuration: Math.round(state.settings.longBreakDuration / 60) || 0,
+      cycles: state.settings.cycles,
+    };
+    setPomodoroSettings((current) => {
+      if (
+        current.studyDuration === nextSettings.studyDuration &&
+        current.shortBreakDuration === nextSettings.shortBreakDuration &&
+        current.longBreakDuration === nextSettings.longBreakDuration &&
+        current.cycles === nextSettings.cycles
+      ) {
+        return current;
+      }
+      return nextSettings;
+    });
+  }, [isPomodoro, state.settings]);
 
   const presets = [
     { label: '30 minutes', value: 30 * 60 },
@@ -155,28 +210,22 @@ const Timer: React.FC<TimerProps> = ({
 
   useEffect(() => {
     if (initialTopic) {
-      setSelectedTopic(initialTopic);
+      selectTopic(initialTopic);
     }
-  }, [initialTopic, setSelectedTopic]);
+  }, [initialTopic, selectTopic]);
 
   useEffect(() => {
     if (initialDuration && !activeSessionId) {
       setInitialTime(initialDuration);
-      startTimer(initialDuration);
+      startCustom(initialDuration);
     }
-  }, [initialDuration, startTimer, activeSessionId]);
+  }, [initialDuration, startCustom, activeSessionId]);
 
   useEffect(() => {
     if (remainingTime > 0 && initialTime === 0) {
       setInitialTime(remainingTime);
     }
   }, [remainingTime, initialTime]);
-
-  useEffect(() => {
-    if (!isPomodoro) {
-      pomodoroTransitionRef.current = false;
-    }
-  }, [isPomodoro]);
 
   const handleNotesSaveLocal = async (notes: string) => {
     setSessionNotesState(notes);
@@ -232,45 +281,37 @@ const Timer: React.FC<TimerProps> = ({
     }
     const total = hours * 3600 + minutes * 60 + seconds;
     if (total > 0) {
-      await startTimer(total);
+      await startCustom(total);
       setInitialTime(total);
       setIsEditing(false);
     }
   };
 
-  const handleStart = async () => {
+  const handleStart = () => {
     if (!selectedTopic && !hasShownTopicReminder) {
       setShowTopicReminder(true);
       setHasShownTopicReminder(true);
       return;
     }
     if (remainingTime > 0) {
-      await startTimer(remainingTime);
+      start();
       setHasStarted(true);
-      setInitialTime(remainingTime);
+      setInitialTime((prev) => (prev === 0 ? remainingTime : prev));
     }
   };
 
   const handlePause = () => {
-    pauseTimer();
+    pause();
   };
 
   const handleBreakToggle = () => {
-    if (isBreak) {
-      handleBreakEnd();
-    } else {
-      startBreak();
-    }
+    breakPress();
   };
 
   const handleExit = async () => {
-    await endTimer();
-    if (isPomodoro) {
-      await endPomodoroTimer();
-    }
-    setShowSummary(true);
-    setCompletedTopic(selectedTopic);
-    setLastSessionId(activeSessionId);
+    await reset({ interrupted: true });
+    setHasStarted(false);
+    setInitialTime(0);
   };
 
   const handleAddTime = (seconds: number) => {
@@ -284,7 +325,7 @@ const Timer: React.FC<TimerProps> = ({
       setHasShownTopicReminder(true);
       return;
     }
-    await startTimer(seconds);
+    await startCustom(seconds);
     setInitialTime(seconds);
     setHasStarted(true);
     setShowPresets(false);
@@ -292,7 +333,7 @@ const Timer: React.FC<TimerProps> = ({
   };
 
   const handleTopicSelect = (topic: any) => {
-    setSelectedTopic(topic);
+    selectTopic(topic);
     setShowTopicSelector(false);
   };
 
@@ -307,7 +348,15 @@ const Timer: React.FC<TimerProps> = ({
   const handleStartPomodoro = () => {
     setShowPomodoroSettings(false);
     setHasStarted(true);
-    startPomodoro(pomodoroSettings);
+    const toSeconds = (value: number) => Math.max(0, Math.round(Number(value) || 0) * 60);
+    const settingsInSeconds = {
+      studyDuration: toSeconds(pomodoroSettings.studyDuration),
+      shortBreakDuration: toSeconds(pomodoroSettings.shortBreakDuration),
+      longBreakDuration: toSeconds(pomodoroSettings.longBreakDuration),
+      cycles: Math.max(1, Math.round(Number(pomodoroSettings.cycles) || 1)),
+    };
+    setInitialTime(settingsInSeconds.studyDuration);
+    startPomodoro(settingsInSeconds);
   };
 
   const handlePlayButtonClick = async () => {
@@ -315,12 +364,20 @@ const Timer: React.FC<TimerProps> = ({
       if (isEditing || remainingTime === 0) {
         await handleTimeSubmit();
       } else {
-        await handleStart();
+        handleStart();
       }
     } else {
-      await handleStart();
+      handleStart();
     }
   };
+
+  useEffect(() => {
+    if (!lastFinalizedSession) return;
+    setLastSessionId(lastFinalizedSession.id ? String(lastFinalizedSession.id) : null);
+    setCompletedTopic(previousTopicRef.current);
+    setShowSummary(true);
+    setHasStarted(false);
+  }, [lastFinalizedSession]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -332,60 +389,26 @@ const Timer: React.FC<TimerProps> = ({
     }
   };
 
-  useEffect(() => {
-    if (!isPomodoro) return;
-    if (!activeSessionId) return;
-    if (isRunning || remainingTime > 0) return;
-    if (pomodoroTransitionRef.current) return;
-
-    pomodoroTransitionRef.current = true;
-
-    const processPomodoroTransition = async () => {
-      try {
-        if (!isBreak) {
-          const cycleResult = await handlePomodoroCycleEnd();
-          if (!cycleResult) return;
-
-          if (cycleResult.shouldEnd) {
-            await endPomodoroTimer();
-            return;
-          }
-
-          if (cycleResult.isBreak && cycleResult.duration > 0) {
-            setHasStarted(true);
-            setInitialTime(cycleResult.duration);
-            await startTimer(cycleResult.duration, true);
-          }
-        } else {
-          const status = getPomodoroStatus();
-          if (!status) return;
-
-          await handleBreakEnd(status.nextDuration);
-          setHasStarted(true);
-          setInitialTime(status.nextDuration);
-        }
-      } catch (err) {
-        console.error('Pomodoro transition error:', err);
-      } finally {
-        pomodoroTransitionRef.current = false;
-      }
+  const pomodoroStatus = useMemo(() => {
+    if (!isPomodoro) return null;
+    const cycles = Math.max(1, state.settings.cycles);
+    const completed = state.completedSessions;
+    const cycleIndex = state.phase === 'study' ? completed : Math.max(0, completed - 1);
+    const boundedCycle = Math.min(cycles - 1, Math.max(0, cycleIndex));
+    const nextDuration =
+      state.phase === 'study'
+        ? (completed + 1) % cycles === 0
+          ? state.settings.longBreakDuration
+          : state.settings.shortBreakDuration
+        : state.settings.studyDuration;
+    return {
+      cycle: boundedCycle,
+      totalCycles: cycles,
+      isStudy: state.phase === 'study',
+      isLongBreak: state.phase === 'long_break',
+      nextDuration,
     };
-
-    processPomodoroTransition();
-  }, [
-    isPomodoro,
-    activeSessionId,
-    isRunning,
-    remainingTime,
-    isBreak,
-    handlePomodoroCycleEnd,
-    getPomodoroStatus,
-    startTimer,
-    handleBreakEnd,
-    endPomodoroTimer,
-  ]);
-
-  const pomodoroStatus = getPomodoroStatus();
+  }, [isPomodoro, state.completedSessions, state.phase, state.settings]);
 
   return (
     <div className="relative flex h-screen w-full pb-20 flex-col items-center justify-center">
@@ -635,7 +658,13 @@ const Timer: React.FC<TimerProps> = ({
 
       <SessionSummary
         isVisible={showSummary}
-        onClose={() => { setShowSummary(false); setCompletedTopic(null); handleNotesSaveLocal(''); }}
+        onClose={() => {
+          setShowSummary(false);
+          setCompletedTopic(null);
+          setLastSessionId(null);
+          handleNotesSaveLocal('');
+          clearFinalizedSession();
+        }}
         topic={completedTopic}
         sessionId={lastSessionId}
         initialNotes={sessionNotesState}

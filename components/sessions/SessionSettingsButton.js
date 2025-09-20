@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useTimerPreferences } from '@/lib/hooks/sessions/useTimerPreferences';
+import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 
 const SessionSettingsButton = ({
   icon: Icon,

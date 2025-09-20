@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { useAuth } from '@/lib/AuthContext';
-import { useTimerPreferences } from '@/lib/hooks/sessions/useTimerPreferences';
+import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 import {
   fetchTimerBackgrounds,
   fetchDefaultTimerBackgrounds,

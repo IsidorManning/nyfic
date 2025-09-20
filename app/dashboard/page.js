@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useRef, useEffect } from 'react';
-import { useSession } from '@/lib/hooks/sessions/useSessionContext';
+import { useSessionEngine } from '@/lib/timer/context/SessionEngineProvider';
 import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
 import StudyPlots from '@/components/dashboard/StudyPlots';
 import { GeneralCard } from '@/components/GeneralCard';
@@ -210,15 +210,12 @@ export default function Dashboard() {
   };
   const openMentorWithPrompt = useOpenMentorWithPrompt();
 
-  const {
-    time,
-    isRunning,
-    totalStudyTime: currentSessionTotalTime,
-    formatTime,
-    isBreak
-  } = useSession();
+  const { state: engineState, formatTime, elapsedStudySeconds } = useSessionEngine();
+  const time = engineState.remaining;
+  const isRunning = engineState.running;
+  const isBreak = engineState.phase === 'short_break' || engineState.phase === 'long_break';
 
-  const activeSessionStudyTime = isRunning ? currentSessionTotalTime : 0;
+  const activeSessionStudyTime = isRunning && !isBreak ? elapsedStudySeconds : 0;
   const totalSecondsWithSession = totalStudyTime + activeSessionStudyTime;
   const todaySecondsWithSession = todayStudyTime + activeSessionStudyTime;
 

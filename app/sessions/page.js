@@ -3,16 +3,16 @@ import React, { useEffect, useState } from 'react';
 import Timer from '@/components/sessions/Timer';
 import { useAuth } from '@/lib/AuthContext';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
-import { useSession } from '@/lib/hooks/sessions/useSessionContext';
-import { useSessionData } from '@/lib/hooks/sessions/useSessionData';
-import { useTodoNotes } from '@/lib/hooks/sessions/useTodoNotes';
+import { useSessionEngine } from '@/lib/timer/context/SessionEngineProvider';
+import { useSessionData } from '@/lib/timer/context/hooks/useSessionData';
+import { useTodoNotes } from '@/lib/timer/context/hooks/useTodoNotes';
 import { useNotificationComponent } from '@/lib/TimerContext';
 
 const supabase = createBrowserSupabase();
 
 const SessionsPage = () => {
   const { user } = useAuth();
-  const { activeSessionId } = useSession();
+  const { activeSessionId } = useSessionEngine();
   const [initialDuration, setInitialDuration] = useState(null);
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [topicError, setTopicError] = useState('');

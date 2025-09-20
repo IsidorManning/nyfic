@@ -1,67 +1,92 @@
 "use client";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserSupabase } from '@/lib/supabase/browser';
+import { createBrowserSupabase } from "@/lib/supabase/browser";
+import type { User, Session } from "@supabase/supabase-js";
 
 const supabase = createBrowserSupabase();
 
-const AuthContext = createContext({});
+/** Narrow params for the auth actions you expose */
+type SignUpParams = { email: string; password: string; username: string };
+type SignInParams = { email: string; password: string };
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);          // stays stable across focus
-  const [session, setSession] = useState(null);
+/** What consumers of useAuth() will see */
+export type AuthContextValue = {
+  user: User | null;
+  session: Session | null;
+  loading: boolean;
+  signUp: (args: SignUpParams) => Promise<{ data: { user: User | null; session: Session | null } | null; error: unknown | null }>;
+  signIn: (args: SignInParams) => Promise<{ data: { user: User | null; session: Session | null } | null; error: unknown | null }>;
+  signOut: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  const lastUserIdRef = useRef(null);
+  const lastUserIdRef = useRef<string | null>(null);
 
-  const ensureUserTimezone = async (userId) => {
-    if (!userId || typeof window === 'undefined') return;
+  const ensureUserTimezone = async (userId: string | null) => {
+    if (!userId || typeof window === "undefined") return;
     try {
-      const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-      const storedTz = localStorage.getItem('timezone');
+      const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      const storedTz = localStorage.getItem("timezone");
       if (storedTz === browserTz) return;
 
       const { data, error } = await supabase
-        .from('user_settings')
-        .select('timezone')
-        .eq('user_id', userId)
+        .from("user_settings")
+        .select("timezone")
+        .eq("user_id", userId)
         .maybeSingle();
 
-      if (error && error.code !== 'PGRST116') {
-        console.error('Error fetching user timezone:', error);
+      if (error && (error as any).code !== "PGRST116") {
+        console.error("Error fetching user timezone:", error);
         return;
       }
 
-      const dbTz = data?.timezone;
+      const dbTz = data?.timezone as string | undefined;
+
       if (!dbTz) {
         const { error: upsertError } = await supabase
-          .from('user_settings')
-          .upsert({ user_id: userId, timezone: browserTz }, { onConflict: 'user_id', ignoreDuplicates: false });
-        if (upsertError) {
-          console.error('Error upserting user timezone:', upsertError);
-        } else {
-          localStorage.setItem('timezone', browserTz);
-          return;
-        }
+          .from("user_settings")
+          .upsert({ user_id: userId, timezone: browserTz }, { onConflict: "user_id", ignoreDuplicates: false });
 
-        localStorage.setItem('timezone', dbTz);
-        if (dbTz !== browserTz) {
-          const confirmed = window.confirm(`Your timezone appears to have changed from ${dbTz} to ${browserTz}. Update?`);
-          if (confirmed) {
-            const { error: updateError } = await supabase
-              .from('user_settings')
-              .update({ timezone: browserTz })
-              .eq('user_id', userId);
-            if (updateError) {
-              console.error('Error updating user timezone:', updateError);
-            } else {
-              localStorage.setItem('timezone', browserTz);
-            }
-          }
+        if (upsertError) {
+          console.error("Error upserting user timezone:", upsertError);
+        } else {
+          localStorage.setItem("timezone", browserTz);
+        }
+        return;
+      }
+
+      localStorage.setItem("timezone", dbTz);
+      if (dbTz !== browserTz) {
+        const confirmed = window.confirm(
+          `Your timezone appears to have changed from ${dbTz} to ${browserTz}. Update?`,
+        );
+        if (confirmed) {
+          const { error: updateError } = await supabase
+            .from("user_settings")
+            .update({ timezone: browserTz })
+            .eq("user_id", userId);
+          if (updateError) console.error("Error updating user timezone:", updateError);
+          else localStorage.setItem("timezone", browserTz);
         }
       }
     } catch (e) {
-      console.error('ensureUserTimezone unexpected error:', e);
+      console.error("ensureUserTimezone unexpected error:", e);
     }
   };
 
@@ -70,7 +95,9 @@ export const AuthProvider = ({ children }) => {
 
     const init = async () => {
       try {
-        const { data: { session: initialSession } } = await supabase.auth.getSession();
+        const {
+          data: { session: initialSession },
+        } = await supabase.auth.getSession();
         if (unsubscribed) return;
 
         if (initialSession) {
@@ -78,14 +105,12 @@ export const AuthProvider = ({ children }) => {
           setUser(initialSession.user);
           lastUserIdRef.current = initialSession.user.id;
 
-          // Minimal profile bootstrap
           if (!initialSession.user.user_metadata?.username && initialSession.user.email) {
-            const name = initialSession.user.email.split("@")[0];
+            const name = initialSession.user.email.split("@")[0]!;
             await supabase.auth.updateUser({ data: { username: name, full_name: name } });
           }
           ensureUserTimezone(initialSession.user.id);
         } else {
-          // No session; keep user null but don't oscillate later
           setSession(null);
           setUser(null);
           lastUserIdRef.current = null;
@@ -97,10 +122,9 @@ export const AuthProvider = ({ children }) => {
       }
     };
 
-    init();
+    void init();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, newSession) => {
-      // 
       if (event === "SIGNED_OUT") {
         setSession(null);
         setUser(null);
@@ -109,26 +133,23 @@ export const AuthProvider = ({ children }) => {
         return;
       }
 
-      // Ignore transient events that don't include a session (INITIAL_SESSION, TOKEN_REFRESHED, etc.)
       if (!newSession) return;
 
-      // Update only if something actually changed
       const newUser = newSession.user;
       const prevId = lastUserIdRef.current;
 
       setSession((prev) => (prev?.access_token === newSession.access_token ? prev : newSession));
+
       if (prevId !== newUser.id) {
         setUser(newUser);
         lastUserIdRef.current = newUser.id;
 
-        // One-time per user id
         if (!newUser.user_metadata?.username && newUser.email) {
-          const name = newUser.email.split("@")[0];
+          const name = newUser.email.split("@")[0]!;
           await supabase.auth.updateUser({ data: { username: name, full_name: name } });
         }
         ensureUserTimezone(newSession.user.id);
       } else {
-        // Same user; keep object stable if possible to reduce downstream effects
         setUser((prev) => prev ?? newUser);
       }
 
@@ -141,7 +162,7 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
-  const signUp = useCallback(async ({ email, password, username }) => {
+  const signUp: AuthContextValue["signUp"] = useCallback(async ({ email, password, username }) => {
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -152,23 +173,24 @@ export const AuthProvider = ({ children }) => {
         },
       });
       if (error) throw error;
-      return { data, error: null };
+      // data matches { user, session } shape in supabase-js
+      return { data: data as any, error: null };
     } catch (error) {
       return { data: null, error };
     }
   }, []);
 
-  const signIn = useCallback(async ({ email, password }) => {
+  const signIn: AuthContextValue["signIn"] = useCallback(async ({ email, password }) => {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      return { data, error: null };
+      return { data: data as any, error: null };
     } catch (error) {
       return { data: null, error };
     }
   }, []);
 
-  const signOut = useCallback(async () => {
+  const signOut: AuthContextValue["signOut"] = useCallback(async () => {
     try {
       const token = session?.access_token;
       if (token) {
@@ -181,19 +203,19 @@ export const AuthProvider = ({ children }) => {
       lastUserIdRef.current = null;
       router.push("/");
     } catch (error) {
-      console.error("Error signing out:", error?.message || error);
+      console.error("Error signing out:", (error as any)?.message || error);
     }
   }, [session, router]);
 
-  const value = useMemo(
+  const value = useMemo<AuthContextValue>(
     () => ({ user, session, loading, signUp, signIn, signOut }),
-    [user, session, loading, signUp, signIn, signOut]
+    [user, session, loading, signUp, signIn, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export const useAuth = () => {
+export const useAuth = (): AuthContextValue => {
   const ctx = useContext(AuthContext);
   if (ctx === undefined) throw new Error("useAuth must be used within an AuthProvider");
   return ctx;

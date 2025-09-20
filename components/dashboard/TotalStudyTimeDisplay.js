@@ -49,25 +49,35 @@ const TotalStudyTimeDisplay = ({
     fetchCommunityTime();
   }, []);
 
-  const formatDurationCompact = (seconds) => {
-    const total = Math.max(0, Math.floor(seconds));
-    if (total <= 0) return '0m';
+  const formatDurationDetailed = (seconds) => {
+    const numericSeconds = Number(seconds);
+    const total = Math.max(0, Number.isFinite(numericSeconds) ? Math.floor(numericSeconds) : 0);
+
+    if (total === 0) return '0s';
 
     const hours = Math.floor(total / 3600);
     const minutes = Math.floor((total % 3600) / 60);
     const secs = total % 60;
 
+    const parts = [];
+
     if (hours > 0) {
-      const hoursLabel = `${hours.toLocaleString()}h`;
-      return minutes > 0 ? `${hoursLabel} ${minutes}m` : hoursLabel;
+      parts.push(`${hours.toLocaleString()}h`);
     }
 
-    if (minutes > 0) {
-      return secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
+    if (hours > 0 || minutes > 0) {
+      const minuteValue = hours > 0 ? minutes.toString().padStart(2, '0') : minutes.toString();
+      parts.push(`${minuteValue}m`);
     }
 
-    return `${secs}s`;
+    const shouldPadSeconds = hours > 0 || minutes > 0;
+    const secondValue = shouldPadSeconds ? secs.toString().padStart(2, '0') : secs.toString();
+    parts.push(`${secondValue}s`);
+
+    return parts.join(' ');
   };
+
+  const formatDurationCompact = (seconds) => formatDurationDetailed(seconds);
 
   const formatCommunityHours = (seconds) => {
     const total = Math.max(0, Math.floor(seconds));
@@ -82,16 +92,7 @@ const TotalStudyTimeDisplay = ({
     return `${Math.floor(hours).toLocaleString()}h`;
   };
 
-  const formatHeadlineDuration = (seconds) => {
-    const total = Math.max(0, Math.floor(seconds));
-    const hours = Math.floor(total / 3600);
-
-    if (hours > 0) {
-      return `${hours.toLocaleString()}h`;
-    }
-
-    return formatDurationCompact(total);
-  };
+  const formatHeadlineDuration = (seconds) => formatDurationDetailed(seconds);
 
   const StatItem = ({ label, value, tooltip }) => (
     <div className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3">

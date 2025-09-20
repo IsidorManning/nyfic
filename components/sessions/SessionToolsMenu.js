@@ -12,7 +12,7 @@ import {
   IconTools,
 } from '@tabler/icons-react';
 import CustomTooltip from '@/components/CustomTooltip';
-import { useTimerPreferences } from '@/lib/hooks/sessions/useTimerPreferences';
+import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 
 const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
   const [isOpen, setIsOpen] = useState(false);

@@ -1,7 +1,7 @@
 "use client"
 import React from 'react';
 import { CustomButton } from '@/components/ui';
-import { useTimerPreferences } from '@/lib/hooks/sessions/useTimerPreferences';
+import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 
 const QuickAddButtons = ({ times, onAdd }) => {
   const { timerFontColor } = useTimerPreferences();
