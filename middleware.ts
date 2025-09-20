@@ -21,9 +21,16 @@ export async function middleware(req: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        get: (name) => req.cookies.get(name)?.value,
-        set: (name, value, options) => res.cookies.set({ name, value, ...options }),
-        remove: (name, options) => res.cookies.set({ name, value: '', ...options, maxAge: 0 }),
+        get: (name: string) => {
+          const cookie = req.cookies.get(name);
+          return cookie ? cookie.value : undefined;
+        },
+        set: (name: string, value: string, options?: { [key: string]: any }) => {
+          res.cookies.set(name, value, options);
+        },
+        remove: (name: string, options?: { [key: string]: any }) => {
+          res.cookies.set(name, '', { ...options, maxAge: 0 });
+        },
       },
     }
   );

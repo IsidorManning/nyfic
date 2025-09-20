@@ -41,7 +41,6 @@ const UnderlineLink = ({
         passHref
         className={`flex items-center justify-center gap-2 text-white hover:text-[#CEABB1] transition-all duration-200 ease-in-out group ${className}`}
         {...linkAriaProps}
-        {...analysisAttributes}
         {...rest}
       >
         {showIcon && (
