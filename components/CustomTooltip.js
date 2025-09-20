@@ -34,9 +34,9 @@ const StyledTooltip = styled(({ className, ...props }) => (
 }));
 
 const CustomTooltip = ({
-  children,
-  content,
-  title,
+  children = null,
+  content = undefined,
+  title = undefined,
   icon = false,
   iconSize = 16,
   iconClassName = '',

@@ -402,7 +402,11 @@ const Timer: React.FC<TimerProps> = ({
             />
           )}
           <div className="flex items-center z-[1]">
-            <CustomTooltip content="Customize Your Study Sessions" alignment="bottom" >
+            <CustomTooltip
+              content="Customize Your Study Sessions"
+              title="Customize Your Study Sessions"
+              placement="bottom"
+            >
               <CustomButton
                 onClick={() => setShowCustomizationSidebar(true)}
                 className="!border-none !bg-transparent !min-w-[0px]"
@@ -499,7 +503,6 @@ const Timer: React.FC<TimerProps> = ({
                         <div className="mt-2 flex flex-col items-center">
                           <UnderlineLink
                             href="/topics"
-                            analysisType="topics"
                             icon={IconArrowRight}
                             text="Add topics"
                             iconSize={16}

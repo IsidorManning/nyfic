@@ -12,8 +12,9 @@ const UnderlineLink = ({
   text,
   noText = false,
   noIcon = false,
-  ariaLabel,
-  children,
+  ariaLabel = undefined,
+  children = null,
+  ...rest
 }) => {
 
   const content = children ?? text;
@@ -40,6 +41,8 @@ const UnderlineLink = ({
         passHref
         className={`flex items-center justify-center gap-2 text-white hover:text-[#CEABB1] transition-all duration-200 ease-in-out group ${className}`}
         {...linkAriaProps}
+        {...analysisAttributes}
+        {...rest}
       >
         {showIcon && (
           <Icon
