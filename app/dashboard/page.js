@@ -220,7 +220,7 @@ export default function Dashboard() {
   const totalSecondsWithSession = totalStudyTime + activeSessionStudyTime;
   const todaySecondsWithSession = todayStudyTime + activeSessionStudyTime;
 
-  const showDiscordInvite = plan === 'pro' && process.env.NEXT_PUBLIC_DISCORD_INVITE_URL;
+  const showDiscordInvite = plan === 'pro';
 
   return (
     <main className="bg-black min-h-screen flex justify-center flex-col p-10 xl:px-40 xl:py-8">

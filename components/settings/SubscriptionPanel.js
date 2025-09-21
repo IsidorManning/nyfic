@@ -8,7 +8,7 @@ import DiscordInviteButton from '@/components/DiscordInviteButton';
 
 export default function SubscriptionPanel({ userPlan, onCancel, cancelLoading }) {
   const [open, setOpen] = useState(false);
-  const showDiscordInvite = userPlan === 'pro' && process.env.NEXT_PUBLIC_DISCORD_INVITE_URL;
+  const showDiscordInvite = userPlan === 'pro';
 
   return (
     <Stack spacing={2}>

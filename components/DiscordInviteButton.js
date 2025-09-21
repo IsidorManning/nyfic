@@ -3,6 +3,8 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { IconBrandDiscord, IconArrowUpRight } from '@tabler/icons-react';
 
+const href = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL;
+
 const SIZE_STYLES = {
   sm: {
     container: 'px-3 py-2 text-xs md:text-sm gap-2',
@@ -31,7 +33,6 @@ const SIZE_STYLES = {
 };
 
 const DiscordInviteButton = ({
-  href = DISCORD_INVITE_URL,
   label = 'Join the NuFeek Pro Discord',
   badgeText = 'Pro Exclusive',
   size = 'md',
