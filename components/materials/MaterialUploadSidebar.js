@@ -6,17 +6,23 @@ import {
   Typography,
   Alert
 } from '@mui/material';
-import LimitMessage from '../LimitMessage';
+import UpgradeNotice from '../UpgradeNotice';
 import { IconCheck } from '@tabler/icons-react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { uploadMaterialFile, insertMaterial } from '@/lib/utils/materialUtils';
-import { canUploadFile, getUserStorageUsage, getUserPlan } from '@/lib/utils/subscriptionUtils';
+import { getUserPlan } from '@/lib/utils/subscriptionUtils';
+import {
+  canUploadFile,
+  getUserStorageUsage,
+} from '@/lib/utils/quota/storageQuota';
 import { PLAN_TOTAL_LIMITS } from '@/lib/utils/constants';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { useAuth } from '@/lib/AuthContext';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
-import { supabase } from '@/lib/supabaseClient';
 import { CustomButton, CustomDropdown } from '../ui';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
   const { user } = useAuth();
@@ -54,7 +60,7 @@ const MaterialUploadSidebar = ({ isOpen, onClose, onUploaded }) => {
     const allowed = await canUploadFile(user.id, file.size);
     if (!allowed) {
       setError(
-        <LimitMessage
+        <UpgradeNotice
           message="Upload limit reached: File too large or total quota (5MB for free users and 500MB for pro) exceeded. Please increase your quota."
         />
       );

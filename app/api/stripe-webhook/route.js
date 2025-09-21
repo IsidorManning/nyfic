@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { supabase } from '@/lib/supabaseClient';
+import { createServerSupabase } from '@/lib/supabase/server';
 
-async function handleEvent(event, client = supabase) {
+async function handleEvent(event, client) {
+  const supabase = client ?? await createServerSupabase();
   switch (event.type) {
     case 'invoice.paid': {
       const invoice = event.data.object;
       const customer = invoice.customer;
       if (!customer) break;
-      await client
+      await supabase
         .from('subscriptions')
         .update({
           status: 'active',
@@ -20,7 +21,7 @@ async function handleEvent(event, client = supabase) {
     case 'customer.subscription.created':
     case 'customer.subscription.updated': {
       const sub = event.data.object;
-      await client
+      await supabase
         .from('subscriptions')
         .update({
           status: sub.status,
@@ -33,7 +34,7 @@ async function handleEvent(event, client = supabase) {
       const data = event.data.object;
       const customer = data.customer;
       if (!customer) break;
-      await client
+      await supabase
         .from('subscriptions')
         .update({
           status: 'canceled',
@@ -65,7 +66,8 @@ export async function POST(req) {
   }
 
   try {
-    await handleEvent(event);
+    const supabase = await createServerSupabase();
+    await handleEvent(event, supabase);
     return NextResponse.json({ received: true });
   } catch (err) {
     console.error('Webhook handler failed', err);

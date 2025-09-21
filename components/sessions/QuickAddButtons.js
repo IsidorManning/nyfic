@@ -1,10 +1,10 @@
 "use client"
 import React from 'react';
 import { CustomButton } from '@/components/ui';
-import { useTimerContext } from '@/lib/TimerContext';
+import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 
 const QuickAddButtons = ({ times, onAdd }) => {
-  const { timerFontColor } = useTimerContext();
+  const { timerFontColor } = useTimerPreferences();
   return (
     <div className="flex flex-wrap justify-center gap-2">
       {times.map(({ label, value }) => (

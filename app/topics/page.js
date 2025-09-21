@@ -1,39 +1,44 @@
 "use client"
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
 import { useTopics } from '@/lib/hooks/useTopics';
 import {
   IconPlus,
   IconFilter,
 } from '@tabler/icons-react';
 import { Button, IconButton, Menu, MenuItem, Typography } from '@mui/material';
-import TopicSidebar from '@/components/topics/knowledge/TopicSidebar';
-import FieldSection from '@/components/topics/knowledge/FieldSection';
-import TopicOverview from '@/components/topics/knowledge/TopicOverview';
-import AnalysisLink from '@/components/UnderlineLink';
+import TopicSidebar from '@/components/topics/TopicSidebar';
+import FieldSection from '@/components/topics/FieldSection';
+import TopicOverview from '@/components/topics/TopicOverview';
+import UnderlineLink from '@/components/UnderlineLink';
 import CustomTooltip from '@/components/CustomTooltip';
 {/* Disabled imports due to spacedRepitition being disabled currently
 import CustomAccordion from '@/components/CustomAccordion';
 import { IconInfoCircle } from '@tabler/icons-react';
 */}
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
-import { canAddTopic } from '@/lib/utils/subscriptionUtils';
+import { canAddTopic, getTopicQuota } from '@/lib/utils/quota/topicQuota';
 import { TOPIC_LIMITS } from '@/lib/utils/constants';
-import LimitMessage from '@/components/LimitMessage';
+import UpgradeNotice from '@/components/UpgradeNotice';
 import { LoadingIndicator } from '@/components/ui';
+import Notification from '@/components/Notification';
+import { useRouter } from 'next/navigation';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
   const { topics, loading, error, fetchTopics } = useTopics(user);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sortAnchorEl, setSortAnchorEl] = useState(null);
-  const [expandedSection, setExpandedSection] = useState('');
   const [limitError, setLimitError] = useState('');
   const [sortConfig, setSortConfig] = useState({
     field: 'created_at',
     direction: 'desc'
   });
+  const [topicQuota, setTopicQuota] = useState(null);
+  const router = useRouter();
 
   const menuProps = {
     PaperProps: {
@@ -55,6 +60,15 @@ export default function TopicsKnowledgePage() {
     }
   }, [user, fetchTopics, sortConfig]);
 
+  useEffect(() => {
+    const fetchQuota = async () => {
+      if (!user) return;
+      const q = await getTopicQuota(user.id);
+      setTopicQuota(q);
+    };
+    fetchQuota();
+  }, [user, topics]);
+
   const handleSort = (field, direction) => {
     setSortConfig({ field, direction });
     setSortAnchorEl(null);
@@ -68,7 +82,7 @@ export default function TopicsKnowledgePage() {
       const allowed = await canAddTopic(user.id);
       if (!allowed) {
         setLimitError(
-          <LimitMessage
+          <UpgradeNotice
             message={`Free plan allows up to ${TOPIC_LIMITS.free} topics.`}
           />
         );
@@ -194,6 +208,12 @@ export default function TopicsKnowledgePage() {
     );
   }
 
+  const showQuotaNotice =
+    topicQuota &&
+    isFinite(topicQuota.limit) &&
+    topicQuota.limit > 0 &&
+    topicQuota.remaining / topicQuota.limit < 0.5;
+
   return (
     <main className="bg-black min-h-screen p-4 sm:p-6 md:p-8 lg:p-10 xl:p-20">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 sm:mb-8">
@@ -204,13 +224,24 @@ export default function TopicsKnowledgePage() {
           </p>
         </div>
         <div className="flex items-center gap-4">
-          <AnalysisLink
-            analysisType="Advanced Topic"
+          <UnderlineLink
             href="/analytics/#topic-analysis"
             tooltipText="View detailed topic analytics, knowledge graphs, and learning patterns"
-          />
+          >
+            Topic analytics
+          </UnderlineLink>
         </div>
       </div>
+
+      {showQuotaNotice && (
+        <Notification
+          text={`Only ${topicQuota?.remaining} topic ${topicQuota.remaining == 1 ? '' : 's'} left on your plan.`}
+          openText={false}
+          icon='alert'
+          onClick={() => router.push('/pricing')}
+          upgradeButton={true}
+        />
+      )}
 
       {topics.length === 0 && (
         <div className="text-center mb-6 sm:mb-8">
@@ -245,7 +276,7 @@ export default function TopicsKnowledgePage() {
           >
             Add Topic
           </Button>
-          <CustomTooltip title="Topics: Sort topics" placement="right">
+          <CustomTooltip content="Topics: Sort topics" placement="right">
             <IconButton
               onClick={(e) => setSortAnchorEl(e.currentTarget)}
               sx={{

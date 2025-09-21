@@ -20,10 +20,11 @@ import {
 import { formatInTimeZone } from 'date-fns-tz';
 import CustomButton from '../ui/CustomButton';
 import NewPing from '../NewPing';
-import InfoTooltip from '../InfoTooltip';
+import CustomTooltip from '../CustomTooltip';
+import { formatHoursMinutes } from '@/lib/utils/time';
 
 // StudyCalendar component shows either a month grid or a year heatmap
-const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
+const StudyCalendar = ({ dailyStudyData, currentDate, setCurrentDate }) => {
   const [view, setView] = useState('month');
 
   const timezone = useMemo(
@@ -34,19 +35,13 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
   // map of date string -> total seconds studied
   const dataMap = useMemo(() => {
     const map = {};
-    studyData.forEach((d) => {
+    dailyStudyData.forEach((d) => {
       map[d.date] = d.total_seconds;
     });
     return map;
-  }, [studyData]);
+  }, [dailyStudyData]);
 
   const toDateKey = (d) => formatInTimeZone(d, timezone, 'yyyy-MM-dd');
-
-  const formatHM = (sec) => {
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    return `${h}h ${m}m`;
-  };
 
   const formatDateString = (d, fmt) => formatInTimeZone(d, timezone, fmt);
 
@@ -101,8 +96,7 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
       cells.push(
         <div
           key={i}
-          title={`${formatDateString(date, 'PPP')}: ${seconds ? formatHM(seconds) : 'No study'
-            }`}
+          title={`${formatDateString(date, 'PPP')}: ${seconds ? formatHoursMinutes(seconds / 3600) : 'No study'}`}
           className="relative w-full aspect-[12/5] flex flex-col items-center justify-center rounded-md border border-white/10 bg-bg-secondary text-center"
           style={{
             backgroundColor: seconds
@@ -114,14 +108,14 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
           {isToday && <NewPing />}
           <span className="text-[11px] sm:text-base text-white leading-none">{dayNum}</span>
           <span className="text-[10px] sm:text-xs leading-none text-white">
-            {formatHM(seconds)}
+            {formatHoursMinutes(seconds / 3600)}
           </span>
         </div>
       );
     }
 
     return (
-      <div className="grid grid-cols-7 gap-1 w-full mx-auto">
+      <div className="grid grid-cols-7 gap-1 mx-auto">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
           <div key={d} className="text-center text-[10px] text-tertiary mb-1">
             {d}
@@ -208,8 +202,7 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
                 return (
                   <div
                     key={`${i}-${j}`}
-                    title={`${formatDateString(day.date, 'PPP')}: ${day.seconds ? formatHM(day.seconds) : 'No study'
-                      }`}
+                    title={`${formatDateString(day.date, 'PPP')}: ${day.seconds ? formatHoursMinutes(day.seconds / 3600) : 'No study'}`}
                     className="w-full aspect-square rounded-sm"
                     style={{
                       backgroundColor: day.seconds
@@ -228,13 +221,11 @@ const StudyCalendar = ({ studyData, currentDate, setCurrentDate }) => {
   };
 
   return (
-    <div className="bg-black rounded-lg p-4 sm:p-6 border border-theme mb-8">
+    <div className="bg-black rounded-lg sm:p-6 border border-theme mb-8">
       <div className="flex items-center justify-between mb-4">
         <span className="text-white font-medium flex items-center gap-1">
           Study Calendar
-          <InfoTooltip>
-            Displays study time per day. Use Month view for detailed tracking or switch to Year view for a broader overview.
-          </InfoTooltip>
+          <CustomTooltip content='Displays study time per day. Use Month view for detailed tracking or switch to Year view for a broader overview.' icon />
         </span>
         <div className="flex items-center gap-2">
           <CustomButton onClick={handlePrev} sx={{ minWidth: 0, p: '2px', border: "none" }}>

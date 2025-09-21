@@ -6,11 +6,12 @@ import MarkdownRenderer from '@/components/ai/MarkdownRenderer';
 import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
 import { IconSend2 } from '@tabler/icons-react';
-import Loading from '@/components/ai/Loading';
-import LimitMessage from '../LimitMessage';
+import Loading from '@/components/ai/AILoadingIndicator';
+import UpgradeNotice from '../UpgradeNotice';
 import AiConsentPopup from '@/components/AiConsentPopup'
 import Link from 'next/link';
-import InfoTooltip from '../InfoTooltip';
+import CustomTooltip from '../CustomTooltip';
+import { fetchWithAuth } from '@/lib/utils/apiUtils';
 
 const ChatSidebar = () => {
   const { isOpen, close } = useAIPanel();
@@ -31,7 +32,6 @@ const ChatSidebar = () => {
 
   const fetchUsage = async () => {
     try {
-      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
       const res = await fetchWithAuth('/api/ai-chat/usage');
       if (res.ok) {
         const data = await res.json();
@@ -53,7 +53,6 @@ const ChatSidebar = () => {
     const initChat = async () => {
       setLoading(true);
       try {
-        const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
         const res = await fetchWithAuth('/api/ai-chat', {
           method: 'POST',
           headers: {
@@ -103,9 +102,8 @@ const ChatSidebar = () => {
     setLoading(true);
 
     try {
-      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
       // Only send string-based messages to the server to avoid serializing
-      // React components such as <LimitMessage /> that are used for UI only.
+      // React components such as <UpgradeNotice /> that are used for UI only.
       const textMessages = messages
         .filter(m => typeof m.content === 'string')
         .map(({ role, content }) => ({ role, content }));
@@ -137,7 +135,7 @@ const ChatSidebar = () => {
             ...updated,
             {
               role: 'assistant',
-              content: <LimitMessage message={msg} />,
+              content: <UpgradeNotice message={msg} />,
             },
           ];
         });
@@ -188,21 +186,24 @@ const ChatSidebar = () => {
           Chat with Curiosity
           {usage && (
             <div className='flex flex-row ml-2 sm:ml-8'>
-              <InfoTooltip>
-                <>
-                  <span className="ml-2 text-sm text-gray-300">
-                    {isFinite(usage.messages.limit) && (
-                      <> Regular chats: {usage.messages.message_count}/{usage.messages.limit} {periodLabel} </>
-                    )}
-                  </span>
-                  <span className="ml-2 text-sm text-gray-300">
-                    {isFinite(usage.insights.limit) && (
-                      <> Mentor Insights: {usage.insights.insight_count}/{usage.insights.limit} today</>
-                    )}
-                  </span>
-                </>
-
-              </InfoTooltip>
+              <CustomTooltip
+                icon
+                triggerClassName="items-center"
+                content={(
+                  <>
+                    <span className="ml-2 text-sm text-gray-300">
+                      {isFinite(usage.messages.limit) && (
+                        <> Regular chats: {usage.messages.message_count}/{usage.messages.limit} {periodLabel} </>
+                      )}
+                    </span>
+                    <span className="ml-2 text-sm text-gray-300">
+                      {isFinite(usage.insights.limit) && (
+                        <> Mentor Insights: {usage.insights.insight_count}/{usage.insights.limit} today</>
+                      )}
+                    </span>
+                  </>
+                )}
+              />
               <p className='text-[12px] ml-2'>Usage</p>
             </div>
           )}

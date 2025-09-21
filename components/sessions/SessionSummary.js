@@ -5,13 +5,23 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { IconTrophy, IconX } from '@tabler/icons-react';
 import { IconButton, Stack } from '@mui/material';
 import { useAuth } from '@/lib/AuthContext';
-import { supabase } from '@/lib/supabaseClient';
-import KnowledgeAspect from '@/components/topics/knowledge/KnowledgeAspect';
+import KnowledgeAspect from '@/components/topics/KnowledgeAspect';
 import { CustomDateField, CustomTextField, CustomButton } from '@/components/ui';
 import { IconArrowDown } from '@tabler/icons-react';
 import MentorPrompt from '@/components/ai/MentorPrompt';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 
-const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '', onNotesSave }) => {
+const supabase = createBrowserSupabase();
+
+const SessionSummary = ({
+  isVisible,
+  onClose,
+  topic,
+  sessionId,
+  initialNotes = '',
+  onNotesSave,
+  errorMessage = '',
+}) => {
   const { user } = useAuth();
   const [showUpdate, setShowUpdate] = useState(false);
   const [values, setValues] = useState({
@@ -23,6 +33,8 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
   const [saving, setSaving] = useState(false);
   const [notes, setNotes] = useState('');
   const [savingNotes, setSavingNotes] = useState(false);
+  const [notesError, setNotesError] = useState('');
+  const [notesSuccess, setNotesSuccess] = useState('');
   const [nextReview, setNextReview] = useState(
     topic?.next_review ? new Date(topic.next_review).toISOString().split('T')[0] : ''
   );
@@ -62,7 +74,7 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
     const { error } = await supabase
       .from('topics')
       .update(updates)
-      .eq('topic_id', topic.id)
+      .eq('topic_id', topic.topic_id)
       .eq('user_id', user.id);
     setSaving(false);
     if (!error) {
@@ -76,19 +88,34 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
     setNotes(initialNotes);
   }, [initialNotes]);
 
+  useEffect(() => {
+    if (isVisible) {
+      setNotesError(errorMessage || '');
+      setNotesSuccess('');
+    }
+  }, [isVisible, errorMessage]);
+
   const handleSaveNotes = async () => {
-    if (!sessionId) return;
+    const currentNotes = notes;
+    setNotesError('');
+    setNotesSuccess('');
+    if (!sessionId) {
+      setNotesError(errorMessage || 'This session was not saved, so notes cannot be updated.');
+      return;
+    }
     setSavingNotes(true);
     const { error } = await supabase
       .from('study_sessions')
-      .update({ notes: notes })
+      .update({ notes: currentNotes })
       .eq('id', sessionId)
     setSavingNotes(false);
     if (!error) {
       setNotes('');
-      if (onNotesSave) onNotesSave(notes);
+      setNotesSuccess('Notes saved to your session.');
+      if (onNotesSave) onNotesSave(currentNotes);
     } else {
       console.error('Failed to save notes:', error);
+      setNotesError('Failed to save notes. Please try again.');
     }
   };
 
@@ -200,10 +227,16 @@ const SessionSummary = ({ isVisible, onClose, topic, sessionId, initialNotes = '
                 onChange={(e) => setNotes(e.target.value)}
                 sx={{ mt: 1, width: 500 }}
               />
+              {notesError && (
+                <p className="mt-2 text-sm text-red-400">{notesError}</p>
+              )}
+              {notesSuccess && (
+                <p className="mt-2 text-sm text-emerald-400">{notesSuccess}</p>
+              )}
               <CustomButton
                 variant="contained"
                 onClick={handleSaveNotes}
-                disabled={savingNotes}
+                disabled={savingNotes || !sessionId}
                 sx={{ mt: 2, color: "white", bgcolor: '#CEABB1', '&:hover': { bgcolor: '#CEABB1', opacity: 0.9 } }}
               >
                 {savingNotes ? 'Saving...' : 'Save Notes'}

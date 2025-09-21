@@ -1,15 +1,14 @@
 "use client"
 import { useState } from 'react';
-import { supabase } from '@/lib/supabaseClient';
-import { useRouter } from 'next/navigation';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { Container, Box, Paper, Typography, TextField, Button } from '@mui/material';
 import { LoadingIndicator } from '@/components/ui';
 
 export default function ForgotPassword() {
+  const supabase = createBrowserSupabase();
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
