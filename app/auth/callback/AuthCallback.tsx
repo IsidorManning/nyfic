@@ -10,17 +10,19 @@ export default function AuthCallback() {
 
   useEffect(() => {
     const run = async () => {
-      // IMPORTANT: pass the full URL, not just the code string
-      const { data, error } = await supabase.auth.exchangeCodeForSession(window.location.href);
+      const { data: { session }, error } = await supabase.auth.getSession();
 
       if (error) {
-        console.error('Auth callback exchange error:', error);
+        console.error('Auth callback error:', error);
         router.replace('/auth/error');
         return;
       }
 
-      // success
-      router.replace('/dashboard');
+      if (session) {
+        router.replace('/dashboard');
+      } else {
+        router.replace('/login');
+      }
     };
     run();
   }, [router]);

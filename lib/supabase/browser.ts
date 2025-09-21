@@ -9,8 +9,8 @@ export function createBrowserSupabase() {
         flowType: 'pkce',
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: false,    // we’ll handle the callback ourselves
-        storageKey: 'nyfic.auth',     // single, stable key across the app
+        detectSessionInUrl: true,
+        storageKey: 'nyfic.auth',
       },
     }
   );
