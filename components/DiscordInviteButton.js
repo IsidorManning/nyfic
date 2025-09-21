@@ -33,7 +33,7 @@ const SIZE_STYLES = {
 };
 
 const DiscordInviteButton = ({
-  label = 'Join the NuFeek Pro Discord',
+  label = 'Join the Nyfic Discord',
   badgeText = 'Pro Exclusive',
   size = 'md',
   className,
