@@ -161,13 +161,14 @@ describe('zero-duration break settings', () => {
     expect(s.phase).toBe('study');
   });
 
-  it('longBreakDuration=0 immediately advances to study when cycle boundary reached', () => {
+  it('longBreakDuration=0 with cycles=1 stops after first study (returns to idle)', () => {
     let s = createInitialState('pomodoro');
     s = reduce(s, { type: 'SET_SETTINGS', payload: { studyDuration: 1, shortBreakDuration: 0, longBreakDuration: 0, cycles: 1 } });
     s = reduce(s, { type: 'START' });
     s = reduce(s, { type: 'TICK', payload: { seconds: 1 } });
-    // long break is 0; should be back to study
-    expect(s.phase).toBe('study');
+    // long break is 0; with termination rule we go to idle, not another study
+    expect(s.phase).toBe('idle');
+    expect(s.running).toBe(false);
     expect(s.completedSessions).toBe(1);
   });
 });
@@ -277,4 +278,17 @@ describe('applyTick multi-phase overrun', () => {
     expect(s.phase).toBe('short_break');
     expect(s.remaining).toBe(1);
   });
+});
+
+// Test to prevent regressions
+it('pomodoro stops after configured cycles (end after long break)', () => {
+  let s = createInitialState('pomodoro');
+  s = timerReducer(s, { type: 'SET_SETTINGS', payload: { studyDuration: 1, shortBreakDuration: 1, longBreakDuration: 1, cycles: 2 } });
+  s = timerReducer(s, { type: 'START' });                              // study(1)
+  s = timerReducer(s, { type: 'TICK', payload: { seconds: 1 } });       // -> short_break(1), completed=1
+  s = timerReducer(s, { type: 'TICK', payload: { seconds: 1 } });       // -> study(1)
+  s = timerReducer(s, { type: 'TICK', payload: { seconds: 1 } });       // -> long_break(1), completed=2
+  s = timerReducer(s, { type: 'TICK', payload: { seconds: 1 } });       // ✅ -> idle (stop)
+  expect(s.phase).toBe('idle');
+  expect(s.running).toBe(false);
 });

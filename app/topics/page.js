@@ -225,7 +225,6 @@ export default function TopicsKnowledgePage() {
         </div>
         <div className="flex items-center gap-4">
           <UnderlineLink
-            analysisType="Advanced Topic"
             href="/analytics/#topic-analysis"
             tooltipText="View detailed topic analytics, knowledge graphs, and learning patterns"
           >

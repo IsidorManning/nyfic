@@ -12,7 +12,7 @@ const BADGE_DEFINITIONS = {
     id: 'early_supporter',
     label: 'Early Status',
     description:
-      'For the champions who helped shape Nyfic from day one—through thoughtful feedback, early support, or by being among the first to invest in the vision. Early Status unlocks sneak peeks, priority feedback loops, and direct access to personalized help as we grow.',
+      'For the learners who helped shape Nyfic from day one, through feedback, early support, or by being among the first to invest in the vision. Early Status unlocks sneak peeks, priority feedback loops, and direct access to personalized help as we grow.',
     icon: IconMedal,
   },
 };

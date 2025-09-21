@@ -1,22 +1,36 @@
 export const meta = {
-  date: '2025-09-20',
+  date: '2025-09-21',
   title: '1.1.1 - Polishing the Foundation (Video Tutorials Soon)',
   major_update: false,
 };
 
-I'm working on fixing some bugs in the timer page. This is why the Pomodoro timer is currently not available. It will be back soon again.
+I’ve been rebuilding the Sessions timer so it’s cleaner, faster, and far more reliable. That work touched a lot of moving parts (state management, persistence, and the database). During that window some of you may have run into weirdness on the Sessions page. That’s on me for shipping an overhaul while iterating fast.
+
+The good news: the timer is now running on a much simpler, more testable engine with better data sync. This should noticeably reduce edge-case bugs going forward and makes it easier for me to ship improvements safely. If you were affected, thank you for bearing with me while I did the heavy lifting to make the foundation solid.
+
+### Known Bugs 
+
+* There are still some very annoying UI issues where the placeholder text inside text fields are off-centered. I'm working on this.
+
+## Some improvements 
+
+* Custom time entry is easier to exit: press Esc or click outside to cancel.
+* Added labels to the Navbar instead of having only icons. I also collected some pages into dropdowns ("Blogs", "More").
+* Made the Pomdoro timer more visible in the Sessions page. Before it was sort of hidden in the Sessions Toolbar.
+* I made the Dashboard a bit cleaner and reduced some visual clutter in the Total Time Display. I also restrctured the Dashboard and moved the Calendar up. I'm still a bit unsure what the most useful layout would be, so feel free to reach out if you have ideas!
 
 ## Video tutorials are coming
 
 I'm recording a short-form tutorial series that walks through using Nyfic in different ways. The videos will live in a dedicated "Learn Nyfic" space with written summaries for anyone who prefers reading. Expect the first batch to cover dashboard basics, different timers, and integrating with Notion.
 
-## Community pulse check
+## Community stuff
 
-You might notice a one-question survey the next time you log in. I'm asking what problem you most want Nyfic to solve right now. Those answers directly influence which experiments get prioritized, so please take a moment to share yours.
+* You might notice a one-question survey the next time you log in. I'm asking what problem you most want Nyfic to solve right now. Those answers directly influence which experiments get prioritized, so please take a moment to share yours.
+* Added a new About page (Go to Navbar -> More -> About) if you want to know more about me and my vision with Nyfic :) 
 
 ## Early supporter badges
 
-Early supporters now see their badge on the dashboard header. It's still simple, but the plan is to evolve badges into something that unlocks seasonal perks, sneak peeks, and maybe even study challenges you can host.
+Early supporters now see their badge on the dashboard header. It's still very simple, but the plan is to evolve badges into something that unlocks more benefits like seasonal perks, video and live sneak peeks, and maybe even new study challenges.
 
 ## Developers, I'm open-sourcing Nyfic soon
 

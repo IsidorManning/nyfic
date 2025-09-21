@@ -51,27 +51,54 @@ export const useMirrorSync = (
 
   const previousStateRef = useRef<TimerState | null>(null);
   const autoFinalizeRef = useRef(false);
+  const finishedSetRef = useRef(false);
 
   useEffect(() => {
     const previous = previousStateRef.current;
-    mirror.mirror(previous, state).catch((err) => console.error('Failed to mirror timer state:', err));
 
-    if (previous && previous.phase === 'study' && previous.remaining === 0 && state.phase === 'idle' && !state.running) {
+    // Mirror to DB
+    mirror.mirror(previous, state).catch((err) =>
+      console.error('Failed to mirror timer state:', err)
+    );
+
+    // Natural single-study auto-finalize (custom mode)
+    if (
+      previous &&
+      previous.phase === 'study' &&
+      previous.remaining === 0 &&
+      state.phase === 'idle' &&
+      !state.running
+    ) {
       autoFinalizeRef.current = true;
     }
 
+    // --- NEW: detect "Pomodoro set finished" in a single, robust check ---
+    const totalCycles = Math.max(1, state.settings.cycles);
+    const finishedSet =
+      state.mode === 'pomodoro' &&
+      state.phase === 'idle' &&
+      !state.running &&
+      state.completedSessions > 0 &&
+      state.completedSessions % totalCycles === 0;
+
+    if (finishedSet && !finishedSetRef.current) {
+      finishedSetRef.current = true;      // guard: only once per set
+      autoFinalizeRef.current = true;
+    }
+    if (!finishedSet) {
+      finishedSetRef.current = false;     // allow next set to finalize later
+    }
+
+    // Elapsed study time tracker
     if (previous) {
       if (previous.phase === 'study' && previous.running) {
         const delta = previous.remaining - state.remaining;
-        if (delta > 0) {
-          setElapsedStudySeconds((value) => value + delta);
-        }
+        if (delta > 0) setElapsedStudySeconds((v) => v + delta);
       }
       if (previous.phase === 'idle' && state.phase === 'study') {
         setElapsedStudySeconds(0);
       }
     }
-
     if (state.phase === 'idle') {
       setElapsedStudySeconds(0);
     }
@@ -82,7 +109,8 @@ export const useMirrorSync = (
   useEffect(() => {
     if (!autoFinalizeRef.current) return;
     autoFinalizeRef.current = false;
-    void (async () => {
+
+    (async () => {
       try {
         const session = await mirror.finalize(state, { interrupted: false });
         if (session) setLastFinalizedSession(session);

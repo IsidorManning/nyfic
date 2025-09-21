@@ -24,7 +24,7 @@
  */
 
 'use client';
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   IconPlayerPlay,
@@ -59,7 +59,6 @@ import TimerBackground from '@/components/sessions/TimerBackground';
 import TimerCustomizationSidebar from '@/components/sessions/TimerCustomizationSidebar';
 import UnderlineLink from '@/components/UnderlineLink';
 import { useSessionEngine } from '@/lib/timer/context/SessionEngineProvider';
-import { set } from 'date-fns';
 
 interface TimerProps {
   initialDuration?: number;
@@ -108,6 +107,9 @@ const Timer: React.FC<TimerProps> = ({
   } = useTimerPreferences();
 
   const [isEditing, setIsEditing] = useState(false);
+  const editFormRef = useRef<HTMLFormElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const playButtonRef = useRef<HTMLButtonElement | null>(null);
   const [inputTime, setInputTime] = useState('');
   const [rawInput, setRawInput] = useState('');
   const [showPresets, setShowPresets] = useState(false);
@@ -128,6 +130,7 @@ const Timer: React.FC<TimerProps> = ({
   const [showCustomizationSidebar, setShowCustomizationSidebar] = useState(false);
   const [lastSessionId, setLastSessionId] = useState<any>(null);
   const previousTopicRef = useRef<any>(null);
+  const defaultTitleRef = useRef<string | null>(null);
 
   const isRunning = state.running;
   const remainingTime = state.remaining;
@@ -142,6 +145,45 @@ const Timer: React.FC<TimerProps> = ({
   });
 
   useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    const className = 'timer-fullscreen-active';
+    const elements: Element[] = [];
+
+    if (document.body) {
+      elements.push(document.body);
+    }
+
+    if (document.documentElement) {
+      elements.push(document.documentElement);
+    }
+
+    elements.forEach((element) => {
+      element.classList.toggle(className, isFullscreen);
+    });
+
+    return () => {
+      elements.forEach((element) => {
+        element.classList.remove(className);
+      });
+    };
+  }, [isFullscreen]);
+
+  useEffect(() => {
     setSessionNotesState(sessionNotes);
   }, [sessionNotes]);
 
@@ -154,6 +196,25 @@ const Timer: React.FC<TimerProps> = ({
       previousTopicRef.current = selectedTopic;
     }
   }, [selectedTopic]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (defaultTitleRef.current === null) {
+      defaultTitleRef.current = document.title;
+    }
+    return () => {
+      if (defaultTitleRef.current) {
+        document.title = defaultTitleRef.current;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const timeString = formatTime(remainingTime);
+    const prefix = isBreak ? 'Break' : (selectedTopic && selectedTopic.name || 'Study');
+    document.title = `${prefix} - ${timeString}`;
+  }, [formatTime, isBreak, remainingTime, selectedTopic]);
 
   useEffect(() => {
     if (!isPomodoro) return;
@@ -189,6 +250,8 @@ const Timer: React.FC<TimerProps> = ({
     { label: '+20m', value: 20 * 60 },
     { label: '+40m', value: 40 * 60 },
   ];
+
+  const pomodoroAccent = '#CEABB1';
 
   const hexToRgba = (hex: string, opacity: number) => {
     if (!hex) return 'transparent';
@@ -227,6 +290,35 @@ const Timer: React.FC<TimerProps> = ({
     }
   }, [remainingTime, initialTime]);
 
+  const handleCancelEdit = useCallback(() => {
+    setIsEditing(false);
+    setRawInput('');
+    setInputTime('');
+    // Optional: return keyboard focus to the main play button
+    playButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!isEditing) return;
+
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      const el = editFormRef.current;
+      if (el && !el.contains(e.target as Node)) {
+        // clicked outside the form
+        handleCancelEdit(); // your existing cancel helper from step 1–3
+      }
+    };
+
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown, { passive: true });
+
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+    };
+  }, [isEditing, handleCancelEdit]);
+
+
   const handleNotesSaveLocal = async (notes: string) => {
     setSessionNotesState(notes);
     await onNotesSave(notes);
@@ -255,6 +347,8 @@ const Timer: React.FC<TimerProps> = ({
     const seconds = padded.slice(4, 6);
     setInputTime(`${hours}:${minutes}:${seconds}`);
   };
+
+
 
   const handleTimeSubmit = async (e?: React.FormEvent) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -338,6 +432,7 @@ const Timer: React.FC<TimerProps> = ({
   };
 
   const handlePomodoroClick = () => {
+    if (hasStarted || isRunning) return;
     setShowPomodoroSettings(true);
   };
 
@@ -391,6 +486,8 @@ const Timer: React.FC<TimerProps> = ({
 
   const pomodoroStatus = useMemo(() => {
     if (!isPomodoro) return null;
+    // When a Pomodoro set is finished we end in 'idle'. Hide the banner.
+    if (state.phase === 'idle') return null;
     const cycles = Math.max(1, state.settings.cycles);
     const completed = state.completedSessions;
     const cycleIndex = state.phase === 'study' ? completed : Math.max(0, completed - 1);
@@ -409,6 +506,18 @@ const Timer: React.FC<TimerProps> = ({
       nextDuration,
     };
   }, [isPomodoro, state.completedSessions, state.phase, state.settings]);
+
+  const headerText = React.useMemo(() => {
+    if (isPomodoro && pomodoroStatus) {
+      const phaseLabel = pomodoroStatus.isStudy
+        ? 'Study'
+        : pomodoroStatus.isLongBreak
+          ? 'Long Break'
+          : 'Short Break';
+      return `Pomodoro ${pomodoroStatus.cycle + 1}/${pomodoroStatus.totalCycles} - ${phaseLabel}`;
+    }
+    return isBreak ? 'Break Time' : 'Study Time';
+  }, [isPomodoro, pomodoroStatus, isBreak]);
 
   return (
     <div className="relative flex h-screen w-full pb-20 flex-col items-center justify-center">
@@ -447,20 +556,53 @@ const Timer: React.FC<TimerProps> = ({
             </CustomButton>
           </div>
           <div className="mb-4 text-center">
-            <h2 className="text-2xl font-bold">
-              {isPomodoro
-                ? `Pomodoro ${pomodoroStatus?.cycle + 1}/${pomodoroStatus?.totalCycles} - ${pomodoroStatus?.isStudy ? 'Study' : pomodoroStatus?.isLongBreak ? 'Long Break' : 'Short Break'}`
-                : isBreak
-                  ? 'Break Time'
-                  : 'Study Time'}
-            </h2>
+            <h2 className="text-2xl font-bold">{headerText}</h2>
             <p className="text-sm opacity-80" style={{ color: timerFontColor }}>
               {selectedTopic ? `Topic: ${selectedTopic.name}` : 'No topic selected'}
             </p>
           </div>
+          {!hasStarted && (
+            <div className="mb-6 flex flex-col items-center gap-3 text-center">
+              <CustomTooltip
+                content="Open Pomodoro to schedule study and break intervals."
+                placement="bottom"
+              >
+                <CustomButton
+                  onClick={handlePomodoroClick}
+                  sx={{
+                    bgcolor: 'rgba(206, 171, 177, 0.18)',
+                    color: timerFontColor,
+                    borderColor: pomodoroAccent,
+                    borderRadius: '9999px',
+                    px: 3,
+                    py: 1,
+                    fontSize: '0.9rem',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    '& .MuiButton-startIcon': { margin: 0 },
+                    '&:hover': {
+                      bgcolor: pomodoroAccent,
+                      color: '#1f2937',
+                    },
+                  }}
+                  startIcon={<IconClock size={18} />}
+                >
+                  Start Pomodoro
+                </CustomButton>
+              </CustomTooltip>
+            </div>
+          )}
+
           <div className="mb-6 text-center" onClick={handleTimerClick}>
             {isEditing ? (
-              <form onSubmit={handleTimeSubmit} className="text-center">
+              <form
+                ref={editFormRef}
+                onSubmit={handleTimeSubmit}
+                className="text-center"
+                onClick={(e) => e.stopPropagation()} // prevent parent onClick
+              >
                 <input
                   type="text"
                   value={inputTime}
@@ -486,6 +628,7 @@ const Timer: React.FC<TimerProps> = ({
               />
             )}
           </div>
+
           <div className="flex flex-col items-center gap-4 z-[30]">
             {!isBreak && !isPomodoro && (
               <QuickAddButtons
@@ -551,6 +694,7 @@ const Timer: React.FC<TimerProps> = ({
                 onPomodoroClick={handlePomodoroClick}
                 onOpenNotes={() => setShowNotesSidebar(true)}
                 onOpenTodos={() => setShowTodoSidebar(true)}
+                disablePomodoro={hasStarted || isRunning}
               />
             </div>
 

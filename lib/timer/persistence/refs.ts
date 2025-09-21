@@ -31,9 +31,10 @@ export const UPDATE_INTERVAL_MS = 7_000;
 export type MirrorRefs = {
   activeSessionId: string | null;
   sessionStart: Date | null;
-  lastWriteAt: number;
-  lastMirrorAt: number;
-  accumulatedBreak: number;
+  lastWriteAt: number;      // ms timestamp of last time write
+  lastMirrorAt: number;     // ms timestamp of last mirror run
+  accumulatedBreak: number; // whole seconds of break already persisted
+  breakCarryoverMs: number; // sub-second remainder to carry across calls
   topic: SessionTopic | null;
 };
 
@@ -41,8 +42,10 @@ export const createRefs = (): MirrorRefs => ({
   activeSessionId: null,
   sessionStart: null,
   lastWriteAt: 0,
-  lastMirrorAt: 0,
+  // Initialize to "now" so first mirror doesn't see a giant delta
+  lastMirrorAt: Date.now(),
   accumulatedBreak: 0,
+  breakCarryoverMs: 0,
   topic: null,
 });
 
@@ -50,8 +53,10 @@ export const resetRefs = (refs: MirrorRefs) => {
   refs.activeSessionId = null;
   refs.sessionStart = null;
   refs.accumulatedBreak = 0;
+  refs.breakCarryoverMs = 0;
   refs.lastWriteAt = 0;
-  refs.lastMirrorAt = 0;
+  // Same reasoning as createRefs: avoid huge deltas
+  refs.lastMirrorAt = Date.now();
   refs.topic = null;
 };
 
@@ -74,18 +79,43 @@ export const mergeTopic = (
   }
 };
 
-export const updateBreakAccumulation = (
+/**
+ * Accumulate break time using wall-clock ms since last mirror.
+ * - We credit time only if the *previous* state was a running break.
+ * - We carry sub-second remainders in `breakCarryoverMs` to avoid drift.
+ * - We write the total seconds (accumulatedBreak) whenever it increases.
+ */
+export function updateBreakAccumulation(
   refs: MirrorRefs,
   previous: TimerState | null,
   next: TimerState,
   updates: Record<string, unknown>,
-) => {
-  if (!previous || !phaseIsBreak(previous.phase) || !previous.running) return;
-  const elapsed = Math.max(0, Math.floor((Date.now() - refs.lastMirrorAt) / 1000));
-  if (elapsed <= 0) return;
-  refs.accumulatedBreak += elapsed;
-  updates.break_time = refs.accumulatedBreak;
-};
+) {
+  const now = Date.now();
+  const last = refs.lastMirrorAt || now;
+  const dtMs = Math.max(0, now - last);
+
+  const prevWasRunningBreak = !!previous && phaseIsBreak(previous.phase) && previous.running === true;
+
+  if (!prevWasRunningBreak) {
+    // Not in a running break before this mirror -> drop any sub-second carryover
+    refs.breakCarryoverMs = 0;
+    return;
+  }
+
+  // Add elapsed ms to the carryover bucket
+  refs.breakCarryoverMs += dtMs;
+
+  // Convert whole seconds to accumulatedBreak; keep the remainder
+  const whole = Math.floor(refs.breakCarryoverMs / 1000);
+  if (whole > 0) {
+    refs.accumulatedBreak += whole;
+    refs.breakCarryoverMs -= whole * 1000;
+
+    // Persist total break seconds so far
+    updates.break_time = refs.accumulatedBreak;
+  }
+}
 
 export const shouldWriteTime = (previous: TimerState | null, next: TimerState, refs: MirrorRefs) => {
   const nowMs = Date.now();

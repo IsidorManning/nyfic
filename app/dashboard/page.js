@@ -23,6 +23,7 @@ import { createBrowserSupabase } from '@/lib/supabase/browser';
 import useDashboardData from '@/lib/hooks/dashboard/useDashboardData';
 import { dashboardCards } from './dashboardCards';
 import UserBadges from '@/components/dashboard/UserBadges';
+import DiscordInviteButton from '@/components/DiscordInviteButton';
 
 const supabase = createBrowserSupabase();
 
@@ -219,6 +220,8 @@ export default function Dashboard() {
   const totalSecondsWithSession = totalStudyTime + activeSessionStudyTime;
   const todaySecondsWithSession = todayStudyTime + activeSessionStudyTime;
 
+  const showDiscordInvite = plan === 'pro' && process.env.NEXT_PUBLIC_DISCORD_INVITE_URL;
+
   return (
     <main className="bg-black min-h-screen flex justify-center flex-col p-10 xl:px-40 xl:py-8">
       <UserOnboardingFeedbackModal
@@ -242,6 +245,13 @@ export default function Dashboard() {
                 <span className="ml-2 text-sm text-gray-400">({plan})</span>
               )}
             </h1>
+            {showDiscordInvite && (
+              <DiscordInviteButton
+                size="sm"
+                className="self-start"
+              />
+            )}
+            {/* Disabled for now because I dont have a good way to implement it properly
             <CustomTooltip content="Share your progress!" placement="top">
               <CustomButton
                 id="download-progress-btn"
@@ -251,6 +261,7 @@ export default function Dashboard() {
                 <IconDownload className="mr-2" />
               </CustomButton>
             </CustomTooltip>
+            */}
           </div>
           <UserBadges user={user} className="justify-start md:justify-end" />
         </div>

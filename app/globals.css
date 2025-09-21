@@ -246,6 +246,24 @@
     backface-visibility: hidden;
   }
 
+  body.timer-fullscreen-active #navbar-container {
+    display: none;
+  }
+
+  body.timer-fullscreen-active,
+  html.timer-fullscreen-active {
+    overflow: hidden;
+  }
+
+  html.timer-fullscreen-active {
+    scrollbar-gutter: auto;
+    scrollbar-width: none;
+  }
+
+  html.timer-fullscreen-active::-webkit-scrollbar {
+    display: none;
+  }
+
   .perspective-1000 {
     perspective: 1000px;
   }

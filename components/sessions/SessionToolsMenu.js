@@ -14,17 +14,20 @@ import {
 import CustomTooltip from '@/components/CustomTooltip';
 import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 
-const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos }) => {
+const SessionToolsMenu = ({ onPomodoroClick, onOpenNotes, onOpenTodos, disablePomodoro = false }) => {
   const [isOpen, setIsOpen] = useState(false);
   const { timerFontColor } = useTimerPreferences();
 
-  const items = [
-    // { type: 'button', icon: IconClock, onClick: onPomodoroClick, tooltip: 'Pomodoro settings' },
-    { type: 'button', icon: IconListCheck, onClick: onOpenTodos, tooltip: 'Session todos' },
-    { type: 'button', icon: IconNotes, onClick: onOpenNotes, tooltip: 'Add session notes' },
-    { type: 'link', icon: IconList, href: '/history', tooltip: 'View past sessions' },
-    { type: 'link', icon: IconChartBar, href: '/analytics/#time-analysis', tooltip: 'View study analytics' },
+  const baseItems = [
+    { id: 'todos', type: 'button', icon: IconListCheck, onClick: onOpenTodos, tooltip: 'Session todos' },
+    { id: 'notes', type: 'button', icon: IconNotes, onClick: onOpenNotes, tooltip: 'Add session notes' },
+    { id: 'history', type: 'link', icon: IconList, href: '/history', tooltip: 'View past sessions' },
+    { id: 'analytics', type: 'link', icon: IconChartBar, href: '/analytics/#time-analysis', tooltip: 'View study analytics' },
   ];
+
+  const items = disablePomodoro
+    ? baseItems.filter((item) => item.id !== 'pomodoro')
+    : baseItems;
 
   const containerVariants = {
     open: {

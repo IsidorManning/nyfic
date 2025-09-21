@@ -74,7 +74,7 @@ const SessionSummary = ({
     const { error } = await supabase
       .from('topics')
       .update(updates)
-      .eq('topic_id', topic.id)
+      .eq('topic_id', topic.topic_id)
       .eq('user_id', user.id);
     setSaving(false);
     if (!error) {

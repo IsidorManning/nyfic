@@ -172,6 +172,17 @@ export const completePhase = (state: EngineState): EngineState => {
     }
 
     const settings = sanitizeSettings(state.settings);
+
+    if (
+      state.mode === 'pomodoro' &&
+      state.phase === 'long_break' &&
+      state.completedSessions > 0 &&
+      settings.cycles > 0 &&
+      state.completedSessions % settings.cycles === 0
+    ) {
+      return applyPhase(state, 'idle', { remaining: 0, running: false, resumeRemaining: null });
+    }
+
     const resume = state.resumeRemaining;
     if (resume != null && resume > 0) {
       return applyPhase(state, 'study', { remaining: resume, running: true, resumeRemaining: null });
