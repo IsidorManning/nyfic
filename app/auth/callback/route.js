@@ -15,16 +15,20 @@
  * and establishing a proper authentication session.
  */
 
-import { createServerSupabase } from '@/lib/utils/createServerSupabase';
+import { createServerSupabase } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 
 export async function GET(request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
+  const next = requestUrl.searchParams.get('next');
 
   if (code) {
     const supabase = await createServerSupabase();
-    await supabase.auth.exchangeCodeForSession(code);
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      console.error('Error exchanging code for session:', error);
+    }
   }
 
   // URL to redirect to after sign in process completes
