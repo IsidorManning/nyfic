@@ -7,6 +7,9 @@ export async function createServerSupabase() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: {
+        name: 'nyfic.auth',
+      },
       cookies: {
         get(name) {
           return cookieStore.get(name)?.value;

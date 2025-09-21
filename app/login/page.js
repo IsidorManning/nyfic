@@ -111,9 +111,7 @@ const LoginPage = () => {
             <Typography variant="body1" color="text.secondary">
               Sign in to continue tracking your study sessions
             </Typography>
-            <Typography variant="body1" color="red">
-              Google login is currently not working. A fix will hopefully come in a couple of hours, i just need to get some sleep.
-            </Typography>
+
           </Box>
 
           <SocialButtons onClick={handleSocialLogin} />
