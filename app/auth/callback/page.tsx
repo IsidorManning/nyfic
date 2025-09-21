@@ -1,3 +1,10 @@
-import dynamic from 'next/dynamic';
-const AuthCallback = dynamic(() => import('./AuthCallback'), { ssr: false });
-export default function Page() { return <AuthCallback />; }
+import { Suspense } from 'react';
+import AuthCallback from './AuthCallback';
+
+export default function AuthCallbackPage() {
+  return (
+    <Suspense fallback={<p>Signing you in…</p>}>
+      <AuthCallback />
+    </Suspense>
+  );
+}
