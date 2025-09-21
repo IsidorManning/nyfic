@@ -4,13 +4,13 @@ import { useState, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { useAuth } from '@/lib/AuthContext';
-import { useTimerContext } from '@/lib/TimerContext';
+import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 import {
   fetchTimerBackgrounds,
   fetchDefaultTimerBackgrounds,
   uploadTimerBackgroundFile,
   insertTimerBackground,
-  deleteTimerBackground,
+  resetTimerCustomizationSettings,
 } from '@/lib/utils/timerCustomizationUtils';
 import { Typography, FormControlLabel } from '@mui/material';
 import { IconCheck, IconTrash } from '@tabler/icons-react';
@@ -20,11 +20,9 @@ import {
   CustomCheckbox,
   CustomColorPicker,
 } from '@/components/ui';
-import LimitMessage from '../LimitMessage';
-import {
-  getUserPlan,
-  canAddTimerBackground,
-} from '@/lib/utils/subscriptionUtils';
+import UpgradeNotice from '@/components/UpgradeNotice';
+import { getUserPlan } from '@/lib/utils/subscriptionUtils';
+import { canAddTimerBackground } from '@/lib/utils/quota/storageQuota';
 import { TIMER_BACKGROUND_LIMITS } from '@/lib/utils/constants';
 
 const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
@@ -48,18 +46,21 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
     timerBgEnabled,
     setTimerBgEnabled,
     resetTimerCustomization,
-  } = useTimerContext();
+  } = useTimerPreferences();
 
   useEffect(() => {
     const loadBackgrounds = async () => {
       if (!user) return;
+
       const plan = await getUserPlan(user.id);
       setBackgroundLimit(
         TIMER_BACKGROUND_LIMITS[plan] ?? TIMER_BACKGROUND_LIMITS.free
       );
-      const { data } = await fetchTimerBackgrounds(user.id);
+      const [{ data }, { data: defaults }] = await Promise.all([
+        fetchTimerBackgrounds(user.id),
+        fetchDefaultTimerBackgrounds(),
+      ]);
       setBackgrounds(data || []);
-      const { data: defaults } = await fetchDefaultTimerBackgrounds();
       setDefaultBackgrounds(defaults || []);
     };
     loadBackgrounds();
@@ -70,7 +71,7 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
     const allowed = await canAddTimerBackground(user.id);
     if (!allowed) {
       setError(
-        <LimitMessage message="Background limit reached. Please upgrade for more uploads." />
+        <UpgradeNotice message="Background limit reached. Please upgrade for more uploads." />
       );
       return;
     }
@@ -79,18 +80,21 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
       user.id,
       file
     );
-    if (!uploadError) {
-      await insertTimerBackground({
-        user_id: user.id,
-        type,
-        src: path,
-        path,
-      });
-      const { data } = await fetchTimerBackgrounds(user.id);
-      setBackgrounds(data || []);
-      setUploadedFile(file.name);
-      setError(null);
+    if (uploadError) {
+      setError('Failed to upload background');
+      return;
     }
+
+    await insertTimerBackground({
+      user_id: user.id,
+      type,
+      src: path,
+      path,
+    });
+    const { data } = await fetchTimerBackgrounds(user.id);
+    setBackgrounds(data || []);
+    setUploadedFile(file.name);
+    setError(null);
   };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -104,10 +108,10 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
 
   const handleDelete = async (e, bg) => {
     e.stopPropagation();
-    await deleteTimerBackground(bg.id, bg.path);
+    await resetTimerCustomizationSettings(bg.id, bg.path);
     setBackgrounds((prev) => prev.filter((b) => b.id !== bg.id));
     if (timerBackground?.path === bg.path) {
-      setTimerBackground(null);
+      setTimerBackground(null, true);
     }
   };
 
@@ -121,7 +125,7 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
         key={bg.id}
         className="relative cursor-pointer"
         onClick={() => {
-          setTimerBackground(bg);
+          setTimerBackground(bg, true);
         }}
       >
         {bg.type === 'video' ? (
@@ -203,10 +207,9 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
                   checked={!timerBgEnabled}
                   onChange={(e) => {
                     const disabled = e.target.checked;
-                    setTimerBgEnabled(!disabled);
+                    setTimerBgEnabled(!disabled, true);
                     if (disabled) setTimerBgColor('');
                   }}
-                  onBlur={(e) => setTimerFontColor(e.target.value, true)}
                 />
               }
               label={<Typography sx={{ color: 'white', fontSize: '0.875rem' }}>Disable Background</Typography>}

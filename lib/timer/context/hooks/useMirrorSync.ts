@@ -1,0 +1,146 @@
+/**
+ * Module: lib/timer/context/hooks/useMirrorSync.ts
+ *
+ * Purpose:
+ *   - Synchronise engine state with Supabase on every change and handle finalisation flows.
+ *
+ * Responsibilities:
+ *   - Mirror timer state transitions via the persistence adapter.
+ *   - Track elapsed study seconds for UI display.
+ *   - Finalise sessions automatically when study naturally completes or on explicit reset.
+ *
+ * Out of scope:
+ *   - Rendering UI or mutating reducer state directly (engine controls handle resets).
+ *
+ * Key invariants:
+ *   - Auto-finalisation only triggers once per completed study block.
+ *   - Mirror writes never dispatch engine controls.
+ *
+ * Side effects:
+ *   - Calls Supabase through the mirror and resets engine state when finalising.
+ *
+ * Public API:
+ *   - useMirrorSync hook returning elapsed time, finalised session data, and a finalize helper.
+ */
+
+'use client';
+
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import type { TimerState, EngineControls } from '../../engine/types';
+import type { ActiveSessionMirror } from '../../persistence/activeSessionMirror';
+import type { SessionTopic, StudySessionRow } from '../../persistence/types';
+
+export type ResetOptions = { interrupted?: boolean; notes?: string };
+
+export type MirrorSyncResult = {
+  elapsedStudySeconds: number;
+  lastFinalizedSession: StudySessionRow | null;
+  setLastFinalizedSession: (row: StudySessionRow | null) => void;
+  finalizeWithOptions: (options?: ResetOptions) => Promise<StudySessionRow | null>;
+};
+
+export const useMirrorSync = (
+  mirror: ActiveSessionMirror,
+  state: TimerState,
+  engine: EngineControls,
+  topicRef: RefObject<SessionTopic | null>,
+  setSelectedTopic: (topic: SessionTopic | null) => void,
+): MirrorSyncResult => {
+  const [lastFinalizedSession, setLastFinalizedSession] = useState<StudySessionRow | null>(null);
+  const [elapsedStudySeconds, setElapsedStudySeconds] = useState(0);
+
+  const previousStateRef = useRef<TimerState | null>(null);
+  const autoFinalizeRef = useRef(false);
+  const finishedSetRef = useRef(false);
+
+  useEffect(() => {
+    const previous = previousStateRef.current;
+
+    // Mirror to DB
+    mirror.mirror(previous, state).catch((err) =>
+      console.error('Failed to mirror timer state:', err)
+    );
+
+    // Natural single-study auto-finalize (custom mode)
+    if (
+      previous &&
+      previous.phase === 'study' &&
+      previous.remaining === 0 &&
+      state.phase === 'idle' &&
+      !state.running
+    ) {
+      autoFinalizeRef.current = true;
+    }
+
+    // --- NEW: detect "Pomodoro set finished" in a single, robust check ---
+    const totalCycles = Math.max(1, state.settings.cycles);
+    const finishedSet =
+      state.mode === 'pomodoro' &&
+      state.phase === 'idle' &&
+      !state.running &&
+      state.completedSessions > 0 &&
+      state.completedSessions % totalCycles === 0;
+
+    if (finishedSet && !finishedSetRef.current) {
+      finishedSetRef.current = true;      // guard: only once per set
+      autoFinalizeRef.current = true;
+    }
+    if (!finishedSet) {
+      finishedSetRef.current = false;     // allow next set to finalize later
+    }
+
+    // Elapsed study time tracker
+    if (previous) {
+      if (previous.phase === 'study' && previous.running) {
+        const delta = previous.remaining - state.remaining;
+        if (delta > 0) setElapsedStudySeconds((v) => v + delta);
+      }
+      if (previous.phase === 'idle' && state.phase === 'study') {
+        setElapsedStudySeconds(0);
+      }
+    }
+    if (state.phase === 'idle') {
+      setElapsedStudySeconds(0);
+    }
+
+    previousStateRef.current = state;
+  }, [mirror, state]);
+
+  useEffect(() => {
+    if (!autoFinalizeRef.current) return;
+    autoFinalizeRef.current = false;
+
+    (async () => {
+      try {
+        const session = await mirror.finalize(state, { interrupted: false });
+        if (session) setLastFinalizedSession(session);
+      } catch (err) {
+        console.error('Failed to finalize session after completion:', err);
+      }
+      engine.reset();
+      topicRef.current = null;
+      setSelectedTopic(null);
+      setElapsedStudySeconds(0);
+    })();
+  }, [engine, mirror, state, setSelectedTopic, topicRef]);
+
+  const finalizeWithOptions = useCallback(
+    async (options?: ResetOptions) => {
+      const result = await mirror.finalize(state, options ?? {});
+      if (result) setLastFinalizedSession(result);
+      engine.reset();
+      topicRef.current = null;
+      setSelectedTopic(null);
+      setElapsedStudySeconds(0);
+      return result;
+    },
+    [engine, mirror, setSelectedTopic, state, topicRef],
+  );
+
+  return {
+    elapsedStudySeconds,
+    lastFinalizedSession,
+    setLastFinalizedSession,
+    finalizeWithOptions,
+  };
+};

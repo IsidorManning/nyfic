@@ -3,7 +3,9 @@ import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import FlashcardStudy from '@/components/quizzes/FlashcardStudy';
 import { fetchFlashcards } from '@/lib/utils/flashcardUtils';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 export default function FlashcardStudyPage({ params, searchParams }) {
   const { id } = use(params);

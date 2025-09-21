@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from 'react';
-import { fetchStudyStats } from '@/lib/utils/fetching';
-import InfoTooltip from '../InfoTooltip';
+import { fetchStudyStats } from '@/lib/utils/fetching/analyticsFetchers';
+import CustomTooltip from '../CustomTooltip';
 import {
   IconClock,
   IconHourglass,
@@ -13,7 +13,7 @@ import {
   IconTarget,
   IconAward,
 } from "@tabler/icons-react";
-import { formatDate } from '@/lib/utils/time';
+import { formatDate, formatHoursMinutes } from '@/lib/utils/time';
 
 const StudyStats = ({ userId, currentDate }) => {
   const [stats, setStats] = useState(null);
@@ -28,12 +28,6 @@ const StudyStats = ({ userId, currentDate }) => {
   }, [userId, currentDate]);
 
   if (!stats) return null;
-
-  const formatHM = (h) => {
-    const hours = Math.floor(h);
-    const m = Math.round((h - hours) * 60);
-    return `${hours}h ${m}m`;
-  };
 
   const weekRange = stats.bestWeek.week
     ? `${formatDate(new Date(stats.bestWeek.week))} - ${formatDate(new Date(new Date(stats.bestWeek.week).getTime() + 6 * 86400000))}`
@@ -52,7 +46,7 @@ const StudyStats = ({ userId, currentDate }) => {
         },
         {
           label: 'Best Day',
-          value: stats.bestDay ? formatHM(stats.bestDay.seconds / 3600) : 'N/A',
+          value: stats.bestDay ? formatHoursMinutes(stats.bestDay.seconds / 3600) : 'N/A',
           color: "#CEABB1",
           icon: IconStar,
           secondary: stats.bestDay ? formatDate(new Date(stats.bestDay.date)) : null,
@@ -65,21 +59,21 @@ const StudyStats = ({ userId, currentDate }) => {
       metrics: [
         {
           label: 'Avg Focus Day',
-          value: formatHM(stats.avgHours),
+          value: formatHoursMinutes(stats.avgHours),
           color: "#F4B393",
           icon: IconClock,
           tooltip: 'Average active study time on days when you studied.',
         },
         {
           label: 'Total Focus',
-          value: formatHM(stats.totalHours),
+          value: formatHoursMinutes(stats.totalHours),
           color: "#A7C5EB",
           icon: IconHourglass,
           tooltip: 'All-time accumulated focus hours.',
         },
         {
           label: 'Best Week',
-          value: stats.bestWeek.week ? formatHM(stats.bestWeek.seconds / 3600) : 'N/A',
+          value: stats.bestWeek.week ? formatHoursMinutes(stats.bestWeek.seconds / 3600) : 'N/A',
           color: "#A3D9B1",
           icon: IconAward,
           secondary: stats.bestWeek.week ? weekRange : null,
@@ -99,7 +93,7 @@ const StudyStats = ({ userId, currentDate }) => {
         },
         {
           label: 'This Week',
-          value: formatHM(stats.weekSeconds / 3600),
+          value: formatHoursMinutes(stats.weekSeconds / 3600),
           color: "#F0E17A",
           icon: IconCalendarTime,
           tooltip: 'Total focus time accumulated so far this week.',
@@ -149,7 +143,7 @@ const StudyStats = ({ userId, currentDate }) => {
                 <Icon className={`w-5 h-5 sm:w-6 sm:h-6`} style={color ? { color } : "pink"} />
                 <span className="text-[10px] sm:text-xs text-grey-3 tracking-wider flex items-center gap-1">
                   {label}
-                  {tooltip && <InfoTooltip>{tooltip}</InfoTooltip>}
+                  {tooltip && <CustomTooltip content={tooltip} icon />}
                 </span>
                 <span className="text-base sm:text-lg font-bold text-white">{value}</span>
                 {secondary && (

@@ -1,5 +1,4 @@
 'use client'
-import Link from 'next/link'
 import { useAuth } from '@/lib/AuthContext'
 import UnderlineLink from '@/components/UnderlineLink';
 import { IconArrowDown } from '@tabler/icons-react';

@@ -1,7 +1,7 @@
 "use client";
 import Flashcard from './Flashcard';
 import { Button, LinearProgress } from '@mui/material';
-import useQuiz, { saveQuizResult } from '@/lib/hooks/useQuiz';
+import useQuiz, { saveQuizResult } from '@/lib/hooks/quizzes/useQuiz';
 import { useAuth } from '@/lib/AuthContext';
 import { useEffect, useRef } from 'react';
 import MentorPrompt from '@/components/ai/MentorPrompt';

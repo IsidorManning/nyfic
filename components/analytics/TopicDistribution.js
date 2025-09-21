@@ -11,13 +11,10 @@ import {
 } from 'recharts';
 import InsightCard from './InsightCard';
 import RechartCustomTooltip from './RechartCustomTooltip';
+import { formatHoursMinutes } from '@/lib/utils/time';
 
 const TopicDistribution = ({ data }) => {
-  const formatDuration = (seconds) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    return `${hours}h ${minutes}m`;
-  };
+  const formatDuration = (seconds) => formatHoursMinutes(seconds / 3600);
 
   return (
     <InsightCard

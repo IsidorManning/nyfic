@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from 'react';
-import useNotionAuth from '@/lib/hooks/useNotionAuth';
+import useNotionAuth from '@/lib/hooks/quizzes/useNotionAuth';
 import {
   Box,
   Typography,
@@ -12,6 +12,7 @@ import {
   Alert,
   Stack,
 } from '@mui/material';
+import { fetchWithAuth } from '@/lib/utils/apiUtils';
 
 // Component for selecting a Notion database and mapping its properties to
 // flashcard fronts/backs.
@@ -31,7 +32,6 @@ export default function FieldMapper() {
   useEffect(() => {
     const load = async () => {
       try {
-        const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
         const res = await fetchWithAuth('/api/notion/databases');
         if (res.ok) {
           const json = await res.json();
@@ -55,7 +55,6 @@ export default function FieldMapper() {
     setBackProp('');
     setProperties([]);
     try {
-      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
       const res = await fetchWithAuth(`/api/notion/database-properties?database_id=${id}`);
       if (res.ok) {
         const json = await res.json();
@@ -74,7 +73,6 @@ export default function FieldMapper() {
   const handleSave = async () => {
     setMessage('');
     try {
-      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
       const res = await fetchWithAuth('/api/notion/save-mapping', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -101,7 +99,6 @@ export default function FieldMapper() {
 
   // Delete a mapping by ID.
   const handleDelete = async (id) => {
-    const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
     await fetchWithAuth(`/api/notion/save-mapping?id=${id}`, { method: 'DELETE' });
     await refreshMappings();
   };
@@ -111,7 +108,6 @@ export default function FieldMapper() {
     setMessage('');
     try {
       // Step 1: fetch card content from Notion
-      const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
       const fetchRes = await fetchWithAuth('/api/notion/fetch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

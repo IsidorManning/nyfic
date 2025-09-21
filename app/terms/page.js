@@ -36,6 +36,11 @@ export default function TermsOfService() {
           The Service may integrate with third-party providers such as Notion. Connecting a Notion workspace stores an access token and enables us to read the content you select. Your use of Notion is governed by their own terms and privacy policy, and we are not responsible for third-party services.
         </p>
 
+        <h2 className="text-2xl font-semibold">Cookies and Essential Technologies</h2>
+        <p>
+          We rely on strictly necessary cookies and similar technologies provided through Supabase to support core features such as authentication, real-time updates, and server-side rendering. These essential tools help the app function and are not used for advertising, analytics, marketing, or A/B testing.
+        </p>
+
         <h2 className="text-2xl font-semibold">User Research Communications</h2>
         <ul className="list-disc list-outside space-y-2">
           <li>By creating an account, you agree that Nyfic may occasionally contact you by email for user research purposes, such as requesting feedback on new features, usability, or product direction.</li>

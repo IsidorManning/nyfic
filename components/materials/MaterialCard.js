@@ -4,8 +4,10 @@ import { Card, CardMedia, CardContent, CardActions, Typography, Button, IconButt
 import { IconFileTypePdf, IconTrash } from '@tabler/icons-react';
 import ConfirmDialog from '../ConfirmDialog';
 import { IconSparkles, IconDownload } from '@tabler/icons-react';
-import { supabase } from '@/lib/supabaseClient';
 import { formatDate } from '@/lib/utils/time';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const supabase = createBrowserSupabase();
 
 const MaterialCard = ({ material, onDelete, onGenerate }) => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);

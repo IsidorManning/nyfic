@@ -13,17 +13,23 @@ import MaterialCard from '@/components/materials/MaterialCard';
 import FlashcardSetSidebar from '@/components/quizzes/FlashcardSidebar';
 import Link from 'next/link';
 import { CustomButton } from '@/components/ui';
-import useFlashcards from '@/lib/hooks/useFlashcards';
+import useFlashcards from '@/lib/hooks/quizzes/useFlashcards';
 import CustomTooltip from '@/components/CustomTooltip';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
-import { supabase } from '@/lib/supabaseClient';
+import { createBrowserSupabase } from '@/lib/supabase/browser';
 import NotionFlashcardSidebar from '@/components/notion/NotionFlashcardSidebar';
 import NotionFlashcardEditSidebar from '@/components/notion/NotionFlashcardEditSidebar';
 import {
   canAddFlashcardSet,
   canAddFlashcardsToSet,
-} from '@/lib/utils/subscriptionUtils';
+  getFlashcardSetQuota,
+} from '@/lib/utils/quota/flashcardQuota';
 import { FLASHCARD_SET_LIMITS, CARDS_PER_SET_LIMITS } from '@/lib/utils/constants';
+import Notification from '@/components/Notification';
+import { useRouter } from 'next/navigation';
+import { fetchWithAuth } from '@/lib/utils/apiUtils';
+
+const supabase = createBrowserSupabase();
 
 export default function QuizzesPage() {
   const { user } = useAuth();
@@ -38,6 +44,8 @@ export default function QuizzesPage() {
   const [editingNotion, setEditingNotion] = useState(null);
   const [notionEditOpen, setNotionEditOpen] = useState(false);
   const { sets, quizAttempts, addSet, editSet, removeSet, loadSets, addCard, editCard, removeCard, loadCards } = useFlashcards(user);
+  const [flashcardQuota, setFlashcardQuota] = useState(null);
+  const router = useRouter();
 
   const loadMaterials = async () => {
     if (!user) return;
@@ -48,6 +56,15 @@ export default function QuizzesPage() {
   useEffect(() => {
     loadMaterials();
   }, [user]);
+
+  useEffect(() => {
+    const fetchQuota = async () => {
+      if (!user) return;
+      const q = await getFlashcardSetQuota(user.id);
+      setFlashcardQuota(q);
+    };
+    fetchQuota();
+  }, [user, sets]);
 
   const handleDelete = async (id, fileUrl) => {
     let path = null;
@@ -119,6 +136,12 @@ export default function QuizzesPage() {
     )
     : 0;
 
+  const showQuotaNotice =
+    flashcardQuota &&
+    isFinite(flashcardQuota.limit) &&
+    flashcardQuota.limit > 0 &&
+    flashcardQuota.remaining / flashcardQuota.limit < 0.1;
+
   return (
     <div className="p-8 pt-24 bg-black min-h-screen">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -128,6 +151,16 @@ export default function QuizzesPage() {
             Create and review flashcards while tracking quiz performance to reinforce your learning.
           </p>
         </div>
+
+        {showQuotaNotice && (
+          <Notification
+            text={`Only ${flashcardQuota?.remaining} flashcard sets left on your plan. Upgrade for more.`}
+            openText={false}
+            icon='alert'
+            onClick={() => router.push('/pricing')}
+            upgradeButton={true}
+          />
+        )}
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           <div className="p-4 rounded-lg border border-theme bg-black">
@@ -160,17 +193,17 @@ export default function QuizzesPage() {
           <div className='flex justify-left items-center'>
             <Typography variant="h5" sx={{ color: 'white', fontWeight: 'bold' }}>Flashcard Sets</Typography>
 
-            <CustomTooltip title="Flashcards & Quizzes: New flashcard set">
+            <CustomTooltip content="Flashcards & Quizzes: New flashcard set">
               <IconButton onClick={() => { setAiGenMode(false); setSetSidebarOpen(true); }} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
                 <IconPlus size={24} />
               </IconButton>
             </CustomTooltip>
-            <CustomTooltip title="Generate with AI">
+            <CustomTooltip content="Generate with AI">
               <IconButton onClick={() => { setAiGenMode(true); setSetSidebarOpen(true); }} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
                 <IconSparkles size={24} />
               </IconButton>
             </CustomTooltip>
-            <CustomTooltip title="Import from Notion">
+            <CustomTooltip content="Import from Notion">
               <IconButton onClick={() => setNotionOpen(true)} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
                 <IconBrandNotion size={24} />
               </IconButton>
@@ -227,7 +260,7 @@ export default function QuizzesPage() {
           <div className='flex justify-left items-center'>
             <Typography variant="h5" sx={{ color: 'white', fontWeight: 'bold' }}>Materials</Typography>
 
-            <CustomTooltip title="Flashcards & Quizzes: Upload material">
+            <CustomTooltip content="Flashcards & Quizzes: Upload material">
               <IconButton onClick={() => setUploadOpen(true)} sx={{ color: 'white', '&:hover': { color: '#CEABB1' } }}>
                 <IconPlus size={24} />
               </IconButton>
@@ -354,7 +387,6 @@ export default function QuizzesPage() {
             await loadSets();
           }}
           onResynced={async ({ mappingId, databaseId, title, topic_id }) => {
-            const { fetchWithAuth } = await import('@/lib/utils/apiUtils');
             const fetchRes = await fetchWithAuth('/api/notion/fetch', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },

@@ -36,7 +36,7 @@ function SuccessContent() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center pb-40 text-white">
       <h1 className="text-3xl font-bold text-pink mb-4">Thank you for your support!</h1>
-      <p className="mb-6 text-center">Your payment was successful. You now have access to Nyfic Pro features.</p>
+      <p className="mb-6 text-center">Your payment was successful. You now have access to Nyfic Pro features. You can cancel at any time in the settings page.</p>
       {updating && <p className="mb-4">Activating your subscription...</p>}
       <Link href="/dashboard" className="text-pink underline">
         Go to Dashboard
