@@ -104,9 +104,12 @@ const TotalStudyTimeDisplay = ({
     </div>
   );
 
-  const totalTimeWithElapsed = totalSeconds + elapsedTime;
+  // Personal totals already include any active-session ticking from the parent.
+  // Avoid double-counting by not re-adding local elapsed seconds here.
+  const totalTimeWithElapsed = totalSeconds;
+  const todayTimeWithElapsed = todaySeconds;
+  // For community time, we locally tick while the user's session runs.
   const communityTimeWithElapsed = communityTotal + elapsedTime;
-  const todayTimeWithElapsed = todaySeconds + elapsedTime;
 
   return (
     <div className="bg-black border border-theme mb-6 rounded-lg px-4 py-3 sm:px-5 sm:py-4">

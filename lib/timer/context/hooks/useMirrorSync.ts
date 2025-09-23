@@ -62,10 +62,12 @@ export const useMirrorSync = (
     );
 
     // Natural single-study auto-finalize (custom mode)
+    // Note: The reducer transitions directly from study->idle without emitting an
+    // intermediate state where remaining===0 while still in 'study'. Detect by phase change.
     if (
       previous &&
       previous.phase === 'study' &&
-      previous.remaining === 0 &&
+      state.mode === 'custom' &&
       state.phase === 'idle' &&
       !state.running
     ) {
@@ -112,6 +114,9 @@ export const useMirrorSync = (
 
     (async () => {
       try {
+        // Instantly show the summary by setting a placeholder row.
+        // The real session row (with id) will replace this once finalize resolves.
+        setLastFinalizedSession({ id: '' } as StudySessionRow);
         const session = await mirror.finalize(state, { interrupted: false });
         if (session) setLastFinalizedSession(session);
       } catch (err) {
@@ -126,8 +131,12 @@ export const useMirrorSync = (
 
   const finalizeWithOptions = useCallback(
     async (options?: ResetOptions) => {
+      // Show summary immediately with a placeholder row; update with real row when ready.
+      setLastFinalizedSession({ id: '' } as StudySessionRow);
       const result = await mirror.finalize(state, options ?? {});
-      if (result) setLastFinalizedSession(result);
+      if (result) {
+        setLastFinalizedSession(result);
+      }
       engine.reset();
       topicRef.current = null;
       setSelectedTopic(null);
