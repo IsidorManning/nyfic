@@ -37,6 +37,7 @@ export type MirrorSyncResult = {
   lastFinalizedSession: StudySessionRow | null;
   setLastFinalizedSession: (row: StudySessionRow | null) => void;
   finalizeWithOptions: (options?: ResetOptions) => Promise<StudySessionRow | null>;
+  isFinalizing: boolean;
 };
 
 export const useMirrorSync = (

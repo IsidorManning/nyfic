@@ -33,7 +33,7 @@ export default function SessionList({ onSelect, selectedId, onDeleted }: Props) 
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
 
-  const computeDateRange = () => {
+  const computeDateRange = useCallback(() => {
     const now = new Date();
     switch (filters.dateRange) {
       case 'last_week': {
@@ -59,7 +59,7 @@ export default function SessionList({ onSelect, selectedId, onDeleted }: Props) 
       default:
         return { startDate: null, endDate: null };
     }
-  };
+  }, [filters.dateRange]);
 
   const loadSessions = useCallback(async ({ pageIndex = page, reset = false } = {}) => {
     if (!user) return;
@@ -77,7 +77,7 @@ export default function SessionList({ onSelect, selectedId, onDeleted }: Props) 
     const data = await fetchSessionHistory(user.id, params);
     setSessions((prev) => (reset ? data : [...prev, ...data]));
     setLoading(false);
-  }, [user, filters, search, page]);
+  }, [user, filters, search, page, computeDateRange]);
 
   useEffect(() => {
     setPage(0);

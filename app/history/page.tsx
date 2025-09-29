@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/lib/AuthContext";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
@@ -44,7 +44,7 @@ function rangeToBounds(key: DateRangeKey): [Date | null, Date | null] {
   return [start, end];
 }
 
-export default function HistoryPage() {
+function HistoryPage() {
   const { user } = useAuth();
   const { topics } = useTopics(user);
   const searchParams = useSearchParams();
@@ -288,6 +288,14 @@ export default function HistoryPage() {
         </div>
       </div>
     </ProtectedRoute>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-black pt-24 text-white">Loading…</div>}>
+      <HistoryPage />
+    </Suspense>
   );
 }
 
