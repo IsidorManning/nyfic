@@ -50,10 +50,13 @@ type ControlOptions = {
   setLastFinalizedSession: (row: StudySessionRow | null) => void;
   elapsedStudySeconds: number;
   activeSessionId: string | null;
+  isFinalizing: boolean;
 };
 
 type SessionEngineContextValue = {
   state: EngineControls['state'];
+  isFinalizing: boolean;
+  isCountingStudySeconds: boolean;
   start(): void;
   pause(): void;
   skip(): void;
@@ -85,7 +88,9 @@ export const useSessionControls = ({
   setLastFinalizedSession,
   elapsedStudySeconds,
   activeSessionId,
+  isFinalizing,
 }: ControlOptions): SessionEngineContextValue => {
+  const isCountingStudySeconds = !isFinalizing && state.running && state.phase === 'study';
   const start = () => engine.start();
   const pause = () => engine.pause();
   const skip = () => engine.skip();
@@ -118,6 +123,8 @@ export const useSessionControls = ({
 
   return {
     state,
+    isFinalizing,
+    isCountingStudySeconds,
     start,
     pause,
     skip,

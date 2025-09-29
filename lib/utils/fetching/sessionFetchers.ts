@@ -8,6 +8,9 @@ export interface SessionQueryOptions {
   endDate?: Date;
   topicId?: string | number;
   pomodoroOnly?: boolean;
+  search?: string; // search in notes/topic_name
+  sortField?: string; // column to sort by (e.g., start_time)
+  sortDirection?: 'asc' | 'desc';
   columns?: string;
   limit?: number;
   offset?: number;
@@ -15,7 +18,14 @@ export interface SessionQueryOptions {
 
 export const buildSessionQuery = (
   userId: string,
-  { startDate, endDate, topicId, pomodoroOnly, columns = '*' }: SessionQueryOptions = {},
+  {
+    startDate,
+    endDate,
+    topicId,
+    pomodoroOnly,
+    search,
+    columns = '*',
+  }: SessionQueryOptions = {},
   client = supabase
 ) => {
   let query = client.from('study_sessions').select(columns).eq('user_id', userId);
@@ -24,6 +34,11 @@ export const buildSessionQuery = (
   const validTopicId = validateTopicId(topicId);
   if (validTopicId) query = query.eq('topic_id', validTopicId);
   if (pomodoroOnly) query = query.eq('pomodoro', true);
+  if (search && search.trim()) {
+    const q = `%${search.trim()}%`;
+    // Prefer OR for notes/topic_name
+    query = query.or(`notes.ilike.${q},topic_name.ilike.${q}`);
+  }
   return query;
 };
 
@@ -57,16 +72,36 @@ export const fetchSessionHistory = async (
   client = supabase
 ) => {
   if (!userId) return [];
-  const { limit, offset } = options;
+  const { limit, offset, sortField, sortDirection } = options;
   let query = buildSessionQuery(userId, options, client);
   if (limit !== undefined) {
     const from = offset || 0;
     query = query.range(from, from + limit - 1);
   }
-  query = query.order('start_time', { ascending: false });
+  if (sortField) {
+    query = query.order(sortField, { ascending: (sortDirection || 'desc') === 'asc' });
+  } else {
+    query = query.order('start_time', { ascending: false });
+  }
   const { data, error } = await query;
   if (error) {
     console.error('Error fetching session history:', error);
+    return [];
+  }
+  return data || [];
+};
+
+export const fetchSessionsByIds = async (
+  userId: string,
+  ids: string[],
+  { columns = '*' }: Pick<SessionQueryOptions, 'columns'> = {},
+  client = supabase,
+) => {
+  if (!userId || !ids?.length) return [];
+  let query = client.from('study_sessions').select(columns).eq('user_id', userId).in('id', ids);
+  const { data, error } = await query;
+  if (error) {
+    console.error('Error fetching sessions by ids:', error);
     return [];
   }
   return data || [];

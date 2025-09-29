@@ -2,15 +2,12 @@
 import { useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
 import { CustomButton, LoadingIndicator } from '@/components/ui';
-import Link from 'next/link';
 import { fetchWithAuth } from '@/lib/utils/apiUtils';
+import Link from 'next/link';
 import {
-  PLAN_LIMITS,
-  PLAN_TOTAL_LIMITS,
   TOPIC_LIMITS,
-  FLASHCARD_MONTHLY_LIMITS,
-  MENTOR_LIMITS,
   PRO_MONTHLY_PRICE,
+  SESSION_DAILY_LIMITS,
 } from '@/lib/utils/constants';
 
 export default function PricingPage() {
@@ -19,13 +16,9 @@ export default function PricingPage() {
   const handleUpgrade = async () => {
     setLoading(true);
     try {
-      const res = await fetchWithAuth('/api/create-checkout-session', {
-        method: 'POST'
-      });
+      const res = await fetchWithAuth('/api/create-checkout-session', { method: 'POST' });
       const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
-      }
+      if (data.url) window.location.href = data.url;
     } catch (err) {
       console.error('Checkout session error:', err);
     } finally {
@@ -33,48 +26,38 @@ export default function PricingPage() {
     }
   };
 
-  const MB = 1024 * 1024;
   const freeFeatures = [
-    'Track your study time & topics',
+    `Track up to ${SESSION_DAILY_LIMITS.free} sessions/day`,
     `Create up to ${TOPIC_LIMITS.free} topics`,
-    `${FLASHCARD_MONTHLY_LIMITS.free} AI-generated flashcards each month to keep revision steady`,
-    `Mentor check-ins: ${MENTOR_LIMITS.free.limit} messages every ${MENTOR_LIMITS.free.days} days grounded in your activity`,
-    `Upload limit: ${PLAN_LIMITS.free / MB}MB per file (${PLAN_TOTAL_LIMITS.free / MB}MB total)`,
+    'View basic stats',
   ];
 
-  const proFeatures = {
-    'AI insights & guidance': [
-      `${MENTOR_LIMITS.pro.limit} mentor messages every ${MENTOR_LIMITS.pro.days} day for deeper reflections`,
-      'Daily, weekly, and topic-level insights based on your real study patterns',
-    ],
-    "Unlimited everything": [
-      "Unlimited flashcards & sets",
-      "Unlimited study topics",
-      "Unlimited timer background uploads"
-    ],
-    "Go further with Pro tools": [
-      `Larger uploads: ${PLAN_LIMITS.pro / MB}MB per file (${PLAN_TOTAL_LIMITS.pro / MB}MB total)`,
-      'Priority access to community sessions and support',
-    ]
-  }
+  const proFeatures = [
+    'Unlimited sessions & topics',
+    'Detailed history',
+    'Streak freeze (skip weekends + 1 weekday)',
+    'Weekly reports',
+    'Exclusive access to AI mentoring + more flashcards capabilities',
+    'Includes Founding Member badge',
+  ];
 
   return (
     <div className="min-h-screen bg-black text-white flex flex-col items-center py-12 px-4">
       <div className="w-full max-w-4xl text-center mb-12 space-y-4">
-        <p className="text-sm uppercase tracking-[0.3em] text-pink">Motivation = Data</p>
-        <h1 className="text-3xl md:text-4xl font-bold">Choose how you want to use it</h1>
+        <h1 className="text-3xl md:text-4xl font-bold">
+          Choose your plan. Start free, upgrade when you’re ready to stay consistent.
+        </h1>
         <p className="text-base text-acc-2">
-          Start free to collect and connect your study sessions, topics, flashcards, and quizzes. Upgrade to Nyfic Pro when
-          you want AI to read that data and turn it into insights, smarter practice, and personalized motivation.
+          Nyfic helps you track your studies, build streaks, and stay motivated. Start with Free to build the habit.
+          Upgrade to Pro for unlimited tracking, streak freeze, and exclusive features.
         </p>
       </div>
+
       <div className="grid md:grid-cols-2 gap-8 w-full max-w-6xl">
+        {/* Free plan */}
         <div className="border border-theme p-6 rounded-lg flex flex-col bg-black/40">
-          <h2 className="text-2xl font-semibold mb-3">Free: Collect &amp; connect</h2>
-          <p className="text-sm text-acc-2 mb-6">
-            Build your motivation dataset with the tracker at its core. Everything you log feeds the dashboards that keep you
-            moving.
-          </p>
+          <h2 className="text-2xl font-semibold mb-2">Free — Build the habit</h2>
+          <p className="text-sm text-acc-2 mb-6">Perfect to get started with study tracking.</p>
           <ul className="flex-1 space-y-2 mb-6 list-none">
             {freeFeatures.map((f) => (
               <li key={f} className="flex items-start">
@@ -83,55 +66,49 @@ export default function PricingPage() {
               </li>
             ))}
           </ul>
-          <p className="font-bold text-pink">$0 / month</p>
+          <div className="flex items-center justify-between">
+            <p className="font-bold text-white/90">$0 / month</p>
+            <CustomButton href="/signup" className="!border-pink text-pink">
+              Start free
+            </CustomButton>
+          </div>
         </div>
-        <div className="scale-[1.02] relative border-2 border-pink p-6 rounded-lg flex flex-col shadow-lg bg-gradient-to-br from-pink/10 to-black">
-          <h3 className="text-2xl font-semibold mb-3 text-pink">Pro — Unlock AI insights</h3>
-          <p className="text-sm text-acc-2 mb-6">
-            The same tracker, now with AI that reads your history and coaches you forward. Perfect when you want guidance
-            that feels like it was written just for you.
-          </p>
-          <ul className="flex-1 space-y-4 mb-6 list-none">
-            {Object.entries(proFeatures).map(([category, features]) => (
-              <li key={category}>
-                <p className="mb-2 font-semibold">{category}</p>
-                <ul className="space-y-2">
-                  {features.map((feature) => (
-                    <li key={feature} className="flex items-start">
-                      <IconCheck className="w-5 h-5 text-pink mr-2 mt-0.5" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
+
+        {/* Pro plan */}
+        <div className="relative scale-[1.02] border-2 border-pink p-6 rounded-lg flex flex-col shadow-lg bg-gradient-to-br from-pink/10 to-black">
+          <div className="absolute -top-3 left-4 bg-pink text-white text-xs font-bold px-3 py-1 rounded-full border border-black/20">
+            Pro—Best for consistency
+          </div>
+          <h3 className="text-2xl font-semibold mb-2 text-pink">Pro—Stay consistent & unlock motivation</h3>
+          <p className="text-sm text-acc-2 mb-6">For learners who want unlimited tracking, deeper insights, and exclusive tools.</p>
+          <ul className="flex-1 space-y-2 mb-6 list-none">
+            {proFeatures.map((f) => (
+              <li key={f} className="flex items-start">
+                <IconCheck className="w-5 h-5 text-pink mr-2 mt-0.5" />
+                <span>{f}</span>
               </li>
             ))}
           </ul>
-          <p className='text-[14px] mb-4'>First 10 Pro users get Early Supporter Status (personal help, you get to be a part of the development, sneak peeks, priority)</p>
-          <p className="font-bold text-pink mb-2">{'$' + PRO_MONTHLY_PRICE.toFixed(2)}/month </p>
-          <p className='text-[14px] text-pink font-bold mb-4 italic'>Just {'$' + (PRO_MONTHLY_PRICE / 31).toFixed(2)}/day to have a personal AI study mentor</p>
-          <CustomButton
-            onClick={handleUpgrade}
-            disabled={loading}
-            sx={{
-              backgroundColor: "pink",
-              color: "white"
-            }}
-          >
-            {loading ? <LoadingIndicator /> : 'Unlock AI mentoring'}
-          </CustomButton>
+          <div className="flex items-center justify-between mb-2">
+            <p className="font-bold text-pink">{'$' + PRO_MONTHLY_PRICE.toFixed(2)}/month</p>
+            <CustomButton
+              onClick={handleUpgrade}
+              disabled={loading}
+              sx={{ backgroundColor: 'pink', color: 'white' }}
+            >
+              {loading ? <LoadingIndicator /> : 'Upgrade to Pro'}
+            </CustomButton>
+          </div>
+          <p className="text-sm text-white/80 mb-1">First 20 users get Founder Early Status.</p>
+          <p className="text-xs text-white/70">Cancel anytime.</p>
         </div>
       </div>
+
       <p className="mt-8 text-center max-w-2xl text-sm text-acc-2">
         You can cancel your subscription at any time from the{' '}
-        <Link href="/settings" className="text-pink hover:underline">
-          settings page
-        </Link>
-        . Cancellation takes effect immediately and your plan will revert to Free. Payments powered by{' '}
-        <Link href="https://stripe.com" className="text-pink hover:underline">
-          Stripe
-        </Link>.
+        <Link href="/settings" className="text-pink hover:underline">settings page</Link>.
+        Payments powered by <Link href="https://stripe.com" className="text-pink hover:underline">Stripe</Link>.
       </p>
-
     </div>
   );
 }

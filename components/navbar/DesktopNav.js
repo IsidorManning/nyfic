@@ -6,7 +6,7 @@ import UnderlineLink from "@/components/UnderlineLink";
 import CustomTooltip from "@/components/CustomTooltip";
 import NewPing from "../NewPing";
 import UserMenu from "./UserMenu";
-import { mainMenuItems, otherMenuItems, blogMenuItems } from "./navbarItems";
+import { mainMenuItems, sessionItems, otherMenuItems, blogMenuItems } from "./navbarItems";
 import NavbarDropdown from "./NavbarDropdown";
 
 export default function DesktopNav({
@@ -93,7 +93,22 @@ export default function DesktopNav({
           />
 
           <div className="flex min-w-0 items-center gap-1 text-white">
-            {mainMenuItems.map((item) => renderNavItem(item))}
+            {mainMenuItems.map((item) => {
+              if (item.href === "/sessions") {
+                const sessionsActive = sessionItems.some((i) => i.href === pathname);
+                return (
+                  <NavbarDropdown
+                    key="sessions-dropdown"
+                    icon={item.icon}
+                    label={item.name}
+                    items={sessionItems}
+                    align="center"
+                    active={sessionsActive}
+                  />
+                );
+              }
+              return renderNavItem(item);
+            })}
             {coreOther.map((item) => renderNavItem(item))}
 
             <div className="mx-2 h-6 border-l border-theme" />

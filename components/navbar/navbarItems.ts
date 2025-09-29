@@ -23,6 +23,17 @@ type NavItem = {
   action?: string;
 };
 
+export const sessionItems: NavItem[] = [
+  {
+    name: 'Start Session', href: '/sessions', icon: IconClock,
+    tooltip: 'Start a new study session or continue your current one'
+  },
+  {
+    name: 'Session History', href: '/history', icon: IconList,
+    tooltip: 'View your past study sessions'
+  },
+];
+
 export const mainMenuItems: NavItem[] = [
   {
     name: 'Home', href: '/dashboard', icon: IconDashboard,
@@ -72,12 +83,6 @@ export const otherMenuItems: NavItem[] = [
   {
     name: 'About', href: '/about', icon: IconInfoCircle,
     tooltip: "About: Meet the founder and learn about Nyfic's mission"
-  },
-
-  // ⬇️ moved to More (kept same href)
-  {
-    name: 'Session history', href: '/history', icon: IconList,
-    tooltip: 'History: View your past study sessions', new: true
   },
 ];
 

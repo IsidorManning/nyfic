@@ -278,3 +278,61 @@
 }
 
 /* Rest of your existing CSS */
+
+/* --- Global Scrollbar Theme (dark-first) --- */
+/* Variables for scrollbar styling */
+:root {
+  --scrollbar-size: 10px;
+  --scrollbar-track: #101010;
+  --scrollbar-thumb: #2a2a2a;
+  --scrollbar-thumb-hover: #3a3a3a;
+}
+
+.light {
+  --scrollbar-track: #e9e9e9;
+  --scrollbar-thumb: #c0c0c0;
+  --scrollbar-thumb-hover: #a3a3a3;
+}
+
+/* Apply to all scrollable elements (WebKit browsers) */
+html::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+html::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+  border-radius: 8px;
+}
+
+html::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 8px;
+  border: 2px solid var(--scrollbar-track);
+}
+
+html::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/* Firefox */
+html {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Utility to hide scrollbars when needed */
+@layer utilities {
+  .no-scrollbar {
+    -ms-overflow-style: none; /* IE 10+ */
+    scrollbar-width: none; /* Firefox */
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none; /* Chrome/Safari/Edge */
+  }
+}

@@ -27,6 +27,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { evaluateStudyChallenges } from '@/lib/utils/challengeUtils';
 import { evaluateStudyGoals } from '@/lib/utils/goalUtils';
 import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
+import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 import { updateTopicReview } from '@/lib/utils/spacedRepetitionUtils';
 import { parseSupabaseTimestamp, validateTopicId } from '@/lib/utils/sessionUtils';
 import type { TimerState } from '../engine/types';
@@ -52,9 +53,17 @@ const updateTopicTotals = async (client: SupabaseClient, topicId: string | null,
   }
 };
 
-const requestSessionEmbedding = async (client: SupabaseClient, row: StudySessionRow | null) => {
+const requestSessionEmbedding = async (
+  client: SupabaseClient,
+  userId: string,
+  row: StudySessionRow | null,
+) => {
   if (!row) return;
   try {
+    // Skip embedding updates for non‑Pro plans to avoid slowing down finalize
+    const plan = await getUserPlan(userId, client as any);
+    if (plan !== 'pro') return;
+
     const { data: sess } = await client.auth.getSession();
     await requestEmbeddingUpdate('study_sessions', row, 'upsert', sess?.session?.access_token);
   } catch (err) {
@@ -148,7 +157,7 @@ export const finalizeSession = async (
     return null;
   }
 
-  await requestSessionEmbedding(client, sessionRow ?? null);
+  await requestSessionEmbedding(client, options.userId, sessionRow ?? null);
   await cleanupActiveSession(client, activeSessionId);
 
   try {

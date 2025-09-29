@@ -52,6 +52,8 @@ export const useMirrorSync = (
   const previousStateRef = useRef<TimerState | null>(null);
   const autoFinalizeRef = useRef(false);
   const finishedSetRef = useRef(false);
+  const finalizingRef = useRef(false);
+  const [isFinalizing, setIsFinalizing] = useState(false);
 
   useEffect(() => {
     const previous = previousStateRef.current;
@@ -110,7 +112,10 @@ export const useMirrorSync = (
 
   useEffect(() => {
     if (!autoFinalizeRef.current) return;
+    if (finalizingRef.current) return;
     autoFinalizeRef.current = false;
+    finalizingRef.current = true;
+    setIsFinalizing(true);
 
     (async () => {
       try {
@@ -126,11 +131,16 @@ export const useMirrorSync = (
       topicRef.current = null;
       setSelectedTopic(null);
       setElapsedStudySeconds(0);
+      finalizingRef.current = false;
+      setIsFinalizing(false);
     })();
   }, [engine, mirror, state, setSelectedTopic, topicRef]);
 
   const finalizeWithOptions = useCallback(
     async (options?: ResetOptions) => {
+      if (finalizingRef.current) return null;
+      finalizingRef.current = true;
+      setIsFinalizing(true);
       // Show summary immediately with a placeholder row; update with real row when ready.
       setLastFinalizedSession({ id: '' } as StudySessionRow);
       const result = await mirror.finalize(state, options ?? {});
@@ -141,6 +151,8 @@ export const useMirrorSync = (
       topicRef.current = null;
       setSelectedTopic(null);
       setElapsedStudySeconds(0);
+      finalizingRef.current = false;
+      setIsFinalizing(false);
       return result;
     },
     [engine, mirror, setSelectedTopic, state, topicRef],
@@ -151,5 +163,6 @@ export const useMirrorSync = (
     lastFinalizedSession,
     setLastFinalizedSession,
     finalizeWithOptions,
+    isFinalizing,
   };
 };

@@ -12,9 +12,12 @@ import AiConsentPopup from '@/components/AiConsentPopup'
 import Link from 'next/link';
 import CustomTooltip from '../CustomTooltip';
 import { fetchWithAuth } from '@/lib/utils/apiUtils';
+import { useAuth } from '@/lib/AuthContext';
+import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 
 const ChatSidebar = () => {
   const { isOpen, close } = useAIPanel();
+  const { user } = useAuth();
   const [messages, setMessages] = useState([
     { role: 'system', content: 'You are a helpful study mentor.' }
   ]);
@@ -25,6 +28,7 @@ const ChatSidebar = () => {
   const [presetContext, setPresetContext] = useState(null);
   const [isPreset, setIsPreset] = useState(false);
   const messagesEndRef = useRef(null);
+  const [plan, setPlan] = useState('free');
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -41,9 +45,28 @@ const ChatSidebar = () => {
       console.error('usage fetch error', err);
     }
   };
+  // Fetch plan when panel opens
+  useEffect(() => {
+    let cancelled = false;
+    const loadPlan = async () => {
+      if (!isOpen || !user) return;
+      try {
+        const p = await getUserPlan(user.id);
+        if (!cancelled) setPlan(p);
+      } catch (e) {
+        // default stays 'free'
+      }
+    };
+    loadPlan();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, user]);
+
   // Only initialize once per open
   useEffect(() => {
     if (!isOpen) return;
+    if (plan !== 'pro') return; // gate init for free users
     // If user or assistant has already spoken, skip init
     if (messages.filter(m => m.role !== 'system').length > 0) return;
 
@@ -73,7 +96,7 @@ const ChatSidebar = () => {
 
     initChat();
     fetchUsage();
-  }, [isOpen, messages, isPreset]);
+  }, [isOpen, messages, isPreset, plan]);
 
   useEffect(() => {
     if (isOpen) fetchUsage();
@@ -213,95 +236,107 @@ const ChatSidebar = () => {
         </div>
       }
     >
-      <AiConsentPopup>
-        <div className="flex flex-col h-full">
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {messages.filter(m => m.role !== 'system').map((m, i) => (
-              <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[90%] px-6 py-4 rounded-2xl ${m.role === 'user' ? 'bg-pink text-white' : 'bg-gray-200 text-black'
-                  }`}
-                >
-                  {typeof m.content === 'string' ? (
-                    <MarkdownRenderer source={m.content} />
-                  ) : (
-                    m.content
-                  )}
+      {plan !== 'pro' ? (
+        <div className="p-6">
+          <UpgradeNotice
+            mode="block"
+            plan={plan}
+            title="AI Mentor"
+            message="AI mentor chat and insights are Pro features."
+            buttonText="Upgrade to Pro"
+          />
+        </div>
+      ) : (
+        <AiConsentPopup>
+          <div className="flex flex-col h-full">
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {messages.filter(m => m.role !== 'system').map((m, i) => (
+                <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[90%] px-6 py-4 rounded-2xl ${m.role === 'user' ? 'bg-pink text-white' : 'bg-gray-200 text-black'
+                    }`}
+                  >
+                    {typeof m.content === 'string' ? (
+                      <MarkdownRenderer source={m.content} />
+                    ) : (
+                      m.content
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
-            {loading && (
-              <div className="flex justify-start text-white">
-                <div className="max-w-[70%]">
-                  {messages.filter(m => m.role !== 'system').length === 0 ? (
-                    <Loading text="Analyzing your study data" />
-                  ) : (
-                    <Loading text="Thinking" />
-                  )}
+              ))}
+              {loading && (
+                <div className="flex justify-start text-white">
+                  <div className="max-w-[70%]">
+                    {messages.filter(m => m.role !== 'system').length === 0 ? (
+                      <Loading text="Analyzing your study data" />
+                    ) : (
+                      <Loading text="Thinking" />
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
 
-          <div className="p-4 flex-shrink-0">
-            <div className="flex border-2 border-[#CEABB1] rounded-xl px-4">
-              <TextField
-                label="message"
-                value={input}
-                onChange={e => setInput(e.target.value)}
-                multiline
-                minRows={1}
-                maxRows={5}
-                fullWidth
-                disabled={loading}
-                onKeyDown={(e) => {
-                  // If user pressed Enter without Shift, send
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    sendMessage();
-                  }
-                }}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    '& fieldset': { borderColor: 'transparent' },
-                    '&:hover fieldset': { borderColor: 'transparent' },
-                    '&.Mui-focused fieldset': { borderColor: 'transparent' },
-                  },
-                  '& .MuiInputLabel-root': {
+            <div className="p-4 flex-shrink-0">
+              <div className="flex border-2 border-[#CEABB1] rounded-xl px-4">
+                <TextField
+                  label="message"
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  multiline
+                  minRows={1}
+                  maxRows={5}
+                  fullWidth
+                  disabled={loading}
+                  onKeyDown={(e) => {
+                    // If user pressed Enter without Shift, send
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      sendMessage();
+                    }
+                  }}
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      '& fieldset': { borderColor: 'transparent' },
+                      '&:hover fieldset': { borderColor: 'transparent' },
+                      '&.Mui-focused fieldset': { borderColor: 'transparent' },
+                    },
+                    '& .MuiInputLabel-root': {
+                      color: 'white',
+                      '&.Mui-focused': {
+                        color: 'transparent',
+                      },
+                      '&.MuiFormLabel-filled': {
+                        color: 'transparent',
+                      },
+                    },
+                    '& .MuiInputBase-input': { color: 'white' },
+                    '& .MuiInputLabel-shrink': {
+                      bgcolor: 'transparent',
+                    },
+                  }}
+                />
+                <Button
+                  variant="contained"
+                  endIcon={<IconSend2 />}
+                  onClick={sendMessage}
+                  disabled={loading}
+                  sx={{
+                    marginLeft: 2,
                     color: 'white',
-                    '&.Mui-focused': {
-                      color: 'transparent',
+                    borderRadius: '8px',
+                    '&:hover': {
+                      color: '#CEABB1',
                     },
-                    '&.MuiFormLabel-filled': {
-                      color: 'transparent',
-                    },
-                  },
-                  '& .MuiInputBase-input': { color: 'white' },
-                  '& .MuiInputLabel-shrink': {
-                    bgcolor: 'transparent',
-                  },
-                }}
-              />
-              <Button
-                variant="contained"
-                endIcon={<IconSend2 />}
-                onClick={sendMessage}
-                disabled={loading}
-                sx={{
-                  marginLeft: 2,
-                  color: 'white',
-                  borderRadius: '8px',
-                  '&:hover': {
-                    color: '#CEABB1',
-                  },
-                }}
-              >
-                {loading ? '...' : 'Send'}
-              </Button>
+                  }}
+                >
+                  {loading ? '...' : 'Send'}
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      </AiConsentPopup>
+        </AiConsentPopup>
+      )}
     </SlideInSidebar>
   );
 };

@@ -29,13 +29,8 @@ const supabase = createBrowserSupabase();
 
 const nyficNewsItems = [
   {
-    title: 'A tiny 1.1.1 update is live!',
-    description: 'Some improvements.',
-    href: '/blog/development',
-  },
-  {
-    title: 'New Blog Post: Upcoming Features to 1.2',
-    description: 'The workflows and features coming to Nyfic 1.2 ',
+    title: 'New: Session History, Editing, and Streak Freeze',
+    description: 'Review sessions, fix mistakes, and protect your streak.',
     href: '/blog/development',
   },
 ];
@@ -50,6 +45,7 @@ export default function Dashboard() {
     currentStreak,
     longestStreak,
     streakHistory,
+    freezeSummary,
     plan,
     todayStudyTime,
   } = useDashboardData();
@@ -211,12 +207,11 @@ export default function Dashboard() {
   };
   const openMentorWithPrompt = useOpenMentorWithPrompt();
 
-  const { state: engineState, formatTime, elapsedStudySeconds } = useSessionEngine();
+  const { state: engineState, formatTime, elapsedStudySeconds, isCountingStudySeconds } = useSessionEngine();
   const time = engineState.remaining;
   const isRunning = engineState.running;
   const isBreak = engineState.phase === 'short_break' || engineState.phase === 'long_break';
-
-  const activeSessionStudyTime = isRunning && !isBreak ? elapsedStudySeconds : 0;
+  const activeSessionStudyTime = isCountingStudySeconds ? elapsedStudySeconds : 0;
   const totalSecondsWithSession = totalStudyTime + activeSessionStudyTime;
   const todaySecondsWithSession = todayStudyTime + activeSessionStudyTime;
 
@@ -316,6 +311,8 @@ export default function Dashboard() {
                   currentStreak={currentStreak}
                   longestStreak={longestStreak}
                   streakHistory={streakHistory}
+                  plan={plan}
+                  freezeSummary={freezeSummary}
                 />
 
               </>

@@ -2,9 +2,28 @@
 import { IconSparkles } from '@tabler/icons-react';
 import { useOpenMentorWithPrompt } from '@/lib/useOpenMentorWithPrompt';
 import { PRESET_MENTOR_PROMPTS } from '@/lib/utils/mentorPrompts';
+import { useAuth } from '@/lib/AuthContext';
+import { useEffect, useState } from 'react';
+import { getUserPlan } from '@/lib/utils/subscriptionUtils';
+import UpgradeNotice from '@/components/UpgradeNotice';
 
 const MentorPrompt = ({ text, mentorPromptKey, mentorContext = {}, onClick }) => {
   const openMentorWithPrompt = useOpenMentorWithPrompt();
+  const { user } = useAuth();
+  const [plan, setPlan] = useState('free');
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      if (!user) return;
+      const p = await getUserPlan(user.id);
+      if (!cancelled) setPlan(p);
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const handleClick = () => {
     if (mentorPromptKey) {
@@ -23,6 +42,18 @@ const MentorPrompt = ({ text, mentorPromptKey, mentorContext = {}, onClick }) =>
       onClick();
     }
   };
+
+  if (plan !== 'pro') {
+    return (
+      <UpgradeNotice
+        mode="inline"
+        plan={plan}
+        message="Upgrade to Pro for AI mentor insights."
+        buttonText="Upgrade"
+        className="w-full mb-4"
+      />
+    );
+  }
 
   return (
     <div

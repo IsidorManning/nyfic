@@ -16,6 +16,7 @@ export default function NavbarDropdown({
   items,
   align = "right",         // 'right' | 'center' | 'left'
   className = "",
+  active = false,
 }: {
   icon?: React.ElementType;
   trigger?: React.ReactNode;
@@ -23,6 +24,7 @@ export default function NavbarDropdown({
   items: Item[];
   align?: "right" | "center" | "left";
   className?: string;
+  active?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -43,7 +45,9 @@ export default function NavbarDropdown({
         type="button"
         aria-label={label || "Menu"}
         onClick={() => setOpen((v) => !v)}
-        className="group flex items-center rounded-xl px-2 py-1.5 text-neutral-200 transition-colors hover:text-white"
+        className={`group flex items-center rounded-xl px-2 py-1.5 transition-colors hover:text-white ${
+          active ? "bg-neutral-900 text-white" : "text-neutral-200"
+        }`}
       >
         {trigger
           ? trigger

@@ -8,11 +8,11 @@ import CtaButton from '@/components/CtaButton';
 const UpgradeNotice = ({
   mode = 'inline',
   plan = 'free',
-  title,
+  title = null,
   message,
   buttonText,
   className = '',
-  children,
+  children = null,
 }) => {
   if (mode === 'block') {
     if (plan === 'pro') {
@@ -33,7 +33,7 @@ const UpgradeNotice = ({
           </p>
         </div>
         <CtaButton text={buttonText || 'Upgrade to Pro'} />
-        <p className="text-xs text-white/60">
+        <p className="text-xs text-white/60 mt-4">
           See{' '}
           <Link href="/pricing" className="text-pink underline">
             pricing
@@ -51,7 +51,7 @@ const UpgradeNotice = ({
       <span>{inlineMessage}</span>
       <CtaButton
         text={buttonText || 'Upgrade'}
-        showBorder={false}
+        withBorder={false}
       />
     </span>
   );

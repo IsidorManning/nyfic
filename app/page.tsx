@@ -9,13 +9,9 @@ export default function HomePage() {
       {/* Hero */}
       <section className="w-full min-h-screen flex justify-center items-center mb-20">
         <div className="mx-auto max-w-5xl px-4 text-center space-y-6">
-          <p className="text-sm font-bold text-pink uppercase tracking-[0.25em] text-[var(--color-text-secondary)]">
-            Motivation = Data
-          </p>
-          <h1 className="text-4xl font-bold sm:text-5xl">Collect your study data. Feel your progress.</h1>
+          <h1 className="text-4xl font-bold sm:text-5xl">Stay consistent. Track your study growth.</h1>
           <p className="text-lg text-[var(--color-text-secondary)]">
-            Nyfic turns every session, topic, flashcard, and quiz into proof that you&apos;re moving forward. Start free to
-            collect and connect your study data; upgrade when you want AI insights that make your motivation smarter.
+            Built by and for students, Nyfic is the connected study tracker (sessions, topics, goals) that helps you stay consistent and see progress.
           </p>
           <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link href="/signup">
@@ -28,7 +24,7 @@ export default function HomePage() {
                   '&:hover': { opacity: 0.9, bgcolor: 'var(--color-pink)' },
                 }}
               >
-                Start tracking for free
+                Start free
               </CustomButton>
             </Link>
             <Link href="/login">
@@ -51,10 +47,10 @@ export default function HomePage() {
       {/* Collect, Connect, Use */}
       <section className="w-full py-24">
         <div className="mx-auto max-w-5xl px-4 text-center space-y-6">
-          <h2 className="text-3xl font-bold">Collect it. Connect it. Use it.</h2>
+          <h2 className="text-3xl font-bold">Build momentum with clear progress</h2>
           <p className="text-[var(--color-text-secondary)]">
-            Motivation grows when your effort is visible. Nyfic keeps every piece of study data in one place so you can
-            see momentum building in real time.
+            When your effort is visible, motivation grows. Nyfic keeps your study life in one place so showing up gets
+            easier.
           </p>
           <div className="grid gap-8 text-left sm:grid-cols-3">
             <div className="space-y-2">
@@ -83,37 +79,32 @@ export default function HomePage() {
       {/* Plan narrative */}
       <section className="w-full py-24">
         <div className="mx-auto max-w-5xl px-4 space-y-6 text-center">
-          <h2 className="text-3xl font-bold">Two tiers, one philosophy</h2>
-          <p className="text-[var(--color-text-secondary)]">
-            Start with the free tracker to build your motivation dataset. When you&apos;re ready, Nyfic Pro layers AI insights
-            on top of the data you already trust.
-          </p>
+          <h2 className="text-3xl font-bold">Free to start. Pro when you want unlimited.</h2>
+          <p className="text-[var(--color-text-secondary)]">Start simple to build the habit. Upgrade to go unlimited and sustain it.</p>
           <div className="grid gap-8 text-left sm:grid-cols-2">
             <div className="rounded-xl border border-[var(--color-border)] p-6 space-y-4 bg-black/30">
-              <h3 className="text-2xl font-semibold">Free — Collect &amp; connect</h3>
+              <h3 className="text-2xl font-semibold">Free—Collect &amp; connect</h3>
               <p className="text-[var(--color-text-secondary)]">
                 Perfect for building your study habit. Keep your sessions, topics, flashcards, and quizzes together so
                 progress is easy to see and celebrate.
               </p>
               <ul className="list-disc list-inside space-y-2 text-[var(--color-text-secondary)]">
-                <li>Unlimited study sessions with streak tracking</li>
-                <li>Organize topics, goals, and schedules in one timeline</li>
-                <li>Auto-generate flashcards and quizzes each month</li>
-                <li>Core analytics that translate data into motivation</li>
+                <li>Track up to 3 sessions/day</li>
+                <li>Create up to 3 topics</li>
+                <li>View basic stats</li>
               </ul>
             </div>
             <div className="rounded-xl border border-pink p-6 space-y-4 bg-pink/10">
-              <h3 className="text-2xl font-semibold text-pink">Pro — Use AI to stay motivated</h3>
-              <p className="text-[var(--color-text-secondary)]">
-                The same tracker, now supercharged. Nyfic Pro reads your study data and delivers insights, guidance, and
-                smarter flashcards tailored to your progress.
-              </p>
+              <h3 className="text-2xl font-semibold text-pink">Pro—Sustain</h3>
+              <p className="text-[var(--color-text-secondary)]">Go unlimited and get tools that help you keep going.</p>
               <ul className="list-disc list-inside space-y-2 text-[var(--color-text-secondary)]">
-                <li>AI mentor reflections grounded in your actual study history</li>
-                <li>Smarter flashcards, quizzes, and reminders generated from your notes</li>
-                <li>Deeper analytics that highlight patterns and wins automatically</li>
-                <li>Priority support and community events for ambitious learners</li>
+                <li>Unlimited sessions &amp; topics</li>
+                <li>Detailed history, session editor, streak freeze, weekly reports</li>
+                <li className="text-[var(--color-text-secondary)]/80">Streak freeze lets you skip weekends + 1 weekday/week</li>
+                <li>Exclusive access to AI mentoring + more flashcards capabilities</li>
+                <li>Includes Founding Member badge</li>
               </ul>
+              <p className="pt-2 font-semibold text-pink">$3.99/month<span className="text-[var(--color-text-secondary)]"> — first 20 users get Founder Early Status</span></p>
             </div>
           </div>
         </div>
@@ -122,7 +113,7 @@ export default function HomePage() {
       {/* Features */}
       <section className="w-full py-24">
         <div className="mx-auto max-w-5xl px-4">
-          <h2 className="mb-12 text-center text-3xl font-bold">Everything feeds your motivation dataset</h2>
+          <h2 className="mb-12 text-center text-3xl font-bold">Designed for consistent study</h2>
           <ul className="grid gap-8 sm:grid-cols-2 md:grid-cols-3">
             <li>
               <h3 className="mb-2 font-semibold">Sessions</h3>
@@ -155,7 +146,7 @@ export default function HomePage() {
       {/* AI Mentor Spotlight */}
       <section className="w-full py-24">
         <div className="mx-auto max-w-5xl px-4 text-center">
-          <h2 className="mb-4 text-3xl font-bold">An AI mentor that learns with you, not for you.</h2>
+          <h2 className="mb-4 text-3xl font-bold">Stay consistent, feel supported</h2>
           <p className="mx-auto max-w-3xl text-[var(--color-text-secondary)]">
             The mentor isn&apos;t a random chatbot—it&apos;s powered by the sessions, topics, flashcards, and reflections you
             already track. Upgrade to Nyfic Pro when you want guidance grounded in your own data, not generic advice.
@@ -167,7 +158,7 @@ export default function HomePage() {
       <section className="w-full py-24">
         <div className="mx-auto max-w-5xl px-4 text-center">
           <p className="text-sm font-bold text-pink uppercase tracking-[0.25em] text-[var(--color-text-secondary)]">Get started</p>
-          <p className="mb-8 text-2xl">Collect your study data today; upgrade when you&apos;re ready for AI insights.</p>
+          <p className="mb-8 text-2xl">Start free. Upgrade anytime to go unlimited and stay consistent.</p>
           <Link href="/signup">
             <CustomButton
               sx={{
@@ -181,7 +172,7 @@ export default function HomePage() {
                 '&:hover': { opacity: 0.9, bgcolor: 'var(--color-pink)' },
               }}
             >
-              Start for free
+              Start free
             </CustomButton>
           </Link>
         </div>

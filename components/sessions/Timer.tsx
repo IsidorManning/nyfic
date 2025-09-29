@@ -95,6 +95,8 @@ const Timer: React.FC<TimerProps> = ({
     formatTime,
     lastFinalizedSession,
     clearFinalizedSession,
+    isFinalizing,
+    elapsedStudySeconds,
   } = useSessionEngine();
 
   const {
@@ -122,20 +124,24 @@ const Timer: React.FC<TimerProps> = ({
   const [showSummary, setShowSummary] = useState(false);
   const [completedTopic, setCompletedTopic] = useState<any>(null);
   const [hasStarted, setHasStarted] = useState(false);
+  const [pauseStartedAt, setPauseStartedAt] = useState<number | null>(null);
+  const [pauseElapsed, setPauseElapsed] = useState<number>(0);
   const [showNotesSidebar, setShowNotesSidebar] = useState(false);
   const [showTodoSidebar, setShowTodoSidebar] = useState(false);
   const [sessionTodosState, setSessionTodosState] = useState(sessionTodos);
   const [sessionNotesState, setSessionNotesState] = useState(sessionNotes);
+  const [sessionStats, setSessionStats] = useState<any | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showCustomizationSidebar, setShowCustomizationSidebar] = useState(false);
   const [lastSessionId, setLastSessionId] = useState<any>(null);
   const previousTopicRef = useRef<any>(null);
   const defaultTitleRef = useRef<string | null>(null);
 
-  const isRunning = state.running;
-  const remainingTime = state.remaining;
+  const isRunning = isFinalizing ? false : state.running;
+  const remainingTime = isFinalizing ? 0 : state.remaining;
   const isBreak = state.phase === 'short_break' || state.phase === 'long_break';
   const isPomodoro = state.mode === 'pomodoro';
+  const isPausedBreak = state.mode === 'custom' && hasStarted && !isRunning && state.phase === 'study';
 
   const [pomodoroSettings, setPomodoroSettings] = useState({
     studyDuration: 25,
@@ -211,10 +217,10 @@ const Timer: React.FC<TimerProps> = ({
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const timeString = formatTime(remainingTime);
-    const prefix = isBreak ? 'Break' : (selectedTopic && selectedTopic.name || 'Study');
+    const timeString = formatTime(isPausedBreak ? Math.max(0, pauseElapsed) : remainingTime);
+    const prefix = (isPausedBreak || isBreak) ? 'Break' : (selectedTopic && selectedTopic.name) || 'Study';
     document.title = `${prefix} - ${timeString}`;
-  }, [formatTime, isBreak, remainingTime, selectedTopic]);
+  }, [formatTime, isBreak, isPausedBreak, pauseElapsed, remainingTime, selectedTopic]);
 
   useEffect(() => {
     if (!isPomodoro) return;
@@ -324,6 +330,30 @@ const Timer: React.FC<TimerProps> = ({
     await onNotesSave(notes);
   };
 
+  const clearPauseTracking = useCallback(() => {
+    setPauseStartedAt(null);
+    setPauseElapsed(0);
+  }, []);
+
+  useEffect(() => {
+    if (pauseStartedAt == null) return;
+    if (typeof window === 'undefined') return;
+    const tick = () => {
+      setPauseElapsed(Math.max(0, Math.floor((Date.now() - pauseStartedAt) / 1000)));
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => {
+      window.clearInterval(id);
+    };
+  }, [pauseStartedAt]);
+
+  useEffect(() => {
+    if (state.running || state.phase !== 'study') {
+      clearPauseTracking();
+    }
+  }, [state.running, state.phase, clearPauseTracking]);
+
   const handleTodosChangeLocal = async (todos: any[]) => {
     setSessionTodosState(todos);
     await onTodosChange(todos);
@@ -376,6 +406,7 @@ const Timer: React.FC<TimerProps> = ({
     const total = hours * 3600 + minutes * 60 + seconds;
     if (total > 0) {
       await startCustom(total);
+      clearPauseTracking();
       setInitialTime(total);
       setIsEditing(false);
     }
@@ -389,16 +420,24 @@ const Timer: React.FC<TimerProps> = ({
     }
     if (remainingTime > 0) {
       start();
+      clearPauseTracking();
       setHasStarted(true);
       setInitialTime((prev) => (prev === 0 ? remainingTime : prev));
     }
   };
 
   const handlePause = () => {
+    if (!isRunning) return;
     pause();
+    setPauseElapsed(0);
+    setPauseStartedAt(Date.now());
   };
 
   const handleBreakToggle = () => {
+    if (!isPomodoro) {
+      return;
+    }
+    clearPauseTracking();
     breakPress();
   };
 
@@ -406,6 +445,7 @@ const Timer: React.FC<TimerProps> = ({
     await reset({ interrupted: true });
     setHasStarted(false);
     setInitialTime(0);
+    clearPauseTracking();
   };
 
   const handleAddTime = (seconds: number) => {
@@ -420,6 +460,7 @@ const Timer: React.FC<TimerProps> = ({
       return;
     }
     await startCustom(seconds);
+    clearPauseTracking();
     setInitialTime(seconds);
     setHasStarted(true);
     setShowPresets(false);
@@ -452,6 +493,7 @@ const Timer: React.FC<TimerProps> = ({
     };
     setInitialTime(settingsInSeconds.studyDuration);
     startPomodoro(settingsInSeconds);
+    clearPauseTracking();
   };
 
   const handlePlayButtonClick = async () => {
@@ -464,15 +506,100 @@ const Timer: React.FC<TimerProps> = ({
     } else {
       handleStart();
     }
+    clearPauseTracking();
   };
+
+  const handleSummaryClose = () => {
+    setShowSummary(false);
+    setCompletedTopic(null);
+    setLastSessionId(null);
+    setSessionStats(null);
+    void handleNotesSaveLocal('');
+    clearFinalizedSession();
+  };
+
+  const handleStartNewSessionFromSummary = () => {
+    handleSummaryClose();
+    setHasStarted(false);
+    setInitialTime(0);
+    setIsEditing(true);
+    setRawInput('');
+    setInputTime('');
+    setShowPresets(false);
+    setShowTopicSelector(false);
+    setShowTopicReminder(false);
+    playButtonRef.current?.focus();
+  };
+
+  const coerceSeconds = useCallback((value: unknown): number => {
+    if (value == null) return 0;
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return Math.max(0, Math.floor(value));
+    }
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (!trimmed) return 0;
+      const numeric = Number(trimmed);
+      if (!Number.isNaN(numeric)) {
+        return Math.max(0, Math.floor(numeric));
+      }
+      const timeMatch = trimmed.match(/^(\d+):(\d{2})(?::(\d{2}))?$/);
+      if (timeMatch) {
+        const hours = Number(timeMatch[1] ?? 0);
+        const minutes = Number(timeMatch[2] ?? 0);
+        const seconds = Number(timeMatch[3] ?? 0);
+        return Math.max(0, hours * 3600 + minutes * 60 + seconds);
+      }
+    }
+    if (typeof value === 'object') {
+      // Some historic rows store nested values e.g. { seconds: 1800 }
+      const maybeSeconds = (value as Record<string, unknown>).seconds;
+      if (maybeSeconds != null) return coerceSeconds(maybeSeconds);
+    }
+    return 0;
+  }, []);
 
   useEffect(() => {
     if (!lastFinalizedSession) return;
-    setLastSessionId(lastFinalizedSession.id ? String(lastFinalizedSession.id) : null);
+    // When finalize starts, a placeholder row with empty id is set first.
+    // Avoid computing zero metrics from the placeholder; just open the summary UI.
+    const rawId = (lastFinalizedSession as any).id;
+    const hasRealId = Boolean(rawId && String(rawId).length > 0);
+    if (!hasRealId) {
+      setShowSummary(true);
+      setHasStarted(false);
+      return;
+    }
+
+    const id = String(rawId);
+    setLastSessionId(id);
     setCompletedTopic(previousTopicRef.current);
+
+    const focusSeconds = coerceSeconds(
+      (lastFinalizedSession as any).total_seconds ?? (lastFinalizedSession as any).duration ?? 0,
+    );
+    const breakSeconds = coerceSeconds(
+      (lastFinalizedSession as any).break_time ?? (lastFinalizedSession as any).break_seconds ?? 0,
+    );
+    const pausedSeconds = coerceSeconds(
+      (lastFinalizedSession as any).paused_seconds ?? (lastFinalizedSession as any).pause_seconds ?? 0,
+    );
+    const addedSeconds = coerceSeconds(
+      (lastFinalizedSession as any).added_time ?? (lastFinalizedSession as any).added_seconds ?? 0,
+    );
+
+    setSessionStats({
+      focusSeconds,
+      breakSeconds,
+      pausedSeconds,
+      addedSeconds,
+      startTime: (lastFinalizedSession as any).start_time || null,
+      endTime: (lastFinalizedSession as any).end_time || null,
+      isPomodoroSession: Boolean((lastFinalizedSession as any).pomodoro),
+    });
     setShowSummary(true);
     setHasStarted(false);
-  }, [lastFinalizedSession]);
+  }, [coerceSeconds, lastFinalizedSession]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -508,6 +635,9 @@ const Timer: React.FC<TimerProps> = ({
   }, [isPomodoro, state.completedSessions, state.phase, state.settings]);
 
   const headerText = React.useMemo(() => {
+    if (isPausedBreak) {
+      return 'Break Time';
+    }
     if (isPomodoro && pomodoroStatus) {
       const phaseLabel = pomodoroStatus.isStudy
         ? 'Study'
@@ -517,189 +647,238 @@ const Timer: React.FC<TimerProps> = ({
       return `Pomodoro ${pomodoroStatus.cycle + 1}/${pomodoroStatus.totalCycles} - ${phaseLabel}`;
     }
     return isBreak ? 'Break Time' : 'Study Time';
-  }, [isPomodoro, pomodoroStatus, isBreak]);
+  }, [isPausedBreak, isPomodoro, pomodoroStatus, isBreak]);
+
+  const displayTimeString = formatTime(isPausedBreak ? Math.max(0, pauseElapsed) : remainingTime);
+
+  const statusInfo = useMemo(() => {
+    if (isFinalizing) return null;
+    if (isPausedBreak) {
+      return {
+        label: 'Break',
+        value: pauseElapsed > 0 ? formatTime(Math.max(0, pauseElapsed)) : null,
+      };
+    }
+    if (isBreak && isRunning) {
+      const isPomodoroBreak = isPomodoro;
+      return {
+        label: isPomodoroBreak ? 'Break' : 'Break Mode',
+        value: isPomodoroBreak ? formatTime(Math.max(0, state.remaining)) : null,
+      };
+    }
+    if (!isRunning && hasStarted && state.phase === 'study') {
+      return {
+        label: 'Paused',
+        value: pauseElapsed > 0 ? formatTime(Math.max(0, pauseElapsed)) : null,
+      };
+    }
+    if (isRunning && state.phase === 'study') {
+      return {
+        label: 'Focus',
+        value: formatTime(Math.max(0, elapsedStudySeconds)),
+      };
+    }
+    if (isBreak && !isRunning) {
+      const isPomodoroBreak = isPomodoro;
+      return {
+        label: isPomodoroBreak ? 'Break' : 'Break Mode',
+        value: isPomodoroBreak ? formatTime(Math.max(0, state.remaining)) : null,
+      };
+    }
+    return null;
+  }, [isBreak, isFinalizing, isPausedBreak, isRunning, state.phase, state.remaining, elapsedStudySeconds, pauseElapsed, hasStarted, formatTime]);
 
   return (
-    <div className="relative flex h-screen w-full pb-20 flex-col items-center justify-center">
-      <TimerBackground type={timerBackground?.type} src={timerBackground?.src} />
-      <div className="w-full max-w-2xl px-6 z-[2] py-8">
-        <div className="relative flex flex-col items-center rounded-3xl py-8 opacity-[1.0]">
-          {timerBgEnabled && (
-            <div
-              className="absolute inset-0"
-              style={{
-                backgroundColor: hexToRgba(timerBgColor, timerBgOpacity),
-                borderRadius: `${timerBgRadius}px`,
-              }}
-            />
-          )}
-          <div className="flex items-center z-[1]">
-            <CustomTooltip
-              content="Customize Your Study Sessions"
-              title="Customize Your Study Sessions"
-              placement="bottom"
-            >
-              <CustomButton
-                onClick={() => setShowCustomizationSidebar(true)}
-                className="!border-none !bg-transparent !min-w-[0px]"
-                sx={{ color: timerFontColor }}
-              >
-                <IconBrush size={24} />
-              </CustomButton>
-            </CustomTooltip>
-            <CustomButton
-              onClick={toggleFullscreen}
-              className="!border-none !bg-transparent !min-w-[0px]"
-              sx={{ color: timerFontColor }}
-            >
-              {isFullscreen ? <IconArrowsMinimize size={24} /> : <IconArrowsMaximize size={24} />}
-            </CustomButton>
-          </div>
-          <div className="mb-4 text-center">
-            <h2 className="text-2xl font-bold">{headerText}</h2>
-            <p className="text-sm opacity-80" style={{ color: timerFontColor }}>
-              {selectedTopic ? `Topic: ${selectedTopic.name}` : 'No topic selected'}
-            </p>
-          </div>
-          {!hasStarted && (
-            <div className="mb-6 flex flex-col items-center gap-3 text-center">
+    <>
+      <div className="relative flex h-screen w-full pb-20 flex-col items-center justify-center">
+        <TimerBackground type={timerBackground?.type} src={timerBackground?.src} />
+        <div className="w-full max-w-2xl px-6 z-[2] py-7">
+          <div className="relative flex flex-col items-center rounded-3xl py-7 opacity-[1.0]">
+            {timerBgEnabled && (
+              <div
+                className="absolute inset-0"
+                style={{
+                  backgroundColor: hexToRgba(timerBgColor, timerBgOpacity),
+                  borderRadius: `${timerBgRadius}px`,
+                }}
+              />
+            )}
+            <div className="flex items-center z-[1]">
               <CustomTooltip
-                content="Open Pomodoro to schedule study and break intervals."
+                content="Customize Your Study Sessions"
+                title="Customize Your Study Sessions"
                 placement="bottom"
               >
                 <CustomButton
-                  onClick={handlePomodoroClick}
-                  sx={{
-                    bgcolor: 'rgba(206, 171, 177, 0.18)',
-                    color: timerFontColor,
-                    borderColor: pomodoroAccent,
-                    borderRadius: '9999px',
-                    px: 3,
-                    py: 1,
-                    fontSize: '0.9rem',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    '& .MuiButton-startIcon': { margin: 0 },
-                    '&:hover': {
-                      bgcolor: pomodoroAccent,
-                      color: '#1f2937',
-                    },
-                  }}
-                  startIcon={<IconClock size={18} />}
+                  onClick={() => setShowCustomizationSidebar(true)}
+                  className="!border-none !bg-transparent !min-w-[0px]"
+                  sx={{ color: timerFontColor }}
                 >
-                  Start Pomodoro
+                  <IconBrush size={24} />
                 </CustomButton>
               </CustomTooltip>
-            </div>
-          )}
-
-          <div className="mb-6 text-center" onClick={handleTimerClick}>
-            {isEditing ? (
-              <form
-                ref={editFormRef}
-                onSubmit={handleTimeSubmit}
-                className="text-center"
-                onClick={(e) => e.stopPropagation()} // prevent parent onClick
+              <CustomButton
+                onClick={toggleFullscreen}
+                className="!border-none !bg-transparent !min-w-[0px]"
+                sx={{ color: timerFontColor }}
               >
-                <input
-                  type="text"
-                  value={inputTime}
-                  onChange={handleInputChange}
-                  className="h-[100px] w-full appearance-none bg-transparent text-center text-[50px] font-bold focus:outline-none sm:text-[70px] md:text-[80px] xl:text-[100px]"
-                  style={{ color: timerFontColor }}
-                  placeholder="0:00:00"
-                  autoFocus
-                />
-                <CustomButton
-                  type="submit"
-                  className="text-sm sm:text-base font-medium"
-                  style={{ color: timerFontColor, marginTop: '12px' }}
+                {isFullscreen ? <IconArrowsMinimize size={24} /> : <IconArrowsMaximize size={24} />}
+              </CustomButton>
+            </div>
+            <div className="mb-4 text-center">
+              <h2 className="text-2xl font-bold">{headerText}</h2>
+              <p className="text-sm opacity-80" style={{ color: timerFontColor }}>
+                {selectedTopic ? `Topic: ${selectedTopic.name}` : 'No topic selected'}
+              </p>
+            </div>
+            {!hasStarted && (
+              <div className="mb-6 flex flex-col items-center gap-3 text-center">
+                <CustomTooltip
+                  content="Open Pomodoro to schedule study and break intervals."
+                  placement="bottom"
                 >
-                  Press Enter to Start
-                </CustomButton>
-              </form>
-            ) : (
-              <AnimatedTimerText
-                timeString={formatTime(remainingTime)}
-                className="text-[50px] font-bold sm:text-[70px] md:text-[80px] xl:text-[100px]"
-                style={{ color: timerFontColor }}
-              />
-            )}
-          </div>
-
-          <div className="flex flex-col items-center gap-4 z-[30]">
-            {!isBreak && !isPomodoro && (
-              <QuickAddButtons
-                times={quickAddTimes}
-                onAdd={handleAddTime}
-              />
-            )}
-            <div className="flex items-center justify-center gap-4">
-              <AnimatePresence>
-                {!isBreak && !isPomodoro && !isRunning && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    transition={{ duration: 0.2 }}
-                    className="flex flex-wrap justify-center gap-2"
+                  <CustomButton
+                    onClick={handlePomodoroClick}
+                    sx={{
+                      bgcolor: 'rgba(206, 171, 177, 0.18)',
+                      color: timerFontColor,
+                      borderColor: pomodoroAccent,
+                      borderRadius: '9999px',
+                      px: 3,
+                      py: 1,
+                      fontSize: '0.9rem',
+                      fontWeight: 600,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      '& .MuiButton-startIcon': { margin: 0 },
+                      '&:hover': {
+                        bgcolor: pomodoroAccent,
+                        color: '#1f2937',
+                      },
+                    }}
+                    startIcon={<IconClock size={18} />}
                   >
-                    <SessionSettingsButton
-                      icon={IconClock}
-                      showPanel={showPresets}
-                      onMouseEnter={() => setShowPresets(true)}
-                      onMouseLeave={() => setShowPresets(false)}
-                      panelContent={
-                        <PresetsPanel presets={presets} onSelect={handlePresetSelect} />
-                      }
-                      alignLeft
-                    />
-                    <NotificationComponent
-                      variant="inline"
-                      isVisible={showTopicReminder}
-                      onClose={() => setShowTopicReminder(false)}
-                      duration={5000}
-                      position="top"
-                      className="w-40"
-                    >
-                      <p>Try selecting a topic to study!</p>
-                      {topics.length === 0 && (
-                        <div className="mt-2 flex flex-col items-center">
-                          <UnderlineLink
-                            href="/topics"
-                            icon={IconArrowRight}
-                            text="Add topics"
-                            iconSize={16}
-                            tooltipText="Create topics here"
-                          />
-                          <span className="mt-1 text-xs" style={{ color: timerFontColor, opacity: 0.6 }}>Add some topics!</span>
-                        </div>
-                      )}
-                    </NotificationComponent>
-                    <SessionSettingsButton
-                      icon={IconBook}
-                      showPanel={showTopicSelector}
-                      onMouseEnter={() => setShowTopicSelector(true)}
-                      onMouseLeave={() => setShowTopicSelector(false)}
-                      panelContent={
-                        <TopicPanel topics={topics} loading={topicsLoading} onSelect={handleTopicSelect} />
-                      }
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-              <SessionToolsMenu
-                onPomodoroClick={handlePomodoroClick}
-                onOpenNotes={() => setShowNotesSidebar(true)}
-                onOpenTodos={() => setShowTodoSidebar(true)}
-                disablePomodoro={hasStarted || isRunning}
-              />
+                    Start Pomodoro
+                  </CustomButton>
+                </CustomTooltip>
+              </div>
+            )}
+
+            <div className="mb-5 text-center" onClick={handleTimerClick}>
+              {isEditing ? (
+                <form
+                  ref={editFormRef}
+                  onSubmit={handleTimeSubmit}
+                  className="text-center"
+                  onClick={(e) => e.stopPropagation()} // prevent parent onClick
+                >
+                  <input
+                    type="text"
+                    value={inputTime}
+                    onChange={handleInputChange}
+                    className="h-[100px] w-full appearance-none bg-transparent text-center text-[50px] font-bold focus:outline-none sm:text-[70px] md:text-[80px] xl:text-[100px]"
+                    style={{ color: timerFontColor }}
+                    placeholder="0:00:00"
+                    autoFocus
+                  />
+                  <CustomButton
+                    type="submit"
+                    className="text-sm sm:text-base font-medium"
+                    style={{ color: timerFontColor, marginTop: '12px' }}
+                  >
+                    Press Enter to Start
+                  </CustomButton>
+                </form>
+              ) : (
+                <AnimatedTimerText
+                  timeString={displayTimeString}
+                  className="text-[50px] font-bold sm:text-[70px] md:text-[80px] xl:text-[100px]"
+                  style={{ color: timerFontColor }}
+                />
+              )}
+              {statusInfo && (
+                <div className="mt-3">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white/80">
+                    <span>{statusInfo.label}</span>
+                    {statusInfo.value && statusInfo.value !== '0:00:00' && (
+                      <span className="font-mono normal-case text-white/90">{statusInfo.value}</span>
+                    )}
+                  </span>
+                </div>
+              )}
             </div>
 
-            <div className="relative mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-4">
-              {!isBreak && !isPomodoro && (
+            <div className="flex flex-col items-center gap-3 z-[30]">
+              {!isBreak && !isPomodoro && !isPausedBreak && (
+                <QuickAddButtons
+                  times={quickAddTimes}
+                  onAdd={handleAddTime}
+                />
+              )}
+              <div className="flex items-center justify-center gap-3">
+                <AnimatePresence>
+                  {!isBreak && !isPomodoro && !isRunning && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 10 }}
+                      transition={{ duration: 0.2 }}
+                      className="flex flex-wrap justify-center gap-2"
+                    >
+                      <SessionSettingsButton
+                        icon={IconClock}
+                        showPanel={showPresets}
+                        onMouseEnter={() => setShowPresets(true)}
+                        onMouseLeave={() => setShowPresets(false)}
+                        panelContent={
+                          <PresetsPanel presets={presets} onSelect={handlePresetSelect} />
+                        }
+                        alignLeft
+                      />
+                      <NotificationComponent
+                        variant="inline"
+                        isVisible={showTopicReminder}
+                        onClose={() => setShowTopicReminder(false)}
+                        duration={5000}
+                        position="top"
+                        className="w-40"
+                      >
+                        <p>Try selecting a topic to study!</p>
+                        {topics.length === 0 && (
+                          <div className="mt-2 flex flex-col items-center">
+                            <UnderlineLink
+                              href="/topics"
+                              icon={IconArrowRight}
+                              text="Add topics"
+                              iconSize={16}
+                              tooltipText="Create topics here"
+                            />
+                            <span className="mt-1 text-xs" style={{ color: timerFontColor, opacity: 0.6 }}>Add some topics!</span>
+                          </div>
+                        )}
+                      </NotificationComponent>
+                      <SessionSettingsButton
+                        icon={IconBook}
+                        showPanel={showTopicSelector}
+                        onMouseEnter={() => setShowTopicSelector(true)}
+                        onMouseLeave={() => setShowTopicSelector(false)}
+                        panelContent={
+                          <TopicPanel topics={topics} loading={topicsLoading} onSelect={handleTopicSelect} />
+                        }
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+                <SessionToolsMenu
+                  onPomodoroClick={handlePomodoroClick}
+                  onOpenNotes={() => setShowNotesSidebar(true)}
+                  onOpenTodos={() => setShowTodoSidebar(true)}
+                  disablePomodoro={hasStarted || isRunning}
+                />
+              </div>
+
+              <div className="relative mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-3">
                 <div>
                   {!isRunning ? (
                     <IconButton
@@ -731,109 +910,117 @@ const Timer: React.FC<TimerProps> = ({
                     </IconButton>
                   )}
                 </div>
-              )}
-              <AnimatePresence>
-                {isRunning && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <CustomTooltip
-                      content="Study Timers: Take a 5-minute break to refresh your mind"
-                      arrow
-                      placement="top"
-                      sx={{
-                        '& .MuiTooltip-tooltip': {
-                          backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                          color: 'white',
-                          fontSize: '0.875rem',
-                          padding: '8px 12px',
-                          borderRadius: '4px',
-                          border: '1px solid rgba(255, 255, 255, 0.1)',
-                        },
-                        '& .MuiTooltip-arrow': {
-                          color: 'rgba(0, 0, 0, 0.8)',
-                        },
-                      }}
+                {isPomodoro && isRunning && (
+                  <AnimatePresence>
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.2 }}
+                      className="flex h-12 w-12 items-center justify-center"
                     >
-                      <button
-                        onClick={handleBreakToggle}
-                        className={`w-12 h-12 rounded-full transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center ${isBreak
-                          ? 'bg-gradient-to-r from-[#4A90E2] to-[#9B51E0]'
-                          : 'bg-black hover:bg-black'
-                          }`}
+                      <CustomTooltip
+                        content="Study Timers: Take a 5-minute break to refresh your mind"
+                        arrow
+                        placement="top"
+                        sx={{
+                          '& .MuiTooltip-tooltip': {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            color: 'white',
+                            fontSize: '0.875rem',
+                            padding: '8px 12px',
+                            borderRadius: '4px',
+                            border: '1px solid rgba(255, 255, 255, 0.1)',
+                          },
+                          '& .MuiTooltip-arrow': {
+                            color: 'rgba(0, 0, 0, 0.8)',
+                          },
+                        }}
                       >
-                        <IconMoon size={24} style={{ color: timerFontColor }} />
-                      </button>
-                    </CustomTooltip>
-                  </motion.div>
+                        <button
+                          onClick={handleBreakToggle}
+                          className={`w-12 h-12 rounded-full transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center ${isBreak
+                            ? 'bg-gradient-to-r from-[#4A90E2] to-[#9B51E0]'
+                            : 'bg-black hover:bg-black'
+                            }`}
+                        >
+                          <IconMoon size={24} style={{ color: timerFontColor }} />
+                        </button>
+                      </CustomTooltip>
+                    </motion.div>
+                  </AnimatePresence>
                 )}
-              </AnimatePresence>
 
-              <IconButton
-                onClick={handleExit}
-                sx={{
-                  width: 48,
-                  height: 48,
-                  bgcolor: '#F44336',
-                  color: timerFontColor,
-                  transition: 'background-color 0.3s, transform 0.3s',
-                  '&:hover': { scale: 1.05, bgcolor: '#F44336' },
-                }}
-              >
-                <IconX size={24} />
-              </IconButton>
+                <IconButton
+                  onClick={handleExit}
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    bgcolor: '#F44336',
+                    color: timerFontColor,
+                    transition: 'background-color 0.3s, transform 0.3s',
+                    '&:hover': { scale: 1.05, bgcolor: '#F44336' },
+                  }}
+                >
+                  <IconX size={24} />
+                </IconButton>
+              </div>
             </div>
           </div>
         </div>
+
+
+        {/* Pomodoro Settings Sidebar */}
+        <PomodoroSettings
+          isOpen={showPomodoroSettings}
+          onClose={() => setShowPomodoroSettings(false)}
+          settings={pomodoroSettings}
+          onSettingsChange={handlePomodoroSettingsChange}
+          onStart={handleStartPomodoro}
+        />
+
+        <SessionSummary
+          isVisible={showSummary}
+          onClose={handleSummaryClose}
+          onStartNewSession={handleStartNewSessionFromSummary}
+          sessionStats={sessionStats}
+          topic={completedTopic}
+          sessionId={lastSessionId}
+          initialNotes={sessionNotesState}
+          onNotesSave={handleNotesSaveLocal}
+          isFinalizing={isFinalizing}
+        />
+
+        <SessionNotesSidebar
+          isOpen={showNotesSidebar}
+          onClose={() => setShowNotesSidebar(false)}
+          initialNotes={sessionNotesState}
+          onSave={handleNotesSaveLocal}
+        />
+
+        <SessionTodoSidebar
+          isOpen={showTodoSidebar}
+          onClose={() => setShowTodoSidebar(false)}
+          initialTodos={sessionTodosState}
+          onChange={handleTodosChangeLocal}
+        />
+
+        <TimerCustomizationSidebar
+          isOpen={showCustomizationSidebar}
+          onClose={() => setShowCustomizationSidebar(false)}
+        />
       </div>
-
-
-      {/* Pomodoro Settings Sidebar */}
-      <PomodoroSettings
-        isOpen={showPomodoroSettings}
-        onClose={() => setShowPomodoroSettings(false)}
-        settings={pomodoroSettings}
-        onSettingsChange={handlePomodoroSettingsChange}
-        onStart={handleStartPomodoro}
-      />
-
-      <SessionSummary
-        isVisible={showSummary}
-        onClose={() => {
-          setShowSummary(false);
-          setCompletedTopic(null);
-          setLastSessionId(null);
-          handleNotesSaveLocal('');
-          clearFinalizedSession();
-        }}
-        topic={completedTopic}
-        sessionId={lastSessionId}
-        initialNotes={sessionNotesState}
-        onNotesSave={handleNotesSaveLocal}
-      />
-
-      <SessionNotesSidebar
-        isOpen={showNotesSidebar}
-        onClose={() => setShowNotesSidebar(false)}
-        initialNotes={sessionNotesState}
-        onSave={handleNotesSaveLocal}
-      />
-
-      <SessionTodoSidebar
-        isOpen={showTodoSidebar}
-        onClose={() => setShowTodoSidebar(false)}
-        initialTodos={sessionTodosState}
-        onChange={handleTodosChangeLocal}
-      />
-
-      <TimerCustomizationSidebar
-        isOpen={showCustomizationSidebar}
-        onClose={() => setShowCustomizationSidebar(false)}
-      />
-    </div>
+      {isFinalizing && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+          aria-label="Saving session overlay"
+        >
+          <div className="rounded-lg border border-white/10 bg-black/80 px-6 py-4 text-white">
+            Saving your session…
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 

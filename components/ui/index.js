@@ -8,3 +8,4 @@ export { default as CustomColorPicker } from './CustomColorPicker';
 export { default as LoadingIndicator } from './NyficLoadingIndicator';
 export { default as CustomToggle } from './CustomToggle';
 export { default as CtaButton } from '../CtaButton';
+export { default as CustomDateTimeField } from './CustomDateTimeField';

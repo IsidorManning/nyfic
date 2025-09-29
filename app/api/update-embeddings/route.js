@@ -35,7 +35,29 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Missing or invalid table/record' }, { status: 400 });
   }
 
-  // 3. Perform the embedding update or delete
+  // 3. Skip embedding work for non-Pro plans (allow deletes for cleanup)
+  let plan = 'free';
+  try {
+    const { data: subscription, error: planError } = await supabase
+      .from('subscriptions')
+      .select('plan')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (planError && planError.code !== 'PGRST116') {
+      console.error('[/api/update-embeddings] failed to fetch plan:', planError);
+    } else if (subscription?.plan) {
+      plan = subscription.plan;
+    }
+  } catch (planErr) {
+    console.error('[/api/update-embeddings] unexpected plan lookup error:', planErr);
+  }
+
+  if (plan !== 'pro' && action !== 'delete') {
+    console.log("skpigging embedding update: user plan isn't pro");
+    return NextResponse.json({ success: true, skipped: 'plan_not_pro' }, { status: 200 });
+  }
+
+  // 4. Perform the embedding update or delete
   try {
     // Ensure record.user_id matches the authenticated user
     await handleEmbeddingUpdate(

@@ -53,7 +53,7 @@ export const SessionEngineProvider: React.FC<{ children: React.ReactNode }> = ({
   const engine = useEngine(hydratedState ?? undefined);
   const { state } = engine;
 
-  const { elapsedStudySeconds, lastFinalizedSession, setLastFinalizedSession, finalizeWithOptions } = useMirrorSync(
+  const { elapsedStudySeconds, lastFinalizedSession, setLastFinalizedSession, finalizeWithOptions, isFinalizing } = useMirrorSync(
     mirror,
     state,
     engine,
@@ -73,6 +73,7 @@ export const SessionEngineProvider: React.FC<{ children: React.ReactNode }> = ({
     setLastFinalizedSession,
     elapsedStudySeconds,
     activeSessionId,
+    isFinalizing,
   });
 
   return <SessionEngineContext.Provider value={value}>{children}</SessionEngineContext.Provider>;

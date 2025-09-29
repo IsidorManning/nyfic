@@ -2,11 +2,25 @@ import React from 'react';
 import { Accordion, AccordionSummary, AccordionDetails, Typography } from '@mui/material';
 import { IconChevronDown } from '@tabler/icons-react';
 
+/**
+ * @typedef {Object} CustomAccordionProps
+ * @property {string} id
+ * @property {string} title
+ * @property {string=} subtitle
+ * @property {import('react').ComponentType<any>=} icon
+ * @property {string} expandedSection
+ * @property {(v: string) => void} setExpandedSection
+ * @property {import('react').ReactNode} children
+ */
+
+/**
+ * @param {CustomAccordionProps} props
+ */
 const CustomAccordion = ({
   id,
   title,
-  subtitle,
-  icon: Icon,
+  subtitle = undefined,
+  icon: Icon = undefined,
   expandedSection,
   setExpandedSection,
   children,
@@ -15,9 +29,6 @@ const CustomAccordion = ({
     expanded={expandedSection === id}
     onChange={(_, isExpanded) => {
       setExpandedSection(isExpanded ? id : '');
-      if (isExpanded) {
-        window.location.hash = id;
-      }
     }}
     sx={{
       backgroundColor: 'transparent',

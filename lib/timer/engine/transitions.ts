@@ -158,6 +158,18 @@ export const completePhase = (state: EngineState): EngineState => {
   }
 
   if (isBreakPhase(state.phase)) {
+    // Failsafe: if a Pomodoro set has completed the configured number of
+    // study sessions, end the loop by returning to idle regardless of
+    // which break phase we're in. This ensures we never continue
+    // indefinitely if a long break was skipped or settings changed mid-run.
+    if (state.mode === 'pomodoro') {
+      const settings = sanitizeSettings(state.settings);
+      const reachedSetEnd = settings.cycles > 0 && state.completedSessions >= settings.cycles;
+      if (reachedSetEnd && state.completedSessions % settings.cycles === 0) {
+        return applyPhase(state, 'idle', { remaining: 0, running: false, resumeRemaining: null });
+      }
+    }
+
     if (state.mode === 'custom') {
       const resume = state.resumeRemaining ?? 0;
       if (resume <= 0) {

@@ -3,8 +3,9 @@ import React, { useState, useMemo } from 'react';
 import { LoadingIndicator } from '@/components/ui';
 
 const TopicPanel = ({ topics, loading, onSelect }) => {
-  const [sortBy, setSortBy] = useState('name');
-  const [sortOrder, setSortOrder] = useState('asc');
+  // Default to most recent studied (descending)
+  const [sortBy, setSortBy] = useState('updated_at');
+  const [sortOrder, setSortOrder] = useState('desc');
 
   const sortedTopics = useMemo(() => {
     const sorted = [...topics];
