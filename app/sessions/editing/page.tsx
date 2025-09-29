@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/lib/AuthContext";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -8,7 +8,7 @@ import Notification from "@/components/Notification";
 import UpgradeNotice from "@/components/UpgradeNotice";
 import { getUserPlan } from "@/lib/utils/subscriptionUtils";
 
-export default function SessionsEditingPage() {
+function SessionsEditingPage() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -107,5 +107,13 @@ export default function SessionsEditingPage() {
         </div>
       </div>
     </ProtectedRoute>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-black pt-10 text-white">Loading…</div>}>
+      <SessionsEditingPage />
+    </Suspense>
   );
 }
