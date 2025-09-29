@@ -32,8 +32,6 @@ export default function SessionList({ onSelect, selectedId, onDeleted }: Props) 
   const pageSize = 20;
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const 
-  const 
 
   const computeDateRange = () => {
     const now = new Date();

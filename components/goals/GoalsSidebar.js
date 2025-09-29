@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { IconCalendar } from '@tabler/icons-react';
@@ -107,13 +107,7 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
     setFormData((prev) => ({ ...prev, [field]: iso }));
   };
 
-  useEffect(() => {
-    if (preselectedChallenge) {
-      handleChallengeSelect(preselectedChallenge);
-    }
-  }, [preselectedChallenge]);
-
-  const handleChallengeSelect = (challenge) => {
+  const handleChallengeSelect = useCallback((challenge) => {
     setSelectedChallenge(challenge);
     const today = new Date();
     let endDate = new Date(today);
@@ -145,7 +139,13 @@ const GoalsSidebar = ({ isOpen, onClose, onSave, editingGoal, preselectedChallen
       end_date: formatDateForInput(endDate.toISOString()),
       challenge_requirements: challenge.requirements
     }));
-  };
+  }, []);
+
+  useEffect(() => {
+    if (preselectedChallenge) {
+      handleChallengeSelect(preselectedChallenge);
+    }
+  }, [preselectedChallenge, handleChallengeSelect]);
 
   return (
     <SlideInSidebar

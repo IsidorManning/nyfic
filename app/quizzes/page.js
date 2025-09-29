@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Grid, Card, CardContent, CardActions, IconButton, Button, Typography } from '@mui/material';
 import { IconPlus, IconTrash, IconSparkles, IconBrandNotion } from '@tabler/icons-react';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -47,15 +47,15 @@ export default function QuizzesPage() {
   const [flashcardQuota, setFlashcardQuota] = useState(null);
   const router = useRouter();
 
-  const loadMaterials = async () => {
+  const loadMaterials = useCallback(async () => {
     if (!user) return;
     const { data } = await fetchMaterials(user.id);
     setMaterials(data || []);
-  };
+  }, [user]);
 
   useEffect(() => {
     loadMaterials();
-  }, [user]);
+  }, [loadMaterials]);
 
   useEffect(() => {
     const fetchQuota = async () => {

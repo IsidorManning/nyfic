@@ -686,7 +686,7 @@ const Timer: React.FC<TimerProps> = ({
       };
     }
     return null;
-  }, [isBreak, isFinalizing, isPausedBreak, isRunning, state.phase, state.remaining, elapsedStudySeconds, pauseElapsed, hasStarted, formatTime]);
+  }, [isBreak, isFinalizing, isPausedBreak, isRunning, state.phase, state.remaining, elapsedStudySeconds, pauseElapsed, hasStarted, formatTime, isPomodoro]);
 
   return (
     <>
