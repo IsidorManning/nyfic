@@ -13,6 +13,13 @@ function matches(pathname: string, route: string) {
 }
 
 export async function middleware(req: NextRequest) {
+  // Allow API routes and webhook endpoints to bypass auth middleware
+  if (req.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.next();
+  }
+  if (req.nextUrl.pathname === '/stripe-webhook') {
+    return NextResponse.next();
+  }
   if (req.nextUrl.pathname.startsWith('/_next/')) {
     return NextResponse.next();
   }

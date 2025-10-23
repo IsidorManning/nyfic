@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { createServerSupabase } from '@/lib/supabase/server';
+import { createAdminSupabase } from '@/lib/supabase/admin';
+
+// Ensure Node.js runtime (Stripe SDK requires Node, not Edge)
+export const runtime = 'nodejs';
 
 async function handleEvent(event, client) {
-  const supabase = client ?? await createServerSupabase();
+  const supabase = client;
   switch (event.type) {
     case 'invoice.paid': {
       const invoice = event.data.object;
@@ -66,7 +69,7 @@ export async function POST(req) {
   }
 
   try {
-    const supabase = await createServerSupabase();
+    const supabase = createAdminSupabase();
     await handleEvent(event, supabase);
     return NextResponse.json({ received: true });
   } catch (err) {
