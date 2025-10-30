@@ -12,9 +12,34 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://nyfic.com';
+
 export const metadata = {
-  title: "Nyfic",
-  description: "Track your study sessions and learning",
+  metadataBase: new URL(appUrl),
+  title: 'Nyfic - Simple study tracker that shows your progress',
+  description:
+    'Log sessions, organize topics, and hit weekly goals. Clear streaks and trends in one place.',
+  openGraph: {
+    title: 'Nyfic - Simple study tracker that shows your progress',
+    description:
+      'Log sessions, organize topics, and hit weekly goals. Clear streaks and trends in one place.',
+    images: [
+      {
+        url: '/landing/og.png',
+        width: 1200,
+        height: 630,
+        alt: 'Nyfic dashboard',
+      },
+    ],
+    siteName: 'Nyfic',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Nyfic - Simple study tracker that shows your progress',
+    description:
+      'Log sessions, organize topics, and hit weekly goals. Clear streaks and trends in one place.',
+    images: ['/landing/og.png'],
+  },
 };
 
 export default function RootLayout({ children }) {

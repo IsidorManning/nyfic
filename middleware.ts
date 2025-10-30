@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
 const PUBLIC = [
-  '/', '/login', '/signup', '/privacy', '/terms',
+  '/', '/login', '/signup', '/privacy', '/terms', '/pricing',
   '/forgot-password', '/reset-password', '/auth/confirm'
 ];
 
@@ -13,36 +13,35 @@ function matches(pathname: string, route: string) {
 }
 
 export async function middleware(req: NextRequest) {
-  // Allow API routes and webhook endpoints to bypass auth middleware
-  if (req.nextUrl.pathname.startsWith('/api/')) {
-    return NextResponse.next();
-  }
-  if (req.nextUrl.pathname === '/stripe-webhook') {
-    return NextResponse.next();
-  }
-  if (req.nextUrl.pathname.startsWith('/_next/')) {
-    return NextResponse.next();
-  }
+  // Bypass auth for API, webhook, and Next internals
+  if (req.nextUrl.pathname.startsWith('/api/')) return NextResponse.next();
+  if (req.nextUrl.pathname === '/stripe-webhook') return NextResponse.next();
+  if (req.nextUrl.pathname.startsWith('/_next/')) return NextResponse.next();
+
   const isPublic = PUBLIC.some((r) => matches(req.nextUrl.pathname, r));
-  let res = NextResponse.next();
+  const res = NextResponse.next();
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      cookieOptions: {
-        name: 'nyfic.auth',
-      },
+      // If you name your auth cookie, keep doing so:
+      cookieOptions: { name: 'nyfic.auth' },
+
+      // ✅ New API: getAll / setAll
       cookies: {
-        get: (name: string) => {
-          const cookie = req.cookies.get(name);
-          return cookie ? cookie.value : undefined;
+        getAll() {
+          // NextRequest.cookies.getAll(): { name: string; value: string }[]
+          return req.cookies.getAll().map(({ name, value }) => ({ name, value }));
         },
-        set: (name: string, value: string, options?: { [key: string]: any }) => {
-          res.cookies.set(name, value, options);
-        },
-        remove: (name: string, options?: { [key: string]: any }) => {
-          res.cookies.set(name, '', { ...options, maxAge: 0 });
+        setAll(cookies: { name: string; value: string; options?: Record<string, any> }[]) {
+          cookies.forEach(({ name, value, options }) => {
+            if (options) {
+              res.cookies.set({ name, value, ...options });
+            } else {
+              res.cookies.set(name, value);
+            }
+          });
         },
       },
     }

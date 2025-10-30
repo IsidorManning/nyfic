@@ -6,6 +6,25 @@ import { styled } from '@mui/material/styles';
 import { IconInfoCircle } from '@tabler/icons-react';
 import clsx from 'clsx';
 
+/** @typedef {import('react').ReactNode} ReactNode */
+/** @typedef {import('@mui/material').TooltipProps} MuiTooltipProps */
+/** @typedef {import('@mui/material').TooltipProps['placement']} TooltipPlacement */
+
+/**
+ * @typedef {object} CustomTooltipProps
+ * @property {ReactNode} [children]
+ * @property {ReactNode} [content]
+ * @property {ReactNode} [title]
+ * @property {boolean | ReactNode | React.ComponentType<{ size?: number; className?: string }>} [icon]
+ * @property {number} [iconSize]
+ * @property {string} [iconClassName]
+ * @property {string} [triggerClassName]
+ * @property {Record<string, unknown>} [triggerProps]
+ * @property {TooltipPlacement} [placement]
+ * @property {number} [enterTouchDelay]
+ * @property {number} [leaveTouchDelay]
+ */
+
 const StyledTooltip = styled(({ className, ...props }) => (
   <MuiTooltip
     {...props}
@@ -33,10 +52,13 @@ const StyledTooltip = styled(({ className, ...props }) => (
   },
 }));
 
+/**
+ * @param {(CustomTooltipProps & Omit<MuiTooltipProps, 'title'>)} props
+ */
 const CustomTooltip = ({
   children = null,
-  content = undefined,
-  title = undefined,
+  content,
+  title,
   icon = false,
   iconSize = 16,
   iconClassName = '',

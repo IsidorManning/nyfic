@@ -1,8 +1,14 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+type GenericSupabaseClient = SupabaseClient<any, any, any>;
 
 const supabase = createBrowserSupabase();
 // Retrieve the user's current subscription plan. Defaults to 'free'.
-export const getUserPlan = async (userId, client = supabase) => {
+export const getUserPlan = async (
+  userId: string | null | undefined,
+  client: GenericSupabaseClient = supabase
+): Promise<string> => {
   if (!userId) return 'free';
   const { data, error } = await client
     .from('subscriptions')
@@ -13,22 +19,29 @@ export const getUserPlan = async (userId, client = supabase) => {
     console.error('getUserPlan error:', error);
     return 'free';
   }
-  return data?.plan || 'free';
+  return (data?.plan as string | null) || 'free';
 };
 
 // Retrieve the user's preferred timezone. Defaults to UTC if unavailable.
-export const fetchUserTimezone = async (userId, client = supabase) => {
+export const fetchUserTimezone = async (
+  userId: string | null | undefined,
+  client: GenericSupabaseClient = supabase
+): Promise<string> => {
   if (!userId) return 'UTC';
   const { data } = await client
     .from('user_settings')
     .select('timezone')
     .eq('user_id', userId)
     .maybeSingle();
-  return data?.timezone || 'UTC';
+  return (data?.timezone as string | null) || 'UTC';
 };
 
 // Generic utility to count rows in a table for a given user.
-export const getTableCount = async (tableName, userId, client = supabase) => {
+export const getTableCount = async (
+  tableName: string,
+  userId: string | null | undefined,
+  client: GenericSupabaseClient = supabase
+): Promise<number> => {
   if (!userId) return 0;
   const { count } = await client
     .from(tableName)

@@ -7,7 +7,7 @@ import { SessionEngineProvider } from './timer/context/SessionEngineProvider';
 // If you know the props for Notification, replace `any` with that props type.
 type NotificationComponent = React.ComponentType<any>;
 
-const NotificationContext = createContext<NotificationComponent>(
+export const NotificationContext = createContext<NotificationComponent>(
   Notification as NotificationComponent
 );
 

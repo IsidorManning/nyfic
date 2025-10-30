@@ -1,180 +1,199 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CustomButton } from '@/components/ui';
+import YouTubeEmbed from '@/components/landing-page/YouTubeEmbed';
+import HowItWorksShowcase from '@/components/landing-page/HowItWorksShowcase';
+
+const SOCIAL_PROOF_ITEMS = [
+  {
+    emoji: '📆',
+    title: 'Consistency changes everything',
+    body: 'When you can see your effort, it’s easier to keep going. Momentum stops being a guess and becomes a habit.',
+  },
+  {
+    emoji: '🧭',
+    title: 'Your next focus is always clear.',
+    body: 'Topics and active goals stay linked so you always know what deserves attention.',
+  },
+  {
+    emoji: '📈',
+    title: 'See how every session stacks up.',
+    body: 'Notice trends early, celebrate milestones, and trust the path you’re carving.',
+  },
+];
+
+const FEATURE_HIGHLIGHTS = [
+  {
+    title: 'Sessions',
+    body: 'Kick off focus sprints with timers, notes, and streak boosts that keep you cheering yourself on.',
+    emoji: '⏱️',
+  },
+  {
+    title: 'Topics',
+    body: 'Drag every article, deck, and aha! into one tidy brain shelf so context never goes missing.',
+    emoji: '🗂️',
+  },
+  {
+    title: 'Goals',
+    body: 'Set goals that matter and track your progress toward them with clarity.',
+    emoji: '🎯',
+  },
+  {
+    title: 'Analytics',
+    body: 'See your focus glow-ups with charts. Make sense out of your study habits over time.',
+    emoji: '📊',
+  },
+  {
+    title: 'Mentor',
+    body: 'Reflect on your study journey with Nyfic’s AI mentor.',
+    emoji: '🧠',
+  },
+];
 
 export default function HomePage() {
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+      const total = scrollHeight - clientHeight;
+      const progress = total > 0 ? Math.min(100, (scrollTop / total) * 100) : 0;
+      setScrollProgress(progress);
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   return (
-    <div className="bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
-      {/* Hero */}
-      <section className="w-full min-h-screen flex justify-center items-center mb-20">
-        <div className="mx-auto max-w-5xl px-4 text-center space-y-6">
-          <h1 className="text-4xl font-bold sm:text-5xl">Stay consistent. Track your study growth.</h1>
-          <p className="text-lg text-[var(--color-text-secondary)]">
-            Built by and for students, Nyfic is the connected study tracker (sessions, topics, goals) that helps you stay consistent and see progress.
+    <div className="relative bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3px] bg-transparent">
+        <div
+          className="h-full rounded-r-full bg-pink/80 transition-all duration-200 ease-out"
+          style={{ width: `${scrollProgress}%` }}
+        />
+      </div>
+
+      <HowItWorksShowcase />
+
+      <section className="w-full bg-gradient-to-b from-pink/5 via-transparent to-transparent py-20 sm:py-28">
+        <div className="mx-auto max-w-3xl px-6 text-center">
+          <h2 className="text-3xl font-semibold text-white sm:text-4xl">Consistency changes everything.</h2>
+          <p className="mt-6 text-base text-white/70 sm:text-lg">
+            When you can see your effort, it&apos;s easier to keep going. Momentum stops being a guess and becomes a habit.
           </p>
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+          <p className="mt-3 text-base text-white/60 sm:text-lg">
+            Nyfic turns discipline into data, and data into insights.
+          </p>
+        </div>
+      </section>
+
+      <section className="w-full py-24 sm:py-28">
+        <div className="mx-auto max-w-5xl px-6">
+          <div className="mx-auto mb-12 max-w-3xl text-center text-white/70 sm:text-lg">
+            Learners across communities use Nyfic to stay accountable and motivated.
+          </div>
+          <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {SOCIAL_PROOF_ITEMS.map((item) => (
+              <li
+                key={item.title}
+                className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] p-6 shadow-[0_20px_50px_-25px_rgba(12,12,17,0.8)] transition-transform duration-300 hover:-translate-y-1"
+              >
+                <span className="absolute right-4 top-4 h-12 w-12 rounded-full bg-gradient-to-br from-pink/30 via-pink/10 to-transparent blur-[3px] opacity-70" />
+                <div className="mb-4 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.35em] text-pink/80">
+                  <span className="text-lg">{item.emoji}</span>
+                </div>
+                <h3 className="text-xl font-semibold text-white">{item.title}</h3>
+                <p className="mt-3 text-sm text-white/65 sm:text-base">{item.body}</p>
+                <div className="mt-6 h-8 w-full rounded-full bg-gradient-to-r from-pink/25 via-white/5 to-transparent" aria-hidden />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="intro" className="w-full py-24 sm:py-28">
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-8 px-6 text-center">
+          <div className="max-w-3xl">
+            <h2 className="text-3xl font-bold text-white sm:text-4xl">Meet the vision behind Nyfic</h2>
+            <p className="mt-4 text-base text-white/70 sm:text-lg">
+              In sixty seconds, solo founder Isidor Manning shares how Nyfic helps learners stay on track and build community around deep study.
+            </p>
+          </div>
+          <YouTubeEmbed id="-bOT9qLQND0" />
+        </div>
+      </section>
+
+      <section className="w-full py-24 sm:py-28">
+        <div className="mx-auto max-w-5xl px-6">
+          <h2 className="mb-12 text-center text-3xl font-bold text-white sm:text-4xl">What you can do</h2>
+          <ul className="grid list-none gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURE_HIGHLIGHTS.map((feature) => (
+              <li
+                key={feature.title}
+                className="group relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] p-6 text-white/80 shadow-[0_20px_50px_-25px_rgba(12,12,17,0.85)] transition-transform duration-300 ease-out hover:-translate-y-1 hover:border-pink/30"
+              >
+                <span className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-pink/40 blur-[48px] opacity-40 transition-opacity duration-300 group-hover:opacity-80" aria-hidden />
+                <div className="mb-4 flex items-center gap-4 text-left">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pink/20 text-3xl drop-shadow-[0_6px_18px_rgba(206,171,177,0.25)]">
+                    {feature.emoji}
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-semibold text-white sm:text-xl">{feature.title}</h3>
+                  </div>
+                </div>
+                <p className="text-sm text-white/70 sm:text-base">{feature.body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="relative w-full py-24 sm:py-28">
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-pink/15 via-transparent to-transparent" />
+        <div className="mx-auto flex max-w-4xl flex-col items-center gap-6 px-6 text-center">
+          <h2 className="text-3xl font-bold text-white sm:text-4xl">Get started free. Go Pro when you’re ready.</h2>
+          <p className="max-w-2xl text-base text-white/70 sm:text-lg">
+            Capture every deep-work sprint with Nyfic’s timer, topic, and insight tools today. Unlock Nyfic Pro when you
+            want to go unlimited, get AI mentoring and deeper analytics.
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row">
             <Link href="/signup">
               <CustomButton
                 sx={{
                   bgcolor: 'var(--color-pink)',
                   color: 'var(--color-black)',
                   borderColor: 'var(--color-pink)',
-                  transition: 'opacity 0.2s ease-in-out',
-                  '&:hover': { opacity: 0.9, bgcolor: 'var(--color-pink)' },
+                  px: 4,
+                  py: 1.75,
+                  fontSize: '1.05rem',
+                  fontWeight: 600,
+                  '&:hover': { opacity: 0.92, bgcolor: 'var(--color-pink)' },
                 }}
               >
                 Start free
               </CustomButton>
             </Link>
-            <Link href="/login">
+            <Link href="/pricing">
               <CustomButton
                 sx={{
                   bgcolor: 'transparent',
                   color: 'var(--color-pink)',
                   borderColor: 'var(--color-pink)',
-                  transition: 'opacity 0.2s ease-in-out',
+                  px: 4,
+                  py: 1.75,
+                  fontSize: '1.05rem',
+                  fontWeight: 600,
                   '&:hover': { opacity: 0.9, bgcolor: 'transparent' },
                 }}
               >
-                Log in
+                Explore Nyfic Pro
               </CustomButton>
             </Link>
           </div>
-        </div>
-      </section>
-
-      {/* Collect, Connect, Use */}
-      <section className="w-full py-24">
-        <div className="mx-auto max-w-5xl px-4 text-center space-y-6">
-          <h2 className="text-3xl font-bold">Build momentum with clear progress</h2>
-          <p className="text-[var(--color-text-secondary)]">
-            When your effort is visible, motivation grows. Nyfic keeps your study life in one place so showing up gets
-            easier.
-          </p>
-          <div className="grid gap-8 text-left sm:grid-cols-3">
-            <div className="space-y-2">
-              <h3 className="text-xl font-semibold">Collect</h3>
-              <p className="text-[var(--color-text-secondary)]">
-                Track focused sessions, log topics, and capture what you&apos;re learning without juggling multiple apps.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-xl font-semibold">Connect</h3>
-              <p className="text-[var(--color-text-secondary)]">
-                Link flashcards, quizzes, goals, and notes back to the topics they belong to so the story of your effort
-                stays connected.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-xl font-semibold">Use</h3>
-              <p className="text-[var(--color-text-secondary)]">
-                Turn your data into streaks, charts, reflections, and encouragement that keep you showing up.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Plan narrative */}
-      <section className="w-full py-24">
-        <div className="mx-auto max-w-5xl px-4 space-y-6 text-center">
-          <h2 className="text-3xl font-bold">Free to start. Pro when you want unlimited.</h2>
-          <p className="text-[var(--color-text-secondary)]">Start simple to build the habit. Upgrade to go unlimited and sustain it.</p>
-          <div className="grid gap-8 text-left sm:grid-cols-2">
-            <div className="rounded-xl border border-[var(--color-border)] p-6 space-y-4 bg-black/30">
-              <h3 className="text-2xl font-semibold">Free—Collect &amp; connect</h3>
-              <p className="text-[var(--color-text-secondary)]">
-                Perfect for building your study habit. Keep your sessions, topics, flashcards, and quizzes together so
-                progress is easy to see and celebrate.
-              </p>
-              <ul className="list-disc list-inside space-y-2 text-[var(--color-text-secondary)]">
-                <li>Track up to 3 sessions/day</li>
-                <li>Create up to 3 topics</li>
-                <li>View basic stats</li>
-              </ul>
-            </div>
-            <div className="rounded-xl border border-pink p-6 space-y-4 bg-pink/10">
-              <h3 className="text-2xl font-semibold text-pink">Pro—Sustain</h3>
-              <p className="text-[var(--color-text-secondary)]">Go unlimited and get tools that help you keep going.</p>
-              <ul className="list-disc list-inside space-y-2 text-[var(--color-text-secondary)]">
-                <li>Unlimited sessions &amp; topics</li>
-                <li>Detailed history, session editor, streak freeze, weekly reports</li>
-                <li className="text-[var(--color-text-secondary)]/80">Streak freeze lets you skip weekends + 1 weekday/week</li>
-                <li>Exclusive access to AI mentoring + more flashcards capabilities</li>
-                <li>Includes Founding Member badge</li>
-              </ul>
-              <p className="pt-2 font-semibold text-pink">$3.99/month<span className="text-[var(--color-text-secondary)]"> — first 20 users get Founder Early Status</span></p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section className="w-full py-24">
-        <div className="mx-auto max-w-5xl px-4">
-          <h2 className="mb-12 text-center text-3xl font-bold">Designed for consistent study</h2>
-          <ul className="grid gap-8 sm:grid-cols-2 md:grid-cols-3">
-            <li>
-              <h3 className="mb-2 font-semibold">Sessions</h3>
-              <p className="text-[var(--color-text-secondary)]">Build streaks, tag focus modes, and watch minutes turn into momentum.</p>
-            </li>
-            <li>
-              <h3 className="mb-2 font-semibold">Topics</h3>
-              <p className="text-[var(--color-text-secondary)]">Map everything you&apos;re studying so progress stays organized and searchable.</p>
-            </li>
-            <li>
-              <h3 className="mb-2 font-semibold">Goals</h3>
-              <p className="text-[var(--color-text-secondary)]">Plan weekly targets and measure how your effort compounds over time.</p>
-            </li>
-            <li>
-              <h3 className="mb-2 font-semibold">Flashcards</h3>
-              <p className="text-[var(--color-text-secondary)]">Generate cards from notes and track reviews to surface what needs work.</p>
-            </li>
-            <li>
-              <h3 className="mb-2 font-semibold">Analytics</h3>
-              <p className="text-[var(--color-text-secondary)]">Visualize study time, streaks, and trends—clear proof that you&apos;re improving.</p>
-            </li>
-            <li>
-              <h3 className="mb-2 font-semibold">Quizzes &amp; Mentor</h3>
-              <p className="text-[var(--color-text-secondary)]">Practice with auto-built quizzes and reflect with an AI mentor that knows your data.</p>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      {/* AI Mentor Spotlight */}
-      <section className="w-full py-24">
-        <div className="mx-auto max-w-5xl px-4 text-center">
-          <h2 className="mb-4 text-3xl font-bold">Stay consistent, feel supported</h2>
-          <p className="mx-auto max-w-3xl text-[var(--color-text-secondary)]">
-            The mentor isn&apos;t a random chatbot—it&apos;s powered by the sessions, topics, flashcards, and reflections you
-            already track. Upgrade to Nyfic Pro when you want guidance grounded in your own data, not generic advice.
-          </p>
-        </div>
-      </section>
-
-      {/* Final CTA */}
-      <section className="w-full py-24">
-        <div className="mx-auto max-w-5xl px-4 text-center">
-          <p className="text-sm font-bold text-pink uppercase tracking-[0.25em] text-[var(--color-text-secondary)]">Get started</p>
-          <p className="mb-8 text-2xl">Start free. Upgrade anytime to go unlimited and stay consistent.</p>
-          <Link href="/signup">
-            <CustomButton
-              sx={{
-                bgcolor: 'var(--color-pink)',
-                color: 'var(--color-black)',
-                borderColor: 'var(--color-pink)',
-                px: 4,
-                py: 2,
-                fontSize: '1.125rem',
-                transition: 'opacity 0.2s ease-in-out',
-                '&:hover': { opacity: 0.9, bgcolor: 'var(--color-pink)' },
-              }}
-            >
-              Start free
-            </CustomButton>
-          </Link>
         </div>
       </section>
     </div>

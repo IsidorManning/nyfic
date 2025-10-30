@@ -29,7 +29,7 @@ export type AuthContextValue = {
   signOut: () => Promise<void>;
 };
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -220,3 +220,5 @@ export const useAuth = (): AuthContextValue => {
   if (ctx === undefined) throw new Error("useAuth must be used within an AuthProvider");
   return ctx;
 };
+
+export type { AuthContextValue };

@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
-import useNotionAuth from '@/lib/hooks/quizzes/useNotionAuth';
+import useNotionAuth from '@/lib/hooks/useNotionAuth';
 import {
   Box,
   Paper,

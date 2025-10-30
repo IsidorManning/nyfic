@@ -8,7 +8,6 @@ import {
   IconMessage,
   IconTag,
   IconList,
-  IconListCheck,   // ✅ for Quizzes
   IconInfoCircle,
   IconCode,
   IconHeart
@@ -47,13 +46,6 @@ export const mainMenuItems: NavItem[] = [
     name: 'Topics', href: '/topics', icon: IconBook,
     tooltip: 'Topic Knowledge: Organize and track your study topics'
   },
-
-  // ✅ Materials → Quizzes + better icon
-  {
-    name: 'Quizzes', href: '/quizzes', icon: IconListCheck,
-    tooltip: 'Quizzes: Upload materials, generate flashcards, and practice mock exams', new: true
-  },
-
   {
     name: 'Goals', href: '/goals', icon: IconTarget,
     tooltip: 'Goals: Set and monitor your study goals'

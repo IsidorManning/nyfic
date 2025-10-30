@@ -28,13 +28,36 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
+/**
+ * @typedef {object} SessionTodo
+ * @property {string | number} id
+ * @property {string} text
+ * @property {boolean} completed
+ */
+
+/**
+ * @typedef {object} SessionTodoSidebarProps
+ * @property {boolean} isOpen
+ * @property {() => void} [onClose]
+ * @property {SessionTodo[]} [initialTodos]
+ * @property {(todos: SessionTodo[]) => void} [onChange]
+ */
+
+/**
+ * @param {SessionTodoSidebarProps} props
+ */
 const SessionTodoSidebar = ({ isOpen, onClose, initialTodos = [], onChange }) => {
   const [todos, setTodos] = useState(initialTodos);
   const [newTask, setNewTask] = useState('');
+  const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
     setTodos(initialTodos);
   }, [initialTodos]);
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   const handleAdd = () => {
     if (!newTask.trim()) return;
@@ -158,22 +181,70 @@ const SessionTodoSidebar = ({ isOpen, onClose, initialTodos = [], onChange }) =>
             Add
           </CustomButton>
         </div>
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext
-            items={todos.map((t) => t.id)}
-            strategy={verticalListSortingStrategy}
+        {isHydrated ? (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
           >
-            <List>
-              {todos.map((todo) => (
-                <SortableTask key={todo.id} todo={todo} />
-              ))}
-            </List>
-          </SortableContext>
-        </DndContext>
+            <SortableContext
+              items={todos.map((t) => t.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              <List>
+                {todos.map((todo) => (
+                  <SortableTask key={todo.id} todo={todo} />
+                ))}
+              </List>
+            </SortableContext>
+          </DndContext>
+        ) : (
+          <List>
+            {todos.map((todo) => (
+              <ListItem
+                key={todo.id}
+                sx={{
+                  bgcolor: 'rgba(206,171,177,0.1)',
+                  mb: 1,
+                  borderRadius: 1,
+                  p: 2,
+                  border: '1px solid',
+                  borderColor: 'text.pink',
+                }}
+                secondaryAction={
+                  <IconButton
+                    edge="end"
+                    onClick={() => removeTodo(todo.id)}
+                    sx={{ color: 'error.main' }}
+                  >
+                    <IconTrash />
+                  </IconButton>
+                }
+              >
+                <Checkbox
+                  edge="start"
+                  checked={todo.completed}
+                  onChange={() => toggleTodo(todo.id)}
+                  sx={{
+                    mr: 2,
+                    color: 'text.pink',
+                    '&.Mui-checked': { color: 'text.pink' },
+                  }}
+                />
+                <ListItemText
+                  primary={todo.text}
+                  sx={{ color: 'text.pink' }}
+                  primaryTypographyProps={{
+                    sx: {
+                      textDecoration: todo.completed ? 'line-through' : 'none',
+                      fontSize: '1.25rem',
+                    },
+                  }}
+                />
+              </ListItem>
+            ))}
+          </List>
+        )}
       </div>
     </SlideInSidebar>
   );

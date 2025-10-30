@@ -67,6 +67,9 @@ interface TimerProps {
   onNotesSave: (notes: string) => Promise<void> | void;
   sessionTodos: any[];
   onTodosChange: (todos: any[]) => Promise<void> | void;
+  enableCustomization?: boolean;
+  enableSidebars?: boolean;
+  enablePomodoro?: boolean;
 }
 
 const Timer: React.FC<TimerProps> = ({
@@ -76,6 +79,9 @@ const Timer: React.FC<TimerProps> = ({
   onNotesSave,
   sessionTodos,
   onTodosChange,
+  enableCustomization = true,
+  enableSidebars = true,
+  enablePomodoro = true,
 }) => {
   const { user } = useAuth() as any;
   const NotificationComponent = useNotificationComponent();
@@ -149,6 +155,14 @@ const Timer: React.FC<TimerProps> = ({
     longBreakDuration: 15,
     cycles: 4,
   });
+
+  const backgroundMedia = useMemo(() => {
+    if (!timerBackground) return null;
+    const { type, src } = timerBackground;
+    if (!type || !src) return null;
+    if (type !== 'image' && type !== 'video') return null;
+    return { type, src };
+  }, [timerBackground]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -392,9 +406,12 @@ const Timer: React.FC<TimerProps> = ({
       setIsEditing(false);
       return;
     }
-    const parts = inputTime.split(':').map(Number);
+    const parts = inputTime.split(':').map((value) => Number(value) || 0);
     while (parts.length < 3) parts.unshift(0);
-    let [hours, minutes, seconds] = parts;
+    const [initialHours = 0, initialMinutes = 0, initialSeconds = 0] = parts;
+    let hours = initialHours;
+    let minutes = initialMinutes;
+    let seconds = initialSeconds;
     if (seconds > 60) {
       minutes += Math.trunc(seconds / 60);
       seconds = ((seconds / 60) - Math.trunc(seconds / 60)) * 60;
@@ -473,6 +490,7 @@ const Timer: React.FC<TimerProps> = ({
   };
 
   const handlePomodoroClick = () => {
+    if (!enablePomodoro) return;
     if (hasStarted || isRunning) return;
     setShowPomodoroSettings(true);
   };
@@ -691,7 +709,9 @@ const Timer: React.FC<TimerProps> = ({
   return (
     <>
       <div className="relative flex h-screen w-full pb-20 flex-col items-center justify-center">
-        <TimerBackground type={timerBackground?.type} src={timerBackground?.src} />
+        {backgroundMedia ? (
+          <TimerBackground type={backgroundMedia.type} src={backgroundMedia.src} />
+        ) : null}
         <div className="w-full max-w-2xl px-6 z-[2] py-7">
           <div className="relative flex flex-col items-center rounded-3xl py-7 opacity-[1.0]">
             {timerBgEnabled && (
@@ -704,19 +724,21 @@ const Timer: React.FC<TimerProps> = ({
               />
             )}
             <div className="flex items-center z-[1]">
-              <CustomTooltip
-                content="Customize Your Study Sessions"
-                title="Customize Your Study Sessions"
-                placement="bottom"
-              >
-                <CustomButton
-                  onClick={() => setShowCustomizationSidebar(true)}
-                  className="!border-none !bg-transparent !min-w-[0px]"
-                  sx={{ color: timerFontColor }}
+              {enableCustomization && (
+                <CustomTooltip
+                  content="Customize Your Study Sessions"
+                  title="Customize Your Study Sessions"
+                  placement="bottom"
                 >
-                  <IconBrush size={24} />
-                </CustomButton>
-              </CustomTooltip>
+                  <CustomButton
+                    onClick={() => setShowCustomizationSidebar(true)}
+                    className="!border-none !bg-transparent !min-w-[0px]"
+                    sx={{ color: timerFontColor }}
+                  >
+                    <IconBrush size={24} />
+                  </CustomButton>
+                </CustomTooltip>
+              )}
               <CustomButton
                 onClick={toggleFullscreen}
                 className="!border-none !bg-transparent !min-w-[0px]"
@@ -731,7 +753,7 @@ const Timer: React.FC<TimerProps> = ({
                 {selectedTopic ? `Topic: ${selectedTopic.name}` : 'No topic selected'}
               </p>
             </div>
-            {!hasStarted && (
+            {enablePomodoro && !hasStarted && (
               <div className="mb-6 flex flex-col items-center gap-3 text-center">
                 <CustomTooltip
                   content="Open Pomodoro to schedule study and break intervals."
@@ -871,10 +893,10 @@ const Timer: React.FC<TimerProps> = ({
                   )}
                 </AnimatePresence>
                 <SessionToolsMenu
-                  onPomodoroClick={handlePomodoroClick}
-                  onOpenNotes={() => setShowNotesSidebar(true)}
-                  onOpenTodos={() => setShowTodoSidebar(true)}
-                  disablePomodoro={hasStarted || isRunning}
+                  onPomodoroClick={enablePomodoro ? handlePomodoroClick : undefined}
+                  onOpenNotes={enableSidebars ? () => setShowNotesSidebar(true) : undefined}
+                  onOpenTodos={enableSidebars ? () => setShowTodoSidebar(true) : undefined}
+                  disablePomodoro={!enablePomodoro || hasStarted || isRunning}
                 />
               </div>
 
@@ -971,13 +993,15 @@ const Timer: React.FC<TimerProps> = ({
 
 
         {/* Pomodoro Settings Sidebar */}
-        <PomodoroSettings
-          isOpen={showPomodoroSettings}
-          onClose={() => setShowPomodoroSettings(false)}
-          settings={pomodoroSettings}
-          onSettingsChange={handlePomodoroSettingsChange}
-          onStart={handleStartPomodoro}
-        />
+        {enablePomodoro && (
+          <PomodoroSettings
+            isOpen={showPomodoroSettings}
+            onClose={() => setShowPomodoroSettings(false)}
+            settings={pomodoroSettings}
+            onSettingsChange={handlePomodoroSettingsChange}
+            onStart={handleStartPomodoro}
+          />
+        )}
 
         <SessionSummary
           isVisible={showSummary}
@@ -991,24 +1015,30 @@ const Timer: React.FC<TimerProps> = ({
           isFinalizing={isFinalizing}
         />
 
-        <SessionNotesSidebar
-          isOpen={showNotesSidebar}
-          onClose={() => setShowNotesSidebar(false)}
-          initialNotes={sessionNotesState}
-          onSave={handleNotesSaveLocal}
-        />
+        {enableSidebars && (
+          <SessionNotesSidebar
+            isOpen={showNotesSidebar}
+            onClose={() => setShowNotesSidebar(false)}
+            initialNotes={sessionNotesState}
+            onSave={handleNotesSaveLocal}
+          />
+        )}
 
-        <SessionTodoSidebar
-          isOpen={showTodoSidebar}
-          onClose={() => setShowTodoSidebar(false)}
-          initialTodos={sessionTodosState}
-          onChange={handleTodosChangeLocal}
-        />
+        {enableSidebars && (
+          <SessionTodoSidebar
+            isOpen={showTodoSidebar}
+            onClose={() => setShowTodoSidebar(false)}
+            initialTodos={sessionTodosState}
+            onChange={handleTodosChangeLocal}
+          />
+        )}
 
-        <TimerCustomizationSidebar
-          isOpen={showCustomizationSidebar}
-          onClose={() => setShowCustomizationSidebar(false)}
-        />
+        {enableCustomization && (
+          <TimerCustomizationSidebar
+            isOpen={showCustomizationSidebar}
+            onClose={() => setShowCustomizationSidebar(false)}
+          />
+        )}
       </div>
       {isFinalizing && (
         <div

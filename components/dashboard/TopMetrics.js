@@ -6,11 +6,16 @@ import { toLocalDayKey } from "@/lib/utils/time";
 import { IconAward, IconBook, IconClock, IconTarget } from "@tabler/icons-react";
 import MetricCard from "./MetricCard";
 
-const TopMetrics = () => {
+const TopMetrics = ({ metrics: presetMetrics }) => {
   const { user } = useAuth();
-  const [metrics, setMetrics] = useState([]);
+  const [metrics, setMetrics] = useState(() => presetMetrics || []);
 
   useEffect(() => {
+    if (presetMetrics) {
+      setMetrics(presetMetrics);
+      return;
+    }
+
     const load = async () => {
       if (!user) return;
 
@@ -100,7 +105,7 @@ const TopMetrics = () => {
     };
 
     load();
-  }, [user]);
+  }, [user, presetMetrics]);
 
   if (!metrics.length) return null;
 

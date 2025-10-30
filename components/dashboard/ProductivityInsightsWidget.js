@@ -14,16 +14,48 @@ const dayNames = [
   "Saturday",
 ];
 
-const ProductivityInsights = ({ userId, currentDate }) => {
-  const [stats, setStats] = useState(null);
+/**
+ * @typedef {Object} ProductivityDemoStats
+ * @property {number[]} weekdayTotals
+ * @property {number[]} hourlyTotals
+ * @property {number} avgSessionHours
+ */
+
+/**
+ * @typedef {Object} ProductivityInsightsProps
+ * @property {string | null} [userId]
+ * @property {Date | string | null} [currentDate]
+ * @property {ProductivityDemoStats | null} [demoStats]
+ */
+
+/**
+ * @param {ProductivityInsightsProps} props
+ */
+const ProductivityInsights = ({ userId = null, currentDate = null, demoStats = null }) => {
+  const [stats, setStats] = useState(() => demoStats ?? null);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!demoStats) return;
+    setStats(demoStats);
+  }, [demoStats]);
+
+  useEffect(() => {
+    if (!userId || !currentDate) return;
+    let isMounted = true;
     const load = async () => {
-      const data = await fetchStudyStats(userId, currentDate);
-      setStats(data);
+      try {
+        const data = await fetchStudyStats(userId, currentDate);
+        if (!isMounted) return;
+        setStats(data);
+      } catch (error) {
+        if (!isMounted) return;
+        console.error("Failed to fetch productivity insights:", error);
+      }
     };
     load();
+    return () => {
+      isMounted = false;
+    };
   }, [userId, currentDate]);
 
   if (!stats) return null;

@@ -54,7 +54,7 @@ type TimerPreferencesContextValue = {
   resetTimerCustomization: () => Promise<void>;
 };
 
-const TimerPreferencesContext = createContext<TimerPreferencesContextValue | undefined>(undefined);
+export const TimerPreferencesContext = createContext<TimerPreferencesContextValue | undefined>(undefined);
 
 type TimerPreferencesProviderProps = {
   children: ReactNode;
@@ -248,3 +248,5 @@ export const useTimerPreferences = (): TimerPreferencesContextValue => {
 };
 
 export default useTimerPreferences;
+
+export type { TimerPreferencesContextValue };
