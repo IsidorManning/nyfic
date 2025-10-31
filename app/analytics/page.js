@@ -19,11 +19,6 @@ import { fetchStreakData } from '@/lib/utils/fetching/streakFetchers';
 import { fetchLearningPathData } from '@/lib/utils/processing';
 import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 import {
-  fetchFlashcardSets,
-  fetchFlashcards,
-  fetchQuizAttempts,
-} from '@/lib/utils/flashcardUtils';
-import {
   IconTarget,
   IconBrain,
   IconFlame,
@@ -49,8 +44,6 @@ import StreakAnalysis from '@/components/analytics/StreakAnalysis';
 import EfficiencyMetrics from '@/components/analytics/EfficiencyMetrics';
 import AddedTimeAnalytics from '@/components/analytics/AddedTimeAnalytics';
 import AIUsageAnalytics from '@/components/analytics/AIUsageAnalytics';
-import FlashcardOverview from '@/components/analytics/FlashcardOverview';
-import QuizAnalytics from '@/components/analytics/QuizAnalytics';
 import UpgradeNotice from '@/components/UpgradeNotice';
 import { LoadingIndicator } from '@/components/ui';
 import NewPing from '@/components/NewPing';
@@ -74,9 +67,6 @@ export default function AnalyticsPage() {
   const [monthlySessions, setMonthlySessions] = useState([]);
   const [expandedSection, setExpandedSection] = useState('time-analysis');
   const [aiUsage, setAIUsage] = useState(null);
-  const [flashcardSets, setFlashcardSets] = useState([]);
-  const [flashcards, setFlashcards] = useState([]);
-  const [quizAttempts, setQuizAttempts] = useState([]);
   const [plan, setPlan] = useState('free');
 
   // Add hash navigation handling
@@ -157,19 +147,6 @@ export default function AnalyticsPage() {
 
         const ai = await fetchAIUsage(uid);
         setAIUsage(ai);
-
-        const setsRes = await fetchFlashcardSets(uid);
-        const sets = setsRes.data || setsRes || [];
-        setFlashcardSets(sets);
-        const allCards = [];
-        for (const set of sets) {
-          const { data } = await fetchFlashcards(set.id);
-          if (Array.isArray(data)) allCards.push(...data);
-        }
-        setFlashcards(allCards);
-
-        const attemptsRes = await fetchQuizAttempts(uid);
-        setQuizAttempts(attemptsRes.data || attemptsRes || []);
       } catch (error) {
         console.error('Error loading analytics data:', error);
       } finally {
@@ -311,13 +288,13 @@ export default function AnalyticsPage() {
             </UpgradeNotice>
           </CustomAccordion>
 
-          {/* Flashcards & AI Section */}
+          {/* AI Section */}
           <div className='relative'>
             <NewPing />
             <CustomAccordion
-              id="ai-flashcards"
-              title="Flashcards & AI"
-              subtitle="Insights into flashcard usage and quiz performance"
+              id="ai"
+              title="AI"
+              subtitle="Insights into AI usage"
               icon={IconBrain}
               expandedSection={expandedSection}
               setExpandedSection={setExpandedSection}
@@ -325,10 +302,6 @@ export default function AnalyticsPage() {
 
               <UpgradeNotice mode="block" plan={plan} title="AI Usage Analytics">
                 <AIUsageAnalytics data={aiUsage} />
-              </UpgradeNotice>
-              <FlashcardOverview sets={flashcardSets} flashcards={flashcards} />
-              <UpgradeNotice mode="block" plan={plan} title="Quiz Analytics">
-                <QuizAnalytics attempts={quizAttempts} sets={flashcardSets} />
               </UpgradeNotice>
             </CustomAccordion>
           </div>

@@ -56,6 +56,7 @@ export type ActiveSessionRow = {
   pomodoro_settings?: PomodoroSettings | null;
   stored_study_time?: number | null;
   break_time?: number | null;
+  focus_time?: number | null;
   pause_count?: number | null;
   paused_seconds?: number | null;
   added_time?: number | null;

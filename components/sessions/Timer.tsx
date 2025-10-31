@@ -116,7 +116,6 @@ const Timer: React.FC<TimerProps> = ({
 
   const [isEditing, setIsEditing] = useState(false);
   const editFormRef = useRef<HTMLFormElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const playButtonRef = useRef<HTMLButtonElement | null>(null);
   const [inputTime, setInputTime] = useState('');
   const [rawInput, setRawInput] = useState('');
@@ -142,6 +141,9 @@ const Timer: React.FC<TimerProps> = ({
   const [lastSessionId, setLastSessionId] = useState<any>(null);
   const previousTopicRef = useRef<any>(null);
   const defaultTitleRef = useRef<string | null>(null);
+  const [storedFocusSeconds, setStoredFocusSeconds] = useState<number | null>(null);
+  const latestStudyElapsedRef = useRef<number>(0);
+  const previousPhaseRef = useRef(state.phase);
 
   const isRunning = isFinalizing ? false : state.running;
   const remainingTime = isFinalizing ? 0 : state.remaining;
@@ -619,6 +621,29 @@ const Timer: React.FC<TimerProps> = ({
     setHasStarted(false);
   }, [coerceSeconds, lastFinalizedSession]);
 
+  useEffect(() => {
+    if (state.phase === 'study') {
+      latestStudyElapsedRef.current = elapsedStudySeconds;
+    }
+  }, [elapsedStudySeconds, state.phase]);
+
+  useEffect(() => {
+    const previousPhase = previousPhaseRef.current;
+    const isCurrentBreak = state.phase === 'short_break' || state.phase === 'long_break';
+    const enteredBreak = isCurrentBreak && previousPhase === 'study';
+
+    if (enteredBreak) {
+      const focusValue = Math.max(0, latestStudyElapsedRef.current);
+      setStoredFocusSeconds(focusValue);
+    }
+
+    if (state.phase === 'study' || state.phase === 'idle') {
+      setStoredFocusSeconds(null);
+    }
+
+    previousPhaseRef.current = state.phase;
+  }, [state.phase]);
+
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen();
@@ -671,17 +696,16 @@ const Timer: React.FC<TimerProps> = ({
 
   const statusInfo = useMemo(() => {
     if (isFinalizing) return null;
+
+    const focusSnapshot =
+      storedFocusSeconds !== null
+        ? storedFocusSeconds
+        : Math.max(0, latestStudyElapsedRef.current || elapsedStudySeconds);
+
     if (isPausedBreak) {
       return {
-        label: 'Break',
-        value: pauseElapsed > 0 ? formatTime(Math.max(0, pauseElapsed)) : null,
-      };
-    }
-    if (isBreak && isRunning) {
-      const isPomodoroBreak = isPomodoro;
-      return {
-        label: isPomodoroBreak ? 'Break' : 'Break Mode',
-        value: isPomodoroBreak ? formatTime(Math.max(0, state.remaining)) : null,
+        label: 'Stored Focus',
+        value: formatTime(focusSnapshot),
       };
     }
     if (!isRunning && hasStarted && state.phase === 'study') {
@@ -696,15 +720,25 @@ const Timer: React.FC<TimerProps> = ({
         value: formatTime(Math.max(0, elapsedStudySeconds)),
       };
     }
-    if (isBreak && !isRunning) {
-      const isPomodoroBreak = isPomodoro;
+    if (isBreak) {
       return {
-        label: isPomodoroBreak ? 'Break' : 'Break Mode',
-        value: isPomodoroBreak ? formatTime(Math.max(0, state.remaining)) : null,
+        label: 'Stored Focus',
+        value: formatTime(focusSnapshot),
       };
     }
     return null;
-  }, [isBreak, isFinalizing, isPausedBreak, isRunning, state.phase, state.remaining, elapsedStudySeconds, pauseElapsed, hasStarted, formatTime, isPomodoro]);
+  }, [
+    elapsedStudySeconds,
+    formatTime,
+    hasStarted,
+    isBreak,
+    isFinalizing,
+    isPausedBreak,
+    isRunning,
+    pauseElapsed,
+    state.phase,
+    storedFocusSeconds,
+  ]);
 
   return (
     <>
@@ -823,7 +857,7 @@ const Timer: React.FC<TimerProps> = ({
                 <div className="mt-3">
                   <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white/80">
                     <span>{statusInfo.label}</span>
-                    {statusInfo.value && statusInfo.value !== '0:00:00' && (
+                    {statusInfo.value && (
                       <span className="font-mono normal-case text-white/90">{statusInfo.value}</span>
                     )}
                   </span>

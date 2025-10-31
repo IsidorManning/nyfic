@@ -7,7 +7,7 @@ import {
   IconSparkles,
   IconMessage,
   IconTag,
-  IconList,
+  IconEdit,
   IconInfoCircle,
   IconCode,
   IconHeart
@@ -28,7 +28,7 @@ export const sessionItems: NavItem[] = [
     tooltip: 'Start a new study session or continue your current one'
   },
   {
-    name: 'Session History', href: '/history', icon: IconList,
+    name: 'Session History', href: '/history', icon: IconEdit,
     tooltip: 'View your past study sessions'
   },
 ];

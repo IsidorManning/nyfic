@@ -48,6 +48,7 @@ export const SessionEngineProvider: React.FC<{ children: React.ReactNode }> = ({
     selectedTopic,
     setSelectedTopic,
     activeSessionId,
+    initialFocusSeconds,
   } = useMirrorHydration(supabase, user?.id ?? null);
 
   const engine = useEngine(hydratedState ?? undefined);
@@ -59,6 +60,7 @@ export const SessionEngineProvider: React.FC<{ children: React.ReactNode }> = ({
     engine,
     topicRef,
     setSelectedTopic,
+    initialFocusSeconds,
   );
 
   useHeartbeat(supabase, activeSessionId, state.running);

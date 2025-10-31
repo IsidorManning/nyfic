@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   IconClock,
@@ -7,9 +8,13 @@ import {
   IconListCheck,
   IconChevronDown,
   IconTools,
+  IconEdit,
+  IconChartBar,
 } from '@tabler/icons-react';
 import CustomTooltip from '@/components/CustomTooltip';
 import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
+import { useAuth } from '@/lib/AuthContext';
+import { useSessionEngine } from '@/lib/timer/context/SessionEngineProvider';
 
 const SessionToolsMenu = ({
   onPomodoroClick,
@@ -19,6 +24,11 @@ const SessionToolsMenu = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const { timerFontColor } = useTimerPreferences();
+  const { user } = useAuth() ?? {};
+  const { activeSessionId } = useSessionEngine();
+  const sessionEditorHref = activeSessionId
+    ? `/sessions/editing?select=${encodeURIComponent(activeSessionId)}`
+    : '/sessions/editing';
 
   const baseItems = [
     {
@@ -42,7 +52,24 @@ const SessionToolsMenu = ({
     },
   ];
 
-  const items = baseItems.filter((item) => !item.hidden);
+  const authenticatedItems = user
+    ? [
+        {
+          id: 'session-editor',
+          icon: IconEdit,
+          href: sessionEditorHref,
+          tooltip: 'Open session editor',
+        },
+        {
+          id: 'analytics',
+          icon: IconChartBar,
+          href: '/analytics',
+          tooltip: 'View analytics',
+        },
+      ]
+    : [];
+
+  const items = [...baseItems, ...authenticatedItems].filter((item) => !item.hidden);
 
   const containerVariants = {
     open: {
@@ -94,17 +121,26 @@ const SessionToolsMenu = ({
               return (
                 <CustomTooltip title={item.tooltip} key={item.id}>
                   <motion.div variants={itemVariants}>
-                    <button
-                      onClick={() => {
-                        if (typeof item.handler === 'function') {
-                          item.handler();
-                        }
-                      }}
-                      className="flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-white/10"
-                      aria-disabled={typeof item.handler !== 'function'}
-                    >
-                      <Icon size={20} />
-                    </button>
+                    {item.href ? (
+                      <Link
+                        href={item.href}
+                        className="flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-white/10"
+                      >
+                        <Icon size={20} />
+                      </Link>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          if (typeof item.handler === 'function') {
+                            item.handler();
+                          }
+                        }}
+                        className="flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-white/10"
+                        aria-disabled={typeof item.handler !== 'function'}
+                      >
+                        <Icon size={20} />
+                      </button>
+                    )}
                   </motion.div>
                 </CustomTooltip>
               );
