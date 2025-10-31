@@ -7,10 +7,10 @@ import { saveNotionCredentials, deleteNotionCredentials } from '@/lib/utils/noti
 type GenericSupabaseClient = SupabaseClient<any, any, any>;
 
 type WorkspaceMeta = {
-  id?: string | null;
-  name?: string | null;
-  bot_id?: string | null;
-  scope?: string | null;
+  id?: string | null | undefined;
+  name?: string | null | undefined;
+  bot_id?: string | null | undefined;
+  scope?: string | null | undefined;
 };
 
 type ConnectBody = {
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
   try {
     const notion = new Client({ auth: accessToken });
     if (!meta.id) {
-      const info = (await notion.users.me()) as any;
+      const info = (await notion.users.me({})) as any;
       meta = {
         id: info.bot?.workspace_id || info.workspace_id || null,
         name: info.bot?.workspace_name || info.workspace_name || null,

@@ -132,10 +132,10 @@ export async function POST(req: Request) {
     let cursor: string | undefined;
     const rows: NotionRow[] = [];
 
-    const filter = mapping.last_synced_at
+    const filterParams: Partial<QueryParams> = mapping.last_synced_at
       ? {
           filter: {
-            timestamp: 'last_edited_time',
+            timestamp: 'last_edited_time' as const,
             last_edited_time: { after: mapping.last_synced_at },
           },
         }
@@ -143,11 +143,12 @@ export async function POST(req: Request) {
     let maxEdited = mapping.last_synced_at ?? null;
 
     do {
-      const res = await queryWithBackoff(notion, {
+      const queryParams: QueryParams = {
         database_id,
-        start_cursor: cursor,
-        ...filter,
-      });
+        ...(cursor ? { start_cursor: cursor } : {}),
+        ...filterParams,
+      };
+      const res = await queryWithBackoff(notion, queryParams);
       rows.push(...(res.results as NotionRow[]));
       cursor = res.has_more ? res.next_cursor ?? undefined : undefined;
       for (const r of res.results as NotionRow[]) {

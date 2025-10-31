@@ -10,10 +10,10 @@ import { createBrowserSupabase } from '@/lib/supabase/browser';
 type GenericSupabaseClient = SupabaseClient<any, any, any>;
 
 type WorkspaceMeta = {
-  id?: string | null;
-  name?: string | null;
-  bot_id?: string | null;
-  scope?: string | null;
+  id?: string | null | undefined;
+  name?: string | null | undefined;
+  bot_id?: string | null | undefined;
+  scope?: string | null | undefined;
 };
 
 type NotionCredential = {

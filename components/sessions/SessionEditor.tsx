@@ -110,9 +110,11 @@ export default function SessionEditor({ sessionId, onSaved, onDeleted }: Props) 
   const parseDurationToMs = (value: string): number | null => {
     const mm = String(value).trim().match(/^\s*(\d+):(\d{1,2})(?::(\d{1,2}))?\s*$/);
     if (!mm) return null;
-    const h = parseInt(mm[1], 10);
-    const m = parseInt(mm[2], 10);
-    const s = mm[3] !== undefined ? parseInt(mm[3], 10) : 0;
+    const [, hours, minutes, seconds] = mm;
+    if (!hours || !minutes) return null;
+    const h = parseInt(hours, 10);
+    const m = parseInt(minutes, 10);
+    const s = seconds ? parseInt(seconds, 10) : 0;
     if (m > 59 || s > 59) return null;
     return (h * 3600 + m * 60 + s) * 1000;
   };
@@ -397,5 +399,6 @@ export default function SessionEditor({ sessionId, onSaved, onDeleted }: Props) 
     </div>
   );
 }
+
 
 

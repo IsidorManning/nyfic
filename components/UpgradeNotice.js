@@ -5,14 +5,28 @@ import Link from 'next/link';
 import { IconLock } from '@tabler/icons-react';
 import CtaButton from '@/components/CtaButton';
 
+/**
+ * @typedef {object} UpgradeNoticeProps
+ * @property {'inline' | 'block'} [mode]
+ * @property {string} [plan]
+ * @property {string | null} [title]
+ * @property {string | null} [message]
+ * @property {string | null} [buttonText]
+ * @property {string} [className]
+ * @property {import('react').ReactNode} [children]
+ */
+
+/**
+ * @param {UpgradeNoticeProps} props
+ */
 const UpgradeNotice = ({
   mode = 'inline',
   plan = 'free',
-  title = null,
+  title,
   message,
   buttonText,
   className = '',
-  children = null,
+  children,
 }) => {
   if (mode === 'block') {
     if (plan === 'pro') {
@@ -32,7 +46,7 @@ const UpgradeNotice = ({
             {blockMessage}
           </p>
         </div>
-        <CtaButton text={buttonText || 'Upgrade to Pro'} />
+        <CtaButton text={buttonText ?? 'Upgrade to Pro'} />
         <p className="text-xs text-white/60 mt-4">
           See{' '}
           <Link href="/pricing" className="text-pink underline">
@@ -50,7 +64,7 @@ const UpgradeNotice = ({
     <span className={`inline-flex items-center gap-2 flex-wrap ${className}`}>
       <span>{inlineMessage}</span>
       <CtaButton
-        text={buttonText || 'Upgrade'}
+        text={buttonText ?? 'Upgrade'}
         withBorder={false}
       />
     </span>

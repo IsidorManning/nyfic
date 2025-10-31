@@ -7,6 +7,10 @@ type GenericSupabaseClient = SupabaseClient<any, any, any>;
 
 type SubscriptionUpdate = Record<string, unknown>;
 
+type ExtendedSubscription = Stripe.Subscription & {
+  current_period_end?: number | null;
+};
+
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
 
 export async function POST(req: Request) {
@@ -29,14 +33,18 @@ export async function POST(req: Request) {
     });
     const subscriptionData = checkout.subscription;
 
-    if (!subscriptionData || typeof subscriptionData !== 'object' || !('status' in subscriptionData)) {
+    if (
+      !subscriptionData ||
+      typeof subscriptionData !== 'object' ||
+      !('status' in subscriptionData)
+    ) {
       return NextResponse.json(
         { error: 'Subscription not active' },
         { status: 400 }
       );
     }
 
-    const subscription = subscriptionData as Stripe.Subscription;
+    const subscription = subscriptionData as ExtendedSubscription;
     if (!['active', 'trialing'].includes(subscription.status)) {
       return NextResponse.json(
         { error: 'Subscription not active' },
@@ -51,9 +59,10 @@ export async function POST(req: Request) {
       status: subscription.status,
     };
 
-    if (subscription.current_period_end) {
+    const currentPeriodEnd = subscription.current_period_end;
+    if (typeof currentPeriodEnd === 'number') {
       update.current_period_end = new Date(
-        subscription.current_period_end * 1000
+        currentPeriodEnd * 1000
       ).toISOString();
     }
 
