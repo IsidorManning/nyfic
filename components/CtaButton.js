@@ -10,14 +10,14 @@ const CtaButton = ({
   iconPosition = 'left',
   text = 'Upgrade',
   href = '/pricing',
-  target,
-  rel,
+  target = undefined,
+  rel = undefined,
   className = '',
   textClassName = 'font-semibold',
   iconClassName = '',
   withBorder = true,
   gapClassName = 'gap-2',
-  sx,
+  sx = undefined,
   children,
   ...props
 }) => {

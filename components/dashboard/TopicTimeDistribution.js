@@ -24,14 +24,69 @@ const RANGE_OPTIONS = [
   { value: 'year', label: 'Last Year' },
 ];
 
-const TopicTimeDistribution = () => {
+const TopicTimeDistribution = ({
+  demoTopics,
+  demoData,
+  demoSeriesByTopicAndRange,
+  defaultRange = 'month',
+}) => {
   const { user } = useAuth();
-  const { topics } = useTopics(user);
-  const [selectedTopic, setSelectedTopic] = useState(() => topics[0]?.topic_id || '');
-  const [range, setRange] = useState('month');
-  const [data, setData] = useState([]);
+  const isDemo = Boolean(
+    demoTopics?.length ||
+    demoData?.length ||
+    (demoSeriesByTopicAndRange && Object.keys(demoSeriesByTopicAndRange).length),
+  );
+  const { topics: fetchedTopics } = useTopics(isDemo ? null : user);
+
+  const topics = demoTopics ?? fetchedTopics;
+  const [selectedTopic, setSelectedTopic] = useState('');
+  const [range, setRange] = useState(defaultRange);
+  const [data, setData] = useState(() => demoData || []);
+
+  const resolveTopicId = useCallback((topic) => {
+    if (!topic) return '';
+    return topic.topic_id ?? topic.id ?? '';
+  }, []);
+
+  useEffect(() => {
+    if (!topics.length) {
+      setSelectedTopic('');
+      return;
+    }
+    setSelectedTopic((prev) => {
+      if (prev) return prev;
+      return resolveTopicId(topics[0]) || '';
+    });
+  }, [topics, resolveTopicId]);
+
+  const resolveDemoSeries = useCallback(() => {
+    if (!isDemo) return false;
+    const currentTopicId =
+      selectedTopic || (topics.length ? resolveTopicId(topics[0]) : '');
+    let series = [];
+    if (demoSeriesByTopicAndRange && currentTopicId) {
+      const topicSeries = demoSeriesByTopicAndRange[currentTopicId] || {};
+      series =
+        topicSeries[range] ??
+        topicSeries.default ??
+        (demoSeriesByTopicAndRange.__all?.[range] ?? []);
+    } else if (demoData) {
+      series = demoData;
+    }
+    setData(series || []);
+    return true;
+  }, [
+    demoData,
+    demoSeriesByTopicAndRange,
+    isDemo,
+    resolveTopicId,
+    selectedTopic,
+    topics,
+    range,
+  ]);
 
   const fetchData = useCallback(async () => {
+    if (isDemo) return;
     if (!user || !selectedTopic || !topics.length) return;
     const now = new Date();
     const start = new Date(now);
@@ -85,18 +140,18 @@ const TopicTimeDistribution = () => {
       console.error('Error fetching topic study time', err);
       setData([]);
     }
-  }, [user, selectedTopic, range, topics.length]);
+  }, [user, selectedTopic, range, topics.length, isDemo]);
+
+  useEffect(() => {
+    if (resolveDemoSeries()) return;
+    fetchData();
+  }, [fetchData, resolveDemoSeries]);
 
   useEffect(() => {
     if (!user || !topics.length || selectedTopic) return;
     const randomTopic = topics[Math.floor(Math.random() * topics.length)];
-    setSelectedTopic(randomTopic.topic_id);
-  }, [user, topics, selectedTopic]);
-
-  useEffect(() => {
-    if (!topics.length) return;
-    fetchData();
-  }, [fetchData, topics.length]);
+    setSelectedTopic(resolveTopicId(randomTopic));
+  }, [user, topics, selectedTopic, resolveTopicId]);
 
   const formatHours = (v) => `${v.toFixed(2)}h`;
 
@@ -124,7 +179,10 @@ const TopicTimeDistribution = () => {
             label="Topic"
             value={selectedTopic}
             onChange={(e) => setSelectedTopic(e.target.value)}
-            options={topics.map((t) => ({ value: t.topic_id, label: t.name }))}
+            options={topics.map((t) => ({
+              value: t.topic_id ?? t.id,
+              label: t.name,
+            }))}
             sx={{ minWidth: 120 }}
           />
           <CustomDropdown

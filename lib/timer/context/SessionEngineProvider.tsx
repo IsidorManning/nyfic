@@ -35,7 +35,7 @@ import { useMirrorSync } from './hooks/useMirrorSync';
 import { useHeartbeat } from './hooks/useHeartbeat';
 import { useSessionControls, type SessionEngineContextValue } from './hooks/useSessionControls';
 
-const SessionEngineContext = createContext<SessionEngineContextValue | undefined>(undefined);
+export const SessionEngineContext = createContext<SessionEngineContextValue | undefined>(undefined);
 
 export const SessionEngineProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
@@ -48,6 +48,7 @@ export const SessionEngineProvider: React.FC<{ children: React.ReactNode }> = ({
     selectedTopic,
     setSelectedTopic,
     activeSessionId,
+    initialFocusSeconds,
   } = useMirrorHydration(supabase, user?.id ?? null);
 
   const engine = useEngine(hydratedState ?? undefined);
@@ -59,6 +60,7 @@ export const SessionEngineProvider: React.FC<{ children: React.ReactNode }> = ({
     engine,
     topicRef,
     setSelectedTopic,
+    initialFocusSeconds,
   );
 
   useHeartbeat(supabase, activeSessionId, state.running);

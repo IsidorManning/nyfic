@@ -4,24 +4,38 @@ import {
 } from '../constants';
 import { getUserPlan, fetchUserTimezone } from '../subscriptionUtils';
 import dayjs from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 
-const supabase = createBrowserSupabase();
+type GenericSupabaseClient = SupabaseClient<any, any, any>;
+type UserIdentifier = string | null | undefined;
+type MentorPlan = keyof typeof MENTOR_LIMITS;
+
+const DEFAULT_MENTOR_PLAN: MentorPlan = 'free';
+
+const isMentorPlan = (plan: string): plan is MentorPlan =>
+  Object.prototype.hasOwnProperty.call(MENTOR_LIMITS, plan);
+
+const resolveMentorPlan = (plan: string): MentorPlan =>
+  isMentorPlan(plan) ? plan : DEFAULT_MENTOR_PLAN;
+
+const supabase: GenericSupabaseClient = createBrowserSupabase();
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
 export const getRecentMentorMessageCount = async (
-  userId,
-  days,
-  client = supabase
-) => {
+  userId: UserIdentifier,
+  days: number,
+  client: GenericSupabaseClient = supabase
+): Promise<number> => {
   if (!userId) return 0;
   const tz = await fetchUserTimezone(userId, client);
   const now = dayjs().tz(tz);
-  let start;
+  let start: Dayjs;
   if (days === 1) {
     start = now.startOf('day');
   } else if (days >= 7) {
@@ -37,18 +51,22 @@ export const getRecentMentorMessageCount = async (
   return count || 0;
 };
 
-export const canSendMentorMessage = async (userId, client = supabase) => {
+export const canSendMentorMessage = async (
+  userId: UserIdentifier,
+  client: GenericSupabaseClient = supabase
+): Promise<boolean> => {
   const plan = await getUserPlan(userId, client);
-  const { days, limit } = MENTOR_LIMITS[plan] || MENTOR_LIMITS.free;
+  const planKey = resolveMentorPlan(plan);
+  const { days, limit } = MENTOR_LIMITS[planKey];
   if (!isFinite(limit)) return true;
   const count = await getRecentMentorMessageCount(userId, days, client);
   return count < limit;
 };
 
 export const getDailyMentorInsightCount = async (
-  userId,
-  client = supabase
-) => {
+  userId: UserIdentifier,
+  client: GenericSupabaseClient = supabase
+): Promise<number> => {
   if (!userId) return 0;
   const tz = await fetchUserTimezone(userId, client);
   const { data } = await client
@@ -63,43 +81,49 @@ export const getDailyMentorInsightCount = async (
   return data.insight_count || 0;
 };
 
-export const canUseMentorInsight = async (userId, client = supabase) => {
+export const canUseMentorInsight = async (
+  userId: UserIdentifier,
+  client: GenericSupabaseClient = supabase
+): Promise<boolean> => {
   const plan = await getUserPlan(userId, client);
-  const limit = MENTOR_INSIGHT_LIMITS[plan] ?? MENTOR_INSIGHT_LIMITS.free;
+  const planKey = resolveMentorPlan(plan);
+  const limit = MENTOR_INSIGHT_LIMITS[planKey];
   if (!isFinite(limit)) return true;
   const count = await getDailyMentorInsightCount(userId, client);
   return count < limit;
 };
 
 export const recordMentorMessage = async (
-  userId,
+  userId: UserIdentifier,
   message = '',
   response = '',
-  conversationId = null,
+  conversationId?: string | null,
   isNewConversation = false,
   isInsight = false,
-  client = supabase
-) => {
+  client: GenericSupabaseClient = supabase
+): Promise<void> => {
   if (!userId) return;
+
+  const normalizedConversationId = conversationId ?? null;
 
   await client.from('ai_messages').insert({
     user_id: userId,
     message,
     response,
-    conversation_id: conversationId,
+    conversation_id: normalizedConversationId,
   });
 
-  if (conversationId && !isNewConversation) {
+  if (normalizedConversationId && !isNewConversation) {
     const { data: conv } = await client
       .from('ai_conversations')
       .select('length')
-      .eq('id', conversationId)
+      .eq('id', normalizedConversationId)
       .maybeSingle();
     if (conv) {
       await client
         .from('ai_conversations')
         .update({ length: conv.length + 1 })
-        .eq('id', conversationId);
+        .eq('id', normalizedConversationId);
     }
   }
 
@@ -134,14 +158,21 @@ export const recordMentorMessage = async (
   }
 };
 
-export const recordMentorInsight = async (userId, client = supabase) => {
+export const recordMentorInsight = async (
+  userId: UserIdentifier,
+  client: GenericSupabaseClient = supabase
+): Promise<void> => {
   if (!userId) return;
   await client.from('mentor_insights').insert({ user_id: userId });
 };
 
-export const getMentorMessageUsage = async (userId, client = supabase) => {
+export const getMentorMessageUsage = async (
+  userId: UserIdentifier,
+  client: GenericSupabaseClient = supabase
+) => {
   const plan = await getUserPlan(userId, client);
-  const { days, limit } = MENTOR_LIMITS[plan] || MENTOR_LIMITS.free;
+  const planKey = resolveMentorPlan(plan);
+  const { days, limit } = MENTOR_LIMITS[planKey];
   let conversation_count = 0;
   let message_count = 0;
   if (userId) {
@@ -156,9 +187,13 @@ export const getMentorMessageUsage = async (userId, client = supabase) => {
   return { message_count, conversation_count, limit, days };
 };
 
-export const getMentorInsightUsage = async (userId, client = supabase) => {
+export const getMentorInsightUsage = async (
+  userId: UserIdentifier,
+  client: GenericSupabaseClient = supabase
+) => {
   const plan = await getUserPlan(userId, client);
-  const limit = MENTOR_INSIGHT_LIMITS[plan] ?? MENTOR_INSIGHT_LIMITS.free;
+  const planKey = resolveMentorPlan(plan);
+  const limit = MENTOR_INSIGHT_LIMITS[planKey];
   const insight_count = await getDailyMentorInsightCount(userId, client);
   return { insight_count, limit };
 };

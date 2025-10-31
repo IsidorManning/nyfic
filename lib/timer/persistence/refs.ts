@@ -35,6 +35,8 @@ export type MirrorRefs = {
   lastMirrorAt: number;     // ms timestamp of last mirror run
   accumulatedBreak: number; // whole seconds of break already persisted
   breakCarryoverMs: number; // sub-second remainder to carry across calls
+  accumulatedFocus: number; // whole seconds of focus already persisted
+  focusCarryoverMs: number; // sub-second remainder to carry across calls
   topic: SessionTopic | null;
 };
 
@@ -46,6 +48,8 @@ export const createRefs = (): MirrorRefs => ({
   lastMirrorAt: Date.now(),
   accumulatedBreak: 0,
   breakCarryoverMs: 0,
+  accumulatedFocus: 0,
+  focusCarryoverMs: 0,
   topic: null,
 });
 
@@ -54,6 +58,8 @@ export const resetRefs = (refs: MirrorRefs) => {
   refs.sessionStart = null;
   refs.accumulatedBreak = 0;
   refs.breakCarryoverMs = 0;
+  refs.accumulatedFocus = 0;
+  refs.focusCarryoverMs = 0;
   refs.lastWriteAt = 0;
   // Same reasoning as createRefs: avoid huge deltas
   refs.lastMirrorAt = Date.now();
@@ -114,6 +120,32 @@ export function updateBreakAccumulation(
 
     // Persist total break seconds so far
     updates.break_time = refs.accumulatedBreak;
+  }
+}
+
+export function updateFocusAccumulation(
+  refs: MirrorRefs,
+  previous: TimerState | null,
+  next: TimerState,
+  updates: Record<string, unknown>,
+) {
+  const now = Date.now();
+  const last = refs.lastMirrorAt || now;
+  const dtMs = Math.max(0, now - last);
+
+  const prevWasRunningStudy = !!previous && previous.phase === 'study' && previous.running === true;
+
+  if (!prevWasRunningStudy) {
+    refs.focusCarryoverMs = 0;
+    return;
+  }
+
+  refs.focusCarryoverMs += dtMs;
+  const whole = Math.floor(refs.focusCarryoverMs / 1000);
+  if (whole > 0) {
+    refs.accumulatedFocus += whole;
+    refs.focusCarryoverMs -= whole * 1000;
+    updates.focus_time = refs.accumulatedFocus;
   }
 }
 

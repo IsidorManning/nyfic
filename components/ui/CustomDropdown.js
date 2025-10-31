@@ -10,6 +10,23 @@ import {
 import { useTheme } from "@mui/material/styles";
 import { IconCheck } from "@tabler/icons-react";
 
+/**
+ * @typedef {{ value?: string | number; label?: string }} CustomDropdownOption
+ */
+
+/**
+ * @typedef {object} CustomDropdownProps
+ * @property {string} [label]
+ * @property {(CustomDropdownOption | string | number)[]} [options]
+ * @property {string | number} [value]
+ * @property {(event: any) => void} [onChange]
+ * @property {Record<string, unknown>} [sx]
+ * @property {boolean} [autoCompact]
+ */
+
+/**
+ * @param {CustomDropdownProps} props
+ */
 const CustomDropdown = ({
   label,
   options = [],

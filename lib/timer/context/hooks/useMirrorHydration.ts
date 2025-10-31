@@ -29,6 +29,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { TimerState } from '../../engine/types';
 import { createActiveSessionMirror, type ActiveSessionMirror } from '../../persistence/activeSessionMirror';
 import type { SessionTopic } from '../../persistence/types';
+import { computePersistedFocusSeconds } from '../utils/computePersistedFocusSeconds';
 
 export type MirrorHydrationState = {
   mirror: ActiveSessionMirror;
@@ -41,6 +42,7 @@ export type MirrorHydrationState = {
   setSelectedTopic: (topic: SessionTopic | null) => void;
   activeSessionId: string | null;
   setActiveSessionId: (id: string | null) => void;
+  initialFocusSeconds: number;
 };
 
 export const useMirrorHydration = (
@@ -52,6 +54,7 @@ export const useMirrorHydration = (
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [hydratedState, setHydratedState] = useState<Partial<TimerState> | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [initialFocusSeconds, setInitialFocusSeconds] = useState(0);
 
   const mirror = useMemo<ActiveSessionMirror>(() => {
     return createActiveSessionMirror(supabase, {
@@ -68,6 +71,7 @@ export const useMirrorHydration = (
   useEffect(() => {
     let cancelled = false;
     setHydrated(false);
+    setInitialFocusSeconds(0);
 
     const hydrate = async () => {
       if (!userId) {
@@ -76,13 +80,20 @@ export const useMirrorHydration = (
         topicRef.current = null;
         setSelectedTopic(null);
         setActiveSessionId(null);
+        setInitialFocusSeconds(0);
         return;
       }
 
       try {
         const result = await mirror.hydrate();
         if (cancelled) return;
-        setHydratedState(result ?? null);
+        if (!result) {
+          setHydratedState(null);
+          setInitialFocusSeconds(0);
+        } else {
+          setHydratedState(result.patch ?? null);
+          setInitialFocusSeconds(computePersistedFocusSeconds(result.row));
+        }
       } finally {
         if (!cancelled) setHydrated(true);
       }
@@ -106,5 +117,6 @@ export const useMirrorHydration = (
     setSelectedTopic,
     activeSessionId,
     setActiveSessionId,
+    initialFocusSeconds,
   };
 };

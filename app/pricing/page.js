@@ -37,12 +37,12 @@ export default function PricingPage() {
     'Detailed history',
     'Streak freeze (skip weekends + 1 weekday)',
     'Weekly reports',
-    'Exclusive access to AI mentoring + more flashcards capabilities',
+    'Exclusive access to AI mentoring',
     'Includes Founding Member badge',
   ];
 
   return (
-    <div className="min-h-screen bg-black text-white flex flex-col items-center py-12 px-4">
+    <div className="min-h-screen mt-10 bg-black text-white flex flex-col items-center py-12 px-4">
       <div className="w-full max-w-4xl text-center mb-12 space-y-4">
         <h1 className="text-3xl md:text-4xl font-bold">
           Choose your plan. Start free, upgrade when you’re ready to stay consistent.

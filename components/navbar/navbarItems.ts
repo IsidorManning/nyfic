@@ -7,8 +7,7 @@ import {
   IconSparkles,
   IconMessage,
   IconTag,
-  IconList,
-  IconListCheck,   // ✅ for Quizzes
+  IconEdit,
   IconInfoCircle,
   IconCode,
   IconHeart
@@ -29,7 +28,7 @@ export const sessionItems: NavItem[] = [
     tooltip: 'Start a new study session or continue your current one'
   },
   {
-    name: 'Session History', href: '/history', icon: IconList,
+    name: 'Session History', href: '/history', icon: IconEdit,
     tooltip: 'View your past study sessions'
   },
 ];
@@ -47,13 +46,6 @@ export const mainMenuItems: NavItem[] = [
     name: 'Topics', href: '/topics', icon: IconBook,
     tooltip: 'Topic Knowledge: Organize and track your study topics'
   },
-
-  // ✅ Materials → Quizzes + better icon
-  {
-    name: 'Quizzes', href: '/quizzes', icon: IconListCheck,
-    tooltip: 'Quizzes: Upload materials, generate flashcards, and practice mock exams', new: true
-  },
-
   {
     name: 'Goals', href: '/goals', icon: IconTarget,
     tooltip: 'Goals: Set and monitor your study goals'

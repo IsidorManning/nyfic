@@ -1,11 +1,35 @@
 "use client"
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import UnderlineLink from '@/components/UnderlineLink';
 import CustomTooltip from '../CustomTooltip';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 
 const supabase = createBrowserSupabase();
 
+/**
+ * @typedef {Object} TotalStudyFeatureVisibility
+ * @property {boolean} [currentSessionLink]
+ */
+
+/**
+ * @typedef {Object} TotalStudyTimeDisplayProps
+ * @property {number} totalSeconds
+ * @property {number} [todaySeconds]
+ * @property {number} currentSessionTime
+ * @property {boolean} isRunning
+ * @property {(seconds: number) => string} formatTime
+ * @property {boolean} isBreak
+ * @property {number} totalSessions
+ * @property {number} [initialCommunityTotal]
+ * @property {boolean} [disableCommunityFetch]
+ * @property {TotalStudyFeatureVisibility | null} [featureVisibility]
+ */
+
+const DEFAULT_FEATURE_VISIBILITY = {
+  currentSessionLink: true,
+};
+
+/** @type {import('react').FC<TotalStudyTimeDisplayProps>} */
 const TotalStudyTimeDisplay = ({
   totalSeconds,
   todaySeconds = 0,
@@ -14,9 +38,21 @@ const TotalStudyTimeDisplay = ({
   formatTime,
   isBreak,
   totalSessions,
+  initialCommunityTotal = 0,
+  disableCommunityFetch = false,
+  featureVisibility = null,
 }) => {
   const [elapsedTime, setElapsedTime] = useState(0);
-  const [communityTotal, setCommunityTotal] = useState(0);
+  const [communityTotal, setCommunityTotal] = useState(() => initialCommunityTotal);
+
+  const resolvedFeatures = useMemo(() => ({
+    ...DEFAULT_FEATURE_VISIBILITY,
+    ...(featureVisibility ?? {}),
+  }), [featureVisibility]);
+
+  useEffect(() => {
+    setCommunityTotal(initialCommunityTotal);
+  }, [initialCommunityTotal]);
 
   useEffect(() => {
     if (!isRunning || isBreak) {
@@ -32,6 +68,8 @@ const TotalStudyTimeDisplay = ({
   }, [isRunning, isBreak]);
 
   useEffect(() => {
+    if (disableCommunityFetch) return;
+
     const fetchCommunityTime = async () => {
       try {
         const { data, error } = await supabase.rpc('get_authenticated_community_time')
@@ -47,7 +85,7 @@ const TotalStudyTimeDisplay = ({
       }
     };
     fetchCommunityTime();
-  }, []);
+  }, [disableCommunityFetch]);
 
   const formatDurationDetailed = (seconds) => {
     const numericSeconds = Number(seconds);
@@ -149,7 +187,7 @@ const TotalStudyTimeDisplay = ({
             />
           </div>
         </div>
-        {isRunning && (
+        {isRunning && resolvedFeatures.currentSessionLink && (
           <UnderlineLink
             href="/sessions"
             className="self-start text-sm font-medium text-white transition-colors duration-200 hover:text-pink sm:self-end sm:text-base"

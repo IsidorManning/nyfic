@@ -34,9 +34,22 @@ import {
   StudySessionRow,
 } from './types';
 import { nowIso, sanitizeTopic, toNumber, phaseIsBreak, buildTopicPayload } from './utils';
-import { createRefs, mergeTopic, resetRefs, shouldWriteTime, updateBreakAccumulation, MirrorRefs } from './refs';
+import {
+  createRefs,
+  mergeTopic,
+  resetRefs,
+  shouldWriteTime,
+  updateBreakAccumulation,
+  updateFocusAccumulation,
+  MirrorRefs,
+} from './refs';
 import { toHydratedState, resolveTopicFromRow } from './hydrator';
 import { finalizeSession } from './finalize';
+
+type HydrationResult = {
+  patch: HydratedState;
+  row: ActiveSessionRow;
+};
 
 const ensureActiveSession = async (
   client: SupabaseClient,
@@ -50,6 +63,9 @@ const ensureActiveSession = async (
   const start = new Date();
   refs.sessionStart = start;
   refs.accumulatedBreak = 0;
+  refs.accumulatedFocus = 0;
+  refs.breakCarryoverMs = 0;
+  refs.focusCarryoverMs = 0;
   refs.lastMirrorAt = Date.now();
 
   const payload = {
@@ -66,6 +82,7 @@ const ensureActiveSession = async (
     pomodoro_settings: state.mode === 'pomodoro' ? state.settings : null,
     stored_study_time: null,
     break_time: 0,
+    focus_time: 0,
     pause_count: state.stats.pauseCount,
     paused_seconds: state.stats.pausedSeconds,
     added_time: state.stats.addedTime,
@@ -79,7 +96,36 @@ const ensureActiveSession = async (
     .maybeSingle<{ id: string }>();
 
   if (error) {
-    console.error('Failed to create active session:', error);
+    if (error.code === '23505' && options.userId) {
+      const { data: existing, error: fetchError } = await client
+        .from('active_sessions')
+        .select(
+          `id, start_time, break_time, focus_time, pause_count, paused_seconds, added_time,
+           topic_id, topic_name`,
+        )
+        .eq('user_id', options.userId)
+        .order('last_updated', { ascending: false })
+        .limit(1)
+        .maybeSingle<ActiveSessionRow>();
+
+      if (!fetchError && existing) {
+        refs.activeSessionId = String(existing.id);
+        refs.sessionStart = parseSupabaseTimestamp(existing.start_time);
+        refs.accumulatedBreak = Math.max(0, toNumber(existing.break_time, 0));
+        refs.accumulatedFocus = Math.max(0, toNumber(existing.focus_time, 0));
+        refs.breakCarryoverMs = 0;
+        refs.focusCarryoverMs = 0;
+        refs.lastMirrorAt = Date.now();
+        refs.topic = resolveTopicFromRow(existing);
+        options.onActiveSessionId?.(refs.activeSessionId);
+        options.onHydratedTopic?.(refs.topic);
+        return;
+      }
+
+      console.error('Failed to hydrate existing active session after duplicate:', fetchError);
+    } else {
+      console.error('Failed to create active session:', error);
+    }
     refs.sessionStart = null;
     return;
   }
@@ -97,7 +143,7 @@ export const createActiveSessionMirror = (client: SupabaseClient, options: Activ
     options.onActiveSessionId?.(id);
   };
 
-  const hydrate = async (): Promise<HydratedState | null> => {
+  const hydrate = async (): Promise<HydrationResult | null> => {
     if (!options.userId) {
       resetRefs(refs);
       options.onHydratedTopic?.(null);
@@ -108,7 +154,7 @@ export const createActiveSessionMirror = (client: SupabaseClient, options: Activ
       .from('active_sessions')
       .select(
         `id, start_time, current_time, initial_time, is_running, phase, is_break, mode, pomodoro_cycle,
-         pomodoro_settings, stored_study_time, break_time, pause_count, paused_seconds, added_time,
+         pomodoro_settings, stored_study_time, break_time, focus_time, pause_count, paused_seconds, added_time,
          topic_id, topic_name, last_updated`,
       )
       .eq('user_id', options.userId)
@@ -137,9 +183,15 @@ export const createActiveSessionMirror = (client: SupabaseClient, options: Activ
 
     refs.sessionStart = parseSupabaseTimestamp(data.start_time);
     refs.accumulatedBreak = Math.max(0, toNumber(data.break_time, 0));
+    refs.accumulatedFocus = Math.max(0, toNumber(data.focus_time, 0));
+    refs.breakCarryoverMs = 0;
+    refs.focusCarryoverMs = 0;
     refs.lastMirrorAt = Date.now();
 
-    return toHydratedState(data);
+    return {
+      patch: toHydratedState(data),
+      row: data,
+    };
   };
 
   const mirror = async (previous: TimerState | null, next: TimerState) => {
@@ -200,6 +252,7 @@ export const createActiveSessionMirror = (client: SupabaseClient, options: Activ
       updates.stored_study_time = null;
     }
 
+    updateFocusAccumulation(refs, previous, next, updates);
     updateBreakAccumulation(refs, previous, next, updates);
 
     if (shouldWriteTime(previous, next, refs)) {

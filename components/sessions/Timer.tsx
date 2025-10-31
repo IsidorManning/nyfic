@@ -67,6 +67,9 @@ interface TimerProps {
   onNotesSave: (notes: string) => Promise<void> | void;
   sessionTodos: any[];
   onTodosChange: (todos: any[]) => Promise<void> | void;
+  enableCustomization?: boolean;
+  enableSidebars?: boolean;
+  enablePomodoro?: boolean;
 }
 
 const Timer: React.FC<TimerProps> = ({
@@ -76,6 +79,9 @@ const Timer: React.FC<TimerProps> = ({
   onNotesSave,
   sessionTodos,
   onTodosChange,
+  enableCustomization = true,
+  enableSidebars = true,
+  enablePomodoro = true,
 }) => {
   const { user } = useAuth() as any;
   const NotificationComponent = useNotificationComponent();
@@ -110,7 +116,6 @@ const Timer: React.FC<TimerProps> = ({
 
   const [isEditing, setIsEditing] = useState(false);
   const editFormRef = useRef<HTMLFormElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const playButtonRef = useRef<HTMLButtonElement | null>(null);
   const [inputTime, setInputTime] = useState('');
   const [rawInput, setRawInput] = useState('');
@@ -136,6 +141,9 @@ const Timer: React.FC<TimerProps> = ({
   const [lastSessionId, setLastSessionId] = useState<any>(null);
   const previousTopicRef = useRef<any>(null);
   const defaultTitleRef = useRef<string | null>(null);
+  const [storedFocusSeconds, setStoredFocusSeconds] = useState<number | null>(null);
+  const latestStudyElapsedRef = useRef<number>(0);
+  const previousPhaseRef = useRef(state.phase);
 
   const isRunning = isFinalizing ? false : state.running;
   const remainingTime = isFinalizing ? 0 : state.remaining;
@@ -149,6 +157,14 @@ const Timer: React.FC<TimerProps> = ({
     longBreakDuration: 15,
     cycles: 4,
   });
+
+  const backgroundMedia = useMemo(() => {
+    if (!timerBackground) return null;
+    const { type, src } = timerBackground;
+    if (!type || !src) return null;
+    if (type !== 'image' && type !== 'video') return null;
+    return { type, src };
+  }, [timerBackground]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -392,9 +408,12 @@ const Timer: React.FC<TimerProps> = ({
       setIsEditing(false);
       return;
     }
-    const parts = inputTime.split(':').map(Number);
+    const parts = inputTime.split(':').map((value) => Number(value) || 0);
     while (parts.length < 3) parts.unshift(0);
-    let [hours, minutes, seconds] = parts;
+    const [initialHours = 0, initialMinutes = 0, initialSeconds = 0] = parts;
+    let hours = initialHours;
+    let minutes = initialMinutes;
+    let seconds = initialSeconds;
     if (seconds > 60) {
       minutes += Math.trunc(seconds / 60);
       seconds = ((seconds / 60) - Math.trunc(seconds / 60)) * 60;
@@ -473,6 +492,7 @@ const Timer: React.FC<TimerProps> = ({
   };
 
   const handlePomodoroClick = () => {
+    if (!enablePomodoro) return;
     if (hasStarted || isRunning) return;
     setShowPomodoroSettings(true);
   };
@@ -601,6 +621,29 @@ const Timer: React.FC<TimerProps> = ({
     setHasStarted(false);
   }, [coerceSeconds, lastFinalizedSession]);
 
+  useEffect(() => {
+    if (state.phase === 'study') {
+      latestStudyElapsedRef.current = elapsedStudySeconds;
+    }
+  }, [elapsedStudySeconds, state.phase]);
+
+  useEffect(() => {
+    const previousPhase = previousPhaseRef.current;
+    const isCurrentBreak = state.phase === 'short_break' || state.phase === 'long_break';
+    const enteredBreak = isCurrentBreak && previousPhase === 'study';
+
+    if (enteredBreak) {
+      const focusValue = Math.max(0, latestStudyElapsedRef.current);
+      setStoredFocusSeconds(focusValue);
+    }
+
+    if (state.phase === 'study' || state.phase === 'idle') {
+      setStoredFocusSeconds(null);
+    }
+
+    previousPhaseRef.current = state.phase;
+  }, [state.phase]);
+
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen();
@@ -653,17 +696,16 @@ const Timer: React.FC<TimerProps> = ({
 
   const statusInfo = useMemo(() => {
     if (isFinalizing) return null;
+
+    const focusSnapshot =
+      storedFocusSeconds !== null
+        ? storedFocusSeconds
+        : Math.max(0, latestStudyElapsedRef.current || elapsedStudySeconds);
+
     if (isPausedBreak) {
       return {
-        label: 'Break',
-        value: pauseElapsed > 0 ? formatTime(Math.max(0, pauseElapsed)) : null,
-      };
-    }
-    if (isBreak && isRunning) {
-      const isPomodoroBreak = isPomodoro;
-      return {
-        label: isPomodoroBreak ? 'Break' : 'Break Mode',
-        value: isPomodoroBreak ? formatTime(Math.max(0, state.remaining)) : null,
+        label: 'Stored Focus',
+        value: formatTime(focusSnapshot),
       };
     }
     if (!isRunning && hasStarted && state.phase === 'study') {
@@ -678,20 +720,32 @@ const Timer: React.FC<TimerProps> = ({
         value: formatTime(Math.max(0, elapsedStudySeconds)),
       };
     }
-    if (isBreak && !isRunning) {
-      const isPomodoroBreak = isPomodoro;
+    if (isBreak) {
       return {
-        label: isPomodoroBreak ? 'Break' : 'Break Mode',
-        value: isPomodoroBreak ? formatTime(Math.max(0, state.remaining)) : null,
+        label: 'Stored Focus',
+        value: formatTime(focusSnapshot),
       };
     }
     return null;
-  }, [isBreak, isFinalizing, isPausedBreak, isRunning, state.phase, state.remaining, elapsedStudySeconds, pauseElapsed, hasStarted, formatTime, isPomodoro]);
+  }, [
+    elapsedStudySeconds,
+    formatTime,
+    hasStarted,
+    isBreak,
+    isFinalizing,
+    isPausedBreak,
+    isRunning,
+    pauseElapsed,
+    state.phase,
+    storedFocusSeconds,
+  ]);
 
   return (
     <>
       <div className="relative flex h-screen w-full pb-20 flex-col items-center justify-center">
-        <TimerBackground type={timerBackground?.type} src={timerBackground?.src} />
+        {backgroundMedia ? (
+          <TimerBackground type={backgroundMedia.type} src={backgroundMedia.src} />
+        ) : null}
         <div className="w-full max-w-2xl px-6 z-[2] py-7">
           <div className="relative flex flex-col items-center rounded-3xl py-7 opacity-[1.0]">
             {timerBgEnabled && (
@@ -704,19 +758,21 @@ const Timer: React.FC<TimerProps> = ({
               />
             )}
             <div className="flex items-center z-[1]">
-              <CustomTooltip
-                content="Customize Your Study Sessions"
-                title="Customize Your Study Sessions"
-                placement="bottom"
-              >
-                <CustomButton
-                  onClick={() => setShowCustomizationSidebar(true)}
-                  className="!border-none !bg-transparent !min-w-[0px]"
-                  sx={{ color: timerFontColor }}
+              {enableCustomization && (
+                <CustomTooltip
+                  content="Customize Your Study Sessions"
+                  title="Customize Your Study Sessions"
+                  placement="bottom"
                 >
-                  <IconBrush size={24} />
-                </CustomButton>
-              </CustomTooltip>
+                  <CustomButton
+                    onClick={() => setShowCustomizationSidebar(true)}
+                    className="!border-none !bg-transparent !min-w-[0px]"
+                    sx={{ color: timerFontColor }}
+                  >
+                    <IconBrush size={24} />
+                  </CustomButton>
+                </CustomTooltip>
+              )}
               <CustomButton
                 onClick={toggleFullscreen}
                 className="!border-none !bg-transparent !min-w-[0px]"
@@ -731,7 +787,7 @@ const Timer: React.FC<TimerProps> = ({
                 {selectedTopic ? `Topic: ${selectedTopic.name}` : 'No topic selected'}
               </p>
             </div>
-            {!hasStarted && (
+            {enablePomodoro && !hasStarted && (
               <div className="mb-6 flex flex-col items-center gap-3 text-center">
                 <CustomTooltip
                   content="Open Pomodoro to schedule study and break intervals."
@@ -801,7 +857,7 @@ const Timer: React.FC<TimerProps> = ({
                 <div className="mt-3">
                   <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white/80">
                     <span>{statusInfo.label}</span>
-                    {statusInfo.value && statusInfo.value !== '0:00:00' && (
+                    {statusInfo.value && (
                       <span className="font-mono normal-case text-white/90">{statusInfo.value}</span>
                     )}
                   </span>
@@ -871,10 +927,10 @@ const Timer: React.FC<TimerProps> = ({
                   )}
                 </AnimatePresence>
                 <SessionToolsMenu
-                  onPomodoroClick={handlePomodoroClick}
-                  onOpenNotes={() => setShowNotesSidebar(true)}
-                  onOpenTodos={() => setShowTodoSidebar(true)}
-                  disablePomodoro={hasStarted || isRunning}
+                  onPomodoroClick={enablePomodoro ? handlePomodoroClick : undefined}
+                  onOpenNotes={enableSidebars ? () => setShowNotesSidebar(true) : undefined}
+                  onOpenTodos={enableSidebars ? () => setShowTodoSidebar(true) : undefined}
+                  disablePomodoro={!enablePomodoro || hasStarted || isRunning}
                 />
               </div>
 
@@ -971,13 +1027,15 @@ const Timer: React.FC<TimerProps> = ({
 
 
         {/* Pomodoro Settings Sidebar */}
-        <PomodoroSettings
-          isOpen={showPomodoroSettings}
-          onClose={() => setShowPomodoroSettings(false)}
-          settings={pomodoroSettings}
-          onSettingsChange={handlePomodoroSettingsChange}
-          onStart={handleStartPomodoro}
-        />
+        {enablePomodoro && (
+          <PomodoroSettings
+            isOpen={showPomodoroSettings}
+            onClose={() => setShowPomodoroSettings(false)}
+            settings={pomodoroSettings}
+            onSettingsChange={handlePomodoroSettingsChange}
+            onStart={handleStartPomodoro}
+          />
+        )}
 
         <SessionSummary
           isVisible={showSummary}
@@ -991,24 +1049,30 @@ const Timer: React.FC<TimerProps> = ({
           isFinalizing={isFinalizing}
         />
 
-        <SessionNotesSidebar
-          isOpen={showNotesSidebar}
-          onClose={() => setShowNotesSidebar(false)}
-          initialNotes={sessionNotesState}
-          onSave={handleNotesSaveLocal}
-        />
+        {enableSidebars && (
+          <SessionNotesSidebar
+            isOpen={showNotesSidebar}
+            onClose={() => setShowNotesSidebar(false)}
+            initialNotes={sessionNotesState}
+            onSave={handleNotesSaveLocal}
+          />
+        )}
 
-        <SessionTodoSidebar
-          isOpen={showTodoSidebar}
-          onClose={() => setShowTodoSidebar(false)}
-          initialTodos={sessionTodosState}
-          onChange={handleTodosChangeLocal}
-        />
+        {enableSidebars && (
+          <SessionTodoSidebar
+            isOpen={showTodoSidebar}
+            onClose={() => setShowTodoSidebar(false)}
+            initialTodos={sessionTodosState}
+            onChange={handleTodosChangeLocal}
+          />
+        )}
 
-        <TimerCustomizationSidebar
-          isOpen={showCustomizationSidebar}
-          onClose={() => setShowCustomizationSidebar(false)}
-        />
+        {enableCustomization && (
+          <TimerCustomizationSidebar
+            isOpen={showCustomizationSidebar}
+            onClose={() => setShowCustomizationSidebar(false)}
+          />
+        )}
       </div>
       {isFinalizing && (
         <div

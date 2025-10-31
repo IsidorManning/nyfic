@@ -40,21 +40,33 @@ export type MirrorSyncResult = {
   isFinalizing: boolean;
 };
 
+const normaliseFocus = (value: number | null | undefined) => Math.max(0, Math.floor(value ?? 0));
+
 export const useMirrorSync = (
   mirror: ActiveSessionMirror,
   state: TimerState,
   engine: EngineControls,
   topicRef: RefObject<SessionTopic | null>,
   setSelectedTopic: (topic: SessionTopic | null) => void,
+  initialFocusSeconds: number,
 ): MirrorSyncResult => {
   const [lastFinalizedSession, setLastFinalizedSession] = useState<StudySessionRow | null>(null);
-  const [elapsedStudySeconds, setElapsedStudySeconds] = useState(0);
+  const initialFocusRef = useRef(normaliseFocus(initialFocusSeconds));
+  const [elapsedStudySeconds, setElapsedStudySeconds] = useState(initialFocusRef.current);
 
   const previousStateRef = useRef<TimerState | null>(null);
   const autoFinalizeRef = useRef(false);
   const finishedSetRef = useRef(false);
   const finalizingRef = useRef(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
+
+  useEffect(() => {
+    const next = normaliseFocus(initialFocusSeconds);
+    if (initialFocusRef.current !== next) {
+      initialFocusRef.current = next;
+      setElapsedStudySeconds(next);
+    }
+  }, [initialFocusSeconds]);
 
   useEffect(() => {
     const previous = previousStateRef.current;
@@ -101,11 +113,15 @@ export const useMirrorSync = (
         if (delta > 0) setElapsedStudySeconds((v) => v + delta);
       }
       if (previous.phase === 'idle' && state.phase === 'study') {
-        setElapsedStudySeconds(0);
+        if (initialFocusRef.current === 0) {
+          setElapsedStudySeconds(0);
+          initialFocusRef.current = 0;
+        }
       }
     }
     if (state.phase === 'idle') {
       setElapsedStudySeconds(0);
+      initialFocusRef.current = 0;
     }
 
     previousStateRef.current = state;
@@ -132,6 +148,7 @@ export const useMirrorSync = (
       topicRef.current = null;
       setSelectedTopic(null);
       setElapsedStudySeconds(0);
+      initialFocusRef.current = 0;
       finalizingRef.current = false;
       setIsFinalizing(false);
     })();
@@ -152,6 +169,7 @@ export const useMirrorSync = (
       topicRef.current = null;
       setSelectedTopic(null);
       setElapsedStudySeconds(0);
+      initialFocusRef.current = 0;
       finalizingRef.current = false;
       setIsFinalizing(false);
       return result;

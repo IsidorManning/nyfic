@@ -65,7 +65,12 @@ const requestSessionEmbedding = async (
     if (plan !== 'pro') return;
 
     const { data: sess } = await client.auth.getSession();
-    await requestEmbeddingUpdate('study_sessions', row, 'upsert', sess?.session?.access_token);
+    const accessToken = sess?.session?.access_token ?? null;
+    if (!accessToken) {
+      console.warn('Skipping embedding update: missing access token');
+      return;
+    }
+    await requestEmbeddingUpdate('study_sessions', row, 'upsert', accessToken);
   } catch (err) {
     console.error('Embedding update failed:', err);
   }
@@ -112,7 +117,9 @@ export const finalizeSession = async (
   const pausedSeconds = Math.max(0, toNumber(active?.paused_seconds, next.stats.pausedSeconds));
   const pauseCount = Math.max(0, toNumber(active?.pause_count, next.stats.pauseCount));
   const addedTime = Math.max(0, toNumber(active?.added_time, next.stats.addedTime));
-  const actualStudyTime = Math.max(0, totalSeconds - breakSeconds - pausedSeconds);
+  const focusSeconds = Math.max(0, toNumber(active?.focus_time, refs.accumulatedFocus));
+  const computedStudyTime = Math.max(0, totalSeconds - breakSeconds - pausedSeconds);
+  const actualStudyTime = focusSeconds > 0 ? focusSeconds : computedStudyTime;
 
   const topic = resolveSessionTopic(options, refs);
   let topicId: string | null = null;
