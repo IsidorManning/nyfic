@@ -267,7 +267,7 @@ export const fetchStudyStats = async (
 
       daySet.add(dateKey);
       const weekStart = getWeekStart(startTime);
-      const weekKey = weekStart.toISOString().split('T')[0];
+      const weekKey = weekStart.toISOString().slice(0, 10);
       weekMap.set(weekKey, (weekMap.get(weekKey) || 0) + total);
 
       if (startTime >= startOfWeek && startTime <= now) {

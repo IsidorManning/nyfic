@@ -34,7 +34,7 @@ const toValidDate = (value: unknown): Date | null => {
   return new Date(time);
 };
 
-const toDateKey = (date: Date) => date.toISOString().split('T')[0];
+const toDateKey = (date: Date) => date.toISOString().slice(0, 10);
 
 const startOfDay = (date: Date) => new Date(toDateKey(date));
 
@@ -51,16 +51,28 @@ const computeTotals = (usageMap: Map<string, FreezeUsageCounts>): FreezeUsageCou
   return totals;
 };
 
+const hasStartTime = (session: SessionWithStartTime | unknown): session is SessionWithStartTime & {
+  start_time: string;
+} => {
+  if (!session || typeof session !== 'object') return false;
+  const candidate = session as SessionWithStartTime;
+  return typeof candidate.start_time === 'string' && candidate.start_time.length > 0;
+};
+
 export const processStreakData = async (userId: string, client = supabase) => {
   // Determine plan once to enable Pro-only freeze logic
   const plan = await getUserPlan(userId, client);
   const isPro = plan === 'pro';
 
-  const data = (await fetchStudySessions(
+  const rawSessions = await fetchStudySessions(
     userId,
     { columns: 'start_time' },
     client
-  )) as unknown as SessionWithStartTime[];
+  );
+
+  const data: (SessionWithStartTime & { start_time: string })[] = Array.isArray(rawSessions)
+    ? (rawSessions as unknown[]).filter(hasStartTime)
+    : [];
 
   const startDates = data
     .map((session) => toValidDate(session.start_time))
@@ -71,8 +83,9 @@ export const processStreakData = async (userId: string, client = supabase) => {
 
   const today = startOfDay(new Date());
   const todayStr = toDateKey(today);
-  const earliest = startDates.length
-    ? startOfDay(startDates[0])
+  const firstStartDate = startDates[0];
+  const earliest = firstStartDate
+    ? startOfDay(firstStartDate)
     : startOfDay(new Date(today.getFullYear(), today.getMonth() - 1, 1));
   const streakHistory: any[] = [];
   let currentStreak = 0;
@@ -112,7 +125,7 @@ export const processStreakData = async (userId: string, client = supabase) => {
   let currentWeekKey = '';
 
   for (let d = new Date(earliest); d <= today; d.setDate(d.getDate() + 1)) {
-    const dateStr = d.toISOString().split('T')[0];
+    const dateStr = d.toISOString().slice(0, 10);
     const studied = dates.has(dateStr);
 
     // Reset weekly weekday-skip allowance on week boundary (Monday-based)

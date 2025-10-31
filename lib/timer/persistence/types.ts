@@ -27,8 +27,8 @@ import type { Mode, Phase, PomodoroSettings, TimerState } from '../engine/types'
 export type StudySessionRow = { id: string;[key: string]: unknown };
 
 export type SessionTopic = {
-  topic_id: string;        // the UUID from topics.topic_id
-  name: string;            // display name
+  topic_id: string | null;  // UUID from topics.topic_id; null when cleared
+  name: string;             // display name
 };
 
 export type ActiveSessionMirrorOptions = {

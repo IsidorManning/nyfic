@@ -65,7 +65,12 @@ const requestSessionEmbedding = async (
     if (plan !== 'pro') return;
 
     const { data: sess } = await client.auth.getSession();
-    await requestEmbeddingUpdate('study_sessions', row, 'upsert', sess?.session?.access_token);
+    const accessToken = sess?.session?.access_token ?? null;
+    if (!accessToken) {
+      console.warn('Skipping embedding update: missing access token');
+      return;
+    }
+    await requestEmbeddingUpdate('study_sessions', row, 'upsert', accessToken);
   } catch (err) {
     console.error('Embedding update failed:', err);
   }

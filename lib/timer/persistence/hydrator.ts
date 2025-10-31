@@ -34,7 +34,10 @@ export const toHydratedState = (row: ActiveSessionRow): HydratedState => {
   const phase = coercePhase(row);
   const settings = sanitizeSettings(row.pomodoro_settings ?? undefined);
 
-  return {
+  const customDuration =
+    mode === 'custom' ? Math.max(remaining, toNumber(row.initial_time, 0)) : undefined;
+
+  const hydrated: HydratedState = {
     mode,
     phase,
     running,
@@ -47,8 +50,13 @@ export const toHydratedState = (row: ActiveSessionRow): HydratedState => {
       addedTime: Math.max(0, toNumber(row.added_time, 0)),
     },
     resumeRemaining: row.stored_study_time ?? null,
-    customDuration: mode === 'custom' ? Math.max(remaining, toNumber(row.initial_time, 0)) : undefined,
   };
+
+  if (customDuration !== undefined) {
+    hydrated.customDuration = customDuration;
+  }
+
+  return hydrated;
 };
 
 export const resolveTopicFromRow = (row: ActiveSessionRow): SessionTopic | null => {

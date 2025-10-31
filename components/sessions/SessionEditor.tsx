@@ -3,10 +3,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CustomTextField, CustomButton, CustomDropdown, CustomDateTimeField, CustomCheckbox, CustomSlider } from "@/components/ui";
 import { FormControlLabel } from "@mui/material";
+import type { SelectChangeEvent } from "@mui/material/Select";
 import dayjs from "dayjs";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { useAuth } from "@/lib/AuthContext";
-import { useTopics } from "@/lib/hooks/useTopics";
+import { useTopics, type TopicRecord } from "@/lib/hooks/useTopics";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { IconDeviceFloppy, IconTrash, IconArrowLeft } from "@tabler/icons-react";
 import { formatDate, formatTime } from "@/lib/utils/time";
@@ -232,18 +233,49 @@ export default function SessionEditor({ sessionId, onSaved, onDeleted }: Props) 
             <CustomDropdown
               label="Topic"
               value={topicId || ''}
-              onChange={(e: any) => {
-                const id = e.target.value || '';
+              onChange={(event) => {
+                const selectEvent = event as SelectChangeEvent<string>;
+                const id = selectEvent.target.value ?? '';
                 setTopicId(id || null);
-                const t = topics.find((x: any) => String(x.topic_id || x.id) === String(id));
-                if (t?.name) setTopicName(t.name); else setTopicName('');
+                const topicMatch = topics.find(
+                  (topic) => String(topic.topic_id ?? topic.id) === String(id),
+                );
+                setTopicName(topicMatch?.name ?? '');
               }}
-              options={[{ value: '', label: 'No topic' }, ...topics.map((t: any) => ({ value: t.topic_id || t.id, label: t.name }))]}
+              options={[
+                { value: '', label: 'No topic' },
+                ...topics.map((topic: TopicRecord) => ({
+                  value: topic.topic_id ?? topic.id,
+                  label: topic.name ?? 'Untitled topic',
+                })),
+              ]}
               sx={{ minWidth: 260 }}
             />
             <div className="flex gap-4">
-              <FormControlLabel control={<CustomCheckbox checked={pomodoro} onChange={(e) => setPomodoro(e.target.checked)} />} label="Pomodoro" sx={{ color: '#CEABB1' }} />
-              <FormControlLabel control={<CustomCheckbox checked={interrupted} onChange={(e) => setInterrupted(e.target.checked)} />} label="Interrupted" sx={{ color: '#CEABB1' }} />
+              <FormControlLabel
+                control={
+                  <CustomCheckbox
+                    checked={pomodoro}
+                    onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                      setPomodoro(event.target.checked)
+                    }
+                  />
+                }
+                label="Pomodoro"
+                sx={{ color: '#CEABB1' }}
+              />
+              <FormControlLabel
+                control={
+                  <CustomCheckbox
+                    checked={interrupted}
+                    onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                      setInterrupted(event.target.checked)
+                    }
+                  />
+                }
+                label="Interrupted"
+                sx={{ color: '#CEABB1' }}
+              />
             </div>
           </SectionCard>
 
@@ -259,11 +291,14 @@ export default function SessionEditor({ sessionId, onSaved, onDeleted }: Props) 
                 max={30}
                 step={1}
                 value={slider}
-                onChange={(_e: any, val: number | number[]) => setSlider(Array.isArray(val) ? val[0] : val)}
-                onChangeCommitted={(_e: any, val: number | number[]) => {
-                  const v = Array.isArray(val) ? val[0] : val;
-                  if (v !== 0) {
-                    setDuration(durationMs + v * 60_000);
+                onChange={(_event: Event, val: number | number[]) => {
+                  const next = Array.isArray(val) ? val[0] ?? slider : val;
+                  setSlider(next);
+                }}
+                onChangeCommitted={(_event: Event, val: number | number[]) => {
+                  const next = Array.isArray(val) ? val[0] ?? 0 : val;
+                  if (next !== 0) {
+                    setDuration(durationMs + next * 60_000);
                     setSlider(0);
                   }
                 }}
@@ -277,14 +312,17 @@ export default function SessionEditor({ sessionId, onSaved, onDeleted }: Props) 
                 id="custom-duration"
                 label="Custom Duration"
                 value={durationInput}
-                onChange={(e: any) => { setDurationInput(e.target.value); setDurationError(""); }}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                  setDurationInput(event.target.value);
+                  setDurationError("");
+                }}
                 onBlur={() => {
                   const ms = parseDurationToMs(durationInput);
                   if (ms === null) { setDurationError("Invalid format. Use hh:mm or hh:mm:ss"); return; }
                   setDuration(ms);
                 }}
-                onKeyDown={(e: any) => {
-                  if (e.key === 'Enter') {
+                onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
+                  if (event.key === 'Enter') {
                     const ms = parseDurationToMs(durationInput);
                     if (ms === null) { setDurationError("Invalid format. Use hh:mm or hh:mm:ss"); return; }
                     setDuration(ms);

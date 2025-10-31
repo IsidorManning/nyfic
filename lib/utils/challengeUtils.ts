@@ -26,6 +26,23 @@ type StudySession = {
 
 const supabase = createBrowserSupabase();
 
+const isStudySession = (value: unknown): value is StudySession => {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.start_time === 'string';
+};
+
+const parseRequirements = (raw: string | null | undefined): ChallengeRequirements => {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as ChallengeRequirements;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (err) {
+    console.warn('Failed to parse challenge requirements JSON:', err);
+    return {};
+  }
+};
+
 export const evaluateStudyChallenges = async (
   userId: string,
   client: GenericSupabaseClient = supabase
@@ -52,11 +69,15 @@ export const evaluateStudyChallenges = async (
     Math.min(...typedGoals.map((goal) => new Date(goal.start_date).getTime()))
   );
 
-  const sessions = (await fetchStudySessions(userId, { startDate: earliest }, client)) as StudySession[];
+  const rawSessions = await fetchStudySessions(userId, { startDate: earliest }, client);
+  const sessions: StudySession[] = Array.isArray(rawSessions)
+    ? (rawSessions as unknown[]).filter(isStudySession)
+    : [];
 
   const hoursByDate: Record<string, number> = {};
   sessions.forEach((session) => {
-    const dateKey = session.start_time.split('T')[0];
+    const dateKey = session.start_time.slice(0, 10);
+    if (!dateKey) return;
     const hours = (session.total_seconds ?? 0) / 3600;
     hoursByDate[dateKey] = (hoursByDate[dateKey] ?? 0) + hours;
   });
@@ -64,9 +85,7 @@ export const evaluateStudyChallenges = async (
   for (const goal of typedGoals) {
     const start = new Date(goal.start_date);
     const end = new Date(goal.end_date);
-    const requirements: ChallengeRequirements = goal.challenge_requirements
-      ? JSON.parse(goal.challenge_requirements)
-      : {};
+    const requirements = parseRequirements(goal.challenge_requirements);
 
     const durationDays = Math.floor((end.getTime() - start.getTime()) / 86_400_000) + 1;
     const minDailyHours =
@@ -76,7 +95,7 @@ export const evaluateStudyChallenges = async (
     let failed = false;
     let total = 0;
     for (let date = new Date(start); date <= end && date <= new Date(); date.setDate(date.getDate() + 1)) {
-      const key = date.toISOString().split('T')[0];
+      const key = date.toISOString().slice(0, 10);
       const hours = hoursByDate[key] ?? 0;
       total += hours;
       if (minDailyHours != null && hours < minDailyHours) {
