@@ -196,12 +196,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (token) {
         await fetch("/api/ai-chat/cache", { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
       }
-      const { error } = await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut({ scope: "global" });
       if (error) throw error;
       setUser(null);
       setSession(null);
       lastUserIdRef.current = null;
-      router.push("/");
+      router.replace("/?signedOut=1");
     } catch (error) {
       console.error("Error signing out:", (error as any)?.message || error);
     }

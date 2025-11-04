@@ -612,6 +612,7 @@ const Timer: React.FC<TimerProps> = ({
       focusSeconds,
       breakSeconds,
       pausedSeconds,
+      pauseCount: (lastFinalizedSession as any).pause_count ?? null,
       addedSeconds,
       startTime: (lastFinalizedSession as any).start_time || null,
       endTime: (lastFinalizedSession as any).end_time || null,

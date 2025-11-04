@@ -19,6 +19,7 @@ export async function middleware(req: NextRequest) {
   if (req.nextUrl.pathname.startsWith('/_next/')) return NextResponse.next();
 
   const isPublic = PUBLIC.some((r) => matches(req.nextUrl.pathname, r));
+  const isSignedOutRequest = req.nextUrl.searchParams.get('signedOut') === '1';
   const res = NextResponse.next();
 
   const supabase = createServerClient(
@@ -52,7 +53,7 @@ export async function middleware(req: NextRequest) {
   const onDashboard = req.nextUrl.pathname === '/dashboard';
   const onRoot = req.nextUrl.pathname === '/';
 
-  if (user && isPublic && !onDashboard) {
+  if (user && isPublic && !onDashboard && !isSignedOutRequest) {
     const rd = NextResponse.redirect(new URL('/dashboard', req.url));
     res.headers.forEach((v, k) => rd.headers.append(k, v));
     return rd;
