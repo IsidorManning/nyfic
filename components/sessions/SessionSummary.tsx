@@ -26,11 +26,15 @@ import { useAuth } from "@/lib/AuthContext";
 import { fetchStreakData } from "@/lib/utils/fetching/streakFetchers";
 import { markOnboardingStep } from "@/lib/services/onboardingProgress";
 import KnowledgeAspect from "@/components/topics/KnowledgeAspect";
-import { CustomTextField, CustomButton } from "@/components/ui";
+import { CustomTextField, CustomButton, OverlayPage } from "@/components/ui";
 import MentorPrompt from "@/components/ai/MentorPrompt";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { formatHumanDuration } from "@/lib/format";
 import { getUserPlan } from "@/lib/utils/subscriptionUtils";
+import QuickStartPresetForm, {
+  type QuickStartPresetFormValues,
+} from "@/components/dashboard/QuickStartPresetForm";
+import { useQuickStartPresets } from "@/lib/hooks/dashboard/useQuickStartPresets";
 
 type Nullable<T> = T | null;
 
@@ -58,10 +62,16 @@ interface SessionStats {
   [key: string]: unknown;
 }
 
+export type SessionRestartIntent = {
+  durationSec?: number | null;
+  topicId?: string | null;
+  topicName?: string | null;
+};
+
 export interface SessionSummaryProps {
   isVisible: boolean;
   onClose: () => void;
-  onStartNewSession: () => void;
+  onStartNewSession: (intent?: SessionRestartIntent) => void;
   topic?: TopicSummary | null;
   sessionId?: string | null;
   sessionStats?: SessionStats | null;
@@ -155,9 +165,9 @@ const AccordionSection: React.FC<{
     <AnimatePresence initial={false}>
       {isOpen && (
         <motion.div
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
           transition={{ duration: 0.25 }}
           className="overflow-hidden"
         >
@@ -200,6 +210,10 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
   const [panels, setPanels] = useState({ notes: false, knowledge: false });
   const hasMarkedOnboardingRef = useRef(false);
   const [plan, setPlan] = useState<string>("free");
+  const { createPreset, setPrimaryPreset } = useQuickStartPresets();
+  const [isPresetModalOpen, setPresetModalOpen] = useState(false);
+  const [presetSubmitting, setPresetSubmitting] = useState(false);
+  const [presetInitialValues, setPresetInitialValues] = useState<Partial<QuickStartPresetFormValues> | null>(null);
 
   const [progressSnapshot, setProgressSnapshot] = useState<{
     totalSessions: number | null;
@@ -230,6 +244,53 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
 
   const handlePanelToggle = (panel: "notes" | "knowledge") =>
     setPanels((prev) => ({ ...prev, [panel]: !prev[panel] }));
+
+  const handleOpenPresetModal = useCallback(() => {
+    const durationMinutes = Math.max(1, Math.round((focusSeconds ?? 0) / 60) || 25);
+    const topicId =
+      (topic as any)?.topic_id ??
+      (topic as any)?.id ??
+      null;
+    setPresetInitialValues({
+      label: topicName ? `${topicName} flow` : "New study preset",
+      durationMinutes,
+      topicId,
+      topicName: topicName ?? "",
+      mode: (sessionStats as any)?.isPomodoroSession ? "pomodoro" : "custom",
+      isFavorite: false,
+      makePrimary: false,
+    });
+    setPresetModalOpen(true);
+  }, [focusSeconds, sessionStats, topic, topicName]);
+
+  const handlePresetModalSubmit = useCallback(
+    async (values: QuickStartPresetFormValues) => {
+      setPresetSubmitting(true);
+      try {
+        const created = await createPreset({
+          label: values.label,
+          durationMinutes: values.durationMinutes,
+          topicId: values.topicId,
+          topicName: values.topicName,
+          mode: values.mode,
+          notes: values.notes,
+          isFavorite: values.isFavorite,
+          makePrimary: values.makePrimary,
+          metadata: { topicName: values.topicName, sourceSessionId: sessionId ?? null },
+          source: "session",
+        });
+        if (created && values.makePrimary) {
+          await setPrimaryPreset(created.id);
+        }
+        setPresetModalOpen(false);
+      } catch (err) {
+        throw err;
+      } finally {
+        setPresetSubmitting(false);
+      }
+    },
+    [createPreset, setPrimaryPreset, sessionId],
+  );
 
   useEffect(() => {
     if (!user) {
@@ -283,6 +344,12 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
       cancelled = true;
       if (timeout) clearTimeout(timeout);
     };
+  }, [isVisible]);
+
+  useEffect(() => {
+    if (!isVisible) {
+      setPresetModalOpen(false);
+    }
   }, [isVisible]);
 
   const handleChange =
@@ -657,13 +724,14 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
   );
 
   return (
-    <AnimatePresence>
-      {isVisible && (
-        <motion.div
-          className="fixed inset-0 z-50 overflow-y-auto bg-black/80 px-4 py-8 sm:px-6"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+    <>
+      <AnimatePresence>
+        {isVisible && (
+          <motion.div
+            className="fixed inset-0 z-50 overflow-y-auto bg-black/80 px-4 py-8 sm:px-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
         >
           <div className="mx-auto flex min-h-full w-full max-w-6xl items-center justify-center">
             <motion.div
@@ -732,7 +800,16 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
                     </CustomButton>
                     <CustomButton
                       variant="outlined"
-                      onClick={onStartNewSession}
+                      onClick={() => {
+                        const durationSec = coerceSeconds(
+                          (sessionStats as any)?.focusSeconds ?? (sessionStats as any)?.total_seconds ?? 0
+                        );
+                        onStartNewSession({
+                          durationSec,
+                          topicId: (topic as any)?.topic_id ?? null,
+                          topicName: (topic as any)?.name ?? null,
+                        });
+                      }}
                       sx={{
                         borderColor: "#CEABB1",
                         color: "#CEABB1",
@@ -743,6 +820,20 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
                       }}
                     >
                       Start new session
+                    </CustomButton>
+                    <CustomButton
+                      variant="outlined"
+                      onClick={handleOpenPresetModal}
+                      sx={{
+                        borderColor: "#CEABB1",
+                        color: "#CEABB1",
+                        "&:hover": {
+                          borderColor: "#CEABB1",
+                          bgcolor: "rgba(206,171,177,0.12)",
+                        },
+                      }}
+                    >
+                      Save as preset
                     </CustomButton>
                   </div>
                 </div>
@@ -906,8 +997,21 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
             </motion.div>
           </div>
         </motion.div>
-      )}
-    </AnimatePresence>
+        )}
+      </AnimatePresence>
+      <OverlayPage
+        isOpen={isPresetModalOpen}
+        onClose={() => setPresetModalOpen(false)}
+        title="Save this session as a preset"
+      >
+        <QuickStartPresetForm
+          initialValues={presetInitialValues ?? undefined}
+          isSubmitting={presetSubmitting}
+          onSubmit={handlePresetModalSubmit}
+          onCancel={() => setPresetModalOpen(false)}
+        />
+      </OverlayPage>
+    </>
   );
 };
 

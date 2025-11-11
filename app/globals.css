@@ -22,6 +22,17 @@
   --color-text-primary: var(--color-white);
   --color-text-secondary: var(--color-grey-2);
   --color-text-tertiary: var(--color-grey-3);
+
+  /* Surface system */
+  --surface-panel: #101012;
+  --surface-raised: #141417;
+  --surface-muted: #1a1b1f;
+  --surface-hover: rgba(255, 255, 255, 0.04);
+  --shadow-soft: 0 20px 45px rgba(0, 0, 0, 0.45);
+
+  /* Border hierarchy */
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.18);
 }
 
 /* Light mode theme - only applied when .light class is present */
@@ -33,6 +44,13 @@
   --color-text-secondary: var(--color-grey-4);
   --color-text-tertiary: var(--color-grey-3);
   --color-border: rgba(0, 0, 0, 0.25);
+  --surface-panel: #ffffff;
+  --surface-raised: #f7f7f7;
+  --surface-muted: #ececec;
+  --surface-hover: rgba(0, 0, 0, 0.04);
+  --shadow-soft: 0 12px 24px rgba(15, 15, 15, 0.15);
+  --color-border-subtle: rgba(0, 0, 0, 0.08);
+  --color-border-strong: rgba(0, 0, 0, 0.18);
 }
 
 @layer base {
@@ -329,10 +347,14 @@ html {
 /* Utility to hide scrollbars when needed */
 @layer utilities {
   .no-scrollbar {
-    -ms-overflow-style: none; /* IE 10+ */
-    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none;
+    /* IE 10+ */
+    scrollbar-width: none;
+    /* Firefox */
   }
+
   .no-scrollbar::-webkit-scrollbar {
-    display: none; /* Chrome/Safari/Edge */
+    display: none;
+    /* Chrome/Safari/Edge */
   }
 }

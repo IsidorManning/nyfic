@@ -45,7 +45,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
 import SessionSettingsButton from '@/components/sessions/SessionSettingsButton';
 import PomodoroSettings from '@/components/sessions/PomodoroSettings';
-import SessionSummary from '@/components/sessions/SessionSummary';
+import SessionSummary, { type SessionRestartIntent } from '@/components/sessions/SessionSummary';
 import AnimatedTimerText from '@/components/sessions/AnimatedTimerText';
 import QuickAddButtons from '@/components/sessions/QuickAddButtons';
 import PresetsPanel from '@/components/sessions/PresetsPanel';
@@ -63,6 +63,8 @@ import { useSessionEngine } from '@/lib/timer/context/SessionEngineProvider';
 interface TimerProps {
   initialDuration?: number;
   initialTopic?: any;
+  autostart?: boolean;
+  sessionIntentKey?: number;
   sessionNotes: string;
   onNotesSave: (notes: string) => Promise<void> | void;
   sessionTodos: any[];
@@ -79,6 +81,8 @@ const Timer: React.FC<TimerProps> = ({
   onNotesSave,
   sessionTodos,
   onTodosChange,
+  autostart = false,
+  sessionIntentKey = 0,
   enableCustomization = true,
   enableSidebars = true,
   enablePomodoro = true,
@@ -140,6 +144,7 @@ const Timer: React.FC<TimerProps> = ({
   const [showCustomizationSidebar, setShowCustomizationSidebar] = useState(false);
   const [lastSessionId, setLastSessionId] = useState<any>(null);
   const previousTopicRef = useRef<any>(null);
+  const lastIntentKeyRef = useRef<number | null>(null);
   const defaultTitleRef = useRef<string | null>(null);
   const [storedFocusSeconds, setStoredFocusSeconds] = useState<number | null>(null);
   const latestStudyElapsedRef = useRef<number>(0);
@@ -285,6 +290,11 @@ const Timer: React.FC<TimerProps> = ({
     return `rgba(${r}, ${g}, ${b}, ${opacity})`;
   };
 
+  const clearPauseTracking = useCallback(() => {
+    setPauseStartedAt(null);
+    setPauseElapsed(0);
+  }, []);
+
   useEffect(() => {
     if (isRunning) {
       setShowPresets(false);
@@ -300,11 +310,28 @@ const Timer: React.FC<TimerProps> = ({
   }, [initialTopic, selectTopic]);
 
   useEffect(() => {
-    if (initialDuration && !activeSessionId) {
+    if (!sessionIntentKey || activeSessionId) return;
+    if (lastIntentKeyRef.current === sessionIntentKey) return;
+    lastIntentKeyRef.current = sessionIntentKey;
+
+    if (initialDuration && initialDuration > 0) {
       setInitialTime(initialDuration);
-      startCustom(initialDuration);
+      if (autostart) {
+        setHasStarted(true);
+        startCustom(initialDuration);
+        clearPauseTracking();
+      } else {
+        setHasStarted(false);
+      }
     }
-  }, [initialDuration, startCustom, activeSessionId]);
+  }, [
+    sessionIntentKey,
+    initialDuration,
+    autostart,
+    activeSessionId,
+    startCustom,
+    clearPauseTracking,
+  ]);
 
   useEffect(() => {
     if (remainingTime > 0 && initialTime === 0) {
@@ -345,11 +372,6 @@ const Timer: React.FC<TimerProps> = ({
     setSessionNotesState(notes);
     await onNotesSave(notes);
   };
-
-  const clearPauseTracking = useCallback(() => {
-    setPauseStartedAt(null);
-    setPauseElapsed(0);
-  }, []);
 
   useEffect(() => {
     if (pauseStartedAt == null) return;
@@ -538,17 +560,46 @@ const Timer: React.FC<TimerProps> = ({
     clearFinalizedSession();
   };
 
-  const handleStartNewSessionFromSummary = () => {
+  const handleStartNewSessionFromSummary = (intent?: SessionRestartIntent) => {
+    const requestedDuration =
+      intent?.durationSec && Number.isFinite(intent.durationSec)
+        ? Math.max(60, Math.round(intent.durationSec))
+        : null;
+    const baseTopic = completedTopic ? { ...completedTopic } : null;
+    const resolvedTopic =
+      intent && (intent.topicId || intent.topicName)
+        ? {
+            ...(baseTopic ?? {}),
+            topic_id: intent.topicId ?? (baseTopic as any)?.topic_id ?? null,
+            name: intent.topicName ?? (baseTopic as any)?.name ?? null,
+          }
+        : baseTopic;
+
     handleSummaryClose();
-    setHasStarted(false);
-    setInitialTime(0);
-    setIsEditing(true);
-    setRawInput('');
-    setInputTime('');
+    clearPauseTracking();
     setShowPresets(false);
     setShowTopicSelector(false);
     setShowTopicReminder(false);
-    playButtonRef.current?.focus();
+    setShowPomodoroSettings(false);
+
+    if (resolvedTopic) {
+      selectTopic(resolvedTopic);
+      previousTopicRef.current = resolvedTopic;
+    }
+
+    if (requestedDuration) {
+      setIsEditing(false);
+      setInitialTime(requestedDuration);
+      setHasStarted(true);
+      startCustom(requestedDuration);
+    } else {
+      setHasStarted(false);
+      setInitialTime(0);
+      setIsEditing(true);
+      setRawInput('');
+      setInputTime('');
+      playButtonRef.current?.focus();
+    }
   };
 
   const coerceSeconds = useCallback((value: unknown): number => {

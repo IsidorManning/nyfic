@@ -1,0 +1,598 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  IconArrowRight,
+  IconPlus,
+  IconRocket,
+  IconSparkles,
+  IconStar,
+  IconStarFilled,
+} from "@tabler/icons-react";
+import { IconButton } from "@mui/material";
+import { buildSessionLink } from "@/lib/sessions/sessionParams";
+import {
+  summarizePreset,
+  useQuickStartPresets,
+} from "@/lib/hooks/dashboard/useQuickStartPresets";
+import QuickStartPresetForm, {
+  type QuickStartPresetFormValues,
+} from "@/components/dashboard/QuickStartPresetForm";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { CustomButton, OverlayPage, InfoDropdown, CustomToggle } from "@/components/ui";
+import type { StudyPresetRecord } from "@/lib/types/presets";
+import CustomTooltip from "../CustomTooltip";
+
+type QuickStartSuggestion = {
+  id: string;
+  label: string;
+  durationMinutes: number;
+  topicId: string | null;
+  topicName: string | null;
+  reason?: string | null;
+};
+
+type QuickStartCardProps = {
+  suggestion: QuickStartSuggestion | null;
+  loadingSuggestion?: boolean;
+  onRefreshSuggestion?: () => void;
+};
+
+type PresetModalState =
+  | { open: false }
+  | {
+    open: true;
+    mode: "create" | "edit";
+    presetId?: string;
+    initialValues?: Partial<QuickStartPresetFormValues>;
+  };
+
+type DeleteState =
+  | { open: false }
+  | { open: true; preset: StudyPresetRecord | null };
+
+const MAX_QUICK_SLOTS = 3;
+
+const QuickStartCard: React.FC<QuickStartCardProps> = ({
+  suggestion,
+  loadingSuggestion = false,
+  onRefreshSuggestion,
+}) => {
+  const router = useRouter();
+  const {
+    presets,
+    favorites,
+    primaryPreset,
+    autoStartStatus,
+    autoStartEnabled,
+    setAutoStart,
+    createPreset,
+    updatePreset,
+    deletePreset,
+    setFavorite,
+    setPrimaryPreset,
+  } = useQuickStartPresets();
+
+  const [modalState, setModalState] = useState<PresetModalState>({ open: false });
+  const [deleteState, setDeleteState] = useState<DeleteState>({ open: false });
+  const [isSubmitting, setSubmitting] = useState(false);
+  const [suggestionSaving, setSuggestionSaving] = useState(false);
+
+  const quickLaunchPresets = useMemo(() => {
+    const seen = new Set<string>();
+    const ordered: StudyPresetRecord[] = [];
+    if (primaryPreset) {
+      ordered.push(primaryPreset);
+      seen.add(primaryPreset.id);
+    }
+    favorites.forEach((preset) => {
+      if (!seen.has(preset.id)) {
+        ordered.push(preset);
+        seen.add(preset.id);
+      }
+    });
+    if (ordered.length < MAX_QUICK_SLOTS) {
+      presets.forEach((preset) => {
+        if (ordered.length >= MAX_QUICK_SLOTS) return;
+        if (!seen.has(preset.id)) {
+          ordered.push(preset);
+          seen.add(preset.id);
+        }
+      });
+    }
+    return ordered.slice(0, MAX_QUICK_SLOTS);
+  }, [primaryPreset, favorites, presets]);
+
+  const launchSession = (input: StudyPresetRecord | QuickStartSuggestion, from: string) => {
+    const summary = "user_id" in input ? summarizePreset(input) : input;
+    const duration = summary.durationMinutes ?? 25;
+    const href = buildSessionLink({
+      durationSec: Math.max(60, Math.round(duration * 60)),
+      topicId: summary.topicId ?? null,
+      topicName: summary.topicName ?? summary.label,
+      autostart: autoStartEnabled,
+      from,
+    });
+    router.push(href);
+  };
+
+  const openCreateModal = (initialValues?: Partial<QuickStartPresetFormValues>) => {
+    setModalState({ open: true, mode: "create", initialValues });
+  };
+
+  const openEditModal = (preset: StudyPresetRecord) => {
+    const summary = summarizePreset(preset);
+    setModalState({
+      open: true,
+      mode: "edit",
+      presetId: preset.id,
+      initialValues: {
+        label: summary.label,
+        durationMinutes: summary.durationMinutes,
+        topicId: summary.topicId,
+        topicName: summary.topicName ?? "",
+        mode: summary.mode,
+        notes: summary.notes ?? "",
+        isFavorite: preset.is_favorite,
+        makePrimary: preset.is_primary_quick_start,
+      },
+    });
+  };
+
+  const closeModal = () => {
+    if (isSubmitting) return;
+    setModalState({ open: false });
+  };
+
+  const handleSubmitPreset = async (values: QuickStartPresetFormValues) => {
+    setSubmitting(true);
+    const normalizedTopicName = values.topicName?.trim() ?? "";
+    try {
+      if (modalState.open && modalState.mode === "edit" && modalState.presetId) {
+        const target = presets.find((preset) => preset.id === modalState.presetId);
+        const baseMetadata: Record<string, any> = { ...(target?.metadata ?? {}) };
+        if ("topicName" in baseMetadata) delete baseMetadata.topicName;
+
+        await updatePreset(modalState.presetId, {
+          label: values.label,
+          durationMinutes: values.durationMinutes,
+          topicId: values.topicId,
+          topicName: normalizedTopicName || undefined,
+          mode: values.mode,
+          notes: values.notes,
+          metadata: baseMetadata,
+          isFavorite: values.isFavorite,
+        });
+
+        if (values.makePrimary) {
+          await setPrimaryPreset(modalState.presetId);
+        }
+      } else {
+        const created = await createPreset({
+          label: values.label,
+          durationMinutes: values.durationMinutes,
+          topicId: values.topicId,
+          topicName: normalizedTopicName || undefined,
+          mode: values.mode,
+          notes: values.notes,
+          isFavorite: values.isFavorite,
+          makePrimary: values.makePrimary,
+          metadata: normalizedTopicName ? { topicName: normalizedTopicName } : undefined,
+        });
+        if (created && values.makePrimary) {
+          await setPrimaryPreset(created.id);
+        }
+      }
+      setModalState({ open: false });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSaveSuggestionAsPreset = async () => {
+    if (!suggestion) return;
+    setSuggestionSaving(true);
+    try {
+      const created = await createPreset({
+        label: suggestion.label,
+        durationMinutes: suggestion.durationMinutes,
+        topicId: suggestion.topicId,
+        topicName: suggestion.topicName ?? undefined,
+        isFavorite: false,
+        metadata: { topicName: suggestion.topicName, sourceId: suggestion.id },
+        source: "suggestion",
+      });
+      if (created) openEditModal(created);
+    } finally {
+      setSuggestionSaving(false);
+    }
+  };
+
+  const handleDeletePreset = async () => {
+    if (!deleteState.open || !deleteState.preset) return;
+    try {
+      await deletePreset(deleteState.preset.id);
+      setDeleteState({ open: false });
+    } catch (error) {
+      console.error("Failed to delete preset:", error);
+    }
+  };
+
+  const quickLaunchCards: QuickCardConfig[] = [];
+  quickLaunchPresets.forEach((preset, index) => {
+    const summary = summarizePreset(preset);
+    quickLaunchCards.push({
+      key: preset.id,
+      label: summary.label,
+      subtitle: `${summary.topicName ?? "Any topic"} • ${summary.durationMinutes} min`,
+      badge: preset.id === primaryPreset?.id ? "Main" : undefined,
+      onClick: () => launchSession(preset, `dash-quick-${index}`),
+    });
+  });
+
+  if (quickLaunchCards.length === 0 && suggestion) {
+    quickLaunchCards.push({
+      key: suggestion.id,
+      label: suggestion.label,
+      subtitle: `${suggestion.topicName ?? "Suggested"} • ${suggestion.durationMinutes} min`,
+      badge: "Idea",
+      onClick: () => launchSession(suggestion, "dash-quick-suggestion"),
+    });
+  }
+
+  const quickStartTagline = quickLaunchCards.length
+    ? "Pin your go-to study flows for instant launches."
+    : "Star a preset or create one to see it here.";
+
+  const presetsHeading = `Presets (${presets.length})`;
+  const autoStartDescription = autoStartEnabled
+    ? "Sessions begin as soon as you open a preset."
+    : "We’ll wait until you hit start.";
+
+  return (
+    <section
+      className="rounded-3xl border px-6 py-6 text-[var(--color-text-primary)] shadow-lg"
+      style={{
+        background: "linear-gradient(140deg, var(--surface-raised), var(--surface-panel))",
+        borderColor: "var(--color-border-strong)",
+        boxShadow: "var(--shadow-soft)",
+      }}
+    >
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold text-[var(--color-text-primary)]">Quick Start</h2>
+          <p className="text-sm text-[var(--color-text-secondary)]">{quickStartTagline}</p>
+        </div>
+        <div className="flex items-center justify-center">
+          <span className="text-white font-medium flex items-center gap-1">
+            Autostart
+            <CustomTooltip content={autoStartDescription} icon className="ml-2" />
+          </span>
+          <CustomToggle
+            checked={autoStartEnabled}
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+              void setAutoStart(event.target.checked)
+            }
+            disabled={autoStartStatus === "pending"}
+          />
+        </div>
+      </header>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-3">
+        {quickLaunchCards.map(({ key, ...card }) => (
+          <QuickLaunchButton key={key} {...card} />
+        ))}
+
+        <QuickLaunchAddCard onClick={() => openCreateModal()} />
+      </div>
+      {!quickLaunchCards.length && (
+        <p className="mt-4 text-sm text-[var(--color-text-secondary)]">
+          You haven’t starred any presets yet. Use the star icon when editing or below to pin your
+          favorite routines.
+        </p>
+      )}
+
+      <InfoDropdown
+        title="More options"
+        subtitle="Create, favorite, and organize your quick start presets."
+        tone="raised"
+        className="mt-6"
+        headerClassName="px-0 py-3"
+        contentClassName="px-0 pt-4"
+      >
+        <div className="space-y-6">
+          <section className="space-y-3 rounded-full">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-semibold text-[var(--color-text-primary)]">
+                {presetsHeading}
+              </h3>
+              <div className="flex items-center gap-3 text-sm text-[var(--color-text-secondary)]">
+                <button
+                  type="button"
+                  onClick={() => openCreateModal()}
+                  className="inline-flex items-center gap-1 font-medium text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-text-secondary)] rounded-full"
+                >
+                  <IconPlus size={16} />
+                  Create preset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => router.push("/sessions")}
+                  className="inline-flex items-center gap-1 transition-colors hover:text-[var(--color-text-primary)] rounded-full"
+                >
+                  Manage in Sessions
+                  <IconArrowRight size={16} />
+                </button>
+              </div>
+            </div>
+
+            {suggestion && (
+              <div
+                className="rounded-2xl border p-4"
+                style={{
+                  borderColor: "var(--color-border-subtle)",
+                  background: "var(--surface-panel)",
+                }}
+              >
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <div
+                      className="rounded-full p-2 text-[var(--color-text-primary)]"
+                      style={{ background: "var(--surface-hover)" }}
+                    >
+                      <IconSparkles size={18} />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+                        {suggestion.label}
+                      </p>
+                      <p className="text-xs text-[var(--color-text-secondary)]">
+                        {suggestion.topicName ?? "Fresh pick"} • {suggestion.durationMinutes} min
+                      </p>
+                      {suggestion.reason && (
+                        <p className="text-xs text-[var(--color-text-tertiary)]">
+                          {suggestion.reason}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <CustomButton
+                      onClick={() => launchSession(suggestion, "dash-suggestion")}
+                      disabled={loadingSuggestion}
+                      sx={{
+                        bgcolor: "#CEABB1",
+                        borderColor: "#CEABB1",
+                        color: "#201919",
+                        "&:hover": { opacity: 0.9, bgcolor: "#CEABB1" },
+                      }}
+                    >
+                      Start
+                    </CustomButton>
+                    <button
+                      type="button"
+                      className="text-xs text-[var(--color-text-secondary)] underline-offset-2 transition-colors hover:text-[var(--color-text-primary)]"
+                      onClick={handleSaveSuggestionAsPreset}
+                      disabled={suggestionSaving}
+                    >
+                      {suggestionSaving ? "Saving..." : "Save preset"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              {presets.length === 0 && (
+                <p
+                  className="rounded-xl border border-dashed p-4 text-sm text-[var(--color-text-secondary)]"
+                  style={{
+                    borderColor: "var(--color-border-subtle)",
+                    background: "var(--surface-panel)",
+                  }}
+                >
+                  No presets yet. Create one to keep your favorite workflows handy.
+                </p>
+              )}
+              {presets.map((preset) => {
+                const summary = summarizePreset(preset);
+                return (
+                  <div
+                    key={preset.id}
+                    className="flex flex-col gap-3 rounded-2xl border p-4 md:flex-row md:items-center md:justify-between"
+                    style={{
+                      borderColor: "var(--color-border-subtle)",
+                      background: "var(--surface-muted)",
+                    }}
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-base font-semibold">{summary.label}</p>
+                        {preset.is_primary_quick_start && (
+                          <Badge icon={<IconRocket size={12} />} text="Main" />
+                        )}
+                        {preset.is_favorite && !preset.is_primary_quick_start && (
+                          <Badge icon={<IconStar size={12} />} text="Favorite" />
+                        )}
+                      </div>
+                      <p className="text-sm text-[var(--color-text-secondary)]">
+                        {summary.topicName ?? "Any topic"} • {summary.durationMinutes} min •{" "}
+                        {summary.mode === "pomodoro" ? "Pomodoro" : "Custom"}
+                      </p>
+                      {summary.notes && (
+                        <p className="text-xs text-[var(--color-text-tertiary)]">{summary.notes}</p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <CustomButton
+                        onClick={() => launchSession(preset, "dash-expanded")}
+                        sx={{
+                          bgcolor: "#CEABB1",
+                          borderColor: "#CEABB1",
+                          color: "#201919",
+                          "&:hover": { opacity: 0.9, bgcolor: "#CEABB1" },
+                        }}
+                      >
+                        Start
+                      </CustomButton>
+                      <IconButton
+                        aria-label={preset.is_favorite ? "Unfavorite preset" : "Favorite preset"}
+                        onClick={() => void setFavorite(preset.id, !preset.is_favorite)}
+                        sx={{
+                          color: preset.is_favorite ? "#CEABB1" : "var(--color-text-tertiary)",
+                          "&:hover": { color: "#CEABB1" },
+                        }}
+                      >
+                        {preset.is_favorite ? <IconStarFilled size={20} /> : <IconStar size={20} />}
+                      </IconButton>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(preset)}
+                        className="text-xs text-[var(--color-text-secondary)] underline-offset-2 transition-colors hover:text-[var(--color-text-primary)]"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={preset.is_primary_quick_start}
+                        onClick={() => void setPrimaryPreset(preset.id)}
+                        className={`text-xs text-[var(--color-text-secondary)] underline-offset-2 transition-colors ${preset.is_primary_quick_start
+                          ? "cursor-not-allowed opacity-60"
+                          : "hover:text-[var(--color-text-primary)]"
+                          }`}
+                      >
+                        {preset.is_primary_quick_start ? "Main preset" : "Set main"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteState({ open: true, preset })}
+                        className="text-xs text-red-300/70 underline-offset-2 hover:text-red-300"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <footer className="flex flex-col gap-2 text-xs text-[var(--color-text-tertiary)]">
+            <p>
+              Want different defaults? Update your auto-start preference from Settings → Sessions.
+            </p>
+            {onRefreshSuggestion && (
+              <button
+                type="button"
+                onClick={onRefreshSuggestion}
+                className="inline-flex w-fit items-center gap-1 text-[var(--color-text-secondary)] underline-offset-2 transition-colors hover:text-[var(--color-text-primary)]"
+              >
+                Refresh suggestions
+                <IconSparkles size={14} />
+              </button>
+            )}
+          </footer>
+        </div>
+      </InfoDropdown>
+
+      <OverlayPage
+        isOpen={modalState.open}
+        onClose={closeModal}
+        title={modalState.mode === "edit" ? "Edit preset" : "Create preset"}
+      >
+        <QuickStartPresetForm
+          initialValues={modalState.initialValues}
+          isSubmitting={isSubmitting}
+          onSubmit={handleSubmitPreset}
+          onCancel={closeModal}
+          submitLabel={modalState.mode === "edit" ? "Update preset" : "Save preset"}
+        />
+      </OverlayPage>
+
+      <ConfirmDialog
+        isOpen={deleteState.open}
+        onClose={() => setDeleteState({ open: false })}
+        onConfirm={handleDeletePreset}
+        title="Delete preset"
+        message="This preset will be removed from Quick Start. This action cannot be undone."
+        confirmText="Delete"
+      />
+    </section>
+  );
+};
+
+export default QuickStartCard;
+export type { QuickStartSuggestion };
+
+const QuickLaunchButton = ({
+  label,
+  subtitle,
+  badge,
+  onClick,
+}: QuickLaunchButtonProps) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="group flex min-h-[92px] flex-col justify-between rounded-xl border px-4 py-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]"
+    style={{
+      borderColor: "var(--color-border-subtle)",
+      background: "linear-gradient(145deg, var(--surface-muted), var(--surface-panel))",
+      boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.02)",
+    }}
+  >
+    <div>
+      <p className="text-sm font-semibold text-[var(--color-text-primary)]">{label}</p>
+      <p className="text-xs text-[var(--color-text-secondary)]">{subtitle}</p>
+      {badge && (
+        <span
+          className="mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-[var(--color-text-secondary)]"
+          style={{ background: "var(--surface-hover)" }}
+        >
+          {badge}
+        </span>
+      )}
+    </div>
+  </button>
+);
+
+const QuickLaunchAddCard = ({ onClick }: { onClick: () => void }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="flex min-h-[92px] flex-col justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-left text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
+    style={{
+      borderColor: "var(--color-border-subtle)",
+      background: "var(--surface-panel)",
+    }}
+  >
+    <div className="flex items-center gap-2 text-[var(--color-text-primary)]">
+      <IconPlus size={18} />
+      <span className="text-sm font-semibold">New preset</span>
+    </div>
+    <p className="text-xs">
+      Capture a routine and pin it to your Quick Start stack for one-tap launches.
+    </p>
+  </button>
+);
+
+const Badge = ({ icon, text }: { icon: React.ReactNode; text: string }) => (
+  <span
+    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-[var(--color-text-secondary)]"
+    style={{ background: "var(--surface-hover)" }}
+  >
+    {icon}
+    {text}
+  </span>
+);
+
+type QuickLaunchButtonProps = {
+  label: string;
+  subtitle: string;
+  badge?: string;
+  onClick: () => void;
+};
+
+type QuickCardConfig = QuickLaunchButtonProps & {
+  key: string;
+};

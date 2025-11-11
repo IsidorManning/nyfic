@@ -5,7 +5,7 @@ const supabase = createBrowserSupabase();
 export async function fetchOrCreateSettings(userId: string) {
   const { data, error } = await supabase
     .from('user_settings')
-    .select('theme_preference, ai_data_consent, timezone, badges')
+    .select('theme_preference, ai_data_consent, timezone, badges, quick_start_autostart')
     .eq('user_id', userId)
     .maybeSingle();
 
@@ -13,11 +13,24 @@ export async function fetchOrCreateSettings(userId: string) {
     if ((error as any).code === 'PGRST116') {
       const defaultTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
       const { error: insertError } = await supabase.from('user_settings').insert([
-        { user_id: userId, theme_preference: 'dark', ai_data_consent: false, timezone: defaultTz, badges: [] },
+        {
+          user_id: userId,
+          theme_preference: 'dark',
+          ai_data_consent: false,
+          timezone: defaultTz,
+          badges: [],
+          quick_start_autostart: true,
+        },
       ]);
       if (insertError) return { data: null, error: insertError };
       return {
-        data: { theme_preference: 'dark', ai_data_consent: false, timezone: defaultTz, badges: [] },
+        data: {
+          theme_preference: 'dark',
+          ai_data_consent: false,
+          timezone: defaultTz,
+          badges: [],
+          quick_start_autostart: true,
+        },
         error: null,
       };
     }

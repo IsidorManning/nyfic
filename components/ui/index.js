@@ -9,3 +9,5 @@ export { default as LoadingIndicator } from './NyficLoadingIndicator';
 export { default as CustomToggle } from './CustomToggle';
 export { default as CtaButton } from '../CtaButton';
 export { default as CustomDateTimeField } from './CustomDateTimeField';
+export { default as OverlayPage } from './OverlayPage';
+export { default as InfoDropdown } from './InfoDropdown';

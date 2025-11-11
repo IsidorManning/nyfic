@@ -41,13 +41,13 @@ const LoginPage = () => {
     }
   }, [session, router]);
 
-  const handleSubmit = async ({ email, password }) => {
+  const handleSubmit = async ({ email, password }: { email: string; password: string }) => {
     setError('');
     setLoading(true);
 
     try {
       const { error } = await signIn({ email, password });
-      if (error) throw error;
+      if (error) throw error as any;
 
       if (rememberMe) {
         localStorage.setItem('rememberEmail', email);
@@ -57,27 +57,32 @@ const LoginPage = () => {
 
       router.refresh();
       router.replace('/dashboard');
-    } catch (err) {
-      console.error('❌ LoginPage: Login failed:', err);
-      setError(err.message);
+    } catch (err: any) {
+      console.error('LoginPage: Login failed:', err);
+      setError(err?.message || 'Login failed');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSocialLogin = async (provider) => {
+  const handleSocialLogin = async (provider: 'google' | 'github' | 'discord' | 'notion') => {
     try {
+      const options: { redirectTo: string; scopes?: string } = {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      };
+
+      if (provider === 'google') {
+        options.scopes = 'openid email profile';
+      }
+
       const { error } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
-          scopes: provider === 'google' ? 'openid email profile' : undefined,
-        },
+        provider: provider as any,
+        options,
       });
-      if (error) throw error;
-    } catch (err) {
-      console.error('❌ LoginPage: Social login failed:', err);
-      setError(err.message);
+      if (error) throw error as any;
+    } catch (err: any) {
+      console.error('LoginPage: Social login failed:', err);
+      setError(err?.message || 'Social login failed');
     }
   };
 
@@ -89,86 +94,60 @@ const LoginPage = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          py: 4,
+          py: 6,
         }}
-        className="rounded-xl"
       >
         <Paper
-          elevation={3}
+          elevation={1}
           sx={{
-            p: 4,
+            p: { xs: 3, sm: 4 },
             width: '100%',
-            borderRadius: 2,
+            borderRadius: 3,
             bgcolor: 'background.paper',
-            border: '1px solid',
-            borderColor: 'text.pink',
           }}
         >
-          <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <Typography variant="h4" component="h1" color="pink" gutterBottom>
+          <Box sx={{ textAlign: 'center', mb: 3 }}>
+            <Typography variant="h4" component="h1" gutterBottom sx={{ color: '#CEABB1' }}>
               Welcome back
             </Typography>
-            <Typography variant="body1" color="text.secondary">
+            <Typography variant="body2" color="text.secondary">
               Sign in to continue tracking your study sessions
             </Typography>
-
           </Box>
-
-          <SocialButtons onClick={handleSocialLogin} />
 
           <AuthForm
             onSubmit={handleSubmit}
             error={error}
             loading={loading}
-            submitLabel="Sign in"
+            submitLabel="Continue"
             initialEmail={initialEmail}
           >
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
               <FormControlLabel
                 control={
                   <CustomCheckbox
                     checked={rememberMe}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
+                    onChange={(e: any) => {
+                      const checked = e.target.checked as boolean;
                       setRememberMe(checked);
-                      if (!checked) {
-                        localStorage.removeItem('rememberEmail');
-                      }
+                      if (!checked) localStorage.removeItem('rememberEmail');
                     }}
                   />
                 }
-                label={<Typography sx={{ color: 'text.pink' }}>Remember me</Typography>}
+                label={<Typography color="text.secondary">Remember me</Typography>}
               />
-              <Button
-                href="/forgot-password"
-                sx={{
-                  textTransform: 'none',
-                  color: 'text.pink',
-                  '&:hover': {
-                    backgroundColor: 'background.secondary',
-                    opacity: 0.9,
-                  },
-                }}
-              >
+              <Button href="/forgot-password" sx={{ textTransform: 'none' }}>
                 Forgot password?
               </Button>
             </Box>
           </AuthForm>
 
-          <Box sx={{ textAlign: 'center' }}>
+          <SocialButtons onClick={handleSocialLogin} />
+
+          <Box sx={{ textAlign: 'center', mt: 2 }}>
             <Typography variant="body2" color="text.secondary">
               Don&apos;t have an account?{' '}
-              <Button
-                href="/signup"
-                sx={{
-                  textTransform: 'none',
-                  color: 'text.pink',
-                  '&:hover': {
-                    backgroundColor: 'background.secondary',
-                    opacity: 0.9,
-                  },
-                }}
-              >
+              <Button href="/signup" sx={{ textTransform: 'none' }}>
                 Sign up
               </Button>
             </Typography>

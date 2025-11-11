@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Timer from '@/components/sessions/Timer';
 import { useAuth } from '@/lib/AuthContext';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
@@ -9,63 +10,116 @@ import { useTodoNotes } from '@/lib/timer/context/hooks/useTodoNotes';
 import { useNotificationComponent } from '@/lib/TimerContext';
 import UpgradeNotice from '@/components/UpgradeNotice';
 import { getSessionQuota } from '@/lib/utils/quota/sessionQuota';
+import { parseSessionParams } from '@/lib/sessions/sessionParams';
 
 const supabase = createBrowserSupabase();
 
 const SessionsPage = () => {
   const { user } = useAuth();
   const { activeSessionId } = useSessionEngine();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [initialDuration, setInitialDuration] = useState(null);
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [topicError, setTopicError] = useState('');
+  const [autostart, setAutostart] = useState(false);
   const [quota, setQuota] = useState(null);
   const [quotaLoading, setQuotaLoading] = useState(false);
+  const [sessionIntentKey, setSessionIntentKey] = useState(0);
+  const [pendingTopicId, setPendingTopicId] = useState(null);
+  const [pendingTopicName, setPendingTopicName] = useState(null);
   const { sessionNotes, setSessionNotes, sessionTodos, setSessionTodos } = useSessionData(activeSessionId);
   const { handleNotesSave, handleTodosChange } = useTodoNotes(activeSessionId, setSessionNotes, setSessionTodos);
   const NotificationComponent = useNotificationComponent();
 
   useEffect(() => {
+    if (!searchParams) return;
     let isMounted = true;
-    const params = new URLSearchParams(window.location.search);
-    const duration = params.get('duration');
-    const topicId = params.get('topicId');
+    const parsedParams = parseSessionParams(searchParams);
+    const hasDuration = Number.isFinite(parsedParams.durationMin);
+    const hasTopicParam = Boolean(parsedParams.topicId || parsedParams.topicName);
+    if (!hasDuration && !hasTopicParam) return;
+    const shouldClearParams = parsedParams.autostart === true;
 
-    if (duration) {
-      setInitialDuration(parseInt(duration) * 60);
+    if (hasDuration) {
+      setInitialDuration(Math.max(1, Math.floor(parsedParams.durationMin)) * 60);
     }
+    setAutostart(Boolean(parsedParams.autostart));
 
-    if (topicId && user) {
-      // Fetch topic details from Supabase
-      const fetchTopic = async () => {
-        try {
-          const { data, error } = await supabase
-            .from('topics')
-            .select('*')
-            .eq('id', topicId)
-            .eq('user_id', user.id)
-            .single();
-          if (!isMounted) return;
-          if (error) {
-            console.error('Error fetching topic:', error);
-            setTopicError('We could not load the selected topic. Please try again.');
-          } else {
-            setSelectedTopic(data);
-            setTopicError('');
-          }
-        } catch (error) {
-          if (!isMounted) return;
-          console.error('Error fetching topic:', error);
-          setTopicError('We could not load the selected topic. Please try again.');
-        }
-      };
-      fetchTopic();
+    if (parsedParams.topicId) {
+      if (parsedParams.topicName) {
+        setSelectedTopic({ topic_id: parsedParams.topicId, name: parsedParams.topicName });
+      } else {
+        setSelectedTopic(null);
+      }
+      setPendingTopicId(parsedParams.topicId);
+      setPendingTopicName(parsedParams.topicName ?? null);
+      setTopicError('');
+    } else if (parsedParams.topicName) {
+      setPendingTopicId(null);
+      setPendingTopicName(null);
+      setSelectedTopic({ name: parsedParams.topicName });
+      setTopicError('');
     } else if (isMounted) {
+      setPendingTopicId(null);
+      setPendingTopicName(null);
+      setSelectedTopic(null);
       setTopicError('');
     }
+
+    setSessionIntentKey((key) => key + 1);
+
+    if (shouldClearParams && searchParams.toString()) {
+      router.replace('/sessions', { scroll: false });
+    }
+
     return () => {
       isMounted = false;
     };
-  }, [user]);
+  }, [searchParams, user, router]);
+
+  useEffect(() => {
+    if (!pendingTopicId || !user) return;
+    let cancelled = false;
+
+    const fetchTopic = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('topics')
+          .select('*')
+          .eq('topic_id', pendingTopicId)
+          .eq('user_id', user.id)
+          .single();
+        if (cancelled) return;
+        if (error) {
+          console.error('Error fetching topic:', error);
+          setTopicError('We could not load the selected topic. Please try again.');
+          if (pendingTopicName) {
+            setSelectedTopic({ topic_id: pendingTopicId, name: pendingTopicName });
+          }
+        } else {
+          setSelectedTopic(data);
+          setTopicError('');
+        }
+      } catch (error) {
+        if (cancelled) return;
+        console.error('Error fetching topic:', error);
+        setTopicError('We could not load the selected topic. Please try again.');
+      } finally {
+        if (cancelled) return;
+        setPendingTopicId(null);
+        setPendingTopicName(null);
+      }
+    };
+
+    void fetchTopic();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingTopicId, pendingTopicName, user]);
+
+  // Autostart is handled inside Timer to keep behavior co-located with UI
 
   useEffect(() => {
     let cancelled = false;
@@ -128,6 +182,8 @@ const SessionsPage = () => {
           <Timer
             initialDuration={initialDuration}
             initialTopic={selectedTopic}
+            autostart={autostart}
+            sessionIntentKey={sessionIntentKey}
             sessionNotes={sessionNotes}
             onNotesSave={handleNotesSave}
             sessionTodos={sessionTodos}

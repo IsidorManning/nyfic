@@ -1,5 +1,6 @@
 "use client";
 import React, { useMemo, useState } from 'react';
+import clsx from 'clsx';
 import { useRouter } from 'next/navigation';
 import { IconFlame } from "@tabler/icons-react";
 import CustomTooltip from "../CustomTooltip";
@@ -13,7 +14,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { CustomButton } from '@/components/ui';
+import { CustomButton, InfoDropdown } from '@/components/ui';
 import UpgradeNotice from '../UpgradeNotice';
 
 const StudyStreak = ({
@@ -208,13 +209,24 @@ const StudyStreak = ({
         </div>
       </div>
 
-      <div className="mt-8 border-t border-white/10 pt-6">
+      <InfoDropdown
+        title="Streak repair"
+        tooltip={<CustomTooltip content={freezeTooltipContent} icon />}
+        subtitle="Use freeze shields to patch over missed days without losing momentum."
+        defaultOpen
+        tone="panel"
+        className="mt-8"
+        headerClassName="px-4 py-3 text-white"
+        contentClassName="px-0 pt-4"
+      >
         <div className="space-y-4">
-          <div className="rounded-lg border border-white/10 bg-black-2/80 p-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <span>Streak freeze</span>
-              <CustomTooltip content={freezeTooltipContent} icon />
-            </div>
+          <div
+            className="rounded-lg border p-4"
+            style={{
+              borderColor: "var(--color-border)",
+              background: "var(--surface-raised)",
+            }}
+          >
             <p className="mt-2 text-xs text-gray-300">
               {statusMessage}
             </p>
@@ -223,7 +235,13 @@ const StudyStreak = ({
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-md border border-theme/60 bg-black/70 p-3">
+              <div
+                className="rounded-md border p-3"
+                style={{
+                  borderColor: "var(--color-border)",
+                  background: "var(--surface-muted)",
+                }}
+              >
                 <div className="flex items-baseline justify-between text-white">
                   <span className="text-xs uppercase tracking-wide text-gray-400">Weekend shield</span>
                   <span className="text-lg font-semibold">
@@ -235,7 +253,16 @@ const StudyStreak = ({
                   Remaining: {weekendRemaining}
                 </p>
               </div>
-              <div className={`rounded-md border ${hasWeekdayAllowance ? 'border-theme/60 bg-black/70' : 'border-dashed border-pink bg-black/50'} p-3`}>
+              <div
+                className={clsx(
+                  "rounded-md border p-3",
+                  hasWeekdayAllowance ? "" : "border-dashed",
+                )}
+                style={{
+                  borderColor: hasWeekdayAllowance ? "var(--color-border)" : "var(--color-border-subtle)",
+                  background: hasWeekdayAllowance ? "var(--surface-muted)" : "transparent",
+                }}
+              >
                 <div className="flex items-baseline justify-between text-white">
                   <span className="text-xs uppercase tracking-wide text-gray-400">Weekday shield</span>
                   <span className="text-lg font-semibold">
@@ -261,10 +288,16 @@ const StudyStreak = ({
             </div>
 
             <div className="mt-3 flex flex-wrap gap-2 text-xs text-gray-300">
-              <span className="rounded-full border border-theme/60 px-3 py-1">
+              <span
+                className="rounded-full border px-3 py-1"
+                style={{ borderColor: "var(--color-border)" }}
+              >
                 Used this week: {usageThisWeek.total}
               </span>
-              <span className="rounded-full border border-white/20 px-3 py-1">
+              <span
+                className="rounded-full border px-3 py-1"
+                style={{ borderColor: "var(--color-border-subtle)" }}
+              >
                 Remaining this week: {remainingThisWeek.total}
               </span>
             </div>
@@ -278,7 +311,13 @@ const StudyStreak = ({
 
 
           {isProPlan && (
-            <div className="rounded-lg border border-theme/60 bg-black-2/80 p-4 text-xs text-gray-300">
+            <div
+              className="rounded-lg border p-4 text-xs text-gray-300"
+              style={{
+                borderColor: "var(--color-border-subtle)",
+                background: "var(--surface-panel)",
+              }}
+            >
               <p className="text-sm font-semibold text-white">Pro shielding summary</p>
               <p className="mt-2">
                 Weekend shields remaining: {weekendRemaining}
@@ -290,7 +329,7 @@ const StudyStreak = ({
             </div>
           )}
         </div>
-      </div>
+      </InfoDropdown>
     </div>
   );
 };

@@ -43,7 +43,7 @@ export default function DesktopNav({
         <Icon className="h-5 w-5 shrink-0" stroke={1.5} />
         <span
           className={[
-            "ml-2 truncate text-sm",
+            "ml-2 truncate text-xs",
             "hidden xl:block",
             isActive ? "lg:inline" : "lg:hidden",
           ].join(" ")}
@@ -84,7 +84,7 @@ export default function DesktopNav({
         }`}
     >
       <div className="mx-auto px-4">
-        <div className="flex h-[65px] items-center justify-between">
+        <div className="flex h-[50px] items-center justify-between">
           <UnderlineLink
             className="mr-4 text-xl font-bold text-white"
             href="/"
@@ -131,7 +131,18 @@ export default function DesktopNav({
             />
           </div>
 
-          <UserMenu getAvatarUrl={getAvatarUrl} handleSignOut={handleSignOut} />
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Link
+                href="/feedback"
+                className="text-sm font-medium text-neutral-200 transition-colors hover:text-white"
+              >
+                Feedback
+              </Link>
+              {feedbackNotification}
+            </div>
+            <UserMenu getAvatarUrl={getAvatarUrl} handleSignOut={handleSignOut} />
+          </div>
         </div>
       </div>
     </nav>

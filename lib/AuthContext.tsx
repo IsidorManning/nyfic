@@ -38,6 +38,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const lastUserIdRef = useRef<string | null>(null);
 
+  const provisionDefaults = async (userId: string | null) => {
+    if (!userId) return;
+    try {
+      await supabase
+        .from("user_roles")
+        .upsert({ user_id: userId, role: "user" }, { onConflict: "user_id" });
+    } catch (e) {
+      console.error("Error upserting user role:", e);
+    }
+    try {
+      await supabase
+        .from("subscriptions")
+        .upsert({ user_id: userId, plan: "free" }, { onConflict: "user_id" });
+    } catch (e) {
+      console.error("Error upserting subscription:", e);
+    }
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      await supabase
+        .from("user_settings")
+        .upsert(
+          {
+            user_id: userId,
+            theme_preference: "dark",
+            ai_data_consent: false,
+            timezone: tz,
+            badges: [],
+            quick_start_autostart: true,
+          },
+          { onConflict: "user_id" },
+        );
+    } catch (e) {
+      console.error("Error upserting user settings:", e);
+    }
+  };
+
   const ensureUserTimezone = async (userId: string | null) => {
     if (!userId || typeof window === "undefined") return;
     try {
@@ -61,7 +97,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!dbTz) {
         const { error: upsertError } = await supabase
           .from("user_settings")
-          .upsert({ user_id: userId, timezone: browserTz }, { onConflict: "user_id", ignoreDuplicates: false });
+          .upsert(
+            { user_id: userId, timezone: browserTz, quick_start_autostart: true },
+            { onConflict: "user_id", ignoreDuplicates: false },
+          );
 
         if (upsertError) {
           console.error("Error upserting user timezone:", upsertError);
@@ -110,6 +149,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             await supabase.auth.updateUser({ data: { username: name, full_name: name } });
           }
           ensureUserTimezone(initialSession.user.id);
+          await provisionDefaults(initialSession.user.id);
         } else {
           setSession(null);
           setUser(null);
@@ -149,6 +189,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           await supabase.auth.updateUser({ data: { username: name, full_name: name } });
         }
         ensureUserTimezone(newSession.user.id);
+        await provisionDefaults(newSession.user.id);
       } else {
         setUser((prev) => prev ?? newUser);
       }

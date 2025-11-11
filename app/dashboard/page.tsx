@@ -2,10 +2,15 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import clsx from "clsx";
+import {
+  IconCalendar,
+  IconChartHistogram,
+  IconWriting,
+} from "@tabler/icons-react";
 import { useSessionEngine } from "@/lib/timer/context/SessionEngineProvider";
 import TotalStudyTimeDisplay from "@/components/dashboard/TotalStudyTimeDisplay";
 import StudyPlots from "@/components/dashboard/StudyPlots";
-import { GeneralCard } from "@/components/GeneralCard";
 import ProductivityInsights from "@/components/dashboard/ProductivityInsightsWidget";
 import TopMetrics from "@/components/dashboard/TopMetrics";
 import StudyStreak from "@/components/dashboard/StudyStreak";
@@ -13,20 +18,21 @@ import StudyStats from "@/components/dashboard/StudyStats";
 import StudyCalendar from "@/components/dashboard/StudyCalendar";
 import Notification from "@/components/Notification";
 import NewsWidget from "@/components/dashboard/NewsWidget";
-import OnboardingEmptyState from "@/components/dashboard/OnboardingEmptyState";
 import UserBadges from "@/components/dashboard/UserBadges";
 import DiscordInviteButton from "@/components/DiscordInviteButton";
 import UserOnboardingFeedbackModal, {
   type FeedbackFormData,
   type FeedbackValue,
 } from "@/components/dashboard/UserOnboardingFeedbackModal";
-import OnboardingChecklistOverlay from "@/components/dashboard/OnboardingChecklistOverlay";
+import OnboardingJourneyOverlay from "@/components/dashboard/OnboardingJourneyOverlay";
+import OnboardingPlaceholderCard from "@/components/dashboard/OnboardingPlaceholderCard";
+import OnboardingGate from "@/components/dashboard/OnboardingGate";
 import { PRESET_MENTOR_PROMPTS } from "@/lib/utils/mentorPrompts";
 import { useOpenMentorWithPrompt } from "@/lib/useOpenMentorWithPrompt";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import useDashboardData from "@/lib/hooks/dashboard/useDashboardData";
 import useOnboardingProgress from "@/lib/hooks/dashboard/useOnboardingProgress";
-import { dashboardCards } from "./dashboardCards";
+import QuickStartCard, { type QuickStartSuggestion } from "@/components/dashboard/QuickStartCard";
 
 const supabase = createBrowserSupabase();
 
@@ -37,8 +43,6 @@ const nyficNewsItems = [
     href: "/blog/development",
   },
 ];
-
-const CHECKLIST_STORAGE_KEY = "nyfic.dashboard.checklistDismissed";
 
 const Dashboard: React.FC = () => {
   const router = useRouter();
@@ -79,10 +83,6 @@ const Dashboard: React.FC = () => {
   const [isFeedbackModalOpen, setFeedbackModalOpen] = useState<boolean>(false);
   const [feedbackError, setFeedbackError] = useState<string>("");
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState<boolean>(false);
-  const [isChecklistDismissed, setChecklistDismissed] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem(CHECKLIST_STORAGE_KEY) === "1";
-  });
 
   const username = (user?.user_metadata?.username as string | undefined) ?? "there";
   const showDiscordInvite = plan === "pro";
@@ -97,21 +97,6 @@ const Dashboard: React.FC = () => {
   const initialFeedbackAnswer = (progress.steps.feedback.answerOption ?? "") as FeedbackValue | "";
   const initialFeedbackOther = progress.steps.feedback.otherText ?? "";
   const remindCount = progress.steps.feedback.remindCount;
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (isChecklistDismissed) {
-      window.localStorage.setItem(CHECKLIST_STORAGE_KEY, "1");
-    } else {
-      window.localStorage.removeItem(CHECKLIST_STORAGE_KEY);
-    }
-  }, [isChecklistDismissed]);
-
-  useEffect(() => {
-    if (progress.isComplete) {
-      setChecklistDismissed(true);
-    }
-  }, [progress.isComplete]);
 
   useEffect(() => {
     if (!user || onboardingLoading) return;
@@ -146,10 +131,6 @@ const Dashboard: React.FC = () => {
       void completeStep("stats", { completedAt: new Date().toISOString() });
     }
   }, [user, onboardingLoading, studyData.length, progress.steps.stats.completed, completeStep]);
-
-  const handleChecklistDismiss = useCallback(() => {
-    setChecklistDismissed(true);
-  }, []);
 
   const handleGoToTopics = useCallback(() => {
     router.push("/topics?from=onboarding");
@@ -206,7 +187,6 @@ const Dashboard: React.FC = () => {
         });
 
         setFeedbackModalOpen(false);
-        setChecklistDismissed(false);
       } catch (error) {
         console.error("Error saving onboarding feedback:", error);
         setFeedbackError("We could not save your response. Please try again.");
@@ -249,15 +229,143 @@ const Dashboard: React.FC = () => {
 
   const openMentorWithPrompt = useOpenMentorWithPrompt();
 
-  const shouldShowChecklist = useMemo(
-    () => !onboardingLoading && !progress.isComplete && !isChecklistDismissed,
-    [onboardingLoading, progress.isComplete, isChecklistDismissed],
+  const [quickSuggestion, setQuickSuggestion] = useState<QuickStartSuggestion | null>(null);
+  const [isQuickSuggestionLoading, setQuickSuggestionLoading] = useState<boolean>(false);
+
+  const refreshQuickSuggestion = useCallback(async () => {
+    if (!user) {
+      setQuickSuggestion(null);
+      return;
+    }
+    setQuickSuggestionLoading(true);
+    try {
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      const { data: recent, error: recentErr } = await supabase
+        .from("study_sessions")
+        .select("topic_id, topic_name, total_seconds, start_time")
+        .eq("user_id", user.id)
+        .gte("start_time", sevenDaysAgo.toISOString());
+      if (recentErr) throw recentErr;
+
+      let topId: string | null = null;
+      let topName: string | null = null;
+      if (recent && recent.length > 0) {
+        const byTopic = new Map<string | null, { name: string | null; total: number }>();
+        for (const row of recent) {
+          const key = (row as any).topic_id ?? null;
+          const name = (row as any).topic_name ?? null;
+          const total = Math.max(0, Number((row as any).total_seconds) || 0);
+          const entry = byTopic.get(key) ?? { name, total: 0 };
+          entry.total += total;
+          entry.name = entry.name ?? name;
+          byTopic.set(key, entry);
+        }
+        let bestKey: string | null = null;
+        let bestTotal = -1;
+        for (const [k, v] of byTopic.entries()) {
+          if (v.total > bestTotal) {
+            bestTotal = v.total;
+            bestKey = k;
+          }
+        }
+        topId = bestKey;
+        topName = (bestKey != null ? byTopic.get(bestKey)?.name : null) ?? null;
+      }
+
+      const { data: last, error: lastErr } = await supabase
+        .from("study_sessions")
+        .select("topic_id, topic_name, total_seconds, start_time")
+        .eq("user_id", user.id)
+        .order("start_time", { ascending: false })
+        .limit(1)
+        .maybeSingle<any>();
+      if (lastErr && (lastErr as any).code !== "PGRST116") throw lastErr;
+
+      const resolvedTopicId = topId ?? (last?.topic_id ?? null) ?? null;
+      const resolvedTopicName = topName ?? (last?.topic_name ?? null) ?? null;
+      const resolvedDurationSec = Math.max(
+        300,
+        Number(last?.total_seconds ?? 0) || 1800,
+      );
+      const resolvedDurationMin = Math.max(1, Math.round(resolvedDurationSec / 60));
+
+      if (!resolvedTopicId && !resolvedTopicName && !resolvedDurationSec) {
+        setQuickSuggestion(null);
+        return;
+      }
+
+      const reason = topId
+        ? "Based on your last 7 days"
+        : resolvedTopicName
+          ? "Based on your most recent session"
+          : "Fresh start recommendation";
+
+      const suggestion: QuickStartSuggestion = {
+        id: `suggestion-${resolvedTopicId ?? "default"}`,
+        label: resolvedTopicName ? `Continue ${resolvedTopicName}` : "Recommended focus",
+        durationMinutes: resolvedDurationMin,
+        topicId: resolvedTopicId,
+        topicName: resolvedTopicName,
+        reason,
+      };
+      setQuickSuggestion(suggestion);
+    } catch (err) {
+      console.error("Failed to compute Quick Start suggestion", err);
+      setQuickSuggestion(null);
+    } finally {
+      setQuickSuggestionLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    void refreshQuickSuggestion();
+  }, [refreshQuickSuggestion]);
+
+  const shouldShowJourney = useMemo(
+    () => !onboardingLoading && !progress.isComplete,
+    [onboardingLoading, progress.isComplete],
   );
 
   const shouldShowFeedbackModal = isFeedbackModalOpen && !progress.steps.feedback.completed;
 
+  const topicUnlocked = progress.steps.topic.completed;
+  const sessionUnlocked = progress.steps.session.completed;
+  const statsUnlocked = progress.steps.stats.completed;
+
+  const renderQuickStartPlaceholder = () => (
+    <OnboardingPlaceholderCard
+      title="Quick Start"
+      message="Your top topic will appear here once you create one."
+      hint="Create your first topic to generate personalized quick-start options."
+      icon={<IconWriting size={20} className="text-white/70" />}
+    />
+  );
+
+  const renderStudyCalendarPlaceholder = () => (
+    <OnboardingPlaceholderCard
+      title="Study Calendar"
+      message="No sessions yet — this will fill up when you start studying."
+      hint="Kick off your first focus session to watch the calendar come alive."
+      icon={<IconCalendar size={20} className="text-white/70" />}
+      accent="emerald"
+    />
+  );
+
+  const renderAnalyticsPlaceholder = () => (
+    <OnboardingPlaceholderCard
+      title="Insights"
+      message="Finish and view your stats to unlock analytics."
+      hint="Check your session summary to reveal charts and deeper insights."
+      icon={<IconChartHistogram size={20} className="text-white/70" />}
+      accent="blue"
+    />
+  );
+
+  const contentWrapperClasses = clsx("relative z-10 mb-12");
+
   return (
-    <main className="bg-black min-h-screen flex flex-col justify-center p-10 xl:px-40 xl:py-8">
+    <main className="relative flex min-h-screen flex-col justify-center bg-black p-10 xl:px-40 xl:py-8">
       <UserOnboardingFeedbackModal
         isOpen={shouldShowFeedbackModal}
         onSubmit={handleFeedbackSubmit}
@@ -269,30 +377,28 @@ const Dashboard: React.FC = () => {
         remindCount={remindCount}
       />
 
-      <OnboardingChecklistOverlay
-        isVisible={shouldShowChecklist}
-        progress={progress}
-        onDismiss={handleChecklistDismiss}
-        onLaunchFeedback={handleLaunchFeedback}
-        onGoToTopics={handleGoToTopics}
-        onGoToSessions={handleGoToSessions}
-        onGoToStats={handleGoToStats}
-      />
-
-      <div className="mb-12">
-        <div className="mb-4 flex flex-col items-center gap-4 md:flex-row md:justify-between">
+      <div className={contentWrapperClasses}>
+        <div className="mb-6 flex flex-col items-center gap-4 md:flex-row md:justify-between">
           <div className="flex flex-wrap items-center gap-4">
             <h1 className="text-4xl font-bold text-white">
               Welcome back {username}
               {plan && <span className="ml-2 text-sm text-gray-400">({plan})</span>}
             </h1>
             {showDiscordInvite && <DiscordInviteButton size="sm" className="self-start" />}
-            {/* Download/share actions temporarily disabled until we polish the flow */}
           </div>
           <UserBadges user={user} className="justify-start md:justify-end" />
         </div>
 
-        <div ref={dashboardRef}>
+        <OnboardingJourneyOverlay
+          isVisible={shouldShowJourney}
+          progress={progress}
+          onLaunchFeedback={handleLaunchFeedback}
+          onGoToTopics={handleGoToTopics}
+          onGoToSessions={handleGoToSessions}
+          onGoToStats={handleGoToStats}
+        />
+
+        <div ref={dashboardRef} className="mt-10 space-y-8">
           <div className="mt-6">
             <TotalStudyTimeDisplay
               totalSeconds={totalSecondsWithSession}
@@ -305,27 +411,52 @@ const Dashboard: React.FC = () => {
             />
           </div>
 
+          <OnboardingGate
+            className="mt-4"
+            unlocked={topicUnlocked}
+            placeholder={renderQuickStartPlaceholder()}
+          >
+            <QuickStartCard
+              suggestion={quickSuggestion}
+              loadingSuggestion={isQuickSuggestionLoading}
+              onRefreshSuggestion={refreshQuickSuggestion}
+            />
+          </OnboardingGate>
+
           <TopMetrics />
 
-          <StudyCalendar dailyStudyData={studyData} currentDate={currentDate} setCurrentDate={setCurrentDate} />
+          <OnboardingGate unlocked={sessionUnlocked} placeholder={renderStudyCalendarPlaceholder()}>
+            <StudyCalendar dailyStudyData={studyData} currentDate={currentDate} setCurrentDate={setCurrentDate} />
+          </OnboardingGate>
 
           <NewsWidget title="Nyfic News" items={nyficNewsItems} className="mb-8" />
 
-          <Notification
-            text="View your mentor's daily reflection"
-            onClick={() =>
-              openMentorWithPrompt(PRESET_MENTOR_PROMPTS.daily_reflection.prompt, {
-                type: "daily",
-                date: currentDate,
-              })
-            }
-            className="mb-4"
-          />
+          {statsUnlocked && (
+            <Notification
+              text="View your mentor's daily reflection"
+              onClick={() =>
+                openMentorWithPrompt(PRESET_MENTOR_PROMPTS.daily_reflection.prompt, {
+                  type: "daily",
+                  date: currentDate,
+                })
+              }
+              className="mb-4"
+            />
+          )}
 
-          {user && <ProductivityInsights userId={user.id} currentDate={currentDate} />}
+          {user && statsUnlocked && <ProductivityInsights userId={user.id} currentDate={currentDate} />}
 
-          {user &&
-            (totalSessions > 0 || totalTopics > 0 ? (
+          {user && (
+            <OnboardingGate
+              unlocked={totalSessions > 0 || totalTopics > 0}
+              placeholder={
+                <OnboardingPlaceholderCard
+                  title="Study Streak"
+                  message="Keep showing up — we'll light up your streaks as sessions roll in."
+                  hint="Create a topic or start a session to begin your streak."
+                />
+              }
+            >
               <StudyStreak
                 currentStreak={currentStreak}
                 longestStreak={longestStreak}
@@ -333,36 +464,31 @@ const Dashboard: React.FC = () => {
                 plan={plan}
                 freezeSummary={freezeSummary}
               />
-            ) : (
-              <OnboardingEmptyState />
-            ))}
+            </OnboardingGate>
+          )}
         </div>
       </div>
 
       {user && (
-        <>
-          <StudyPlots currentDate={currentDate} />
-          <div ref={statsSectionRef} id="study-stats" className="scroll-mt-24">
-            <StudyStats userId={user.id} currentDate={currentDate} />
+        <OnboardingGate unlocked={statsUnlocked} placeholder={renderAnalyticsPlaceholder()}>
+          <div className="space-y-8">
+            <StudyPlots currentDate={currentDate} />
+            <div ref={statsSectionRef} id="study-stats" className="scroll-mt-24">
+              <StudyStats userId={user.id} currentDate={currentDate} />
+            </div>
+
+            <Notification
+              text="View your mentor's weekly reflection"
+              onClick={() =>
+                openMentorWithPrompt(PRESET_MENTOR_PROMPTS.weekly_report.prompt, {
+                  type: "weekly",
+                })
+              }
+              className="mb-4"
+            />
           </div>
-
-          <Notification
-            text="View your mentor's weekly reflection"
-            onClick={() =>
-              openMentorWithPrompt(PRESET_MENTOR_PROMPTS.weekly_report.prompt, {
-                type: "weekly",
-              })
-            }
-            className="mb-4"
-          />
-        </>
+        </OnboardingGate>
       )}
-
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {dashboardCards.map((card, index) => (
-          <GeneralCard key={index} {...card} />
-        ))}
-      </div>
     </main>
   );
 };
