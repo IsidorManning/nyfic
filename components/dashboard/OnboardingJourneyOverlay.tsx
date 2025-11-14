@@ -14,7 +14,7 @@ import {
   IconChartHistogram,
 } from "@tabler/icons-react";
 import clsx from "clsx";
-import { CustomButton } from "@/components/ui";
+import { CustomBox, CustomButton, CustomTypography } from "@/components/ui";
 import type { NormalizedOnboardingProgress, OnboardingStep } from "@/lib/services/onboardingProgress";
 
 interface OnboardingJourneyOverlayProps {
@@ -65,6 +65,9 @@ const rewardVariants = {
   animate: { opacity: 1, scale: 1, y: 0 },
   exit: { opacity: 0, scale: 0.95, y: -8 },
 };
+
+const MotionSection = motion(CustomBox);
+const MotionCard = motion(CustomBox);
 
 const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
   isVisible,
@@ -210,9 +213,17 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
   }
 
   return (
-    <motion.section
+    <MotionSection
       ref={containerRef}
-      className="relative mt-10 overflow-hidden rounded-3xl md:p-8"
+      component="section"
+      bordered
+      sx={{
+        position: "relative",
+        mt: 4,
+        overflow: "hidden",
+        borderRadius: 6,
+        p: { xs: 3, md: 5 },
+      }}
       initial={{ opacity: 0, y: -18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: "easeOut" }}
@@ -222,14 +233,23 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
       <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent opacity-70" />
       <div className="relative flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.42em] text-white/60">Unlock your dashboard</p>
-          <h2 className="mt-2 flex items-center gap-2 text-[26px] font-semibold text-white md:text-[30px]">
+          <CustomTypography
+            variant="caption"
+            color="text.secondary"
+            sx={{ letterSpacing: "0.42em", textTransform: "uppercase" }}
+          >
+            Unlock your dashboard
+          </CustomTypography>
+          <CustomTypography
+            variant="h5"
+            sx={{ mt: 2, display: "flex", alignItems: "center", gap: 1 }}
+          >
             Follow the path to get started
             <IconArrowRight size={24} className="text-pink" />
-          </h2>
-          <p className="mt-3 max-w-xl text-sm text-white/75 md:text-base">
+          </CustomTypography>
+          <CustomTypography variant="body2" color="text.secondary" sx={{ mt: 2, maxWidth: 600 }}>
             Hit each milestone to reveal more of Nyfic. Every step adds a new capability and a little win.
-          </p>
+          </CustomTypography>
         </div>
       </div>
 
@@ -237,18 +257,35 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
         {steps.map((step) => {
           const completed = progress.steps[step.id].completed;
           return (
-            <motion.div
+            <MotionCard
               key={step.id}
               variants={stepVariants}
-              className={clsx(
-                "onboarding-journey-step relative flex min-h-[300px] flex-col gap-5 rounded-3xl bg-white/[0.06] p-6 text-white shadow-[0_18px_60px_-38px_rgba(12,12,17,0.95)] md:min-h-[320px]",
-                completed && "bg-emerald-400/[0.14] text-emerald-50",
-              )}
+              className="onboarding-journey-step"
+              bordered
+              sx={{
+                position: "relative",
+                display: "flex",
+                flexDirection: "column",
+                gap: 3,
+                minHeight: { xs: 300, md: 320 },
+                borderRadius: 6,
+                bgcolor: completed ? "rgba(16,185,129,0.14)" : "rgba(255,255,255,0.06)",
+                color: completed ? "#e8fff4" : "white",
+                boxShadow: "0 18px 60px -38px rgba(12,12,17,0.95)",
+              }}
             >
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.48em] text-white/60">{step.eyebrow}</p>
-                  <p className="mt-1 text-lg font-semibold tracking-tight">{step.title}</p>
+                  <CustomTypography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ letterSpacing: "0.48em", textTransform: "uppercase" }}
+                  >
+                    {step.eyebrow}
+                  </CustomTypography>
+                  <CustomTypography variant="h6" sx={{ mt: 1 }}>
+                    {step.title}
+                  </CustomTypography>
                 </div>
                 <StepIcon completed={completed} stepId={step.id} />
               </div>
@@ -256,7 +293,9 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
                 <span className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/90">
                   {step.icon}
                 </span>
-                <p className="text-sm text-white/75">{step.description}</p>
+                <CustomTypography variant="body2" color="text.secondary">
+                  {step.description}
+                </CustomTypography>
               </div>
 
               <AnimatePresence mode="wait" initial={false}>
@@ -298,11 +337,11 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
                   </motion.div>
                 )}
               </AnimatePresence>
-            </motion.div>
+            </MotionCard>
           );
         })}
       </div>
-    </motion.section>
+    </MotionSection>
   );
 };
 

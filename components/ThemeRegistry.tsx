@@ -1,47 +1,19 @@
 'use client';
 
 import createCache from '@emotion/cache';
-import { useServerInsertedHTML } from 'next/navigation';
 import { CacheProvider } from '@emotion/react';
-import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { createTheme } from '@mui/material/styles';
-import { useState } from 'react';
+import { ThemeProvider } from '@mui/material/styles';
+import { useServerInsertedHTML } from 'next/navigation';
+import { ReactNode, useState } from 'react';
 
-// Create a theme instance
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#0a0a0a', // Your indigo color
-      pink: "#CEABB1",
-    },
-    background: {
-      default: '#0a0a0a', // Your dark background
-      paper: '#0a0a0a', // Match login and signup backgrounds
-      pink: "#CEABB1",
-    },
-    text: {
-      primary: '#fff3f3', // Your light text color
-      secondary: '#94a3b8', // Your secondary text color
-      pink: "#CEABB1",
-      black: "#0a0a0a",
-    },
-  },
-  components: {
-    MuiPickersCalendarHeader: {
-      styleOverrides: {
-        switchViewButton: {
-          color: '#CEABB1', // color for the switch view icon (month/year)
-        },
-        iconButton: {
-          color: '#CEABB1', // left/right arrows
-        },
-      },
-    },
-  },
-});
+import { darkTheme } from '@/theme';
 
-export default function ThemeRegistry({ children }) {
+type ThemeRegistryProps = {
+  children: ReactNode;
+};
+
+export default function ThemeRegistry({ children }: ThemeRegistryProps) {
   const [{ cache, flush }] = useState(() => {
     const cache = createCache({
       key: 'mui',
@@ -86,7 +58,7 @@ export default function ThemeRegistry({ children }) {
 
   return (
     <CacheProvider value={cache}>
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={darkTheme}>
         <CssBaseline />
         {children}
       </ThemeProvider>

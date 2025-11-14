@@ -8,7 +8,7 @@ import { IconClock, IconBook, IconLayoutDashboard } from '@tabler/icons-react';
 import Timer from '@/components/sessions/Timer';
 import TopicTimeDistribution from '@/components/dashboard/TopicTimeDistribution';
 import TopicOverview from '@/components/topics/TopicOverview';
-import TotalStudyTimeDisplay from '@/components/dashboard/TotalStudyTimeDisplay';
+import MomentumDisplay from '@/components/dashboard/MomentumDisplay';
 import TopMetrics from '@/components/dashboard/TopMetrics';
 import StudyCalendar from '@/components/dashboard/StudyCalendar';
 import ProductivityInsightsWidget from '@/components/dashboard/ProductivityInsightsWidget';
@@ -22,7 +22,7 @@ gsap.registerPlugin(ScrollTrigger);
 const MemoTimer = React.memo(Timer);
 const MemoTopicTimeDistribution = React.memo(TopicTimeDistribution);
 const MemoTopicOverview = React.memo(TopicOverview);
-const MemoTotalStudyTimeDisplay = React.memo(TotalStudyTimeDisplay);
+const MemoMomentumDisplay = React.memo(MomentumDisplay);
 const MemoTopMetrics = React.memo(TopMetrics);
 const MemoStudyCalendar = React.memo(StudyCalendar);
 const MemoProductivityInsightsWidget = React.memo(ProductivityInsightsWidget);
@@ -306,7 +306,7 @@ const HowItWorksShowcase: React.FC = () => {
     () => (
       <div className="flex h-full flex-col gap-6">
         <div className="rounded-3xl border border-white/10 bg-black/60 p-6">
-          <MemoTotalStudyTimeDisplay
+          <MemoMomentumDisplay
             totalSeconds={96_000}
             todaySeconds={3_600}
             currentSessionTime={1_200}
@@ -317,6 +317,7 @@ const HowItWorksShowcase: React.FC = () => {
             initialCommunityTotal={125_000}
             disableCommunityFetch
             featureVisibility={totalStudyDisplayFeatures}
+            currentStreak={7}
           />
           <MemoTopMetrics metrics={demoMetrics} />
           <MemoStudyCalendar

@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import Link from 'next/link';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
+import { CustomBox, CustomTypography } from '@/components/ui';
 
 const supabase = createBrowserSupabase();
 
@@ -157,18 +158,20 @@ const TopicTimeDistribution = ({
 
   if (!topics.length) {
     return (
-      <div className="text-center text-white">
-        No topics yet.{' '}
-        <Link href="/topics" className="underline">
-          Create one
-        </Link>{' '}
-        to view topic-specific study time.
-      </div>
+      <CustomBox bordered sx={{ p: { xs: 3, md: 4 }, textAlign: 'center' }}>
+        <CustomTypography variant="body1">
+          No topics yet.{' '}
+          <Link href="/topics" className="underline">
+            Create one
+          </Link>{' '}
+          to view topic-specific study time.
+        </CustomTypography>
+      </CustomBox>
     );
   }
 
   return (
-    <div>
+    <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }}>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
         <h3 className="text-white flex items-center gap-2 text-xl sm:text-2xl font-semibold leading-tight">
           Topic Study Time
@@ -214,7 +217,7 @@ const TopicTimeDistribution = ({
           </BarChart>
         </ResponsiveContainer>
       </div>
-    </div>
+    </CustomBox>
   );
 };
 

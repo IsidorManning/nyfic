@@ -2,14 +2,13 @@
 import React from 'react';
 import TopicTimeDistribution from './TopicTimeDistribution';
 import AverageStudyTimeHistogram from './AverageStudyTimeHistogram';
+import { CustomStack } from '@/components/ui';
 
-const StudyPlots = ({ }) => {
-  return (
-    <div className="bg-black rounded-lg p-4 sm:p-6 border border-theme">
-      <TopicTimeDistribution />
-      <AverageStudyTimeHistogram />
-    </div>
-  );
-};
+const StudyPlots = () => (
+  <CustomStack spacing={4}>
+    <TopicTimeDistribution />
+    <AverageStudyTimeHistogram />
+  </CustomStack>
+);
 
-export default StudyPlots; 
+export default StudyPlots;

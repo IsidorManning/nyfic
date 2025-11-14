@@ -14,7 +14,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { CustomButton, InfoDropdown } from '@/components/ui';
+import { CustomBox, CustomButton, InfoDropdown } from '@/components/ui';
 import UpgradeNotice from '../UpgradeNotice';
 
 const StudyStreak = ({
@@ -77,7 +77,7 @@ const StudyStreak = ({
   }, [streakHistory, range]);
 
   return (
-    <div className="bg-black rounded-lg p-6 border border-theme mb-2">
+    <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }} className="mb-2">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center">
           <div className="relative w-24 h-24 flex items-center justify-center mx-4">
@@ -330,7 +330,7 @@ const StudyStreak = ({
           )}
         </div>
       </InfoDropdown>
-    </div>
+    </CustomBox>
   );
 };
 

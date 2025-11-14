@@ -14,6 +14,7 @@ import {
   IconAward,
 } from "@tabler/icons-react";
 import { formatDate, formatHoursMinutes } from '@/lib/utils/time';
+import { CustomBox, CustomGrid, CustomStack, CustomTypography } from '@/components/ui';
 
 const StudyStats = ({ userId, currentDate }) => {
   const [stats, setStats] = useState(null);
@@ -124,37 +125,57 @@ const StudyStats = ({ userId, currentDate }) => {
   ];
 
   return (
-    <div className="lg:pr-6 w-full mt-4 space-y-6 flex flex-col space-y-4 items-center border border-theme rounded-lg p-4 mb-8">
-      {metricGroups.map((group) => (
-        <div
-          key={group.title}
-          className="w-full"
-        >
-          <h3 className="text-sm sm:text-lg text-white mb-3 tracking-wider">
-            {group.title}
-          </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {group.metrics.map(({ label, value, secondary, color, icon: Icon, tooltip }) => (
-              <div
-                key={`${group.title}-${label}-${secondary}`}
-                className="p-3 sm:p-4 bg-primary rounded-md border border-theme flex flex-col items-center justify-center text-center space-y-1"
-                style={{ borderColor: color ?? "theme" }}
-              >
-                <Icon className={`w-5 h-5 sm:w-6 sm:h-6`} style={color ? { color } : "pink"} />
-                <span className="text-[10px] sm:text-xs text-grey-3 tracking-wider flex items-center gap-1">
-                  {label}
-                  {tooltip && <CustomTooltip content={tooltip} icon />}
-                </span>
-                <span className="text-base sm:text-lg font-bold text-white">{value}</span>
-                {secondary && (
-                  <span className="text-[10px] sm:text-xs text-white">{secondary}</span>
-                )}
-              </div>
-            ))}
+    <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }} className="w-full mb-8">
+      <CustomStack spacing={4}>
+        {metricGroups.map((group) => (
+          <div key={group.title} className="w-full">
+            <CustomTypography
+              variant="subtitle1"
+              sx={{ mb: 2, letterSpacing: 1.2, textTransform: 'uppercase' }}
+            >
+              {group.title}
+            </CustomTypography>
+            <CustomGrid container spacing={2}>
+              {group.metrics.map(({ label, value, secondary, color, icon: Icon, tooltip }) => (
+                <CustomGrid item xs={12} sm={6} md={4} key={`${group.title}-${label}-${secondary ?? ''}`}>
+                  <CustomBox
+                    bordered
+                    sx={{
+                      textAlign: 'center',
+                      p: { xs: 2, sm: 3 },
+                      borderColor: color ?? 'divider',
+                      bgcolor: 'rgba(255,255,255,0.02)',
+                      height: '100%',
+                    }}
+                  >
+                    <Icon
+                      className="w-5 h-5 sm:w-6 sm:h-6"
+                      style={{ color: color ?? '#CEABB1', marginInline: 'auto' }}
+                    />
+                    <CustomTypography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ mt: 1, textTransform: 'uppercase', letterSpacing: 1, display: 'inline-flex', gap: 0.5 }}
+                    >
+                      {label}
+                      {tooltip && <CustomTooltip content={tooltip} icon />}
+                    </CustomTypography>
+                    <CustomTypography variant="h6" sx={{ mt: 0.5 }}>
+                      {value}
+                    </CustomTypography>
+                    {secondary && (
+                      <CustomTypography variant="caption" color="text.secondary">
+                        {secondary}
+                      </CustomTypography>
+                    )}
+                  </CustomBox>
+                </CustomGrid>
+              ))}
+            </CustomGrid>
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </CustomStack>
+    </CustomBox>
   );
 };
 

@@ -11,12 +11,12 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { Button } from '@mui/material';
 import { IconArrowRight } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import CustomTooltip from '../CustomTooltip';
 import UnderlineLink from '@/components/UnderlineLink';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
+import { CustomBox, CustomButton, CustomSkeleton, CustomTypography } from '@/components/ui';
 
 const supabase = createBrowserSupabase();
 
@@ -113,54 +113,52 @@ const AverageStudyTimeHistogram = () => {
   };
 
   return (
-    <div>
+    <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }}>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4">
-        <h3 className="text-primary font-semibold pb-2 flex items-center justify-center gap-2 text-xl sm:text-2xl leading-tight">
+        <CustomTypography variant="h5" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {showWeek ? 'Average Study Time by Hour' : 'Average Study Time by Day'}
           <CustomTooltip content={`Average minutes studied grouped by ${showWeek ? 'hour of the day' : 'day of the week'}. Helps reveal when you study most.`} icon />
-        </h3>
+        </CustomTypography>
 
         <div className="flex flex-wrap gap-2">
-          <Button
+          <CustomButton
             variant="outlined"
-            size="small"
             onClick={() => setShowWeek(!showWeek)}
             sx={{
-              color: 'var(--color-text-primary)',
-              borderColor: 'var(--color-border)',
+              color: 'text.primary',
+              borderColor: 'divider',
               '&:hover': {
-                borderColor: 'var(--color-pink)',
-                color: 'var(--color-pink)',
+                borderColor: 'primary.main',
+                color: 'primary.main',
               },
             }}
           >
             <span className="text-xs font-semibold uppercase tracking-wide">
               {showWeek ? 'Show by Day' : 'Show by Hour'}
             </span>
-          </Button>
-          <Button
+          </CustomButton>
+          <CustomButton
             variant="outlined"
-            size="small"
             onClick={handleAnalyticsClick}
             endIcon={<IconArrowRight size={16} />}
             sx={{
-              color: 'var(--color-text-primary)',
-              borderColor: 'var(--color-border)',
+              color: 'text.primary',
+              borderColor: 'divider',
               '&:hover': {
-                borderColor: 'var(--color-pink)',
-                color: 'var(--color-pink)',
+                borderColor: 'primary.main',
+                color: 'primary.main',
               },
             }}
           >
             <span className="text-xs font-semibold uppercase tracking-wide">
               Advanced Analytics
             </span>
-          </Button>
+          </CustomButton>
         </div>
       </div>
       <div className="h-[200px] sm:h-[250px] md:h-[300px]">
         {loading ? (
-          <div className="flex items-center justify-center h-full">Loading...</div>
+          <CustomSkeleton sx={{ width: '100%', height: '100%', borderRadius: 2 }} />
         ) : data.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center gap-2">
             <p className="text-sm text-white/80">
@@ -215,7 +213,7 @@ const AverageStudyTimeHistogram = () => {
           </ResponsiveContainer>
         )}
       </div>
-    </div>
+    </CustomBox>
   );
 };
 

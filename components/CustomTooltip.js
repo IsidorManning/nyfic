@@ -55,7 +55,7 @@ const StyledTooltip = styled(({ className, ...props }) => (
 /**
  * @param {(CustomTooltipProps & Omit<MuiTooltipProps, 'title'>)} props
  */
-const CustomTooltip = ({
+const CustomTooltip = React.forwardRef(function CustomTooltip({
   children = null,
   content,
   title,
@@ -68,7 +68,7 @@ const CustomTooltip = ({
   enterTouchDelay = 0,
   leaveTouchDelay = 150,
   ...props
-}) => {
+}, ref) {
   const tooltipContent = content ?? title ?? '';
 
   let trigger = children;
@@ -115,6 +115,7 @@ const CustomTooltip = ({
 
   return (
     <StyledTooltip
+      ref={ref}
       title={tooltipContent}
       placement={placement}
       enterTouchDelay={enterTouchDelay}
@@ -124,6 +125,6 @@ const CustomTooltip = ({
       {React.isValidElement(trigger) ? trigger : <span>{trigger}</span>}
     </StyledTooltip>
   );
-};
+});
 
 export default CustomTooltip;

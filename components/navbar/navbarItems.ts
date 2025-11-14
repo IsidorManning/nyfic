@@ -10,16 +10,18 @@ import {
   IconEdit,
   IconInfoCircle,
   IconCode,
-  IconHeart
+  IconHeart,
 } from '@tabler/icons-react';
+import type { ComponentType } from 'react';
 
-type NavItem = {
+export type NavItem = {
   name: string;
   href: string;
-  icon: any;
+  icon: ComponentType<any>;
   tooltip: string;
   new?: boolean;
   action?: string;
+  onClick?: () => void;
 };
 
 export const sessionItems: NavItem[] = [

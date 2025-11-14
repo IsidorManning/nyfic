@@ -9,6 +9,7 @@ import {
   IconAlertSquareRounded,
 } from '@tabler/icons-react';
 import CtaButton from '@/components/CtaButton';
+import { CustomBox, CustomTypography } from '@/components/ui';
 
 const inlinePositions = {
   top: 'bottom-full left-1/2 -translate-x-1/2',
@@ -61,11 +62,17 @@ const InlineNotification = ({
           className={`absolute z-50 ${positionClass} ${className}`}
           style={style}
         >
-          <div className="relative bg-black text-white px-2 py-[2px] rounded-lg border border-theme text-sm text-center">
+          <CustomBox bordered sx={{ px: 2, py: 1, textAlign: 'center', bgcolor: 'background.paper' }}>
             {arrow === 'up' && <IconArrowUp className="w-full text-center mb-2" />}
-            {children}
+            {typeof children === 'string' ? (
+              <CustomTypography variant="body2" color="text.primary" component="span">
+                {children}
+              </CustomTypography>
+            ) : (
+              children
+            )}
             {arrow === 'down' && <IconArrowDown className="w-full text-center mt-2" />}
-          </div>
+          </CustomBox>
         </motion.div>
       )}
     </AnimatePresence>
@@ -104,23 +111,37 @@ const BannerNotification = ({
   };
 
   return (
-    <div
+    <CustomBox
+      bordered
       onClick={onClick}
       onKeyDown={handleKeyDown}
       role={isInteractive ? 'button' : undefined}
       tabIndex={isInteractive ? 0 : undefined}
-      className={`flex items-center justify-between w-full rounded-md border border-pink bg-black-2 p-4 text-white transition-colors ${isInteractive ? 'cursor-pointer hover:bg-black-3 focus:outline-none focus:ring-2 focus:ring-pink/40' : 'cursor-default'
-        } ${className}`}
+      className={className}
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 2,
+        cursor: isInteractive ? 'pointer' : 'default',
+        bgcolor: 'background.paper',
+        transition: 'background-color 150ms ease',
+        '&:hover': isInteractive ? { bgcolor: 'background.default' } : undefined,
+      }}
     >
-      <div className="flex items-center">
-        {Icon && <Icon fontSize="small" className="mr-2 text-pink" />}
-        <span>{text ?? children}</span>
+      <div className="flex items-center gap-2">
+        {Icon && <Icon fontSize="small" className="text-pink" />}
+        <CustomTypography variant="body2" color="text.primary">
+          {text ?? children}
+        </CustomTypography>
         {upgradeButton && <CtaButton text="Upgrade" className="!border-none ml-3" />}
       </div>
       {resolvedActionLabel && (
-        <span className="text-pink text-sm">{resolvedActionLabel}</span>
+        <CustomTypography variant="caption" color="primary.main">
+          {resolvedActionLabel}
+        </CustomTypography>
       )}
-    </div>
+    </CustomBox>
   );
 };
 

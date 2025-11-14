@@ -20,7 +20,7 @@ import QuickStartPresetForm, {
   type QuickStartPresetFormValues,
 } from "@/components/dashboard/QuickStartPresetForm";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { CustomButton, OverlayPage, InfoDropdown, CustomToggle } from "@/components/ui";
+import { CustomBox, CustomButton, OverlayPage, InfoDropdown, CustomToggle } from "@/components/ui";
 import type { StudyPresetRecord } from "@/lib/types/presets";
 import CustomTooltip from "../CustomTooltip";
 
@@ -251,11 +251,15 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
     : "We’ll wait until you hit start.";
 
   return (
-    <section
-      className="rounded-3xl border px-6 py-6 text-[var(--color-text-primary)] shadow-lg"
-      style={{
-        background: "linear-gradient(140deg, var(--surface-raised), var(--surface-panel))",
+    <CustomBox
+      component="section"
+      bordered
+      className="text-[var(--color-text-primary)]"
+      sx={{
+        px: { xs: 3, sm: 4 },
+        py: { xs: 4, sm: 5 },
         borderColor: "var(--color-border-strong)",
+        background: "linear-gradient(140deg, var(--surface-raised), var(--surface-panel))",
         boxShadow: "var(--shadow-soft)",
       }}
     >
@@ -518,7 +522,7 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
         message="This preset will be removed from Quick Start. This action cannot be undone."
         confirmText="Delete"
       />
-    </section>
+    </CustomBox>
   );
 };
 

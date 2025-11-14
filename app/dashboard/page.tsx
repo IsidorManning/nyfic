@@ -2,14 +2,13 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import clsx from "clsx";
 import {
   IconCalendar,
   IconChartHistogram,
   IconWriting,
 } from "@tabler/icons-react";
 import { useSessionEngine } from "@/lib/timer/context/SessionEngineProvider";
-import TotalStudyTimeDisplay from "@/components/dashboard/TotalStudyTimeDisplay";
+import MomentumDisplay from "@/components/dashboard/MomentumDisplay";
 import StudyPlots from "@/components/dashboard/StudyPlots";
 import ProductivityInsights from "@/components/dashboard/ProductivityInsightsWidget";
 import TopMetrics from "@/components/dashboard/TopMetrics";
@@ -33,6 +32,7 @@ import { createBrowserSupabase } from "@/lib/supabase/browser";
 import useDashboardData from "@/lib/hooks/dashboard/useDashboardData";
 import useOnboardingProgress from "@/lib/hooks/dashboard/useOnboardingProgress";
 import QuickStartCard, { type QuickStartSuggestion } from "@/components/dashboard/QuickStartCard";
+import { CustomBox, CustomContainer, CustomStack, CustomTypography } from "@/components/ui";
 
 const supabase = createBrowserSupabase();
 
@@ -362,10 +362,8 @@ const Dashboard: React.FC = () => {
     />
   );
 
-  const contentWrapperClasses = clsx("relative z-10 mb-12");
-
   return (
-    <main className="relative flex min-h-screen flex-col justify-center bg-black p-10 xl:px-40 xl:py-8">
+    <main className="relative min-h-screen bg-black py-10">
       <UserOnboardingFeedbackModal
         isOpen={shouldShowFeedbackModal}
         onSubmit={handleFeedbackSubmit}
@@ -377,30 +375,46 @@ const Dashboard: React.FC = () => {
         remindCount={remindCount}
       />
 
-      <div className={contentWrapperClasses}>
-        <div className="mb-6 flex flex-col items-center gap-4 md:flex-row md:justify-between">
-          <div className="flex flex-wrap items-center gap-4">
-            <h1 className="text-4xl font-bold text-white">
-              Welcome back {username}
-              {plan && <span className="ml-2 text-sm text-gray-400">({plan})</span>}
-            </h1>
-            {showDiscordInvite && <DiscordInviteButton size="sm" className="self-start" />}
-          </div>
-          <UserBadges user={user} className="justify-start md:justify-end" />
-        </div>
+      <CustomContainer maxWidth="xl">
+        <CustomStack spacing={6} className="relative z-10">
+          <CustomStack
+            spacing={4}
+            direction={{ xs: "column", md: "row" }}
+            alignItems={{ xs: "flex-start", md: "center" }}
+            justifyContent="space-between"
+          >
+            <CustomStack
+              spacing={2}
+              direction={{ xs: "column", sm: "row" }}
+              alignItems={{ xs: "flex-start", sm: "center" }}
+              flexWrap="wrap"
+            >
+              <CustomStack direction="row" spacing={1} alignItems="baseline" flexWrap="wrap">
+                <CustomTypography variant="h3" responsive sx={{ fontWeight: 700 }}>
+                  Welcome back {username}
+                </CustomTypography>
+                {plan && (
+                  <CustomTypography variant="subtitle2" color="text.secondary">
+                    ({plan})
+                  </CustomTypography>
+                )}
+              </CustomStack>
+              {showDiscordInvite && <DiscordInviteButton size="sm" className="self-start" />}
+            </CustomStack>
+            <UserBadges user={user} className="justify-start md:justify-end" />
+          </CustomStack>
 
-        <OnboardingJourneyOverlay
-          isVisible={shouldShowJourney}
-          progress={progress}
-          onLaunchFeedback={handleLaunchFeedback}
-          onGoToTopics={handleGoToTopics}
-          onGoToSessions={handleGoToSessions}
-          onGoToStats={handleGoToStats}
-        />
+          <OnboardingJourneyOverlay
+            isVisible={shouldShowJourney}
+            progress={progress}
+            onLaunchFeedback={handleLaunchFeedback}
+            onGoToTopics={handleGoToTopics}
+            onGoToSessions={handleGoToSessions}
+            onGoToStats={handleGoToStats}
+          />
 
-        <div ref={dashboardRef} className="mt-10 space-y-8">
-          <div className="mt-6">
-            <TotalStudyTimeDisplay
+          <CustomStack ref={dashboardRef} spacing={6}>
+            <MomentumDisplay
               totalSeconds={totalSecondsWithSession}
               todaySeconds={todaySecondsWithSession}
               currentSessionTime={time}
@@ -408,87 +422,128 @@ const Dashboard: React.FC = () => {
               formatTime={formatTime}
               isBreak={isBreak}
               totalSessions={totalSessions}
+              currentStreak={currentStreak}
             />
-          </div>
 
-          <OnboardingGate
-            className="mt-4"
-            unlocked={topicUnlocked}
-            placeholder={renderQuickStartPlaceholder()}
-          >
-            <QuickStartCard
-              suggestion={quickSuggestion}
-              loadingSuggestion={isQuickSuggestionLoading}
-              onRefreshSuggestion={refreshQuickSuggestion}
-            />
-          </OnboardingGate>
-
-          <TopMetrics />
-
-          <OnboardingGate unlocked={sessionUnlocked} placeholder={renderStudyCalendarPlaceholder()}>
-            <StudyCalendar dailyStudyData={studyData} currentDate={currentDate} setCurrentDate={setCurrentDate} />
-          </OnboardingGate>
-
-          <NewsWidget title="Nyfic News" items={nyficNewsItems} className="mb-8" />
-
-          {statsUnlocked && (
-            <Notification
-              text="View your mentor's daily reflection"
-              onClick={() =>
-                openMentorWithPrompt(PRESET_MENTOR_PROMPTS.daily_reflection.prompt, {
-                  type: "daily",
-                  date: currentDate,
-                })
-              }
-              className="mb-4"
-            />
-          )}
-
-          {user && statsUnlocked && <ProductivityInsights userId={user.id} currentDate={currentDate} />}
-
-          {user && (
-            <OnboardingGate
-              unlocked={totalSessions > 0 || totalTopics > 0}
-              placeholder={
-                <OnboardingPlaceholderCard
-                  title="Study Streak"
-                  message="Keep showing up — we'll light up your streaks as sessions roll in."
-                  hint="Create a topic or start a session to begin your streak."
-                />
-              }
+            <CustomStack
+              direction={{ xs: "column", lg: "row" }}
+              spacing={{ xs: 2, md: 3 }}
+              alignItems="stretch"
             >
-              <StudyStreak
-                currentStreak={currentStreak}
-                longestStreak={longestStreak}
-                streakHistory={streakHistory}
-                plan={plan}
-                freezeSummary={freezeSummary}
-              />
+              <CustomStack
+                spacing={0}
+                sx={{ flex: { lg: 0.6 }, width: "100%" }}
+              >
+                <div style={{ height: "100%" }}>
+                  <OnboardingGate
+                    className="h-full"
+                    unlocked={topicUnlocked}
+                    placeholder={renderQuickStartPlaceholder()}
+                  >
+                    <div className="h-full">
+                      <QuickStartCard
+                        suggestion={quickSuggestion}
+                        loadingSuggestion={isQuickSuggestionLoading}
+                        onRefreshSuggestion={refreshQuickSuggestion}
+                      />
+                    </div>
+                  </OnboardingGate>
+                </div>
+              </CustomStack>
+              <CustomStack
+                spacing={2}
+                sx={{ flex: { lg: 0.4 }, width: "100%" }}
+              >
+                <div style={{ height: "100%" }}>
+                  <TopMetrics variant="compact" />
+                </div>
+              </CustomStack>
+            </CustomStack>
+
+            <OnboardingGate
+              unlocked={sessionUnlocked}
+              placeholder={renderStudyCalendarPlaceholder()}
+              className="h-full"
+            >
+              <CustomBox
+                bordered
+                sx={{
+                  p: { xs: 2.5, sm: 3 },
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
+                <StudyCalendar
+                  dailyStudyData={studyData}
+                  currentDate={currentDate}
+                  setCurrentDate={setCurrentDate}
+                />
+              </CustomBox>
             </OnboardingGate>
-          )}
-        </div>
-      </div>
 
-      {user && (
-        <OnboardingGate unlocked={statsUnlocked} placeholder={renderAnalyticsPlaceholder()}>
-          <div className="space-y-8">
-            <StudyPlots currentDate={currentDate} />
-            <div ref={statsSectionRef} id="study-stats" className="scroll-mt-24">
-              <StudyStats userId={user.id} currentDate={currentDate} />
-            </div>
+            {user && (
+              <OnboardingGate
+                unlocked={totalSessions > 0 || totalTopics > 0}
+                placeholder={
+                  <OnboardingPlaceholderCard
+                    title="Study Streak"
+                    message="Keep showing up — we'll light up your streaks as sessions roll in."
+                    hint="Create a topic or start a session to begin your streak."
+                  />
+                }
+              >
+                <StudyStreak
+                  currentStreak={currentStreak}
+                  longestStreak={longestStreak}
+                  streakHistory={streakHistory}
+                  plan={plan}
+                  freezeSummary={freezeSummary}
+                />
+              </OnboardingGate>
+            )}
 
-            <Notification
-              text="View your mentor's weekly reflection"
-              onClick={() =>
-                openMentorWithPrompt(PRESET_MENTOR_PROMPTS.weekly_report.prompt, {
-                  type: "weekly",
-                })
-              }
-              className="mb-4"
-            />
-          </div>
-        </OnboardingGate>
-      )}
+            {statsUnlocked ? (
+              <Notification
+                text="View your mentor's daily reflection"
+                onClick={() =>
+                  openMentorWithPrompt(PRESET_MENTOR_PROMPTS.daily_reflection.prompt, {
+                    type: "daily",
+                    date: currentDate,
+                  })
+                }
+                className="mb-0"
+              />
+            ) : null}
+
+            {user && statsUnlocked ? (
+              <ProductivityInsights userId={user.id} currentDate={currentDate} />
+            ) : null}
+
+            <NewsWidget title="Nyfic News" items={nyficNewsItems} className="mb-8" />
+          </CustomStack>
+        </CustomStack>
+
+        {user && (
+          <OnboardingGate unlocked={statsUnlocked} placeholder={renderAnalyticsPlaceholder()}>
+            <CustomStack spacing={6}>
+              <StudyPlots currentDate={currentDate} />
+              <div ref={statsSectionRef} id="study-stats" className="scroll-mt-24">
+                <StudyStats userId={user.id} currentDate={currentDate} />
+              </div>
+
+              <Notification
+                text="View your mentor's weekly reflection"
+                onClick={() =>
+                  openMentorWithPrompt(PRESET_MENTOR_PROMPTS.weekly_report.prompt, {
+                    type: "weekly",
+                  })
+                }
+                className="mb-4"
+              />
+            </CustomStack>
+          </OnboardingGate>
+        )}
+      </CustomContainer>
     </main>
   );
 };

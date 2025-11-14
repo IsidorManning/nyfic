@@ -1,6 +1,7 @@
 "use client";
 
 import { IconExternalLink } from "@tabler/icons-react";
+import { CustomBox, CustomTypography } from "@/components/ui";
 
 const NewsWidget = ({
   title = "Community highlights",
@@ -10,10 +11,10 @@ const NewsWidget = ({
   const hasItems = items.length > 0;
 
   return (
-    <aside
-      className={`rounded-xl border border-white/10 bg-black-2 p-5 py-2 text-white shadow-lg shadow-black/10 ${className}`}
-    >
-      <h3 className="text-lg font-semibold text-white">{title}</h3>
+    <CustomBox bordered className={className} sx={{ p: { xs: 3, md: 4 } }}>
+      <CustomTypography variant="h6" sx={{ fontWeight: 600 }}>
+        {title}
+      </CustomTypography>
       <ul className="mt-4 space-y-4">
         {hasItems ? (
           items.map((item, index) => {
@@ -35,7 +36,9 @@ const NewsWidget = ({
                   <span className="font-medium text-pink">{itemTitle}</span>
                 )}
                 {description && (
-                  <p className="text-sm text-gray-400">{description}</p>
+                  <CustomTypography variant="body2" color="text.secondary">
+                    {description}
+                  </CustomTypography>
                 )}
               </li>
             );
@@ -44,7 +47,7 @@ const NewsWidget = ({
           <li className="text-sm text-gray-400">No updates yet. Check back soon!</li>
         )}
       </ul>
-    </aside>
+    </CustomBox>
   );
 };
 

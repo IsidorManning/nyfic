@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { fetchStudyStats } from "@/lib/utils/fetching/analyticsFetchers";
 import CustomTooltip from "../CustomTooltip";
 import { formatHoursMinutes } from "@/lib/utils/time";
+import { CustomBox, CustomStack, CustomTypography } from "@/components/ui";
 
 const dayNames = [
   "Sunday",
@@ -75,32 +76,42 @@ const ProductivityInsights = ({ userId = null, currentDate = null, demoStats = n
   const avgSession = stats.avgSessionHours ?? 0;
 
   return (
-    <div className="p-4 mt-4 rounded-lg border border-theme bg-black text-white mb-8">
-      <div className="flex flex-col sm:flex-row justify-between gap-4">
-        <div className="flex-1 text-center">
-          <p className="text-sm text-gray-400 flex items-center justify-center gap-1">
-            Most Productive Day
+    <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }} className="mt-4 mb-8">
+      <CustomStack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={4}
+        justifyContent="space-between"
+        textAlign="center"
+      >
+        <div className="flex-1">
+          <CustomStack direction="row" spacing={1} justifyContent="center" alignItems="center">
+            <CustomTypography variant="caption" color="text.secondary">
+              Most Productive Day
+            </CustomTypography>
             <CustomTooltip content='The day of the week with the highest total focus time. Use it to plan important sessions.' icon />
-          </p>
-          <p className="text-md font-semibold">{mostProductiveDay}</p>
+          </CustomStack>
+          <CustomTypography variant="h6">{mostProductiveDay}</CustomTypography>
         </div>
-        <div className="flex-1 text-center">
-          <p className="text-sm text-gray-400 flex items-center justify-center gap-1">
-            Peak Study Hour
+        <div className="flex-1">
+          <CustomStack direction="row" spacing={1} justifyContent="center" alignItems="center">
+            <CustomTypography variant="caption" color="text.secondary">
+              Peak Study Hour
+            </CustomTypography>
             <CustomTooltip content='Hour when you usually study the most. Schedule demanding tasks around this time.' icon />
-
-          </p>
-          <p className="text-md font-semibold">{peakHour}</p>
+          </CustomStack>
+          <CustomTypography variant="h6">{peakHour}</CustomTypography>
         </div>
-        <div className="flex-1 text-center">
-          <p className="text-sm text-gray-400 flex items-center justify-center gap-1">
-            Avg Study Time Per Session
+        <div className="flex-1">
+          <CustomStack direction="row" spacing={1} justifyContent="center" alignItems="center">
+            <CustomTypography variant="caption" color="text.secondary">
+              Avg Study Time Per Session
+            </CustomTypography>
             <CustomTooltip content="Average length of your study sessions. Helps gauge your typical focus" icon />
-          </p>
-          <p className="text-md font-semibold">{formatHoursMinutes(avgSession)}</p>
+          </CustomStack>
+          <CustomTypography variant="h6">{formatHoursMinutes(avgSession)}</CustomTypography>
         </div>
-      </div>
-    </div>
+      </CustomStack>
+    </CustomBox>
   );
 };
 

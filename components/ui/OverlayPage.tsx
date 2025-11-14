@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { IconX } from "@tabler/icons-react";
 import clsx from "clsx";
+import { CustomBackdrop, CustomBox } from "@/components/ui";
 
 type OverlayPageProps = {
   isOpen: boolean;
   onClose: () => void;
-  title?: string;
+  title?: ReactNode;
+  headerActions?: ReactNode;
   children: React.ReactNode;
   maxWidthClassName?: string;
   className?: string;
@@ -19,6 +21,7 @@ const OverlayPage: React.FC<OverlayPageProps> = ({
   isOpen,
   onClose,
   title,
+  headerActions,
   children,
   maxWidthClassName = "max-w-3xl",
   className,
@@ -29,69 +32,80 @@ const OverlayPage: React.FC<OverlayPageProps> = ({
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (!isOpen || typeof window === "undefined") return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!mounted || typeof document === "undefined") {
     return null;
   }
 
-  const handleContainerClick = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      onClose();
-    }
+  const stopPropagation = (event: React.MouseEvent | React.PointerEvent) => {
+    event.stopPropagation();
   };
 
   const overlayContent = (
-    <AnimatePresence>
-      {isOpen && (
-        <>
+    <CustomBackdrop open={isOpen} onClick={onClose} sx={{ bgcolor: "rgba(8,8,8,0.8)" }}>
+      <AnimatePresence>
+        {isOpen && (
           <motion.div
-            className="fixed inset-0 z-[130] bg-black/70"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.85 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={onClose}
-          />
-          <motion.div
-            className={clsx(
-              "fixed inset-0 z-[140] flex items-center justify-center px-4 py-8",
-              className,
-            )}
+            className={clsx("flex w-full justify-center px-4 py-8", className)}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onPointerDown={handleContainerClick}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0, y: 16 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 16 }}
               transition={{ type: "spring", stiffness: 220, damping: 24 }}
-              className={clsx(
-                "w-full rounded-3xl border border-white/10 bg-[#101010] text-white shadow-2xl",
-                maxWidthClassName,
-              )}
+              className={clsx("w-full", maxWidthClassName)}
+              onClick={stopPropagation}
             >
-              <div className="flex items-center justify-between border-b border-white/5 px-5 py-4">
-                <p className="text-lg font-semibold">
-                  {title ?? "Quick action"}
-                </p>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded-full p-2 text-white/70 transition hover:bg-white/10 hover:text-white"
-                  aria-label="Close overlay"
-                >
-                  <IconX size={20} />
-                </button>
-              </div>
-              <div className="max-h-[80vh] overflow-y-auto px-5 py-6 sm:px-6 sm:py-7">
-                {children}
-              </div>
+              <CustomBox
+                bordered
+                sx={{
+                  borderRadius: 4,
+                  overflow: "hidden",
+                  bgcolor: "#101010",
+                }}
+              >
+                <div className="flex items-center justify-between gap-4 border-b border-white/5 px-5 py-4">
+                  <div className="min-w-0">
+                    {typeof title === "string" || typeof title === "number" ? (
+                      <p className="text-lg font-semibold text-white">{title ?? "Quick action"}</p>
+                    ) : (
+                      title ?? <p className="text-lg font-semibold text-white">Quick action</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {headerActions}
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="rounded-full p-2 text-white/70 transition hover:bg-white/10 hover:text-white"
+                      aria-label="Close overlay"
+                    >
+                      <IconX size={20} />
+                    </button>
+                  </div>
+                </div>
+                <div className="max-h-[80vh] overflow-y-auto px-5 py-6 sm:px-6 sm:py-7">
+                  {children}
+                </div>
+              </CustomBox>
             </motion.div>
           </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+        )}
+      </AnimatePresence>
+    </CustomBackdrop>
   );
 
   return createPortal(overlayContent, document.body);
