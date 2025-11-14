@@ -21,3 +21,4 @@ export { default as CustomContainer } from './CustomContainer';
 export { default as CustomGrid } from './CustomGrid';
 export { default as CustomStack } from './CustomStack';
 export { default as CustomSpeedDial } from './CustomSpeedDial';
+export { default as CustomDivider } from './CustomDivider';

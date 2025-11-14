@@ -1,228 +1,300 @@
-"use client"
-import { useState, useRef } from 'react';
+"use client";
+
+import { useEffect, useState } from 'react';
+import { Box, Stack } from '@mui/material';
 import {
-  Box,
-  Typography,
-  Stack,
-  Paper,
-  TextField,
-  FormControl,
-} from '@mui/material';
-import { CustomButton, CustomDropdown, CustomDateField, CustomTextField } from '@/components/ui';
-import FieldSelector from './FieldSelector';
-import KnowledgeAspect from './KnowledgeAspect';
-import ResourceItem from './ResourceItem';
+  CustomButton,
+  CustomDropdown,
+  CustomDateField,
+  CustomTextField,
+  CustomSlider,
+  CustomTypography,
+  CustomDivider,
+} from '@/components/ui';
 import SlideInSidebar from '@/components/SlideInSidebar';
-import { LoadingIndicator } from '@/components/ui';
+import FieldSelector from './FieldSelector';
 
-const TopicSidebar = ({ isOpen, onClose, onSave, error }) => {
-  const formRef = useRef(null);
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    field: '',
-    status: 'not_started',
-    theoretical: 1,
-    practical: 1,
-    problem_solving: 1,
-    recent_practice: 1,
-    resources: [],
-    notes: '',
-    end_date: '',
-  });
+const ACCENT_MAP = {
+  pink: '#F2BDC6',
+  blue: '#93C5FD',
+  mint: '#6EE7B7',
+  yellow: '#FCD34D',
+  violet: '#C4B5FD',
+  amber: '#FBBF24',
+};
 
-  const [newResource, setNewResource] = useState({ title: '', type: '', url: '' });
-  const [saving, setSaving] = useState(false);
+const COLOR_OPTIONS = Object.keys(ACCENT_MAP);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const dataToSave = {
-      ...formData,
-      end_date: formData.end_date ? new Date(formData.end_date).toISOString() : null,
-    };
-    setSaving(true);
-    await onSave(dataToSave);
-    setSaving(false);
-    setFormData({
-      name: '',
-      description: '',
-      field: '',
-      status: 'not_started',
-      theoretical: 1,
-      practical: 1,
-      problem_solving: 1,
-      recent_practice: 1,
-      resources: [],
-      notes: '',
-      end_date: '',
-    });
+const DEFAULT_FORM = {
+  name: '',
+  description: '',
+  field: '',
+  status: 'not_started',
+  target_end_date: '',
+  notes: '',
+  knowledge_level: 5,
+  emoji: '',
+  accent_color: 'pink',
+  tags: [],
+  weekly_target_minutes: '',
+};
+
+const STATUS_OPTIONS = [
+  { value: 'not_started', label: 'Not started' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'mastered', label: 'Completed' },
+];
+
+const toFormState = (topic) => {
+  if (!topic) return DEFAULT_FORM;
+  const theoretical = Number(topic.theoretical ?? 0);
+  const practical = Number(topic.practical ?? 0);
+  const problem = Number(topic.problem_solving ?? 0);
+  const recent = Number(topic.recent_practice ?? 0);
+  const avg = (theoretical + practical + problem + recent) / 4 || 5;
+  return {
+    name: topic.name ?? '',
+    description: topic.description ?? '',
+    field: topic.field ?? '',
+    status: topic.status ?? 'not_started',
+    target_end_date: topic.end_date ?? '',
+    notes: topic.notes ?? '',
+    knowledge_level: Number.isFinite(avg) ? Math.round(avg) : 5,
+    emoji: topic.emoji ?? '',
+    accent_color: topic.accent_color ?? 'pink',
+    tags: Array.isArray(topic.tags) ? topic.tags : [],
+    weekly_target_minutes: topic.weekly_target_minutes ?? '',
   };
+};
 
-  const addResource = () => {
-    if (newResource.title && newResource.type) {
-      setFormData({
-        ...formData,
-        resources: [...formData.resources, { ...newResource, id: Date.now() }]
-      });
-      setNewResource({ title: '', type: '', url: '' });
+const TopicSidebar = ({
+  isOpen,
+  onClose,
+  mode = 'create',
+  initialValues = null,
+  onSubmit,
+  onDelete,
+  error,
+}) => {
+  const [formData, setFormData] = useState(DEFAULT_FORM);
+  const [saving, setSaving] = useState(false);
+  const [tagInput, setTagInput] = useState('');
+
+  useEffect(() => {
+    if (!isOpen && mode === 'create') {
+      setFormData(DEFAULT_FORM);
+      setTagInput('');
+      return;
+    }
+    const state = initialValues ? toFormState(initialValues) : DEFAULT_FORM;
+    setFormData(state);
+    setTagInput('');
+  }, [initialValues, mode, isOpen]);
+
+  const title = mode === 'create' ? 'Add New Topic' : 'Edit Topic';
+  const primaryLabel = mode === 'create' ? 'Add Topic' : 'Save Changes';
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    await onSubmit?.({
+      ...formData,
+      weekly_target_minutes:
+        formData.weekly_target_minutes === '' ? null : Number(formData.weekly_target_minutes),
+    });
+    setSaving(false);
+    if (mode === 'create') {
+      setFormData(DEFAULT_FORM);
+      setTagInput('');
     }
   };
 
-  const handleDateChange = (newDate) => {
-    const iso = newDate?.isValid?.() ? newDate.toISOString() : '';
-    setFormData((prev) => ({
-      ...prev,
-      end_date: iso,
-    }));
+  const handleDelete = async () => {
+    await onDelete?.();
+  };
+
+  const handleAddTag = () => {
+    const next = tagInput.trim();
+    if (!next || formData.tags.length >= 3 || formData.tags.includes(next)) return;
+    setFormData((prev) => ({ ...prev, tags: [...prev.tags, next] }));
+    setTagInput('');
+  };
+
+  const handleTagKeyDown = (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      handleAddTag();
+    }
+  };
+
+  const handleRemoveTag = (tag) => {
+    setFormData((prev) => ({ ...prev, tags: prev.tags.filter((item) => item !== tag) }));
   };
 
   return (
-    <SlideInSidebar
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Add New Topic"
-    >
-      <Box
-        component="form"
-        onSubmit={handleSubmit}
-        sx={{ p: 2 }}
-        ref={formRef}
-      >
+    <SlideInSidebar isOpen={isOpen} onClose={onClose} title={title}>
+      <Box component="form" onSubmit={handleSubmit} sx={{ p: 2 }}>
         <Stack spacing={3}>
+          <CustomDivider label="Basics" />
+
           <CustomTextField
-            label="Topic Name"
+            label="Topic name"
             value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
             required
-            fullWidth
-            variant="outlined"
           />
 
           <CustomTextField
             label="Description"
             value={formData.description}
-            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
             multiline
             rows={3}
-            fullWidth
-            variant="outlined"
-
           />
 
-          <FormControl fullWidth>
-            <FieldSelector
-              value={formData.field}
-              onChange={(field) => setFormData({ ...formData, field })}
-              label="Field of Study"
-            />
-          </FormControl>
+          <FieldSelector
+            value={formData.field}
+            onChange={(field) => setFormData((prev) => ({ ...prev, field }))}
+            label="Field / category"
+          />
 
           <CustomDropdown
-            label="Learning Status"
+            label="Learning status"
             value={formData.status}
-            onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-            options={[
-              { value: 'not_started', label: 'Not Started' },
-              { value: 'in_progress', label: 'In Progress' },
-              { value: 'reviewing', label: 'Reviewing' },
-              { value: 'mastered', label: 'Mastered' },
-            ]}
+            onChange={(event) => setFormData((prev) => ({ ...prev, status: event.target.value }))}
+            options={STATUS_OPTIONS}
           />
 
           <CustomDateField
-            label="Target End Date"
-            value={formData.end_date}
-            onChange={handleDateChange}
+            label="Target end date"
+            value={formData.target_end_date}
+            onChange={(dayjsValue) => {
+              const iso = dayjsValue?.isValid?.() ? dayjsValue.toISOString() : '';
+              setFormData((prev) => ({ ...prev, target_end_date: iso }));
+            }}
             fullWidth
           />
-
-          <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.1)' }}>
-            <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>Knowledge Assessment</Typography>
-            <Stack spacing={2}>
-              <KnowledgeAspect
-                label="Theoretical Understanding"
-                value={formData.theoretical}
-                onChange={(value) => setFormData({ ...formData, theoretical: value })}
-              />
-              <KnowledgeAspect
-                label="Practical Application"
-                value={formData.practical}
-                onChange={(value) => setFormData({ ...formData, practical: value })}
-              />
-              <KnowledgeAspect
-                label="Problem-Solving Ability"
-                value={formData.problem_solving}
-                onChange={(value) => setFormData({ ...formData, problem_solving: value })}
-              />
-              <KnowledgeAspect
-                label="Recent Practice"
-                value={formData.recent_practice}
-                onChange={(value) => setFormData({ ...formData, recent_practice: value })}
-              />
-            </Stack>
-          </Paper>
-
-          <Paper elevation={0} sx={{ p: 2, bgcolor: 'rgba(206, 171, 177, 0.1)' }}>
-            <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>Learning Resources</Typography>
-            <Stack spacing={2}>
-              {formData.resources.map((resource) => (
-                <ResourceItem
-                  key={resource.id}
-                  resource={resource}
-                  onDelete={(id) => setFormData({
-                    ...formData,
-                    resources: formData.resources.filter(r => r.id !== id)
-                  })}
-                />
-              ))}
-              <Stack direction="row" spacing={2}>
-                <CustomTextField
-                  placeholder="Resource title"
-                  value={newResource.title}
-                  onChange={(e) => setNewResource({ ...newResource, title: e.target.value })}
-                  fullWidth
-                  variant="outlined"
-                  size="small"
-                />
-                <CustomDropdown
-                  label="Type"
-                  value={newResource.type}
-                  onChange={(e) => setNewResource({ ...newResource, type: e.target.value })}
-                  size="small"
-                  options={[
-                    { value: 'Book', label: 'Book' },
-                    { value: 'Course', label: 'Course' },
-                    { value: 'Paper', label: 'Paper' },
-                    { value: 'Video', label: 'Video' },
-                    { value: 'Other', label: 'Other' },
-                  ]}
-                  sx={{ minWidth: 120 }}
-                />
-                <CustomButton onClick={addResource} sx={{ px: 2 }}>Add</CustomButton>
-              </Stack>
-            </Stack>
-          </Paper>
 
           <CustomTextField
             label="Notes"
             value={formData.notes}
-            onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+            onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
             multiline
             rows={3}
-            fullWidth
-            variant="outlined"
           />
 
-          <CustomButton type="submit" fullWidth sx={{ py: 1.5, bgcolor: '#CEABB1', color: 'black' }} disabled={saving}>
-            {saving ? <LoadingIndicator /> : 'Add Topic'}
-          </CustomButton>
-          {error && (
-            <Typography color="error">{error}</Typography>
-          )}
+          <div>
+            <CustomTypography variant="subtitle2" sx={{ mb: 1 }}>
+              Knowledge level
+            </CustomTypography>
+            <CustomSlider
+              min={1}
+              max={10}
+              step={1}
+              value={formData.knowledge_level}
+              onChange={(_, value) =>
+                setFormData((prev) => ({ ...prev, knowledge_level: Array.isArray(value) ? value[0] : value }))
+              }
+              valueLabelDisplay="auto"
+            />
+          </div>
+
+          <CustomDivider label="Customization" />
+
+          <Stack spacing={2}>
+            <CustomTextField
+              label="Emoji icon"
+              value={formData.emoji}
+              onChange={(e) => setFormData((prev) => ({ ...prev, emoji: e.target.value.slice(0, 2) }))}
+              placeholder="e.g. 📚"
+            />
+
+            <div>
+              <CustomTypography variant="caption" sx={{ color: 'text.secondary', textTransform: 'uppercase' }}>
+                Accent color
+              </CustomTypography>
+              <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+                {COLOR_OPTIONS.map((color) => (
+                  <Box
+                    key={color}
+                    onClick={() => setFormData((prev) => ({ ...prev, accent_color: color }))}
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: '50%',
+                      cursor: 'pointer',
+                      border: formData.accent_color === color ? '2px solid white' : '2px solid transparent',
+                      backgroundColor: ACCENT_MAP[color],
+                    }}
+                  />
+                ))}
+              </Box>
+            </div>
+
+            <div>
+              <CustomTypography variant="caption" sx={{ color: 'text.secondary', textTransform: 'uppercase' }}>
+                Tags (max 3)
+              </CustomTypography>
+              <CustomTextField
+                placeholder="Press Enter to add tag"
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={handleTagKeyDown}
+              />
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
+                {formData.tags.map((tag) => (
+                  <Box
+                    key={tag}
+                    onClick={() => handleRemoveTag(tag)}
+                    sx={{
+                      px: 1.5,
+                      py: 0.4,
+                      borderRadius: 999,
+                      fontSize: 12,
+                      backgroundColor: 'rgba(255,255,255,0.08)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {tag}
+                  </Box>
+                ))}
+              </Box>
+            </div>
+
+            <CustomTextField
+              label="Weekly target (minutes)"
+              type="number"
+              value={formData.weekly_target_minutes}
+              onChange={(e) => setFormData((prev) => ({ ...prev, weekly_target_minutes: e.target.value }))}
+              placeholder="e.g. 180"
+            />
+          </Stack>
+
+          {error ? (
+            <CustomTypography color="error" variant="body2">
+              {error}
+            </CustomTypography>
+          ) : null}
+
+          <Stack direction="row" spacing={2}>
+            <CustomButton type="submit" fullWidth disabled={saving} sx={{ bgcolor: '#CEABB1', color: 'black' }}>
+              {primaryLabel}
+            </CustomButton>
+            {mode === 'edit' && onDelete ? (
+              <CustomButton
+                fullWidth
+                variant="outlined"
+                onClick={handleDelete}
+                sx={{ borderColor: 'rgba(255,0,0,0.5)', color: 'white' }}
+              >
+                Delete
+              </CustomButton>
+            ) : null}
+          </Stack>
         </Stack>
       </Box>
     </SlideInSidebar>
   );
 };
 
-export default TopicSidebar; 
+export default TopicSidebar;

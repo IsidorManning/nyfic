@@ -1,9 +1,8 @@
 "use client";
 
 import React, { useMemo } from "react";
-import Link from "next/link";
-import { IconArrowUpRight, IconEdit } from "@tabler/icons-react";
-import { alpha } from "@mui/material/styles";
+import { IconArrowUpRight } from "@tabler/icons-react";
+import { alpha, useTheme } from "@mui/material/styles";
 import { format as formatDate } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import CustomTooltip from "@/components/CustomTooltip";
@@ -21,7 +20,6 @@ interface MonthDetailModalProps {
   timezone: string;
   onOpenMonthView: (date: Date) => void;
   sessions: StudySessionRecord[];
-  canEditSessions: boolean;
 }
 
 const MonthDetailModal: React.FC<MonthDetailModalProps> = ({
@@ -32,7 +30,6 @@ const MonthDetailModal: React.FC<MonthDetailModalProps> = ({
   timezone,
   onOpenMonthView,
   sessions,
-  canEditSessions,
 }) => {
   const isOpen = open && Boolean(monthSummary);
   if (!monthSummary) {
@@ -66,13 +63,13 @@ const MonthDetailModal: React.FC<MonthDetailModalProps> = ({
   const bestDay =
     bestDayEntry && bestDayEntry[1].activeSeconds > 0
       ? {
-          date: new Date(bestDayEntry[0]),
-          seconds: bestDayEntry[1].activeSeconds,
-          topic:
-            bestDayEntry[1].topics.size > 0
-              ? [...bestDayEntry[1].topics.entries()].sort((a, b) => b[1] - a[1])[0][0]
-              : undefined,
-        }
+        date: new Date(bestDayEntry[0]),
+        seconds: bestDayEntry[1].activeSeconds,
+        topic:
+          bestDayEntry[1].topics.size > 0
+            ? [...bestDayEntry[1].topics.entries()].sort((a, b) => b[1] - a[1])[0][0]
+            : undefined,
+      }
       : null;
 
   const recentSessions = useMemo(() => {
@@ -86,7 +83,6 @@ const MonthDetailModal: React.FC<MonthDetailModalProps> = ({
           totalSeconds - (session.break_time ?? 0) - (session.paused_seconds ?? 0),
         );
         return {
-          id: session.id,
           monthKey: sessionMonthKey,
           start: sessionDate,
           activeSeconds,
@@ -249,31 +245,12 @@ const MonthDetailModal: React.FC<MonthDetailModalProps> = ({
                 {recentSessions.length ? (
                   recentSessions.map((session, idx) => (
                     <div
-                      key={`${session.id}-${idx}`}
-                      className="flex items-center gap-3 rounded border border-white/10 px-3 py-2 text-sm text-white/80"
+                      key={`${session.start.toISOString()}-${idx}`}
+                      className="flex items-center justify-between rounded border border-white/10 px-3 py-2 text-sm text-white/80"
                     >
                       <span className="w-20 text-white/70">{formatDate(session.start, "MMM d")}</span>
                       <span className="w-16 text-center">{formatHoursMinutes(session.activeSeconds / 3_600)}</span>
                       <span className="flex-1 text-right text-white/60">{session.topic}</span>
-                      <CustomTooltip
-                        content={
-                          canEditSessions ? "Open in session editor" : "Upgrade to Nyfic Pro to edit sessions"
-                        }
-                      >
-                        {canEditSessions ? (
-                          <Link
-                            href={`/sessions/editing?select=${encodeURIComponent(session.id)}`}
-                            className="rounded-full p-1 text-white/80 transition hover:bg-white/10 hover:text-white"
-                            aria-label="Open in session editor"
-                          >
-                            <IconEdit size={16} />
-                          </Link>
-                        ) : (
-                          <span className="rounded-full p-1 text-white/30" aria-disabled="true">
-                            <IconEdit size={16} />
-                          </span>
-                        )}
-                      </CustomTooltip>
                     </div>
                   ))
                 ) : (
@@ -298,8 +275,9 @@ const MiniCalendarCellView: React.FC<{ cell: MiniCalendarCell; maxSeconds: numbe
   if (cell.isPlaceholder) {
     return <span key={cell.key} className="h-8 rounded border border-white/5" />;
   }
+  const theme = useTheme()
   const intensity = maxSeconds ? cell.seconds / maxSeconds : 0;
-  const backgroundColor = cell.seconds ? alpha("#FF7BAC", 0.18 + 0.5 * intensity) : "rgba(255,255,255,0.04)";
+  const backgroundColor = cell.seconds ? alpha(theme.palette.primary.main, 0.18 + 0.5 * intensity) : "rgba(255,255,255,0.04)";
   return (
     <CustomTooltip
       key={cell.key}

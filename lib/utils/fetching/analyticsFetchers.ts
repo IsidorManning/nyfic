@@ -233,7 +233,9 @@ export const fetchStudyStats = async (
     const daySet = new Set<string>();
 
     const weekdayTotals = Array(7).fill(0);
+    const weekdayCounts = Array(7).fill(0);
     const hourlyTotals = Array(24).fill(0);
+    const hourlyCounts = Array(24).fill(0);
 
     let weekSeconds = 0;
     let weekFocusSum = 0;
@@ -256,8 +258,10 @@ export const fetchStudyStats = async (
 
       const dow = startTime.getDay();
       weekdayTotals[dow] += total;
+      weekdayCounts[dow] += 1;
       const hour = startTime.getHours();
       hourlyTotals[hour] += total;
+      hourlyCounts[hour] += 1;
 
       allDailyMap.set(dateKey, (allDailyMap.get(dateKey) || 0) + total);
 
@@ -356,7 +360,9 @@ export const fetchStudyStats = async (
       topTopicWeek,
       topTopicAllTime,
       weekdayTotals,
+      weekdayCounts,
       hourlyTotals,
+      hourlyCounts,
       avgDailyHours,
       avgSessionHours,
     };

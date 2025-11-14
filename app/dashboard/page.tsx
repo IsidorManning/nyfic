@@ -9,14 +9,11 @@ import {
 } from "@tabler/icons-react";
 import { useSessionEngine } from "@/lib/timer/context/SessionEngineProvider";
 import MomentumDisplay from "@/components/dashboard/MomentumDisplay";
-import StudyPlots from "@/components/dashboard/StudyPlots";
-import ProductivityInsights from "@/components/dashboard/ProductivityInsightsWidget";
+import HabitsCard from "@/components/dashboard/ProductivityInsightsWidget";
 import TopMetrics from "@/components/dashboard/TopMetrics";
 import StudyStreak from "@/components/dashboard/StudyStreak";
-import StudyStats from "@/components/dashboard/StudyStats";
 import StudyCalendar from "@/components/dashboard/StudyCalendar";
 import Notification from "@/components/Notification";
-import NewsWidget from "@/components/dashboard/NewsWidget";
 import UserBadges from "@/components/dashboard/UserBadges";
 import DiscordInviteButton from "@/components/DiscordInviteButton";
 import UserOnboardingFeedbackModal, {
@@ -33,6 +30,7 @@ import useDashboardData from "@/lib/hooks/dashboard/useDashboardData";
 import useOnboardingProgress from "@/lib/hooks/dashboard/useOnboardingProgress";
 import QuickStartCard, { type QuickStartSuggestion } from "@/components/dashboard/QuickStartCard";
 import { CustomBox, CustomContainer, CustomStack, CustomTypography } from "@/components/ui";
+import WhatsNewPill from "@/components/dashboard/WhatsNewPill";
 
 const supabase = createBrowserSupabase();
 
@@ -41,6 +39,7 @@ const nyficNewsItems = [
     title: "New: Session History, Editing, and Streak Freeze",
     description: "Review sessions, fix mistakes, and protect your streak.",
     href: "/blog/development",
+    date: "May 2024",
   },
 ];
 
@@ -363,7 +362,7 @@ const Dashboard: React.FC = () => {
   );
 
   return (
-    <main className="relative min-h-screen bg-black py-10">
+    <main className="relative min-h-screen bg-black pt-6 pb-10">
       <UserOnboardingFeedbackModal
         isOpen={shouldShowFeedbackModal}
         onSubmit={handleFeedbackSubmit}
@@ -403,6 +402,8 @@ const Dashboard: React.FC = () => {
             </CustomStack>
             <UserBadges user={user} className="justify-start md:justify-end" />
           </CustomStack>
+
+          <WhatsNewPill items={nyficNewsItems} className="w-full md:max-w-3xl" />
 
           <OnboardingJourneyOverlay
             isVisible={shouldShowJourney}
@@ -516,21 +517,16 @@ const Dashboard: React.FC = () => {
             ) : null}
 
             {user && statsUnlocked ? (
-              <ProductivityInsights userId={user.id} currentDate={currentDate} />
+              <div ref={statsSectionRef} id="study-stats" className="scroll-mt-24">
+                <HabitsCard userId={user.id} currentDate={currentDate} />
+              </div>
             ) : null}
-
-            <NewsWidget title="Nyfic News" items={nyficNewsItems} className="mb-8" />
           </CustomStack>
         </CustomStack>
 
         {user && (
           <OnboardingGate unlocked={statsUnlocked} placeholder={renderAnalyticsPlaceholder()}>
             <CustomStack spacing={6}>
-              <StudyPlots currentDate={currentDate} />
-              <div ref={statsSectionRef} id="study-stats" className="scroll-mt-24">
-                <StudyStats userId={user.id} currentDate={currentDate} />
-              </div>
-
               <Notification
                 text="View your mentor's weekly reflection"
                 onClick={() =>
