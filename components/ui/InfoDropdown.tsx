@@ -91,7 +91,7 @@ const InfoDropdown: React.FC<InfoDropdownProps> = ({
         aria-controls={contentId}
         onClick={handleToggle}
         className={clsx(
-          "flex w-full items-center gap-3 px-4 py-3 text-left text-[var(--color-text-primary)] transition-colors hover:bg-[var(--surface-hover)]",
+          "flex w-full items-center gap-3 px-4 py-3 text-left text-[var(--color-text-primary)] transition-colors hover:bg-[var(--surface-hover)] hover:cursor-pointer rounded-2xl",
           headerClassName,
         )}
         style={{ color: "var(--color-text-primary)" }}

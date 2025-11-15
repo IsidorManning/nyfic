@@ -4,7 +4,6 @@ import React, { useMemo } from "react";
 import { alpha } from "@mui/material/styles";
 import { format as formatDate, getDay, getDaysInMonth, startOfMonth } from "date-fns";
 import CustomTooltip from "@/components/CustomTooltip";
-import NewPing from "@/components/NewPing";
 import { CustomBox, CustomStack, CustomTypography } from "@/components/ui";
 import { formatHoursMinutes } from "@/lib/utils/time";
 import type { DayDetails } from "../CalendarSummaryPanel";
@@ -122,6 +121,8 @@ const MonthView: React.FC<MonthViewProps> = ({
           }
 
           const details = dayDetailsMap[cell.key];
+          const isSelected = selectedDayKey === cell.key;
+          const isToday = cell.isToday;
           const tooltipContent = details ? (
             <div className="space-y-1">
               <p className="text-xs font-semibold">{formatDate(details.date, "EEE, MMM d")}</p>
@@ -160,18 +161,14 @@ const MonthView: React.FC<MonthViewProps> = ({
                     : alpha(theme.palette.common.white, 0.04),
                   color: "text.primary",
                   cursor: "pointer",
-                  borderWidth: selectedDayKey === cell.key ? 2 : 1,
-                  borderColor:
-                    selectedDayKey === cell.key
-                      ? theme.palette.primary.main
+                  borderWidth: isSelected || isToday ? 2 : 1,
+                  borderColor: isSelected
+                    ? theme.palette.primary.main
+                    : isToday
+                      ? theme.palette.common.white
                       : "rgba(255,255,255,0.08)",
                 })}
               >
-                {cell.isToday ? (
-                  <span style={{ position: "absolute", top: 6, right: 6 }}>
-                    <NewPing />
-                  </span>
-                ) : null}
                 <CustomTypography variant="subtitle2" sx={{ fontWeight: 600 }}>
                   {cell.label}
                 </CustomTypography>

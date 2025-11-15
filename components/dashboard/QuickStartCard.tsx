@@ -261,6 +261,10 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
         borderColor: "var(--color-border-strong)",
         background: "linear-gradient(140deg, var(--surface-raised), var(--surface-panel))",
         boxShadow: "var(--shadow-soft)",
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
+        flexGrow: 1,
       }}
     >
       <header className="flex flex-wrap items-start justify-between gap-3">

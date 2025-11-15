@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { IconArticle, IconDots } from "@tabler/icons-react";
+import { motion } from "framer-motion";
 import UnderlineLink from "@/components/UnderlineLink";
 import CustomTooltip from "@/components/CustomTooltip";
 import UserMenu from "./UserMenu";
@@ -16,15 +17,20 @@ import {
   type NavItem,
 } from "./navbarItems";
 import { CustomSpeedDial } from "@/components/ui";
-
-type AlignOption = "left" | "center" | "right";
+import {
+  DropdownAlign,
+  dropdownActionButtonSx,
+  dropdownActionsOpenSx,
+  getDropdownContainerSx,
+  getDropdownFabSx,
+} from "./dropdownStyles";
 
 type DropdownConfig = {
   id: string;
   icon?: ComponentType<any>;
   label: string;
   items: NavItem[];
-  align?: AlignOption;
+  align?: DropdownAlign;
   className?: string;
   active?: boolean;
 };
@@ -36,40 +42,6 @@ type DesktopNavProps = {
   feedbackNotification: ReactNode;
   getAvatarUrl: () => string | null;
   handleSignOut: () => void;
-};
-
-const ACTION_LIST_BASE_STYLES: Record<string, any> = {
-  display: "flex",
-  flexDirection: "column",
-  padding: "2px",
-  borderRadius: "9px",
-  minWidth: "8rem",
-  border: "1px solid rgba(255,255,255,0.07)",
-  backgroundColor: "rgba(6,6,6,0.96)",
-  boxShadow: "0 18px 32px rgba(0,0,0,0.35)",
-  backdropFilter: "blur(6px)",
-  opacity: 0,
-  pointerEvents: "none",
-  '--nav-speed-dial-x': "0",
-  '--nav-speed-dial-y': "-26px",
-  transform: "translate3d(var(--nav-speed-dial-x), var(--nav-speed-dial-y), 0)",
-  transition: "opacity 0.18s ease, transform 0.18s ease",
-};
-
-const ACTION_BUTTON_STYLES = {
-  width: "100%",
-  justifyContent: "flex-start",
-  alignItems: "center",
-  textTransform: "none" as const,
-  backgroundColor: "transparent",
-  borderRadius: "7px",
-  color: "#e8e8e8",
-  boxShadow: "none",
-  minHeight: 0,
-  height: "auto",
-  '&:hover': {
-    color: "#fff",
-  },
 };
 
 const DesktopNav = ({
@@ -154,13 +126,7 @@ const DesktopNav = ({
     className = "",
     active = false,
   }: DropdownConfig) => {
-    const alignStyles: Record<string, any> =
-      align === "left"
-        ? { left: 0 }
-        : align === "center"
-          ? { left: "50%", '--nav-speed-dial-x': "-50%" }
-          : { right: 0 };
-
+    const containerSx = getDropdownContainerSx(align, 28);
     return (
       <div
         key={id}
@@ -190,18 +156,8 @@ const DesktopNav = ({
           FabProps={{
             disableRipple: true,
             sx: {
-              bgcolor: "transparent",
-              border: "none",
-              boxShadow: "none",
+              ...getDropdownFabSx(active ? "#fff" : "#e5e5e5"),
               color: active ? "#fff" : "#e5e5e5",
-              p: 0,
-              width: "auto",
-              height: "auto",
-              minHeight: "auto",
-              '&:hover': {
-                bgcolor: "transparent",
-                color: "#fff",
-              },
             },
           }}
           sx={{
@@ -211,22 +167,15 @@ const DesktopNav = ({
               height: "auto",
               minHeight: "auto",
             },
-            '& .MuiSpeedDial-actions': {
-              position: "absolute",
-              top: "calc(100% + 28px)",
-              ...ACTION_LIST_BASE_STYLES,
-              ...alignStyles,
-            },
+            '& .MuiSpeedDial-actions': containerSx,
             '& .MuiSpeedDial-actions:not(.MuiSpeedDial-actionsClosed)': {
-              opacity: 1,
-              pointerEvents: "auto",
-              '--nav-speed-dial-y': "0",
+              ...dropdownActionsOpenSx,
             },
             '& .MuiSpeedDialAction-root': {
               width: "100%",
               margin: 0,
             },
-            '& .MuiSpeedDialAction-fab': ACTION_BUTTON_STYLES,
+            '& .MuiSpeedDialAction-fab': dropdownActionButtonSx,
           }}
           actions={items.map((item) => {
             const Icon = item.icon;
@@ -249,9 +198,19 @@ const DesktopNav = ({
   };
 
   return (
-    <nav
-      className={`fixed left-0 right-0 top-0 z-[50] hidden border-b border-theme bg-black/70 backdrop-blur md:block transition-transform duration-300 ease-in-out ${isVisible ? "translate-y-0" : "-translate-y-full"
-        }`}
+    <motion.nav
+      className="fixed left-0 right-0 top-0 z-[50] hidden border-b border-theme bg-black/70 backdrop-blur md:block"
+      style={{
+        paddingLeft: "var(--slidein-sidebar-offset, 0px)",
+        transition: "padding-left 0.3s ease",
+      }}
+      initial={false}
+      animate={isVisible ? "visible" : "hidden"}
+      variants={{
+        visible: { y: 0 },
+        hidden: { y: "-100%" },
+      }}
+      transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
     >
       <div className="mx-auto px-4">
         <div className="flex h-[50px] items-center justify-between">
@@ -308,7 +267,7 @@ const DesktopNav = ({
           </div>
         </div>
       </div>
-    </nav>
+    </motion.nav>
   );
 };
 

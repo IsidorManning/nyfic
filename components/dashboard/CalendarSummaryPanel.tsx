@@ -45,7 +45,7 @@ const CalendarSummaryPanel: React.FC<CalendarSummaryPanelProps> = ({
   selectedDayDetails,
   loading = false,
 }) => (
-  <CustomStack spacing={2.5}>
+  <CustomStack spacing={2.5} sx={{ height: "100%", flexGrow: 1 }}>
     <div>
       <CustomTypography variant="subtitle2" color="text.secondary" sx={{ textTransform: "uppercase" }}>
         {scope === "month" ? "This Month" : "This Year"}
@@ -58,7 +58,7 @@ const CalendarSummaryPanel: React.FC<CalendarSummaryPanelProps> = ({
       </CustomTypography>
     </div>
 
-    <CustomStack spacing={1.5}>
+    <CustomStack spacing={1.5} sx={{ flexGrow: 1 }}>
       {metrics.map((metric) => (
         <KpiMiniCard key={metric.id} label={metric.label} value={loading ? "…" : metric.value} />
       ))}

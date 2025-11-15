@@ -378,9 +378,10 @@ const Dashboard: React.FC = () => {
         <CustomStack spacing={6} className="relative z-10">
           <CustomStack
             spacing={4}
-            direction={{ xs: "column", md: "row" }}
-            alignItems={{ xs: "flex-start", md: "center" }}
+            direction={{ xs: "column", lg: "row" }}
+            alignItems={{ xs: "flex-start", lg: "center" }}
             justifyContent="space-between"
+            sx={{ flexWrap: { xs: "wrap", lg: "nowrap" }, rowGap: 3 }}
           >
             <CustomStack
               spacing={2}
@@ -400,10 +401,17 @@ const Dashboard: React.FC = () => {
               </CustomStack>
               {showDiscordInvite && <DiscordInviteButton size="sm" className="self-start" />}
             </CustomStack>
-            <UserBadges user={user} className="justify-start md:justify-end" />
+            <CustomStack
+              spacing={{ xs: 2, md: 3 }}
+              direction={{ xs: "column", md: "row" }}
+              alignItems={{ xs: "flex-start", md: "center" }}
+              justifyContent="flex-end"
+              className="w-full lg:w-auto"
+            >
+              <WhatsNewPill items={nyficNewsItems} className="w-full md:w-auto lg:min-w-[280px]" />
+              <UserBadges user={user} className="w-full md:w-auto justify-start md:justify-end" />
+            </CustomStack>
           </CustomStack>
-
-          <WhatsNewPill items={nyficNewsItems} className="w-full md:max-w-3xl" />
 
           <OnboardingJourneyOverlay
             isVisible={shouldShowJourney}
@@ -435,19 +443,18 @@ const Dashboard: React.FC = () => {
                 spacing={0}
                 sx={{ flex: { lg: 0.6 }, width: "100%" }}
               >
-                <div style={{ height: "100%" }}>
+                <div style={{ display: "flex", flex: 1 }}>
                   <OnboardingGate
-                    className="h-full"
+                    className="w-full"
                     unlocked={topicUnlocked}
                     placeholder={renderQuickStartPlaceholder()}
+                    contentStyle={{ display: "flex", flexDirection: "column", flex: 1, height: "100%" }}
                   >
-                    <div className="h-full">
-                      <QuickStartCard
-                        suggestion={quickSuggestion}
-                        loadingSuggestion={isQuickSuggestionLoading}
-                        onRefreshSuggestion={refreshQuickSuggestion}
-                      />
-                    </div>
+                    <QuickStartCard
+                      suggestion={quickSuggestion}
+                      loadingSuggestion={isQuickSuggestionLoading}
+                      onRefreshSuggestion={refreshQuickSuggestion}
+                    />
                   </OnboardingGate>
                 </div>
               </CustomStack>
@@ -455,7 +462,7 @@ const Dashboard: React.FC = () => {
                 spacing={2}
                 sx={{ flex: { lg: 0.4 }, width: "100%" }}
               >
-                <div style={{ height: "100%" }}>
+                <div className="h-full">
                   <TopMetrics variant="compact" />
                 </div>
               </CustomStack>

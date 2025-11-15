@@ -15,6 +15,7 @@ type OverlayPageProps = {
   children: React.ReactNode;
   maxWidthClassName?: string;
   className?: string;
+  surfaceColor?: string;
 };
 
 const OverlayPage: React.FC<OverlayPageProps> = ({
@@ -25,6 +26,7 @@ const OverlayPage: React.FC<OverlayPageProps> = ({
   children,
   maxWidthClassName = "max-w-3xl",
   className,
+  surfaceColor = "#101010",
 }) => {
   const [mounted, setMounted] = useState(false);
 
@@ -74,7 +76,7 @@ const OverlayPage: React.FC<OverlayPageProps> = ({
                 sx={{
                   borderRadius: 4,
                   overflow: "hidden",
-                  bgcolor: "#101010",
+                  bgcolor: surfaceColor,
                 }}
               >
                 <div className="flex items-center justify-between gap-4 border-b border-white/5 px-5 py-4">

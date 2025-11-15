@@ -36,14 +36,12 @@ import {
   IconArrowRight,
   IconArrowsMaximize,
   IconArrowsMinimize,
-  IconBrush,
 } from '@tabler/icons-react';
 import { IconButton } from '@mui/material';
-import { CustomButton } from '@/components/ui';
+import { CustomButton, OverlayPage } from '@/components/ui';
 import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics } from '@/lib/hooks/useTopics';
-import SessionSettingsButton from '@/components/sessions/SessionSettingsButton';
 import PomodoroSettings from '@/components/sessions/PomodoroSettings';
 import SessionSummary, { type SessionRestartIntent } from '@/components/sessions/SessionSummary';
 import AnimatedTimerText from '@/components/sessions/AnimatedTimerText';
@@ -54,11 +52,11 @@ import CustomTooltip from '@/components/CustomTooltip';
 import { useNotificationComponent } from '@/lib/TimerContext';
 import SessionNotesSidebar from '@/components/sessions/SessionNotesSidebar';
 import SessionTodoSidebar from '@/components/sessions/SessionTodoSidebar';
-import SessionToolsMenu from '@/components/sessions/SessionToolsMenu';
 import TimerBackground from '@/components/sessions/TimerBackground';
 import TimerCustomizationSidebar from '@/components/sessions/TimerCustomizationSidebar';
 import UnderlineLink from '@/components/UnderlineLink';
 import { useSessionEngine } from '@/lib/timer/context/SessionEngineProvider';
+import SessionsSidebar from '@/components/sessions/SessionsSidebar';
 
 interface TimerProps {
   initialDuration?: number;
@@ -794,12 +792,37 @@ const Timer: React.FC<TimerProps> = ({
 
   return (
     <>
+      <SessionsSidebar
+        presets={presets}
+        selectedTopic={selectedTopic}
+        topics={topics}
+        topicsLoading={topicsLoading}
+        onSelectPreset={handlePresetSelect}
+        onSelectTopic={handleTopicSelect}
+        onOpenPresetOverlay={() => setShowPresets(true)}
+        onOpenTopicOverlay={() => setShowTopicSelector(true)}
+        onOpenNotes={enableSidebars ? () => setShowNotesSidebar(true) : undefined}
+        onOpenTodos={enableSidebars ? () => setShowTodoSidebar(true) : undefined}
+        onManualEntry={!isRunning ? handleTimerClick : undefined}
+        onOpenPomodoro={enablePomodoro ? handlePomodoroClick : undefined}
+        onOpenCustomization={enableCustomization ? () => setShowCustomizationSidebar(true) : undefined}
+        headerText={headerText}
+        statusInfo={statusInfo}
+      />
+      <button
+        type="button"
+        onClick={toggleFullscreen}
+        className={`fixed right-4 top-4 z-[60] flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/50 transition-opacity duration-200 ${isFullscreen ? 'opacity-30 hover:opacity-60' : 'opacity-80 hover:opacity-100'}`}
+        aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+      >
+        {isFullscreen ? <IconArrowsMinimize size={22} /> : <IconArrowsMaximize size={22} />}
+      </button>
       <div className="relative flex h-screen w-full pb-20 flex-col items-center justify-center">
         {backgroundMedia ? (
           <TimerBackground type={backgroundMedia.type} src={backgroundMedia.src} />
         ) : null}
-        <div className="w-full max-w-2xl px-6 z-[2] py-7">
-          <div className="relative flex flex-col items-center rounded-3xl py-7 opacity-[1.0]">
+        <div className="w-full max-w-[640px] px-4 sm:px-6 z-[2] py-6">
+          <div className="relative flex flex-col items-center rounded-[32px] px-4 sm:px-6 py-6 opacity-[1.0]">
             {timerBgEnabled && (
               <div
                 className="absolute inset-0"
@@ -809,38 +832,14 @@ const Timer: React.FC<TimerProps> = ({
                 }}
               />
             )}
-            <div className="flex items-center z-[1]">
-              {enableCustomization && (
-                <CustomTooltip
-                  content="Customize Your Study Sessions"
-                  title="Customize Your Study Sessions"
-                  placement="bottom"
-                >
-                  <CustomButton
-                    onClick={() => setShowCustomizationSidebar(true)}
-                    className="!border-none !bg-transparent !min-w-[0px]"
-                    sx={{ color: timerFontColor }}
-                  >
-                    <IconBrush size={24} />
-                  </CustomButton>
-                </CustomTooltip>
-              )}
-              <CustomButton
-                onClick={toggleFullscreen}
-                className="!border-none !bg-transparent !min-w-[0px]"
-                sx={{ color: timerFontColor }}
-              >
-                {isFullscreen ? <IconArrowsMinimize size={24} /> : <IconArrowsMaximize size={24} />}
-              </CustomButton>
-            </div>
-            <div className="mb-4 text-center">
+            <div className="mb-3 text-center">
               <h2 className="text-2xl font-bold">{headerText}</h2>
               <p className="text-sm opacity-80" style={{ color: timerFontColor }}>
                 {selectedTopic ? `Topic: ${selectedTopic.name}` : 'No topic selected'}
               </p>
             </div>
             {enablePomodoro && !hasStarted && (
-              <div className="mb-6 flex flex-col items-center gap-3 text-center">
+              <div className="mb-5 flex flex-col items-center gap-3 text-center">
                 <CustomTooltip
                   content="Open Pomodoro to schedule study and break intervals."
                   placement="bottom"
@@ -852,13 +851,13 @@ const Timer: React.FC<TimerProps> = ({
                       color: timerFontColor,
                       borderColor: pomodoroAccent,
                       borderRadius: '9999px',
-                      px: 3,
-                      py: 1,
-                      fontSize: '0.9rem',
-                      fontWeight: 600,
+                      px: 2.5,
+                      py: 0.5,
+                      fontSize: '0.78rem',
+                      fontWeight: 500,
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '0.5rem',
+                      gap: '0.35rem',
                       '& .MuiButton-startIcon': { margin: 0 },
                       '&:hover': {
                         bgcolor: pomodoroAccent,
@@ -917,74 +916,41 @@ const Timer: React.FC<TimerProps> = ({
               )}
             </div>
 
-            <div className="flex flex-col items-center gap-3 z-[30]">
+            <div className="flex flex-col items-center gap-2.5 z-[30]">
               {!isBreak && !isPomodoro && !isPausedBreak && (
                 <QuickAddButtons
                   times={quickAddTimes}
                   onAdd={handleAddTime}
                 />
               )}
-              <div className="flex items-center justify-center gap-3">
-                <AnimatePresence>
-                  {!isBreak && !isPomodoro && !isRunning && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
-                      transition={{ duration: 0.2 }}
-                      className="flex flex-wrap justify-center gap-2"
-                    >
-                      <SessionSettingsButton
-                        icon={IconClock}
-                        showPanel={showPresets}
-                        onMouseEnter={() => setShowPresets(true)}
-                        onMouseLeave={() => setShowPresets(false)}
-                        panelContent={
-                          <PresetsPanel presets={presets} onSelect={handlePresetSelect} />
-                        }
-                        alignLeft
-                      />
-                      <NotificationComponent
-                        variant="inline"
-                        isVisible={showTopicReminder}
-                        onClose={() => setShowTopicReminder(false)}
-                        duration={5000}
-                        position="top"
-                        className="w-40"
-                      >
-                        <p>Try selecting a topic to study!</p>
-                        {topics.length === 0 && (
-                          <div className="mt-2 flex flex-col items-center">
-                            <UnderlineLink
-                              href="/topics"
-                              icon={IconArrowRight}
-                              text="Add topics"
-                              iconSize={16}
-                              tooltipText="Create topics here"
-                            />
-                            <span className="mt-1 text-xs" style={{ color: timerFontColor, opacity: 0.6 }}>Add some topics!</span>
-                          </div>
-                        )}
-                      </NotificationComponent>
-                      <SessionSettingsButton
-                        icon={IconBook}
-                        showPanel={showTopicSelector}
-                        onMouseEnter={() => setShowTopicSelector(true)}
-                        onMouseLeave={() => setShowTopicSelector(false)}
-                        panelContent={
-                          <TopicPanel topics={topics} loading={topicsLoading} onSelect={handleTopicSelect} />
-                        }
-                      />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-                <SessionToolsMenu
-                  onPomodoroClick={enablePomodoro ? handlePomodoroClick : undefined}
-                  onOpenNotes={enableSidebars ? () => setShowNotesSidebar(true) : undefined}
-                  onOpenTodos={enableSidebars ? () => setShowTodoSidebar(true) : undefined}
-                  disablePomodoro={!enablePomodoro || hasStarted || isRunning}
-                />
-              </div>
+              {showTopicReminder && (
+                <div className="w-full max-w-xs">
+                  <NotificationComponent
+                    variant="inline"
+                    isVisible={showTopicReminder}
+                    onClose={() => setShowTopicReminder(false)}
+                    duration={5000}
+                    position="top"
+                    className="w-full text-left"
+                  >
+                    <p>Try selecting a topic to study!</p>
+                    {topics.length === 0 && (
+                      <div className="mt-2 flex flex-col items-center">
+                        <UnderlineLink
+                          href="/topics"
+                          icon={IconArrowRight}
+                          text="Add topics"
+                          iconSize={16}
+                          tooltipText="Create topics here"
+                        />
+                        <span className="mt-1 text-xs" style={{ color: timerFontColor, opacity: 0.6 }}>
+                          Add some topics!
+                        </span>
+                      </div>
+                    )}
+                  </NotificationComponent>
+                </div>
+              )}
 
               <div className="relative mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-3">
                 <div>
@@ -1086,6 +1052,7 @@ const Timer: React.FC<TimerProps> = ({
             settings={pomodoroSettings}
             onSettingsChange={handlePomodoroSettingsChange}
             onStart={handleStartPomodoro}
+            variant="overlay"
           />
         )}
 
@@ -1101,12 +1068,33 @@ const Timer: React.FC<TimerProps> = ({
           isFinalizing={isFinalizing}
         />
 
+        <OverlayPage
+          isOpen={showPresets}
+          onClose={() => setShowPresets(false)}
+          title="Choose a duration"
+          maxWidthClassName="max-w-md"
+          surfaceColor="var(--color-bg-primary)"
+        >
+          <PresetsPanel presets={presets} onSelect={handlePresetSelect} />
+        </OverlayPage>
+
+        <OverlayPage
+          isOpen={showTopicSelector}
+          onClose={() => setShowTopicSelector(false)}
+          title="Pick a topic"
+          maxWidthClassName="max-w-lg"
+          surfaceColor="var(--color-bg-primary)"
+        >
+          <TopicPanel topics={topics} loading={topicsLoading} onSelect={handleTopicSelect} />
+        </OverlayPage>
+
         {enableSidebars && (
           <SessionNotesSidebar
             isOpen={showNotesSidebar}
             onClose={() => setShowNotesSidebar(false)}
             initialNotes={sessionNotesState}
             onSave={handleNotesSaveLocal}
+            variant="overlay"
           />
         )}
 
@@ -1116,6 +1104,7 @@ const Timer: React.FC<TimerProps> = ({
             onClose={() => setShowTodoSidebar(false)}
             initialTodos={sessionTodosState}
             onChange={handleTodosChangeLocal}
+            variant="overlay"
           />
         )}
 
@@ -1123,6 +1112,7 @@ const Timer: React.FC<TimerProps> = ({
           <TimerCustomizationSidebar
             isOpen={showCustomizationSidebar}
             onClose={() => setShowCustomizationSidebar(false)}
+            variant="overlay"
           />
         )}
       </div>

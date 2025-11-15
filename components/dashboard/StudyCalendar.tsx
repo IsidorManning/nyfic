@@ -301,8 +301,8 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
             value:
               totalMinutes > 0
                 ? `${Math.floor(totalMinutes / 60)}h ${(totalMinutes % 60)
-                    .toString()
-                    .padStart(2, "0")}m`
+                  .toString()
+                  .padStart(2, "0")}m`
                 : "0m",
           },
           {
@@ -315,14 +315,14 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
         const overview =
           scope === "year"
             ? createYearOverview(
-                currentDate,
-                yearRangeStart,
-                yearRangeEnd,
-                dayAggregates,
-                topicTotals,
-                totalActiveSeconds,
-                data?.length ?? 0,
-              )
+              currentDate,
+              yearRangeStart,
+              yearRangeEnd,
+              dayAggregates,
+              topicTotals,
+              totalActiveSeconds,
+              data?.length ?? 0,
+            )
             : null;
 
         if (!isMounted) return;
@@ -355,6 +355,7 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
       isMounted = false;
     };
   }, [
+    user,
     user?.id,
     view,
     activeRangeStart,
@@ -409,11 +410,33 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
               icon
             />
           </CustomStack>
-          <CustomStack direction="row" spacing={1} alignItems="center">
+          <CustomStack
+            direction="row"
+            spacing={1}
+            alignItems="center"
+            sx={{
+              width: "auto",
+              flexWrap: { xs: "wrap", sm: "nowrap" },
+              justifyContent: { xs: "center", sm: "flex-end" },
+              rowGap: 1,
+            }}
+          >
             <CustomButton onClick={handlePrev} sx={{ minWidth: 0, p: "2px", border: "none" }}>
               <IconChevronLeft size={18} />
             </CustomButton>
-            <CustomTypography color="primary" variant="body2">
+            <CustomTypography
+              color="primary"
+              variant="body2"
+              noWrap
+              sx={{
+                fontWeight: 600,
+                px: 1,
+                whiteSpace: "nowrap",
+                minWidth: 0,
+                maxWidth: { xs: "100%", sm: "20ch" },
+                textAlign: "center",
+              }}
+            >
               {view === "month"
                 ? formatDateString(currentDate, "MMMM yyyy")
                 : `Year ${formatDateString(currentDate, "yyyy")}`}
@@ -437,7 +460,14 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
             spacing={{ xs: 3, md: 4 }}
             alignItems="stretch"
           >
-            <CustomBox sx={{ flex: { md: 0.65 }, width: "100%" }}>
+            <CustomBox
+              sx={{
+                flex: { md: 0.65 },
+                width: "100%",
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
               <MonthView
                 currentDate={currentDate}
                 dataMap={dataMap}
@@ -447,7 +477,14 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
                 onSelectDay={setSelectedDayKey}
               />
             </CustomBox>
-            <CustomBox sx={{ flex: { md: 0.35 }, width: "100%" }}>
+            <CustomBox
+              sx={{
+                flex: { md: 0.35 },
+                width: "100%",
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
               <CalendarSummaryPanel
                 scope={view}
                 rangeStart={activeRangeStart}

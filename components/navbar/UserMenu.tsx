@@ -4,6 +4,12 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { IconUserCircle, IconSettings, IconLogout } from "@tabler/icons-react";
 import { CustomSpeedDial } from "@/components/ui";
+import {
+  dropdownActionButtonSx,
+  dropdownActionsOpenSx,
+  getDropdownContainerSx,
+  getDropdownFabSx,
+} from "./dropdownStyles";
 
 export default function UserMenu({
   getAvatarUrl,
@@ -22,11 +28,11 @@ export default function UserMenu({
       alt="Account"
       width={28}
       height={28}
-      className="rounded-full object-cover transition-transform duration-200 group-hover:scale-105"
+      className="rounded-full object-cover transition-transform duration-200 hover:scale-105"
     />
   ) : (
     <IconUserCircle
-      className="h-7 w-7 text-white transition-transform duration-200 group-hover:scale-105"
+      className="h-7 w-7 text-white transition-transform duration-200 hover:scale-105"
       stroke={1.5}
     />
   );
@@ -56,15 +62,7 @@ export default function UserMenu({
         }
         FabProps={{
           disableRipple: true,
-          sx: {
-            bgcolor: "transparent",
-            border: "none",
-            boxShadow: "none",
-            p: 0,
-            minHeight: "auto",
-            width: "auto",
-            height: "auto",
-          },
+          sx: getDropdownFabSx("#fff"),
         }}
         sx={{
           '& .MuiSpeedDial-fab': {
@@ -72,51 +70,13 @@ export default function UserMenu({
             height: "auto",
             minHeight: "auto",
           },
-          '& .MuiSpeedDial-actions': {
-            position: "absolute",
-            right: 0,
-            top: "calc(100% + 16px)",
-            display: "flex",
-            flexDirection: "column",
-            gap: "2px",
-            padding: "4px",
-            borderRadius: "9px",
-            border: "1px solid rgba(255,255,255,0.07)",
-            backgroundColor: "rgba(6,6,6,0.96)",
-            boxShadow: "0 18px 32px rgba(0,0,0,0.35)",
-            minWidth: "8rem",
-            opacity: 0,
-            transform: "translateY(-14px)",
-            pointerEvents: "none",
-            transition: "opacity 0.18s ease, transform 0.18s ease",
-          },
-          '& .MuiSpeedDial-actions:not(.MuiSpeedDial-actionsClosed)': {
-            opacity: 1,
-            transform: "translateY(0)",
-            pointerEvents: "auto",
-          },
+          '& .MuiSpeedDial-actions': getDropdownContainerSx("right", 16),
+          '& .MuiSpeedDial-actions:not(.MuiSpeedDial-actionsClosed)': dropdownActionsOpenSx,
           '& .MuiSpeedDialAction-root': {
             width: "100%",
             margin: 0,
           },
-          '& .MuiSpeedDialAction-fab': {
-            width: "100%",
-            justifyContent: "flex-start",
-            alignItems: "center",
-            textTransform: "none",
-            backgroundColor: "transparent",
-            borderRadius: "7px",
-            color: "#e8e8e8",
-            boxShadow: "none",
-            px: 0.75,
-            py: 0.5,
-            minHeight: 0,
-            height: "auto",
-            '&:hover': {
-              backgroundColor: "rgba(255,255,255,0.08)",
-              color: "#fff",
-            },
-          },
+          '& .MuiSpeedDialAction-fab': dropdownActionButtonSx,
         }}
         actions={items.map((item) => {
           const Icon = item.icon;

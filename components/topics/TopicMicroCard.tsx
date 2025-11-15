@@ -102,7 +102,7 @@ const TopicMicroCard = ({ topic, metrics, onSelect, onStartSession, onEdit, onDe
               {emoji}
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <CustomTypography variant="subtitle1" sx={{ fontWeight: 600 }}>
+              <CustomTypography variant="h6" sx={{ fontWeight: 600 }}>
                 <span className="truncate">{topicName}</span>
               </CustomTypography>
             </Box>
@@ -220,8 +220,8 @@ const ActionIcon = ({
         },
         ...(hovered
           ? {
-              opacity: 0.7,
-            }
+            opacity: 0.7,
+          }
           : {}),
       }}
     >

@@ -22,3 +22,5 @@ export { default as CustomGrid } from './CustomGrid';
 export { default as CustomStack } from './CustomStack';
 export { default as CustomSpeedDial } from './CustomSpeedDial';
 export { default as CustomDivider } from './CustomDivider';
+export { default as CustomNumberField } from './CustomNumberField';
+export { default as CustomMultiSelect } from './CustomMultiSelect';

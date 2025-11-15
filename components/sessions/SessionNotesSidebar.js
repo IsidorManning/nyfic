@@ -1,9 +1,15 @@
 "use client";
 import { useState, useEffect } from 'react';
-import SlideInSidebar from '@/components/SlideInSidebar';
 import { CustomTextField, CustomButton } from '@/components/ui';
+import SessionPanelContainer from '@/components/sessions/SessionPanelContainer';
 
-const SessionNotesSidebar = ({ isOpen, onClose, initialNotes = '', onSave }) => {
+const SessionNotesSidebar = ({
+  isOpen,
+  onClose,
+  initialNotes = '',
+  onSave,
+  variant = 'sidebar',
+}) => {
   const [notes, setNotes] = useState(initialNotes);
 
   useEffect(() => {
@@ -16,7 +22,13 @@ const SessionNotesSidebar = ({ isOpen, onClose, initialNotes = '', onSave }) => 
   };
 
   return (
-    <SlideInSidebar isOpen={isOpen} onClose={onClose} title="Session Notes">
+    <SessionPanelContainer
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Session Notes"
+      variant={variant}
+      width="w-full md:w-[380px]"
+    >
       <div className="p-2 space-y-4">
         <CustomTextField
           label="Notes"
@@ -32,7 +44,7 @@ const SessionNotesSidebar = ({ isOpen, onClose, initialNotes = '', onSave }) => 
           Save
         </CustomButton>
       </div>
-    </SlideInSidebar>
+    </SessionPanelContainer>
   );
 };
 

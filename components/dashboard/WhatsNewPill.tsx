@@ -23,14 +23,16 @@ const WhatsNewPill: React.FC<WhatsNewPillProps> = ({ items = [], className }) =>
   const [latest] = items;
   const subtitleParts = [
     latest?.title,
-    latest?.description ? `- ${latest.description}` : null,
     latest?.date ? `(${latest.date})` : null,
   ].filter(Boolean);
+  const subtitleText = subtitleParts.join(" ");
+  const subtitle =
+    subtitleText && !subtitleText.endsWith(".") ? `${subtitleText}.` : subtitleText || undefined;
 
   return (
     <InfoDropdown
       title="What's new"
-      subtitle={subtitleParts.join(" ")}
+      subtitle={subtitle}
       defaultOpen={false}
       icon={<IconBolt size={16} />}
       className={clsx(

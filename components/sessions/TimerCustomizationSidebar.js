@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
-import SlideInSidebar from '@/components/SlideInSidebar';
+import SessionPanelContainer from '@/components/sessions/SessionPanelContainer';
 import { useAuth } from '@/lib/AuthContext';
 import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 import {
@@ -25,7 +25,7 @@ import { getUserPlan } from '@/lib/utils/subscriptionUtils';
 import { canAddTimerBackground } from '@/lib/utils/quota/storageQuota';
 import { TIMER_BACKGROUND_LIMITS } from '@/lib/utils/constants';
 
-const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
+const TimerCustomizationSidebar = ({ isOpen, onClose, variant = 'sidebar' }) => {
   const { user } = useAuth();
   const [backgrounds, setBackgrounds] = useState([]);
   const [defaultBackgrounds, setDefaultBackgrounds] = useState([]);
@@ -163,7 +163,13 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
   const defaultVideos = defaultBackgrounds.filter((b) => b.type === 'video');
 
   return (
-    <SlideInSidebar isOpen={isOpen} onClose={onClose} title="Timer Customization">
+    <SessionPanelContainer
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Timer Customization"
+      variant={variant}
+      width="w-full md:w-[520px]"
+    >
       <div className="p-2 space-y-4">
         <div
           {...getRootProps()}
@@ -302,7 +308,7 @@ const TimerCustomizationSidebar = ({ isOpen, onClose }) => {
           </div>
         )}
       </div>
-    </SlideInSidebar>
+    </SessionPanelContainer>
   );
 };
 

@@ -8,7 +8,7 @@ import {
   Stack,
   Paper
 } from '@mui/material';
-import SlideInSidebar from '@/components/SlideInSidebar';
+import SessionPanelContainer from '@/components/sessions/SessionPanelContainer';
 import CustomTooltip from '@/components/CustomTooltip';
 import { CustomTextField } from '../ui';
 
@@ -17,7 +17,8 @@ const PomodoroSettings = ({
   onClose,
   settings,
   onSettingsChange,
-  onStart
+  onStart,
+  variant = 'sidebar',
 }) => {
   const [localSettings, setLocalSettings] = useState(settings);
 
@@ -41,10 +42,12 @@ const PomodoroSettings = ({
   };
 
   return (
-    <SlideInSidebar
+    <SessionPanelContainer
       isOpen={isOpen}
       onClose={onClose}
       title="Pomodoro Settings"
+      variant={variant}
+      width="w-full md:w-[420px]"
     >
       <Box
         component="form"
@@ -115,8 +118,8 @@ const PomodoroSettings = ({
           </Button>
         </Stack>
       </Box>
-    </SlideInSidebar>
+    </SessionPanelContainer>
   );
 };
 
-export default PomodoroSettings; 
+export default PomodoroSettings;

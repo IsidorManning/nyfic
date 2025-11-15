@@ -1,9 +1,6 @@
 "use client";
 import { useState, useEffect } from 'react';
-import SlideInSidebar from '@/components/SlideInSidebar';
 import {
-  TextField,
-  Button,
   List,
   ListItem,
   ListItemIcon,
@@ -13,6 +10,7 @@ import {
 } from '@mui/material';
 import { IconArrowDown, IconTrash } from '@tabler/icons-react';
 import { CustomTextField, CustomButton } from '../ui';
+import SessionPanelContainer from '@/components/sessions/SessionPanelContainer';
 import {
   DndContext,
   closestCenter,
@@ -46,7 +44,13 @@ import { CSS } from '@dnd-kit/utilities';
 /**
  * @param {SessionTodoSidebarProps} props
  */
-const SessionTodoSidebar = ({ isOpen, onClose, initialTodos = [], onChange }) => {
+const SessionTodoSidebar = ({
+  isOpen,
+  onClose,
+  initialTodos = [],
+  onChange,
+  variant = 'sidebar',
+}) => {
   const [todos, setTodos] = useState(initialTodos);
   const [newTask, setNewTask] = useState('');
   const [isHydrated, setIsHydrated] = useState(false);
@@ -156,11 +160,12 @@ const SessionTodoSidebar = ({ isOpen, onClose, initialTodos = [], onChange }) =>
   };
 
   return (
-    <SlideInSidebar
+    <SessionPanelContainer
       isOpen={isOpen}
       onClose={onClose}
       title="Session Tasks"
-      titleColor="text.pink"
+      variant={variant}
+      width="w-full md:w-[420px]"
     >
       <div className="p-4">
         <div className="flex gap-2 mb-4">
@@ -246,7 +251,7 @@ const SessionTodoSidebar = ({ isOpen, onClose, initialTodos = [], onChange }) =>
           </List>
         )}
       </div>
-    </SlideInSidebar>
+    </SessionPanelContainer>
   );
 };
 

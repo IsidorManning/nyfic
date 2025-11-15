@@ -9,7 +9,7 @@ import TopicStatsHeader from '@/components/topics/TopicStatsHeader';
 import TopicToolbar from '@/components/topics/TopicToolbar';
 import TopicMicroCard from '@/components/topics/TopicMicroCard';
 import TopicDetailOverlay from '@/components/topics/TopicDetailOverlay';
-import TopicStudyChart from '@/components/topics/TopicStudyChart';
+import TopicTimeDistribution from '@/components/dashboard/TopicTimeDistribution';
 import UpgradeNotice from '@/components/UpgradeNotice';
 import { CustomContainer, CustomStack, CustomTypography, CustomGrid, CustomBox, LoadingIndicator } from '@/components/ui';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -27,13 +27,13 @@ type SortDirection = 'asc' | 'desc';
 
 type SortOption = {
   value:
-    | 'created_desc'
-    | 'created_asc'
-    | 'name_asc'
-    | 'name_desc'
-    | 'most_studied'
-    | 'least_studied'
-    | 'recently_active';
+  | 'created_desc'
+  | 'created_asc'
+  | 'name_asc'
+  | 'name_desc'
+  | 'most_studied'
+  | 'least_studied'
+  | 'recently_active';
   label: string;
 };
 
@@ -423,26 +423,52 @@ export default function TopicsKnowledgePage() {
             />
           )}
 
-          <CustomGrid container spacing={{ xs: 2, md: 3 }}>
-            <CustomGrid item xs={12} md={8}>
-              <TopicStudyChart topics={topics} metrics={metrics} />
+          <CustomStack spacing={{ xs: 3, md: 5 }}>
+            <CustomGrid
+              container
+              direction="row"
+              spacing={{ xs: 2, md: 3 }}
+              alignItems="stretch"
+              sx={{ flexWrap: { xs: 'wrap', md: 'nowrap' } }}
+            >
+              <CustomGrid
+                item
+                xs={12}
+                md={8}
+                sx={{
+                  flexBasis: { md: '70%' },
+                  maxWidth: { md: '70%' },
+                  minWidth: 0,
+                }}
+              >
+                <TopicTimeDistribution />
+              </CustomGrid>
+              <CustomGrid
+                item
+                xs={12}
+                md={4}
+                sx={{
+                  flexBasis: { md: '30%' },
+                  maxWidth: { md: '30%' },
+                  minWidth: 0,
+                }}
+              >
+                <TopicStatsHeader topics={topics} metrics={metrics} metricsLoading={metricsLoading} />
+              </CustomGrid>
             </CustomGrid>
-            <CustomGrid item xs={12} md={4}>
-              <TopicStatsHeader topics={topics} metrics={metrics} metricsLoading={metricsLoading} />
-            </CustomGrid>
-          </CustomGrid>
 
-          <TopicToolbar
-            searchTerm={searchTerm}
-            onSearchChange={setSearchTerm}
-            sortValue={sortValue}
-            onSortChange={handleSortChange}
-            filterValue={filterValue}
-            onFilterChange={(value) => setFilterValue(value as FilterOption['value'])}
-            sortOptions={SORT_OPTIONS}
-            filterOptions={FILTER_OPTIONS}
-            onAddTopic={openCreateSidebar}
-          />
+            <TopicToolbar
+              searchTerm={searchTerm}
+              onSearchChange={setSearchTerm}
+              sortValue={sortValue}
+              onSortChange={handleSortChange}
+              filterValue={filterValue}
+              onFilterChange={(value) => setFilterValue(value as FilterOption['value'])}
+              sortOptions={SORT_OPTIONS}
+              filterOptions={FILTER_OPTIONS}
+              onAddTopic={openCreateSidebar}
+            />
+          </CustomStack>
 
           {metricsError ? (
             <Notification text={metricsError} icon="alert" />

@@ -9,6 +9,8 @@ interface OnboardingGateProps {
   children: React.ReactNode;
   id?: string;
   className?: string;
+  contentClassName?: string;
+  contentStyle?: React.CSSProperties;
 }
 
 const blurTransition = {
@@ -16,7 +18,15 @@ const blurTransition = {
   ease: "easeOut",
 };
 
-const OnboardingGate: React.FC<OnboardingGateProps> = ({ unlocked, placeholder, children, id, className }) => (
+const OnboardingGate: React.FC<OnboardingGateProps> = ({
+  unlocked,
+  placeholder,
+  children,
+  id,
+  className,
+  contentClassName,
+  contentStyle,
+}) => (
   <div id={id} className={className}>
     <AnimatePresence mode="wait">
       {unlocked ? (
@@ -26,6 +36,8 @@ const OnboardingGate: React.FC<OnboardingGateProps> = ({ unlocked, placeholder, 
           animate={{ opacity: 1, filter: "blur(0px)" }}
           exit={{ opacity: 0, filter: "blur(6px)" }}
           transition={blurTransition}
+          className={contentClassName}
+          style={contentStyle}
         >
           {children}
         </motion.div>
@@ -36,6 +48,8 @@ const OnboardingGate: React.FC<OnboardingGateProps> = ({ unlocked, placeholder, 
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
           transition={blurTransition}
+          className={contentClassName}
+          style={contentStyle}
         >
           {placeholder}
         </motion.div>
@@ -45,4 +59,3 @@ const OnboardingGate: React.FC<OnboardingGateProps> = ({ unlocked, placeholder, 
 );
 
 export default OnboardingGate;
-

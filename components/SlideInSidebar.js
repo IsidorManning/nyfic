@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { IconX } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import { Button, Typography } from "@mui/material";
-// optional: swap to a tiny helper if you don’t want this dep
 import clsx from "clsx";
 
 const SlideInSidebar = ({
@@ -13,40 +12,142 @@ const SlideInSidebar = ({
   title,
   children,
   width = "w-full md:w-[480px]",
-  position = "right",           // "right" | "left"
-  keepMounted = true,           // keep subtree mounted to preserve form state
-  backdrop = true,              // keep backdrop mounted too
+  position = "left",
+  keepMounted = true,
+  backdrop = true,
+  docked = false,
+  collapsedWidth = 72,
+  resizable = false,
+  minWidthPx = 320,
+  maxWidthPx = 560,
+  defaultWidthPx = 420,
+  onWidthChange,
+  className = "",
+  showHeader = true,
+  contentClassName = "",
+  navbarAware = true,
 }) => {
   const sidebarRef = useRef(null);
+  const navbarOffsetRef = useRef("0px");
+  const startXRef = useRef(0);
+  const startWidthRef = useRef(defaultWidthPx);
+  const [panelWidth, setPanelWidth] = useState(defaultWidthPx);
+  const [isResizing, setIsResizing] = useState(false);
+
+  useEffect(() => {
+    setPanelWidth(defaultWidthPx);
+  }, [defaultWidthPx]);
+
+  const visualWidth = docked
+    ? isOpen
+      ? panelWidth
+      : collapsedWidth
+    : resizable
+      ? panelWidth
+      : undefined;
 
   // Close on escape key
   useEffect(() => {
     const handleEscape = (e) => {
       if (e.key === "Escape") onClose?.();
     };
-    if (isOpen) document.addEventListener("keydown", handleEscape);
+    document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [isOpen, onClose]);
+  }, [onClose]);
 
-  // Prevent body scroll when open
+  // Prevent body scroll when open (overlay mode only)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || docked) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev || "";
     };
-  }, [isOpen]);
+  }, [isOpen, docked]);
 
-  // If you explicitly want old behavior
-  if (!keepMounted && !isOpen) return null;
+  const getNavbarOffset = useCallback(() => {
+    if (!navbarAware) return 0;
+    if (docked) return visualWidth ?? collapsedWidth;
+    if (!isOpen) return 0;
+    if (sidebarRef.current) {
+      const bounds = sidebarRef.current.getBoundingClientRect();
+      return Math.max(0, Math.round(bounds.width));
+    }
+    return panelWidth;
+  }, [navbarAware, docked, visualWidth, collapsedWidth, isOpen, panelWidth]);
+
+  // Update CSS var for navbar awareness (shifts nav + layout)
+  useEffect(() => {
+    if (!navbarAware) return undefined;
+    const updateOffset = () => {
+      const amount = `${getNavbarOffset()}px`;
+      navbarOffsetRef.current = amount;
+      document.documentElement.style.setProperty("--slidein-sidebar-offset", amount);
+    };
+    updateOffset();
+    window.addEventListener("resize", updateOffset);
+    return () => {
+      window.removeEventListener("resize", updateOffset);
+      const current = document.documentElement.style.getPropertyValue("--slidein-sidebar-offset");
+      if (current === navbarOffsetRef.current) {
+        document.documentElement.style.setProperty("--slidein-sidebar-offset", "0px");
+      }
+    };
+  }, [getNavbarOffset, navbarAware]);
 
   const from = position === "right" ? "100%" : "-100%";
 
+  const resize = useCallback(
+    (nextWidth) => {
+      const clamped = Math.min(maxWidthPx, Math.max(minWidthPx, nextWidth));
+      setPanelWidth(clamped);
+      onWidthChange?.(clamped);
+    },
+    [maxWidthPx, minWidthPx, onWidthChange],
+  );
+
+  const handleResizeStart = (event) => {
+    if (!resizable) return;
+    setIsResizing(true);
+    startXRef.current = event.clientX;
+    startWidthRef.current = panelWidth;
+    document.body.style.userSelect = "none";
+  };
+
+  useEffect(() => {
+    if (!isResizing) return;
+    const handleMove = (event) => {
+      const delta =
+        position === "right"
+          ? startXRef.current - event.clientX
+          : event.clientX - startXRef.current;
+      resize(startWidthRef.current + delta);
+    };
+    const stop = () => {
+      setIsResizing(false);
+      document.body.style.userSelect = "";
+    };
+    window.addEventListener("mousemove", handleMove);
+    window.addEventListener("mouseup", stop);
+    window.addEventListener("mouseleave", stop);
+    return () => {
+      window.removeEventListener("mousemove", handleMove);
+      window.removeEventListener("mouseup", stop);
+      window.removeEventListener("mouseleave", stop);
+    };
+  }, [isResizing, position, resize]);
+
+  if (!keepMounted && !isOpen && !docked) return null;
+
+  const animationProps = docked
+    ? { width: visualWidth ?? collapsedWidth }
+    : { x: isOpen ? 0 : from };
+
+  const allowScroll = !docked || isOpen;
+
   return (
     <>
-      {/* Backdrop (mounted always if keepMounted=true) */}
-      {backdrop && (
+      {backdrop && !docked && (
         <motion.div
           aria-hidden
           onClick={onClose}
@@ -55,55 +156,85 @@ const SlideInSidebar = ({
           transition={{ duration: 0.18 }}
           className={clsx(
             "fixed inset-0 z-[100] bg-black",
-            isOpen ? "pointer-events-auto" : "pointer-events-none"
+            isOpen ? "pointer-events-auto" : "pointer-events-none",
           )}
         />
       )}
 
-      {/* Sidebar (stays mounted → form state survives) */}
       <motion.div
         ref={sidebarRef}
         role="dialog"
-        aria-modal="true"
-        aria-hidden={!isOpen}
+        aria-modal={!docked}
+        aria-hidden={false}
         initial={false}
-        animate={{ x: isOpen ? 0 : from }}
+        animate={animationProps}
         transition={{ type: "spring", damping: 24, stiffness: 220 }}
         className={clsx(
-          "fixed top-0 h-full z-[105] bg-black border-theme p-4 md:p-6 overflow-y-auto",
+          "fixed top-0 h-full z-[105] bg-black border-theme p-4 md:p-6 overflow-hidden",
           width,
           position === "right" ? "right-0 border-l" : "left-0 border-r",
-          isOpen ? "pointer-events-auto" : "pointer-events-none"
+          docked ? "pointer-events-auto" : isOpen ? "pointer-events-auto" : "pointer-events-none",
+          className,
         )}
+        style={{
+          width: docked || resizable ? `${visualWidth ?? panelWidth}px` : undefined,
+          cursor: isResizing ? "col-resize" : undefined,
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex justify-between items-center mb-4 md:mb-6">
-          <Typography
-            variant="h5"
-            sx={{
-              color: "white",
-              fontWeight: "bold",
-              fontSize: { xs: "1.25rem", md: "1.5rem" },
-            }}
+        {resizable && (
+          <div
+            className={clsx(
+              "absolute top-0 bottom-0 w-2 cursor-col-resize transition-opacity hover:opacity-100",
+              position === "right" ? "-left-1" : "-right-1",
+              "opacity-50",
+            )}
+            onMouseDown={handleResizeStart}
           >
-            {title}
-          </Typography>
-          <Button
-            onClick={onClose}
-            sx={{
-              color: "white",
-              "&:hover": { color: "#CEABB1" },
-              minWidth: "auto",
-              p: 0.5,
-            }}
-          >
-            <IconX size={24} />
-          </Button>
-        </div>
+            <div className="absolute top-1/2 left-1/2 h-10 w-[2px] -translate-x-1/2 -translate-y-1/2 bg-white/50" />
+          </div>
+        )}
 
-        {/* Content */}
-        <div className="h-[calc(100%-80px)] overflow-y-auto overflow-x-hidden">{children}</div>
+        {showHeader && (
+          <div className="mb-4 flex items-center justify-between md:mb-6">
+            <Typography
+              variant="h5"
+              sx={{
+                color: "white",
+                fontWeight: "bold",
+                fontSize: { xs: "1.25rem", md: "1.5rem" },
+              }}
+            >
+              {title}
+            </Typography>
+            <Button
+              onClick={onClose}
+              sx={{
+                color: "white",
+                "&:hover": { color: "#CEABB1" },
+                minWidth: "auto",
+                p: 0.5,
+              }}
+            >
+              <IconX size={24} />
+            </Button>
+          </div>
+        )}
+
+        <div
+          className={clsx(
+            showHeader
+              ? allowScroll
+                ? "h-[calc(100%-80px)] overflow-y-auto overflow-x-hidden"
+                : "h-[calc(100%-80px)] overflow-hidden"
+              : allowScroll
+                ? "h-full overflow-y-auto overflow-x-hidden"
+                : "h-full overflow-hidden",
+            contentClassName,
+          )}
+        >
+          {children}
+        </div>
       </motion.div>
     </>
   );
