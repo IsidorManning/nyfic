@@ -1,7 +1,14 @@
 "use client";
 import React, { useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { IconFlame } from "@tabler/icons-react";
+import {
+  IconFlame,
+  IconTrendingUp,
+  IconShieldHalf,
+  IconSun,
+  IconMoonStars,
+  IconSparkles,
+} from '@tabler/icons-react';
 import CustomTooltip from "../CustomTooltip";
 import { motion } from 'framer-motion';
 import {
@@ -14,8 +21,45 @@ import {
 } from 'recharts';
 import { CustomBox, CustomButton, InfoDropdown } from '@/components/ui';
 import UpgradeNotice from '../UpgradeNotice';
+import { useTheme } from '@mui/material';
 
-const milestoneTargets = [3, 5, 7, 10, 14, 21, 30, 45, 60, 90, 120, 180];
+const milestoneTargets = [
+  3, 5, 7, 10, 14, 21, 25, 30, 45, 50, 60, 75, 90, 100, 120, 150, 180, 200, 240, 275, 300, 365, 500,
+];
+
+const streakQuotes = [
+  { min: 200, text: '🔥 Legendary run — you are rewriting your limits.' },
+  { min: 150, text: 'Ultra endurance mode unlocked. Stay in the arena.' },
+  { min: 100, text: 'Triple digits. The habit is now identity.' },
+  { min: 75, text: 'You are carrying championship energy.' },
+  { min: 50, text: 'This streak is now a personal franchise.' },
+  { min: 25, text: 'Momentum is compounding. Double down.' },
+  { min: 10, text: 'Two weeks strong — the groove is real.' },
+  { min: 5, text: 'Five in a row. Spark ignited — keep feeding it.' },
+  { min: 0, text: 'Day one energy — light the fuse.' },
+];
+
+const rangeOptions = [
+  { value: '30d', label: '30 days', days: 30 },
+  { value: '3m', label: '3 months', days: 90 },
+  { value: '6m', label: '6 months', days: 180 },
+  { value: '12m', label: '12 months', days: 365 },
+];
+
+const generatePlaceholderTrend = (days) => {
+  const checkpoints = 6;
+  const now = new Date();
+  const gap = Math.max(Math.floor(days / checkpoints), 1);
+  return Array.from({ length: checkpoints }).map((_, idx) => {
+    const date = new Date(now);
+    date.setDate(now.getDate() - gap * (checkpoints - idx - 1));
+    const level = Math.max(idx - 1, 0) + idx;
+    return {
+      date: date.toISOString(),
+      currentStreak: level,
+    };
+  });
+};
 
 const StudyStreak = ({
   currentStreak = 0,
@@ -24,13 +68,19 @@ const StudyStreak = ({
   plan = '',
   freezeSummary = null,
 }) => {
+  const theme = useTheme()
+  const heroAccent = '#FF8B37';
+  const accentColor = theme.palette.primary.main;
   const hasStreak = currentStreak > 0;
   const particles = useMemo(
-    () => Array.from({ length: 8 }).map(() => ({ x: Math.random() * 40 - 20 })),
-    []
+    () => Array.from({ length: 8 }).map(() => ({ x: Math.random() * 38 - 19 })),
+    [],
   );
-  const [range, setRange] = useState('week');
-  const accentColor = 'var(--color-pink)';
+  const heroQuote = useMemo(() => {
+    const fallback = streakQuotes[streakQuotes.length - 1]?.text;
+    return streakQuotes.find((quote) => currentStreak >= quote.min)?.text ?? fallback;
+  }, [currentStreak]);
+  const [range, setRange] = useState(rangeOptions[0].value);
   const isProPlan = plan === 'pro';
 
   const normalizeUsage = (usage) => {
@@ -56,17 +106,121 @@ const StudyStreak = ({
     ? 'You can miss both weekend days and one weekday each week without resetting your streak.'
     : 'You can miss any one weekend day each week without resetting your streak.';
 
-  const chartData = useMemo(() => {
-    const slice = range === 'week' ? 7 : 30;
-    return streakHistory.slice(-slice);
-  }, [streakHistory, range]);
+  const selectedRange = useMemo(
+    () => rangeOptions.find((option) => option.value === range) ?? rangeOptions[0],
+    [range],
+  );
+  const selectedRangeDays = selectedRange.days;
+
+  const normalizedHistory = useMemo(() => {
+    return (streakHistory ?? [])
+      .map((point) => {
+        const dateValue =
+          point?.date ??
+          point?.day ??
+          point?.bucketDate ??
+          point?.bucket_date ??
+          point?.label ??
+          point?.bucket ??
+          point?.created_at;
+        const parsed = dateValue ? new Date(dateValue) : null;
+        if (!parsed || Number.isNaN(parsed.getTime())) return null;
+        return {
+          date: parsed.toISOString(),
+          currentStreak: Number(point?.currentStreak ?? point?.value ?? point?.streak ?? 0),
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }, [streakHistory]);
+
+  const chartWindow = useMemo(() => {
+    if (!normalizedHistory.length) return [];
+    const days = selectedRangeDays;
+    const now = new Date();
+    const latestKnownDate = new Date(normalizedHistory[normalizedHistory.length - 1]?.date ?? now);
+    const endDate = new Date(Math.max(now.getTime(), latestKnownDate.getTime()));
+    endDate.setHours(23, 59, 59, 999);
+    const startDate = new Date(endDate);
+    startDate.setDate(startDate.getDate() - days + 1);
+    startDate.setHours(0, 0, 0, 0);
+    const filtered = normalizedHistory.filter((point) => {
+      const pointDate = new Date(point.date);
+      return pointDate >= startDate && pointDate <= endDate;
+    });
+    if (filtered.length > 1) return filtered;
+    return normalizedHistory.slice(-days);
+  }, [normalizedHistory, range, selectedRangeDays]);
+
+  const showPlaceholderTrend = chartWindow.length < 2;
+  const baseChartData = showPlaceholderTrend
+    ? generatePlaceholderTrend(selectedRangeDays)
+    : chartWindow;
+
+  const formatXAxisTick = (value) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    if (selectedRangeDays <= 45) {
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+    if (selectedRangeDays <= 180) {
+      return date.toLocaleDateString('en-US', { month: 'short' });
+    }
+    return date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+  };
+
+  const projection = useMemo(() => {
+    if (!baseChartData.length) return null;
+    const anchor = baseChartData[baseChartData.length - 1];
+    const increment = Math.max(Math.round(selectedRangeDays * 0.02), 1);
+    const referenceValue = anchor.currentStreak ?? 0;
+    const future = new Date(anchor.date);
+    future.setDate(future.getDate() + 30);
+    return {
+      futureDate: future.toISOString(),
+      futureValue: Math.max(referenceValue + increment, referenceValue + 1),
+    };
+  }, [baseChartData, selectedRangeDays]);
+
+  const chartSeries = useMemo(() => {
+    if (!baseChartData.length) return [];
+    if (!projection) return baseChartData;
+    const anchorIndex = baseChartData.length - 1;
+    const extended = baseChartData.map((point, idx) => ({
+      ...point,
+      projectedStreak: idx === anchorIndex ? point.currentStreak : null,
+    }));
+    extended.push({
+      date: projection.futureDate,
+      currentStreak: null,
+      projectedStreak: projection.futureValue,
+    });
+    return extended;
+  }, [baseChartData, projection]);
+
+  const firstValue = baseChartData[0]?.currentStreak ?? 0;
+  const lastValue = baseChartData[baseChartData.length - 1]?.currentStreak ?? 0;
+  const trendDelta = Math.round(lastValue - firstValue);
+  const trendNote = showPlaceholderTrend
+    ? 'Your trend will grow as you log more sessions.'
+    : trendDelta > 0
+      ? `Your trend is improving (+${trendDelta}d in this window).`
+      : trendDelta < 0
+        ? `Tiny dip of ${Math.abs(trendDelta)}d — close it with today's focus block.`
+        : 'Steady line — log a short win to bend it upward.';
+  const trendNoteClass = showPlaceholderTrend
+    ? 'text-white/70'
+    : trendDelta > 0
+      ? 'text-emerald-300'
+      : 'text-amber-200';
 
   const nextMilestone =
-    milestoneTargets.find((target) => target > currentStreak) ?? currentStreak + 10;
+    milestoneTargets.find((target) => target > currentStreak) ?? currentStreak + 25;
   const daysToMilestone = Math.max(nextMilestone - currentStreak, 0);
-  const milestoneProgress = nextMilestone
-    ? Math.min(currentStreak / nextMilestone, 1)
-    : 0;
+  const milestoneProgress = nextMilestone ? Math.min(currentStreak / nextMilestone, 1) : 0;
+  const curvedMilestoneProgress = Math.pow(milestoneProgress, 0.85);
+  const milestoneWidth = `${Math.min(curvedMilestoneProgress * 100, 100)}%`;
+  const nearMilestone = hasStreak && daysToMilestone <= 1;
   const deltaFromBest = Math.max(longestStreak - currentStreak, 0);
   const bestComparison = longestStreak
     ? deltaFromBest <= 0
@@ -94,324 +248,413 @@ const StudyStreak = ({
   ];
 
   return (
-    <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }} className="mb-2">
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center">
-          <div className="flex flex-1 flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="relative flex h-24 w-24 items-center justify-center">
-              {hasStreak && (
-                <motion.div
-                  className="absolute inset-0 rounded-full blur-xl"
-                  style={{ background: accentColor, opacity: 0.4 }}
-                  animate={{ scale: [1, 1.25, 1], opacity: [0.4, 0.2, 0.4] }}
-                  transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                />
-              )}
-              <IconFlame
-                className="h-16 w-16"
-                style={{ color: hasStreak ? accentColor : 'var(--color-text-tertiary)' }}
-              />
-              {hasStreak &&
-                particles.map((p, i) => (
-                  <motion.span
-                    key={`${p.x}-${i}`}
-                    className="absolute bottom-0 h-1 w-1 rounded-full"
-                    style={{ x: p.x, backgroundColor: accentColor }}
-                    animate={{ y: -28, opacity: [0.9, 0] }}
-                    transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.18 }}
+    <CustomBox
+      bordered
+      sx={{
+        p: { xs: 2.8, md: 4 },
+        borderRadius: 5,
+        borderColor: 'rgba(255,255,255,0.12)',
+        background: 'linear-gradient(135deg, #040404 0%, #080708 60%, rgba(255,139,55,0.15) 120%)',
+        boxShadow: '0 40px 120px rgba(0,0,0,0.55)',
+        overflow: 'hidden',
+      }}
+      className="mb-2"
+    >
+      <div className="relative">
+        <motion.div
+          className="pointer-events-none absolute -top-12 right-0 h-52 w-52 rounded-full bg-[#ff8b37] opacity-15 blur-[140px]"
+          animate={{ opacity: [0.18, 0.4, 0.18], scale: [0.9, 1.1, 0.9] }}
+          transition={{ duration: 6, repeat: Infinity }}
+        />
+        <div className="relative z-10 flex flex-col gap-8">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch lg:gap-8">
+            <div className="relative flex flex-col justify-between gap-5 rounded-[32px] border border-white/15 bg-gradient-to-br from-[#1b1b1d] via-[#101013] to-[#050506] p-6 text-white shadow-[0_20px_60px_rgba(5,6,11,0.9)] lg:w-[43%]">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.35em] text-white/70">
+                  <span>Current streak</span>
+                  <CustomTooltip
+                    content="Consecutive days with at least one logged study session."
+                    icon
                   />
-                ))}
-            </div>
-            <div className="flex-1 space-y-2">
-              <div className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.3em] text-white/60">
-                <span>Current streak</span>
-                <CustomTooltip
-                  content="Consecutive days with at least one logged study session."
-                  icon
-                />
-              </div>
-              <p className="text-4xl font-semibold text-white">
-                {currentStreak} day{currentStreak === 1 ? '' : 's'}
-              </p>
-              <p className="text-sm text-white/70">
-                {hasStreak
-                  ? `Longest run: ${longestStreak} day${longestStreak === 1 ? '' : 's'}`
-                  : 'Start your streak today to build momentum.'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex-1 rounded-2xl border border-white/10 bg-white/[0.02] p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/60">
-              <span className="font-semibold uppercase tracking-[0.3em]">Trend</span>
-              <div className="flex items-center gap-2">
-                <CustomTooltip content="Switch the window to inspect the last 7 vs 30 days." icon />
-                {['week', 'month'].map((value) => (
-                  <CustomButton
-                    key={value}
-                    size="small"
-                    variant={range === value ? 'contained' : 'outlined'}
-                    onClick={() => setRange(value)}
-                    sx={{
-                      textTransform: 'uppercase',
-                      fontSize: '0.65rem',
-                      letterSpacing: 1,
-                      px: 1.5,
-                      py: 0.4,
-                      bgcolor: range === value ? '#fff' : 'transparent',
-                      color: range === value ? '#000' : 'var(--color-text-secondary)',
-                      borderColor: range === value ? '#fff' : 'var(--color-border)',
-                      '&:hover': {
-                        borderColor: '#fff',
-                        color: '#fff',
-                        bgcolor: 'transparent',
-                      },
-                    }}
-                  >
-                    {value === 'week' ? 'Last 7' : 'Last 30'}
-                  </CustomButton>
-                ))}
-              </div>
-            </div>
-            <div className="mt-2 h-40 sm:h-48 lg:h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fill: '#FFFFFF', fontSize: 10 }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.3)' }}
-                    tickFormatter={(d) =>
-                      new Date(d).toLocaleDateString('en-US',
-                        range === 'week'
-                          ? { weekday: 'short' }
-                          : { month: 'short', day: 'numeric' }
-                      )
-                    }
-                  />
-                  <YAxis
-                    domain={[0, 'dataMax + 1']}
-                    allowDecimals={false}
-                    tick={{ fill: '#FFFFFF', fontSize: 10 }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.3)' }}
-                    tickFormatter={(v) => `${v}`}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--color-bg-secondary)',
-                      border: '1px solid var(--color-border)',
-                      borderRadius: '4px',
-                      color: 'var(--color-text-primary)',
-                      fontSize: 10,
-                    }}
-                    labelFormatter={(d) =>
-                      new Date(d).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                      })
-                    }
-                    formatter={(value) => [`${value}d`, 'Streak']}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="currentStreak"
-                    stroke={accentColor}
-                    fill="rgba(255,173,195,0.2)"
-                    strokeWidth={2}
-                    isAnimationActive={false}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-3">
-          <div
-            className="rounded-2xl border p-4"
-            style={{ borderColor: 'var(--color-border)', background: 'var(--surface-panel)' }}
-          >
-            <p className="text-[11px] uppercase tracking-[0.25em] text-white/60">Best Run</p>
-            <p className="mt-2 text-2xl font-semibold text-white">
-              {longestStreak} day{longestStreak === 1 ? '' : 's'}
-            </p>
-            <p className="mt-2 text-sm text-white/70">{bestComparison}</p>
-          </div>
-
-          <div
-            className="rounded-2xl border p-4"
-            style={{ borderColor: 'var(--color-border)', background: 'var(--surface-muted)' }}
-          >
-            <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.25em] text-white/60">
-              <span>Next Milestone</span>
-              <span>{nextMilestone}d</span>
-            </div>
-            <p className="mt-2 text-2xl font-semibold text-white">
-              {daysToMilestone === 0
-                ? 'New target'
-                : `${nextMilestone - daysToMilestone}/${nextMilestone}`}
-            </p>
-            <p className="mt-2 text-sm text-white/70">
-              {daysToMilestone === 0
-                ? 'You just crossed your goal — set a higher bar.'
-                : `${daysToMilestone} day${daysToMilestone === 1 ? '' : 's'} to go.`}
-            </p>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full"
-                style={{ width: `${milestoneProgress * 100}%`, background: accentColor }}
-              />
-            </div>
-          </div>
-
-          <div
-            className="rounded-2xl border p-4"
-            style={{ borderColor: 'var(--color-border)', background: 'var(--surface-raised)' }}
-          >
-            <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.25em] text-white/60">
-              <span>Rescue Plan</span>
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white/70">
-                {hasFreezeBuffer
-                  ? `${remainingThisWeek.total} shield${remainingThisWeek.total === 1 ? '' : 's'}`
-                  : 'No shields'}
-              </span>
-            </div>
-            <p className="mt-2 text-sm text-white">{rescueMessage}</p>
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-white/70">
-              {rescueSuggestions.map((tip, index) => (
-                <li key={`${tip}-${index}`}>{tip}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <InfoDropdown
-          title="Streak repair"
-          tooltip={<CustomTooltip content={
-            <div className="max-w-xs space-y-2">
-              <p className="text-sm font-semibold text-white">Freeze shields protect your streak when life happens.</p>
-              <div className="space-y-1 text-xs text-gray-200">
-                <p><span className="font-semibold text-pink">Free</span>: Skip any one weekend day per week.</p>
-                <p><span className="font-semibold text-pink">Pro</span>: Skip the full weekend plus one weekday.</p>
-                <p>Allowances refill every Monday. We track each shield you use.</p>
-              </div>
-            </div>
-          } icon />}
-          subtitle="Use freeze shields to patch over missed days without losing momentum."
-          defaultOpen
-          tone="panel"
-          className="mt-2"
-          headerClassName="px-4 py-3 text-white"
-          contentClassName="px-0 pt-4"
-        >
-          <div className="space-y-4">
-            <div
-              className="rounded-lg border p-4"
-              style={{
-                borderColor: "var(--color-border)",
-                background: "var(--surface-raised)",
-              }}
-            >
-              <p className="mt-2 text-xs text-gray-300">
-                {statusMessage}
-              </p>
-              <p className="mt-3 text-[11px] text-gray-500">
-                Resets every Monday. You&apos;ve saved {totalUsage.total} day{totalUsage.total === 1 ? '' : 's'} so far.
-              </p>
-
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div
-                  className="rounded-md border p-3"
-                  style={{
-                    borderColor: "var(--color-border)",
-                    background: "var(--surface-muted)",
-                  }}
-                >
-                  <div className="flex items-baseline justify-between text-white">
-                    <span className="text-xs uppercase tracking-wide text-gray-400">Weekend shield</span>
-                    <span className="text-lg font-semibold">
-                      {usageThisWeek.weekend}/{allowances.weekend}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-gray-400">used this week</p>
-                  <p className="mt-2 text-xs text-gray-300">
-                    Remaining: {weekendRemaining}
-                  </p>
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] tracking-[0.2em]">
+                    {hasStreak ? 'Legend energy' : 'Warm-up mode'}
+                  </span>
                 </div>
-                <div
-                  className={clsx(
-                    "rounded-md border p-3",
-                    hasWeekdayAllowance ? "" : "border-dashed",
-                  )}
-                  style={{
-                    borderColor: hasWeekdayAllowance ? "var(--color-border)" : "var(--color-border-subtle)",
-                    background: hasWeekdayAllowance ? "var(--surface-muted)" : "transparent",
-                  }}
-                >
-                  <div className="flex items-baseline justify-between text-white">
-                    <span className="text-xs uppercase tracking-wide text-gray-400">Weekday shield</span>
-                    <span className="text-lg font-semibold">
-                      {hasWeekdayAllowance ? `${usageThisWeek.weekday}/${allowances.weekday}` : '--'}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-gray-400">
-                    {hasWeekdayAllowance ? 'used this week' : 'Pro perk'}
-                  </p>
-                  <div className='flex flex-row items-start'>
-                    <p className={`mt-2 text-xs ${hasWeekdayAllowance ? 'text-gray-300' : 'text-pink'}`}>
-                      {hasWeekdayAllowance
-                        ? `Remaining: ${weekdayRemaining}`
-                        : ''}
-                    </p>
-                    {!isProPlan && (
-                      <UpgradeNotice
-                        message="Upgrade to unlock a weekday safety net."
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <div className="relative mx-auto sm:mx-0">
+                    {hasStreak && (
+                      <motion.div
+                        className="absolute -inset-3 rounded-full bg-gradient-to-br from-[rgba(255,139,55,0.4)] via-transparent to-transparent blur-2xl"
+                        animate={{ scale: [1, 1.15, 1], opacity: [0.6, 0.25, 0.6] }}
+                        transition={{ duration: 3.2, repeat: Infinity }}
                       />
                     )}
+                    <div className="relative flex h-32 w-32 items-center justify-center rounded-full border border-white/25 bg-black/60 shadow-inner shadow-black/80">
+                      <motion.div
+                        animate={{ scale: [1, hasStreak ? 1.08 : 1, 1] }}
+                        transition={{ duration: 2.8, repeat: Infinity }}
+                        className="text-center"
+                      >
+                        <p className="text-5xl font-black tracking-tight">
+                          {currentStreak}
+                        </p>
+                      </motion.div>
+                      <motion.div
+                        className="pointer-events-none absolute inset-4 flex items-center justify-center"
+                        animate={{ rotate: hasStreak ? [-6, 5, -6] : 0 }}
+                        transition={{ duration: 6, repeat: Infinity }}
+                      >
+                        <IconFlame
+                          size={96}
+                          style={{ color: `${heroAccent}D0` }}
+                          className="opacity-30"
+                        />
+                      </motion.div>
+                      {hasStreak &&
+                        particles.map((p, i) => (
+                          <motion.span
+                            key={`${p.x}-${i}`}
+                            className="absolute bottom-0 h-1 w-1 rounded-full"
+                            style={{ x: p.x, backgroundColor: heroAccent }}
+                            animate={{ y: -38, opacity: [0.9, 0] }}
+                            transition={{ duration: 1.6, repeat: Infinity, delay: i * 0.2 }}
+                          />
+                        ))}
+                    </div>
                   </div>
+                  <p className="flex-1 text-base text-white/85">{heroQuote}</p>
                 </div>
               </div>
+              <div className="flex flex-wrap gap-3 text-xs text-white/70">
+                <span className="rounded-full border border-white/20 px-3 py-1">
+                  Longest streak: {longestStreak || 0}d
+                </span>
+                <span className="rounded-full border border-white/20 px-3 py-1">
+                  Next goal: {nextMilestone}d
+                </span>
+              </div>
+            </div>
 
-              <div className="mt-3 flex flex-wrap gap-2 text-xs text-gray-300">
-                <span
-                  className="rounded-full border px-3 py-1"
-                  style={{ borderColor: "var(--color-border)" }}
-                >
-                  Used this week: {usageThisWeek.total}
-                </span>
-                <span
-                  className="rounded-full border px-3 py-1"
-                  style={{ borderColor: "var(--color-border-subtle)" }}
-                >
-                  Remaining this week: {remainingThisWeek.total}
-                </span>
-              </div>
-              {usageThisWeek.total === 0 && (
-                <div className="mt-2 text-[11px] text-green-400">
-                  No freezes used yet - nice consistency!
+            <div className="flex flex-1 flex-col rounded-[32px] border border-white/10 bg-[#0A0A0D]/85 p-5 shadow-[0_15px_40px_rgba(0,0,0,0.65)]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.35em] text-white/70">
+                  <IconTrendingUp size={18} className="text-white/70" />
+                  <span>Trend</span>
                 </div>
+                <div className="flex items-center gap-2">
+                  <CustomTooltip
+                    content="Zoom out to compare your streak momentum across longer timelines."
+                    icon
+                  />
+                  {rangeOptions.map((option) => (
+                    <CustomButton
+                      key={option.value}
+                      size="small"
+                      variant={range === option.value ? 'contained' : 'outlined'}
+                      onClick={() => setRange(option.value)}
+                      sx={{
+                        textTransform: 'uppercase',
+                        fontSize: '0.65rem',
+                        letterSpacing: '0.18em',
+                        px: 1.5,
+                        py: 0.4,
+                        bgcolor: range === option.value ? '#fff' : 'transparent',
+                        color: range === option.value ? '#050507' : 'var(--color-text-secondary)',
+                        borderColor: range === option.value ? '#fff' : 'rgba(255,255,255,0.2)',
+                        '&:hover': {
+                          borderColor: '#fff',
+                          color: '#fff',
+                          bgcolor: range === option.value ? '#fff' : 'transparent',
+                        },
+                      }}
+                    >
+                      {option.label}
+                    </CustomButton>
+                  ))}
+                </div>
+              </div>
+              <div className="relative mt-3 h-48 sm:h-56 lg:h-60">
+                {showPlaceholderTrend && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-3xl border border-dashed border-white/10 text-center text-sm text-white/60">
+                    Your trend will grow as you log more sessions.
+                  </div>
+                )}
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={chartSeries} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="streakArea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="rgba(255,79,154,0.9)" stopOpacity={0.9} />
+                        <stop offset="80%" stopColor="rgba(255,79,154,0.05)" stopOpacity={0.05} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fill: '#FFFFFF', fontSize: 10 }}
+                      axisLine={{ stroke: 'rgba(255,255,255,0.2)' }}
+                      tickLine={{ stroke: 'rgba(255,255,255,0.2)' }}
+                      tickFormatter={formatXAxisTick}
+                    />
+                    <YAxis
+                      domain={[0, 'dataMax + 1']}
+                      allowDecimals={false}
+                      tick={{ fill: '#FFFFFF', fontSize: 10 }}
+                      axisLine={{ stroke: 'rgba(255,255,255,0.2)' }}
+                      tickLine={{ stroke: 'rgba(255,255,255,0.2)' }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'rgba(3,3,5,0.85)',
+                        border: '1px solid rgba(255,255,255,0.2)',
+                        borderRadius: 8,
+                        color: '#fff',
+                        fontSize: 10,
+                      }}
+                      labelFormatter={(d) => {
+                        const date = new Date(d);
+                        if (Number.isNaN(date.getTime())) return '';
+                        return selectedRangeDays > 45
+                          ? date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                          : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                      }}
+                      formatter={(value) => [`${value ?? 0}d`, 'Streak']}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="currentStreak"
+                      stroke={accentColor}
+                      fill="url(#streakArea)"
+                      strokeWidth={3}
+                      isAnimationActive={false}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="projectedStreak"
+                      stroke="rgba(255,255,255,0.6)"
+                      fill="none"
+                      strokeDasharray="8 6"
+                      strokeWidth={2}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+              <p className={clsx('mt-3 text-xs flex items-center gap-2', trendNoteClass)}>
+                <IconTrendingUp size={14} />
+                {trendNote}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div
+              className="rounded-2xl border p-4"
+              style={{
+                borderColor: 'rgba(255,255,255,0.08)',
+                background: 'rgba(20,20,22,0.92)',
+              }}
+            >
+              <p className="text-[11px] uppercase tracking-[0.25em] text-white/60">Best Run</p>
+              <p className="mt-2 text-2xl font-semibold text-white">
+                {longestStreak} day{longestStreak === 1 ? '' : 's'}
+              </p>
+              <p className="mt-2 text-sm text-white/70">{bestComparison}</p>
+            </div>
+
+            <div
+              className="rounded-2xl border p-4"
+              style={{
+                borderColor: 'rgba(255,255,255,0.08)',
+                background: 'rgba(18,18,20,0.95)',
+              }}
+            >
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.25em] text-white/70">
+                <span>Next Milestone</span>
+                <span>{nextMilestone}d</span>
+              </div>
+              <p className="mt-2 text-2xl font-semibold text-white">
+                {daysToMilestone === 0
+                  ? 'New target ready'
+                  : `${nextMilestone - daysToMilestone}/${nextMilestone}`}
+              </p>
+              <p className="mt-2 text-sm text-white/75">
+                {daysToMilestone === 0
+                  ? 'You just crossed your goal — level up the bar.'
+                  : `${daysToMilestone} day${daysToMilestone === 1 ? '' : 's'} to go.`}
+              </p>
+              <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: milestoneWidth,
+                    background: 'linear-gradient(90deg,#FF8B37 0%,#FFB347 100%)',
+                    boxShadow: nearMilestone
+                      ? '0 0 25px rgba(255,139,55,0.5)'
+                      : '0 0 12px rgba(255,139,55,0.35)',
+                  }}
+                />
+              </div>
+              {nearMilestone && (
+                <p className="mt-2 flex items-center gap-1 text-xs text-white/70">
+                  <IconSparkles size={14} className="text-white/70" />
+                  One day away — finish strong!
+                </p>
               )}
             </div>
 
-            {isProPlan && (
-              <div
-                className="rounded-lg border p-4 text-xs text-gray-300"
-                style={{
-                  borderColor: "var(--color-border-subtle)",
-                  background: "var(--surface-panel)",
-                }}
-              >
-                <p className="text-sm font-semibold text-white">Pro shielding summary</p>
-                <p className="mt-2">
-                  Weekend shields remaining: {weekendRemaining}
-                </p>
-                <p className="mt-1">
-                  Weekday shield remaining: {weekdayRemaining}
-                </p>
-                <p className="mt-3 text-[11px] text-gray-500">Tip: shields reset every Monday and don&apos;t roll over.</p>
+            <div
+              className="rounded-2xl border p-4"
+              style={{
+                borderColor: 'rgba(255,255,255,0.08)',
+                background: 'rgba(16,16,18,0.95)',
+              }}
+            >
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.25em] text-white/70">
+                <span>Rescue Plan</span>
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white/70">
+                  {hasFreezeBuffer
+                    ? `${remainingThisWeek.total} shield${remainingThisWeek.total === 1 ? '' : 's'}`
+                    : 'No shields'}
+                </span>
               </div>
-            )}
+              <p className="mt-2 text-sm text-white">{rescueMessage}</p>
+              <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-white/75">
+                {rescueSuggestions.map((tip, index) => (
+                  <li key={`${tip}-${index}`}>{tip}</li>
+                ))}
+              </ul>
+            </div>
           </div>
-        </InfoDropdown>
+
+          <InfoDropdown
+            title="Streak repair"
+            tooltip={
+              <CustomTooltip
+                content={
+                  <div className="max-w-xs space-y-2 text-left">
+                    <p className="text-sm font-semibold text-white">Freeze shields protect your streak when life happens.</p>
+                    <div className="space-y-1 text-xs text-gray-200">
+                      <p><span className="font-semibold text-pink">Free</span>: Skip any one weekend day per week.</p>
+                      <p><span className="font-semibold text-pink">Pro</span>: Skip the full weekend plus one weekday.</p>
+                      <p>Allowances refill every Monday. We track each shield you use.</p>
+                    </div>
+                  </div>
+                }
+                icon
+              />
+            }
+            subtitle="Use freeze shields to patch over missed days without losing momentum."
+            defaultOpen={false}
+            tone="panel"
+            className="mt-2"
+            headerClassName="px-4 py-3 text-white"
+            contentClassName="px-0 pt-4"
+          >
+            <div className="space-y-4">
+              <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+                <div
+                  className="rounded-2xl border p-5"
+                  style={{
+                    borderColor: 'rgba(255,255,255,0.12)',
+                    background: 'linear-gradient(145deg, rgba(18,18,20,0.92), rgba(6,6,8,0.95))',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.35em] text-white/70">
+                      <IconShieldHalf size={18} className="text-white/70" />
+                      <span>Streak repair status</span>
+                    </div>
+                    <span
+                      className={clsx(
+                        'rounded-full px-3 py-1 text-[11px]',
+                        hasFreezeBuffer
+                          ? 'bg-emerald-500/15 text-emerald-200'
+                          : 'bg-amber-500/15 text-amber-100',
+                      )}
+                    >
+                      {hasFreezeBuffer
+                        ? `${remainingThisWeek.total} left`
+                        : 'Re-up Monday'}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-sm text-white">{statusMessage}</p>
+                  <p className="mt-2 text-xs text-white/65">
+                    Resets every Monday. You&apos;ve saved {totalUsage.total} day{totalUsage.total === 1 ? '' : 's'} so far.
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2 text-xs text-white/80">
+                    <span className="rounded-full border border-white/20 px-3 py-1">
+                      Used this week: {usageThisWeek.total}
+                    </span>
+                    <span className="rounded-full border border-white/20 px-3 py-1">
+                      Remaining this week: {remainingThisWeek.total}
+                    </span>
+                  </div>
+                  {usageThisWeek.total === 0 && (
+                    <div className="mt-2 text-[11px] text-emerald-300">
+                      No freezes used yet — nice consistency!
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  <p className="text-[11px] uppercase tracking-[0.35em] text-white/60">
+                    Shield inventory
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-white/20 bg-white/5 p-4 text-white">
+                      <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-white/70">
+                        <IconSun size={18} className="text-white/80" />
+                        <span>Weekend</span>
+                      </div>
+                      <p className="mt-2 text-2xl font-semibold">
+                        {usageThisWeek.weekend}/{allowances.weekend}
+                      </p>
+                      <p className="text-xs text-white/70">Remaining: {weekendRemaining}</p>
+                    </div>
+                    <div
+                      className={clsx(
+                        'rounded-2xl border p-4 text-white',
+                        hasWeekdayAllowance
+                          ? 'border-white/20 bg-white/[0.07]'
+                          : 'border-dashed border-white/20 bg-transparent',
+                      )}
+                    >
+                      <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-white/70">
+                        <IconMoonStars size={18} className="text-white/75" />
+                        <span>Weekday</span>
+                      </div>
+                      <p className="mt-2 text-2xl font-semibold">
+                        {hasWeekdayAllowance ? `${usageThisWeek.weekday}/${allowances.weekday}` : '--'}
+                      </p>
+                      <p className="text-xs text-white/70">
+                        {hasWeekdayAllowance ? `Remaining: ${weekdayRemaining}` : 'Pro perk'}
+                      </p>
+                      {!isProPlan && (
+                        <UpgradeNotice
+                          message="Upgrade to unlock weekday safety."
+                          className="mt-2 text-[11px] text-white/90"
+                        />
+                      )}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl border border-white/15 bg-white/[0.03] p-4 text-white/90">
+                    <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.3em] text-white/70">
+                      <IconSparkles size={18} className="text-white/70" />
+                      <span>Milestone boost</span>
+                    </div>
+                    <p className="mt-2 text-sm">
+                      {daysToMilestone === 0
+                        ? 'Milestone reached! Next badge is queued.'
+                        : `Only ${daysToMilestone} day${daysToMilestone === 1 ? '' : 's'} from the ${nextMilestone}d badge.`}
+                    </p>
+                    <p className="mt-2 text-xs text-white/60">
+                      Shields saved lifetime: {totalUsage.total}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </InfoDropdown>
+        </div>
       </div>
     </CustomBox>
   );

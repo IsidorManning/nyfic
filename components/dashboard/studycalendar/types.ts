@@ -1,6 +1,11 @@
 "use client";
 
 import type { DayDetails } from "../CalendarSummaryPanel";
+import type {
+  DashboardMetricSlotId,
+  MetricSlotConfig,
+} from "@/components/customization/dashboard/dashboardConfig";
+import type { DashboardMetricValues } from "@/components/dashboard/metrics/catalog";
 
 export interface StudyDayDatum {
   date: string;
@@ -11,6 +16,13 @@ export interface StudyCalendarProps {
   dailyStudyData: StudyDayDatum[];
   currentDate: Date;
   setCurrentDate: React.Dispatch<React.SetStateAction<Date>>;
+  summarySlots: MetricSlotConfig[];
+  metricValues: DashboardMetricValues;
+  onSummaryMetricsChange?: (values: DashboardMetricValues) => void;
+  onSummarySlotSelect: (slotId: DashboardMetricSlotId) => void;
+  onSummarySlotReorder: (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) => void;
+  selectedSlotId: DashboardMetricSlotId | null;
+  isEditing: boolean;
 }
 
 export interface DayAggregate {

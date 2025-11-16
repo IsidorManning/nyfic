@@ -23,6 +23,26 @@ const getWeekStart = (date: Date) => {
   return start;
 };
 
+export interface StudyStatsResult {
+  daysFocused: number;
+  daysInMonth: number;
+  avgHours: number;
+  totalHours: number;
+  bestDay: { date: string; seconds: number } | null;
+  bestWeek: { week: string | null; seconds: number };
+  bestStreak: number;
+  weekSeconds: number;
+  weekFocusAvg: number;
+  topTopicWeek: string | null;
+  topTopicAllTime: string | null;
+  weekdayTotals: number[];
+  weekdayCounts: number[];
+  hourlyTotals: number[];
+  hourlyCounts: number[];
+  avgDailyHours: number;
+  avgSessionHours: number;
+}
+
 /**
  * Fetch study sessions with optional date range and column selection.
  */
@@ -213,13 +233,13 @@ export const fetchAIUsage = async (userId: string, client = supabase) => {
 export const fetchStudyStats = async (
   userId: string,
   date = new Date(),
-  client = supabase
-) => {
+  client = supabase,
+): Promise<StudyStatsResult | null> => {
   if (!userId) return null;
   try {
     const allSessions = await fetchStudySessions(
       userId,
-      { columns: 'total_seconds,break_time,paused_seconds,start_time,topic_name' },
+      { columns: "total_seconds,break_time,paused_seconds,start_time,topic_name" },
       client,
     );
 
@@ -242,7 +262,6 @@ export const fetchStudyStats = async (
     let weekSessionCount = 0;
     const weekTopicMap = new Map<string, number>();
     const allTopicMap = new Map<string, number>();
-    const weekDaySet = new Set<string>();
 
     const tz = getUserTimezone();
     const now = new Date();
@@ -254,7 +273,7 @@ export const fetchStudyStats = async (
       const total = s.total_seconds ?? s.duration ?? 0;
       const breakSec = s.break_time ?? s.break_duration ?? 0;
       const pausedSec = s.paused_seconds ?? 0;
-      const topic = s.topic_name || 'None';
+      const topic = s.topic_name || "None";
 
       const dow = startTime.getDay();
       weekdayTotals[dow] += total;
@@ -278,7 +297,6 @@ export const fetchStudyStats = async (
         weekSeconds += total;
         if (total > 0) {
           weekFocusSum += Math.max(0, total - breakSec - pausedSec) / total;
-          weekDaySet.add(dateKey);
         }
         weekSessionCount += 1;
         if (topic) weekTopicMap.set(topic, (weekTopicMap.get(topic) || 0) + total);
@@ -289,17 +307,15 @@ export const fetchStudyStats = async (
       }
     });
 
-    const monthData: { date: string; hours: number }[] = [];
     let totalHours = 0;
     let daysFocused = 0;
     for (let day = 1; day <= daysInMonth; day++) {
       const d = new Date(date.getFullYear(), date.getMonth(), day);
       const key = toLocalDayKey(d, tz);
       const secs = dailyMap.get(key) || 0;
-      const hours = secs / 3600;
+      const hours = secs / 3_600;
       totalHours += hours;
       if (hours > 0) daysFocused += 1;
-      monthData.push({ date: key, hours });
     }
 
     const avgHours = daysFocused ? totalHours / daysFocused : 0;
@@ -322,7 +338,7 @@ export const fetchStudyStats = async (
     let prev: string | null = null;
     sortedDates.forEach((dateStr) => {
       if (prev) {
-        const diff = (new Date(dateStr).getTime() - new Date(prev).getTime()) / 86400000;
+        const diff = (new Date(dateStr).getTime() - new Date(prev).getTime()) / 86_400_000;
         current = diff === 1 ? current + 1 : 1;
       } else {
         current = 1;
@@ -332,22 +348,18 @@ export const fetchStudyStats = async (
     });
 
     const weekFocusAvg = weekSessionCount ? weekFocusSum / weekSessionCount : 0;
-    const topTopicWeek = [...weekTopicMap.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-    const topTopicAllTime = [...allTopicMap.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+    const topTopicWeek = [...weekTopicMap.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+    const topTopicAllTime = [...allTopicMap.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 
     const totalAllSeconds = Array.from(allDailyMap.values()).reduce(
       (sum, seconds) => sum + seconds,
-      0
+      0,
     );
-    const avgDailyHours = allDailyMap.size
-      ? totalAllSeconds / allDailyMap.size / 3600
-      : 0;
+    const avgDailyHours = allDailyMap.size ? totalAllSeconds / allDailyMap.size / 3_600 : 0;
 
-    const avgSessionHours = allSessions.length
-      ? totalAllSeconds / allSessions.length / 3600
-      : 0;
+    const avgSessionHours = allSessions.length ? totalAllSeconds / allSessions.length / 3_600 : 0;
 
-    return {
+    const result: StudyStatsResult = {
       daysFocused,
       daysInMonth,
       avgHours,
@@ -366,8 +378,10 @@ export const fetchStudyStats = async (
       avgDailyHours,
       avgSessionHours,
     };
+
+    return result;
   } catch (error) {
-    console.error('Error fetching monthly stats:', error);
+    console.error("Error fetching monthly stats:", error);
     return null;
   }
 };

@@ -62,7 +62,7 @@ const InlineNotification = ({
           className={`absolute z-50 ${positionClass} ${className}`}
           style={style}
         >
-          <CustomBox bordered sx={{ px: 2, py: 1, textAlign: 'center', bgcolor: 'background.paper' }}>
+          <CustomBox bordered sx={{ px: 2, py: 2, textAlign: 'center', bgcolor: 'background.paper' }}>
             {arrow === 'up' && <IconArrowUp className="w-full text-center mb-2" />}
             {typeof children === 'string' ? (
               <CustomTypography variant="body2" color="text.primary" component="span">

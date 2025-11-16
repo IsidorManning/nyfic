@@ -25,7 +25,7 @@
 
 'use client';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence, type PanInfo } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   IconPlayerPlay,
   IconPlayerPause,
@@ -34,9 +34,7 @@ import {
   IconClock,
   IconBook,
   IconArrowRight,
-  IconArrowsMaximize,
-  IconArrowsMinimize,
-  IconArrowsMove
+  IconArrowsMaximize
 } from '@tabler/icons-react';
 import { IconButton } from '@mui/material';
 import { CustomButton, OverlayPage } from '@/components/ui';
@@ -168,6 +166,10 @@ const Timer: React.FC<TimerProps> = ({
   const [storedFocusSeconds, setStoredFocusSeconds] = useState<number | null>(null);
   const latestStudyElapsedRef = useRef<number>(0);
   const previousPhaseRef = useRef(state.phase);
+  const [fullscreenSidebarHotEdge, setFullscreenSidebarHotEdge] = useState(false);
+  const [fullscreenSidebarKeyVisible, setFullscreenSidebarKeyVisible] = useState(false);
+  const [isSidebarPointerActive, setIsSidebarPointerActive] = useState(false);
+  const sidebarEdgeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isRunning = isFinalizing ? false : state.running;
   const remainingTime = isFinalizing ? 0 : state.remaining;
@@ -253,6 +255,14 @@ const Timer: React.FC<TimerProps> = ({
   }, [isFullscreen]);
 
   useEffect(() => {
+    if (!isFullscreen) {
+      setFullscreenSidebarHotEdge(false);
+      setFullscreenSidebarKeyVisible(false);
+      setIsSidebarPointerActive(false);
+    }
+  }, [isFullscreen]);
+
+  useEffect(() => {
     setSessionNotesState(sessionNotes);
   }, [sessionNotes]);
 
@@ -261,10 +271,91 @@ const Timer: React.FC<TimerProps> = ({
   }, [sessionTodos]);
 
   useEffect(() => {
+    return () => {
+      if (sidebarEdgeTimeoutRef.current) {
+        clearTimeout(sidebarEdgeTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (selectedTopic) {
       previousTopicRef.current = selectedTopic;
     }
   }, [selectedTopic]);
+
+  const toggleFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+      setIsFullscreen(true);
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen();
+      setIsFullscreen(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const key = event.key.toLowerCase();
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const isTypingTarget =
+        !!target && (tag === 'input' || tag === 'textarea' || target.isContentEditable);
+      if (isTypingTarget && key !== 'escape') return;
+
+      if (key === 'f') {
+        event.preventDefault();
+        toggleFullscreen();
+        return;
+      }
+
+      if (key === 'escape') {
+        if (showNotesSidebar) {
+          event.preventDefault();
+          setShowNotesSidebar(false);
+          return;
+        }
+        if (showTodoSidebar) {
+          event.preventDefault();
+          setShowTodoSidebar(false);
+          return;
+        }
+        if (document.fullscreenElement) {
+          event.preventDefault();
+          document.exitFullscreen?.();
+        }
+        return;
+      }
+
+      if (!isFullscreen) return;
+
+      if (key === 's') {
+        event.preventDefault();
+        setFullscreenSidebarKeyVisible((prev) => !prev);
+        return;
+      }
+
+      if (key === 't' && enableSidebars) {
+        event.preventDefault();
+        setShowTodoSidebar(true);
+        return;
+      }
+
+      if (key === 'n' && enableSidebars) {
+        event.preventDefault();
+        setShowNotesSidebar(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [toggleFullscreen, isFullscreen, showNotesSidebar, showTodoSidebar, enableSidebars]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -457,33 +548,11 @@ const Timer: React.FC<TimerProps> = ({
     }
     handleTimerClick();
   };
-  const clampValue = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
   const handleHeaderBlockClick = (event: React.MouseEvent) => {
     if (!isTimerSurfaceEditing) return;
     event.stopPropagation();
     selectWidget(HEADER_WIDGET_ID);
   };
-  const handleContainerDragEnd = useCallback(
-    (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-      if (!isTimerSurfaceEditing) return;
-      const snapped = clampValue(containerBlockLayout.verticalOffset + info.offset.y, -200, 200);
-      const snapSteps = [-160, -80, 0, 80, 160];
-      const nextVertical = snapSteps.reduce((prev, curr) => (
-        Math.abs(curr - snapped) < Math.abs(prev - snapped) ? curr : prev
-      ));
-      let nextAlignment = containerBlockLayout.alignment;
-      if (info.offset.x < -40) nextAlignment = 'left';
-      else if (info.offset.x > 40) nextAlignment = 'right';
-      else nextAlignment = 'center';
-      setContainerBlockLayout({ verticalOffset: nextVertical, alignment: nextAlignment });
-    },
-    [
-      isTimerSurfaceEditing,
-      containerBlockLayout.verticalOffset,
-      containerBlockLayout.alignment,
-      setContainerBlockLayout,
-    ],
-  );
   const handlePageBackgroundClick = useCallback(
     (event: React.MouseEvent) => {
       if (!isTimerSurfaceEditing) return;
@@ -900,15 +969,37 @@ const Timer: React.FC<TimerProps> = ({
     previousPhaseRef.current = state.phase;
   }, [state.phase]);
 
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
-      setIsFullscreen(true);
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen();
-      setIsFullscreen(false);
+  const fullscreenSidebarForceOpen =
+    isFullscreen && (fullscreenSidebarKeyVisible || fullscreenSidebarHotEdge || isSidebarPointerActive);
+
+  const handleSidebarPointerZoneChange = useCallback(
+    (active: boolean) => {
+      setIsSidebarPointerActive(active);
+      if (!active && !fullscreenSidebarKeyVisible) {
+        setFullscreenSidebarHotEdge(false);
+      }
+    },
+    [fullscreenSidebarKeyVisible],
+  );
+
+  const handleFullscreenEdgeEnter = useCallback(() => {
+    if (sidebarEdgeTimeoutRef.current) {
+      clearTimeout(sidebarEdgeTimeoutRef.current);
+      sidebarEdgeTimeoutRef.current = null;
     }
-  };
+    setFullscreenSidebarHotEdge(true);
+  }, []);
+
+  const handleFullscreenEdgeLeave = useCallback(() => {
+    if (sidebarEdgeTimeoutRef.current) {
+      clearTimeout(sidebarEdgeTimeoutRef.current);
+    }
+    sidebarEdgeTimeoutRef.current = setTimeout(() => {
+      if (!isSidebarPointerActive && !fullscreenSidebarKeyVisible) {
+        setFullscreenSidebarHotEdge(false);
+      }
+    }, 80);
+  }, [fullscreenSidebarKeyVisible, isSidebarPointerActive]);
 
   const pomodoroStatus = useMemo(() => {
     if (!isPomodoro) return null;
@@ -1011,19 +1102,31 @@ const Timer: React.FC<TimerProps> = ({
         onOpenTodos={enableSidebars ? () => setShowTodoSidebar(true) : undefined}
         onManualEntry={!isRunning ? handleTimerClick : undefined}
         onOpenPomodoro={enablePomodoro ? handlePomodoroClick : undefined}
-        onOpenCustomization={enableCustomization ? () => setShowCustomizationSidebar(true) : undefined}
         headerText={headerText}
         statusInfo={statusInfo}
+        fullscreenMode={isFullscreen}
+        forceExpanded={fullscreenSidebarForceOpen}
+        onInteractionZoneChange={handleSidebarPointerZoneChange}
       />
-      <button
-        type="button"
-        onClick={toggleFullscreen}
-        className={`fixed right-4 top-4 z-[60] flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/50 transition-opacity duration-200 ${isFullscreen ? 'opacity-30 hover:opacity-60' : 'opacity-80 hover:opacity-100'}`}
-        aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-      >
-        {isFullscreen ? <IconArrowsMinimize size={22} /> : <IconArrowsMaximize size={22} />}
-      </button>
-      <div className="relative min-h-screen w-full">
+      {isFullscreen && (
+        <div
+          aria-hidden="true"
+          className="fixed left-0 top-0 z-[80] h-full w-3 opacity-0"
+          onMouseEnter={handleFullscreenEdgeEnter}
+          onMouseLeave={handleFullscreenEdgeLeave}
+        />
+      )}
+      <div className={`relative min-h-screen w-full ${isFullscreen ? 'overflow-hidden' : ''}`}>
+        {!isFullscreen && (
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="absolute top-6 right-6 z-[70] flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white transition hover:border-white/50 hover:bg-black/80"
+            aria-label="Enter fullscreen"
+          >
+            <IconArrowsMaximize size={22} />
+          </button>
+        )}
         <motion.div
           className={`absolute inset-0 ${getSelectionClasses(BACKGROUND_WIDGET_ID)}`}
           animate={{ scale: getSelectionScale(BACKGROUND_WIDGET_ID) }}
@@ -1047,11 +1150,6 @@ const Timer: React.FC<TimerProps> = ({
               x: 0,
               y: containerBlockLayout.verticalOffset,
             }}
-            drag={isTimerSurfaceEditing}
-            dragConstraints={{ left: -120, right: 120, top: -200, bottom: 200 }}
-            dragElastic={0.05}
-            dragMomentum={false}
-            onDragEnd={handleContainerDragEnd}
             style={containerWrapperStyle}
             onClick={
               isTimerSurfaceEditing
@@ -1060,12 +1158,6 @@ const Timer: React.FC<TimerProps> = ({
             }
           >
             <div className="relative flex flex-col items-center" style={containerSurfaceStyle}>
-              {isTimerSurfaceEditing && (
-                <div className="absolute -top-5 right-2 flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-white/70">
-                  <IconArrowsMove size={14} /> Drag
-                </div>
-              )}
-
               {headerBlockConfig.visible && (
                 <motion.div
                   className={`w-full text-center ${getSelectionClasses(HEADER_WIDGET_ID)} ${isTimerSurfaceEditing ? 'rounded-2xl px-4 py-2' : ''

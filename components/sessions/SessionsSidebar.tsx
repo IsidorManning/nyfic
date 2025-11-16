@@ -5,13 +5,12 @@ import clsx from 'clsx';
 import {
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
-  IconClock,
+  IconStopwatch,
   IconNotes,
   IconListCheck,
   IconEdit,
   IconChevronRight,
-  IconBook,
-  IconBrush,
+  IconTag,
   IconAdjustmentsAlt,
 } from '@tabler/icons-react';
 import SlideInSidebar from '@/components/SlideInSidebar';
@@ -36,18 +35,11 @@ type SessionsSidebarProps = {
   onOpenTodos?: () => void;
   onManualEntry?: () => void;
   onOpenPomodoro?: () => void;
-  onOpenCustomization?: () => void;
   headerText: string;
   statusInfo?: { label: string; value?: string | null } | null;
-};
-
-const formatPresetLabel = (seconds: number) => {
-  if (seconds % 3600 === 0) {
-    const hours = Math.round(seconds / 3600);
-    return `${hours}h`;
-  }
-  const minutes = Math.round(seconds / 60);
-  return `${minutes}m`;
+  fullscreenMode?: boolean;
+  forceExpanded?: boolean;
+  onInteractionZoneChange?: (active: boolean) => void;
 };
 
 const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
@@ -63,17 +55,19 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   onOpenTodos,
   onManualEntry,
   onOpenPomodoro,
-  onOpenCustomization,
   headerText,
   statusInfo,
+  fullscreenMode = false,
+  forceExpanded = false,
+  onInteractionZoneChange,
 }) => {
   const { pinned, setPinned } = useSessionSidebarPreference();
   const [hovering, setHovering] = useState(false);
   const [panelWidth, setPanelWidth] = useState(360);
-  const compactPresets = presets.slice(0, 3);
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
   const topicPreview = useMemo(() => topics.slice(0, 4), [topics]);
-  const collapsedTopics = useMemo(() => topicPreview.slice(0, 2), [topicPreview]);
-  const isExpanded = pinned || hovering;
+  const computedForceExpanded = Boolean(forceExpanded);
+  const isExpanded = pinned || hovering || isResizingSidebar || computedForceExpanded;
   const liveTopicName = selectedTopic?.name || 'No topic selected';
   const workspaceItems = useMemo(
     () => [
@@ -84,13 +78,40 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     [onManualEntry, onOpenNotes, onOpenTodos],
   );
 
-  const handleTriggerHover = () => {
-    setHovering(true);
-  };
+  const collapsedPaddingClass = fullscreenMode
+    ? 'px-1.5 py-3'
+    : isExpanded
+      ? 'px-1.5 py-3'
+      : 'px-0.5 py-3';
+  const showCollapsedRail = !fullscreenMode;
+  const collapsedWidth = fullscreenMode ? 0 : 68;
+  const showPinControls = !fullscreenMode;
+
+  const collapsedIndicator = useMemo(() => {
+    if (!statusInfo) return { label: 'Ready', value: null, color: 'bg-white/40' };
+    const label = statusInfo.label;
+    const base = label.toLowerCase();
+    let color = 'bg-white/50';
+    if (base.includes('focus')) color = 'bg-emerald-400';
+    else if (base.includes('break')) color = 'bg-sky-400';
+    else if (base.includes('pause')) color = 'bg-amber-400';
+    return { label, value: statusInfo.value ?? null, color };
+  }, [statusInfo]);
+
+  const { isEditing, activeSurfaceId } = useCustomizationMode();
+  const isCustomizationView = isEditing && activeSurfaceId === 'sessions';
 
   const handleMouseLeave = () => {
-    if (!pinned) {
+    onInteractionZoneChange?.(false);
+    if (!pinned && !isResizingSidebar && !computedForceExpanded) {
       setHovering(false);
+    }
+  };
+
+  const handleMouseEnter = () => {
+    onInteractionZoneChange?.(true);
+    if (!isCustomizationView && !computedForceExpanded) {
+      setHovering(true);
     }
   };
 
@@ -98,15 +119,24 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     setPinned((prev) => !prev);
   }, [setPinned]);
 
-  const { isEditing, activeSurfaceId } = useCustomizationMode();
-  const isCustomizationView = isEditing && activeSurfaceId === 'sessions';
-
   useEffect(() => {
     if (isCustomizationView) {
       setPinned(false);
       setHovering(false);
+      setIsResizingSidebar(false);
     }
-  }, [isCustomizationView, setPinned]);
+  }, [isCustomizationView, setHovering, setIsResizingSidebar, setPinned]);
+
+  useEffect(() => {
+    if (fullscreenMode) {
+      setPinned(false);
+      setHovering(false);
+    }
+  }, [fullscreenMode, setHovering, setPinned]);
+
+  useEffect(() => () => {
+    onInteractionZoneChange?.(false);
+  }, [onInteractionZoneChange]);
 
   const sidebarIsOpen = !isCustomizationView && isExpanded;
 
@@ -121,7 +151,7 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
       transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
       style={{ pointerEvents: isCustomizationView ? 'none' : 'auto' }}
     >
-      <div onMouseLeave={handleMouseLeave} onMouseEnter={() => isExpanded && setHovering(true)}>
+      <div onMouseLeave={handleMouseLeave} onMouseEnter={handleMouseEnter}>
         <SlideInSidebar
           isOpen={sidebarIsOpen}
           onClose={() => setPinned(false)}
@@ -132,151 +162,74 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           keepMounted
           backdrop={false}
           docked
-          collapsedWidth={68}
+          collapsedWidth={collapsedWidth}
           resizable
           defaultWidthPx={panelWidth}
           minWidthPx={300}
           maxWidthPx={520}
           onWidthChange={setPanelWidth}
-          className="border-r border-white/10 bg-[var(--color-bg-primary)]/95 px-1.5 py-3 text-white overflow-visible"
+          onResizingChange={setIsResizingSidebar}
+          className="border-r border-white/10 bg-[var(--color-bg-primary)]/95 text-white overflow-visible"
+          paddingClassName={collapsedPaddingClass}
           hideWhenClosed={false}
           contentClassName={isExpanded ? 'pr-4' : 'overflow-hidden'}
           navbarAware={!isCustomizationView}
         >
           <div className="relative h-full">
-            <div
-              className={clsx(
-                'absolute inset-0 flex h-full flex-col px-1 py-3 transition-opacity duration-200',
-                isExpanded ? 'pointer-events-none opacity-0' : 'opacity-100',
-              )}
-            >
-              <div className="flex flex-col items-center gap-4">
-                <CustomTooltip title={pinned ? 'Unpin sidebar' : 'Pin sidebar'}>
-                  <button
-                    type="button"
-                    onClick={handlePinToggle}
-                    onMouseEnter={handleTriggerHover}
-                    className={clsx(
-                      'flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-white transition hover:border-white/30 hover:bg-white/10',
-                      pinned && 'border-white/30 bg-white/10',
-                    )}
-                  >
-                    {pinned ? (
-                      <IconLayoutSidebarLeftCollapse size={18} />
-                    ) : (
-                      <IconLayoutSidebarLeftExpand size={18} />
-                    )}
-                  </button>
-                </CustomTooltip>
-              </div>
-
-              <div className="mt-3 flex-1 space-y-3 overflow-y-auto overflow-x-hidden text-center text-[9px] font-semibold uppercase tracking-[0.25em] text-white/60">
-                <div className="space-y-1">
-                  <span className="px-1 text-[7px] tracking-[0.2em] text-white/60">Presets</span>
-                  <div className="flex flex-col items-center gap-1">
-                    {compactPresets.map((preset) => (
-                      <CustomTooltip key={preset.value} title={preset.label}>
-                        <button
-                          type="button"
-                          onClick={() => onSelectPreset(preset.value)}
-                          className="flex h-9 w-9 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-[10px] text-white transition hover:border-white/40 hover:bg-white/10"
-                        >
-                          {formatPresetLabel(preset.value)}
-                        </button>
-                      </CustomTooltip>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={onOpenPresetOverlay}
-                      className="text-[7px] tracking-[0.2em] text-white/70 hover:text-white"
-                    >
-                      ALL
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mx-auto mt-2 mb-3 h-px w-6 bg-white/15" />
-
-                <div className="space-y-1">
-                  <span className="px-1 text-[7px] tracking-[0.2em] text-white/60">Topic</span>
-                  <div className="flex flex-col items-center gap-1">
-                    {collapsedTopics.length === 0 ? (
-                      <button
-                        type="button"
-                        onClick={onOpenTopicOverlay}
-                        className="flex h-9 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/5 px-1 text-[7px] leading-tight text-white/70 transition hover:border-white/40 hover:bg-white/10"
-                      >
-                        NO TOPICS
-                      </button>
-                    ) : (
-                      collapsedTopics.map((topic) => {
-                        const isActive =
-                          (topic.topic_id && topic.topic_id === selectedTopic?.topic_id) ||
-                          (!topic.topic_id && topic.name === selectedTopic?.name);
-                        return (
-                          <CustomTooltip key={topic.topic_id ?? topic.name} title={topic.name ?? 'Topic'}>
-                            <button
-                              type="button"
-                              onClick={() => onSelectTopic(topic)}
-                              className={clsx(
-                                'flex h-9 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/5 px-1 text-[7px] leading-tight text-white transition hover:border-white/40 hover:bg-white/10',
-                                isActive && 'border-white/40 text-white',
-                              )}
-                            >
-                              <span className="line-clamp-2 text-center">{topic.name}</span>
-                            </button>
-                          </CustomTooltip>
-                        );
-                      })
-                    )}
-                    <button
-                      type="button"
-                      onClick={onOpenTopicOverlay}
-                      className="text-[7px] tracking-[0.2em] text-white/70 hover:text-white"
-                    >
-                      ALL
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mx-auto mt-2 mb-3 h-px w-6 bg-white/15" />
-
-                <div className="space-y-1">
-                  <span className="px-1 text-[7px] tracking-[0.2em] text-white/60">Workspace</span>
-                  <div className="flex flex-col items-center gap-1.5">
-                    {workspaceItems.map((item) => (
-                      <div key={item.id} className="flex flex-col items-center gap-1">
-                        <CustomTooltip title={item.label}>
+            {showCollapsedRail && (
+              <div
+                className={clsx(
+                  `absolute inset-0 ${collapsedPaddingClass} transition-opacity duration-200`,
+                  isExpanded ? 'pointer-events-none opacity-0' : 'opacity-100',
+                )}
+              >
+                <div className="relative h-full">
+                  <div className="flex h-full flex-col gap-6 px-2 py-4 items-center">
+                    {showPinControls && (
+                      <div className="flex justify-start">
+                        <CustomTooltip title={pinned ? 'Unpin sidebar' : 'Pin sidebar'}>
                           <button
                             type="button"
-                            onClick={item.onClick}
-                            disabled={!item.onClick}
+                            onClick={handlePinToggle}
                             className={clsx(
-                              'flex h-9 w-9 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-white transition',
-                              item.onClick
-                                ? 'hover:border-white/40 hover:bg-white/10'
-                                : 'cursor-not-allowed opacity-40',
+                              'flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-white transition hover:border-white/30 hover:bg-white/10',
+                              pinned && 'border-white/30 bg-white/10',
                             )}
+                            aria-label={pinned ? 'Unpin sessions sidebar' : 'Pin sessions sidebar'}
                           >
-                            <item.icon size={15} />
+                            {pinned ? (
+                              <IconLayoutSidebarLeftCollapse size={18} />
+                            ) : (
+                              <IconLayoutSidebarLeftExpand size={18} />
+                            )}
                           </button>
                         </CustomTooltip>
-                        <span className="text-[7px] tracking-[0.2em] text-white/70">{item.label}</span>
                       </div>
-                    ))}
+                    )}
+
+                    <div className="flex flex-col items-center gap-2 text-white/70">
+                      <span className={`h-2.5 w-2.5 rounded-full ${collapsedIndicator.color}`} />
+                      <p className="text-[11px] leading-tight">{collapsedIndicator.label}</p>
+                      {collapsedIndicator.value ? (
+                        <p className="font-mono text-xs text-white/90">{collapsedIndicator.value}</p>
+                      ) : null}
+                    </div>
+
+                    <div className="flex-1" />
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setHovering(true)}
+                    onFocus={() => setHovering(true)}
+                    className="absolute right-0 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-2xl border border-white/20 bg-white/5 text-white/70 transition hover:border-white/40 hover:bg-white/10"
+                    aria-label="Expand sessions sidebar"
+                  >
+                    <IconChevronRight size={18} />
+                  </button>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onMouseEnter={handleTriggerHover}
-                className="mt-3 flex flex-col items-center gap-1 text-white/60"
-              >
-                <span className="text-[8px] uppercase tracking-[0.2em]">Expand</span>
-                <IconChevronRight size={18} />
-              </button>
-            </div>
+            )}
 
             <div
               className={clsx(
@@ -286,24 +239,32 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handlePinToggle}
-                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 text-white/70 transition hover:border-white/40 hover:text-white"
-                  >
-                    {pinned ? <IconLayoutSidebarLeftCollapse size={16} /> : <IconLayoutSidebarLeftExpand size={16} />}
-                  </button>
+                  {showPinControls && (
+                    <button
+                      type="button"
+                      onClick={handlePinToggle}
+                      className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 text-white/70 transition hover:border-white/40 hover:text-white"
+                    >
+                      {pinned ? (
+                        <IconLayoutSidebarLeftCollapse size={16} />
+                      ) : (
+                        <IconLayoutSidebarLeftExpand size={16} />
+                      )}
+                    </button>
+                  )}
                   <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
                     Sessions
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handlePinToggle}
-                  className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/70 transition hover:border-white/40 hover:text-white"
-                >
-                  {pinned ? 'Pinned' : 'Pin'}
-                </button>
+                {showPinControls && (
+                  <button
+                    type="button"
+                    onClick={handlePinToggle}
+                    className="rounded-full border border-white/10 px-3 py-1 text-[11px] text-white/70 transition hover:border-white/40 hover:text-white"
+                  >
+                    {pinned ? 'Pinned' : 'Pin'}
+                  </button>
+                )}
               </div>
 
 
@@ -332,34 +293,6 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
               <section>
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
-                    Quick presets
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onOpenPresetOverlay}
-                    className="text-xs font-semibold text-white/70 hover:text-white"
-                  >
-                    Browse all
-                  </button>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {presets.map((preset) => (
-                    <button
-                      key={preset.value}
-                      type="button"
-                      onClick={() => onSelectPreset(preset.value)}
-                      className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm text-white transition hover:border-white/40 hover:bg-white/10"
-                    >
-                      <IconClock size={16} />
-                      <span className="truncate">{preset.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              <section>
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
                     Topics
                   </p>
                   <button
@@ -383,11 +316,39 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                         onClick={() => onSelectTopic(topic)}
                         className="flex items-center gap-2 rounded-2xl border border-white/10 px-3 py-2 text-left text-sm text-white/80 transition hover:border-white/40 hover:bg-white/5"
                       >
-                        <IconBook size={16} />
+                        <IconTag size={16} />
                         <span className="truncate">{topic.name}</span>
                       </button>
                     ))
                   )}
+                </div>
+              </section>
+
+              <section>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
+                    Quick presets
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onOpenPresetOverlay}
+                    className="text-xs font-semibold text-white/70 hover:text-white"
+                  >
+                    Browse all
+                  </button>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  {presets.map((preset) => (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      onClick={() => onSelectPreset(preset.value)}
+                      className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm text-white transition hover:border-white/40 hover:bg-white/10"
+                    >
+                      <IconStopwatch size={16} />
+                      <span className="truncate">{preset.label}</span>
+                    </button>
+                  ))}
                 </div>
               </section>
 
@@ -441,30 +402,6 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                   </div>
                 </button>
               </section>
-
-              <section className="space-y-2">
-                <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
-                  Personalize
-                </p>
-                <button
-                  type="button"
-                  onClick={onOpenCustomization}
-                  disabled={!onOpenCustomization}
-                  className={clsx(
-                    'flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-3 py-3 text-left transition',
-                    onOpenCustomization
-                      ? 'hover:border-white/40 hover:bg-white/10'
-                      : 'cursor-not-allowed opacity-40',
-                  )}
-                >
-                  <IconBrush size={18} className="text-white/70" />
-                  <div>
-                    <p className="text-sm font-semibold text-white">Timer skin</p>
-                    <p className="text-xs text-white/60">Backgrounds, colors & fonts</p>
-                  </div>
-                </button>
-              </section>
-
             </div>
           </div>
         </SlideInSidebar>

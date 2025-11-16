@@ -175,11 +175,13 @@ const SlideInSidebar = ({
         animate={animationProps}
         transition={{ type: "spring", damping: 24, stiffness: 220 }}
         className={clsx(
-          "fixed top-0 h-full z-[105] bg-black border-theme p-4 md:p-6 overflow-hidden",
+          "fixed top-0 h-full z-[105] bg-black border-theme  md:p-6 overflow-hidden",
           width,
           position === "right" ? "right-0 border-l" : "left-0 border-r",
           docked ? "pointer-events-auto" : isOpen ? "pointer-events-auto" : "pointer-events-none",
+          isOpen ? "p-4" : "!px-0",
           className,
+
         )}
         style={{
           top: offsetTop,

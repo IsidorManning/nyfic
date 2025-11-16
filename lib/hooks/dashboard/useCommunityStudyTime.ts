@@ -1,0 +1,49 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createBrowserSupabase } from "@/lib/supabase/browser";
+
+type CommunityTimeRow = {
+  total_study_time: number | null;
+};
+
+const supabase = createBrowserSupabase();
+
+export const useCommunityStudyTime = () => {
+  const [communitySeconds, setCommunitySeconds] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchCommunityTime = async () => {
+      try {
+        setLoading(true);
+        const { data, error } = await supabase.rpc<CommunityTimeRow[]>("get_authenticated_community_time");
+        if (error) throw error;
+        if (!isMounted) return;
+        setCommunitySeconds(data?.[0]?.total_study_time ?? 0);
+      } catch (error) {
+        if (process.env.NODE_ENV !== "production") {
+          console.error("Failed to fetch community study time", error);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void fetchCommunityTime();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  return {
+    communitySeconds,
+    loading,
+  };
+};
+
+export default useCommunityStudyTime;

@@ -3,6 +3,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  type DragEndEvent,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import {
   IconCalendar,
   IconChartHistogram,
   IconWriting,
@@ -13,6 +26,7 @@ import HabitsCard from "@/components/dashboard/ProductivityInsightsWidget";
 import TopMetrics from "@/components/dashboard/TopMetrics";
 import StudyStreak from "@/components/dashboard/StudyStreak";
 import StudyCalendar from "@/components/dashboard/StudyCalendar";
+import MetricSlotList from "@/components/dashboard/metrics/MetricSlotList";
 import Notification from "@/components/Notification";
 import UserBadges from "@/components/dashboard/UserBadges";
 import DiscordInviteButton from "@/components/DiscordInviteButton";
@@ -32,8 +46,31 @@ import QuickStartCard, { type QuickStartSuggestion } from "@/components/dashboar
 import { CustomBox, CustomContainer, CustomStack, CustomTypography } from "@/components/ui";
 import WhatsNewPill from "@/components/dashboard/WhatsNewPill";
 import CustomizationPanel from "@/components/customization/CustomizationPanel";
-import { useCustomizationSurface } from "@/lib/CustomizationModeContext";
-import DashboardCustomizationGuide from "@/components/dashboard/DashboardCustomizationGuide";
+import DashboardZoneCard from "@/components/dashboard/DashboardZoneCard";
+import {
+  DASHBOARD_BLOCK_DEFAULTS,
+  DASHBOARD_BLOCK_IDS,
+  DASHBOARD_ZONE_DEFINITIONS,
+  DASHBOARD_ZONE_IDS,
+  DEFAULT_DASHBOARD_ZONE_ORDER,
+  type DashboardZoneDensity,
+  type DashboardZoneId,
+  DASHBOARD_ALL_ZONE_IDS,
+  resolveMetricSlots,
+  filterMetricSlotsByType,
+  getMetricSlotWidgetId,
+  DASHBOARD_METRIC_SLOT_TYPES,
+  type DashboardMetricSlotId,
+} from "@/components/customization/dashboard/dashboardConfig";
+import {
+  DASHBOARD_METRIC_KEYS,
+  type DashboardMetricKey,
+  type DashboardMetricValues,
+} from "@/components/dashboard/metrics/catalog";
+import { useCustomizationMode, useCustomizationSurface, useCustomizableBlock } from "@/lib/CustomizationModeContext";
+import DashboardCustomizationPanelContent from "@/components/dashboard/DashboardCustomizationPanel";
+import { useCommunityStudyTime } from "@/lib/hooks/dashboard/useCommunityStudyTime";
+import { useStudyStatsData } from "@/lib/hooks/dashboard/useStudyStatsData";
 
 const supabase = createBrowserSupabase();
 
@@ -45,6 +82,36 @@ const nyficNewsItems = [
     date: "May 2024",
   },
 ];
+
+const getZoneWidgetId = (zoneId: DashboardZoneId) => `dashboard-zone:${zoneId}`;
+
+const normalizeZoneOrder = (order?: DashboardZoneId[]) => {
+  const base = order && order.length > 0 ? order : DEFAULT_DASHBOARD_ZONE_ORDER;
+  const filtered = base.filter((zoneId): zoneId is DashboardZoneId =>
+    DASHBOARD_ALL_ZONE_IDS.includes(zoneId),
+  );
+  const missing = DASHBOARD_ALL_ZONE_IDS.filter((zoneId) => !filtered.includes(zoneId));
+  return [...filtered, ...missing];
+};
+
+const resolveZoneVisibility = (visibility?: Record<DashboardZoneId, boolean>) => {
+  const map: Record<DashboardZoneId, boolean> = {} as Record<DashboardZoneId, boolean>;
+  DASHBOARD_ALL_ZONE_IDS.forEach((zoneId) => {
+    map[zoneId] = visibility?.[zoneId] ?? true;
+  });
+  return map;
+};
+
+const resolveZoneDensity = (density?: Record<DashboardZoneId, DashboardZoneDensity>) => {
+  const map: Record<DashboardZoneId, DashboardZoneDensity> = {} as Record<
+    DashboardZoneId,
+    DashboardZoneDensity
+  >;
+  DASHBOARD_ALL_ZONE_IDS.forEach((zoneId) => {
+    map[zoneId] = density?.[zoneId] ?? "comfortable";
+  });
+  return map;
+};
 
 const Dashboard: React.FC = () => {
   const router = useRouter();
@@ -68,6 +135,7 @@ const Dashboard: React.FC = () => {
     elapsedStudySeconds,
     isCountingStudySeconds,
   } = useSessionEngine();
+  const { communitySeconds, loading: communityLoading } = useCommunityStudyTime();
 
   const {
     loading: onboardingLoading,
@@ -77,11 +145,78 @@ const Dashboard: React.FC = () => {
     markPrompted,
   } = useOnboardingProgress(user ?? null);
 
+  const [zoneLayout, setZoneLayout] = useCustomizableBlock(
+    DASHBOARD_BLOCK_IDS.layout,
+    "dashboard",
+    DASHBOARD_BLOCK_DEFAULTS[DASHBOARD_BLOCK_IDS.layout],
+  );
+  const [metricSlotsBlock, setMetricSlotsBlock] = useCustomizableBlock(
+    DASHBOARD_BLOCK_IDS.metricSlots,
+    "dashboard",
+    DASHBOARD_BLOCK_DEFAULTS[DASHBOARD_BLOCK_IDS.metricSlots],
+  );
+  const resolvedMetricSlots = useMemo(
+    () => resolveMetricSlots(metricSlotsBlock.slots),
+    [metricSlotsBlock.slots],
+  );
+  const heroMetricSlots = useMemo(
+    () =>
+      filterMetricSlotsByType(resolvedMetricSlots, DASHBOARD_METRIC_SLOT_TYPES.HERO_STRIP),
+    [resolvedMetricSlots],
+  );
+  const calendarMetricSlots = useMemo(
+    () =>
+      filterMetricSlotsByType(resolvedMetricSlots, DASHBOARD_METRIC_SLOT_TYPES.CALENDAR_SUMMARY),
+    [resolvedMetricSlots],
+  );
+  const { isEditing, activeSurfaceId, selectedWidgetId, selectWidget } = useCustomizationMode();
+  const isDashboardEditing = isEditing && activeSurfaceId === "dashboard";
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+
+  const normalizedZoneOrder = useMemo(
+    () => normalizeZoneOrder(zoneLayout.order),
+    [zoneLayout.order],
+  );
+  const zoneVisibility = useMemo(
+    () => resolveZoneVisibility(zoneLayout.visibility),
+    [zoneLayout.visibility],
+  );
+  const zoneDensityMap = useMemo(
+    () => resolveZoneDensity(zoneLayout.density),
+    [zoneLayout.density],
+  );
+  const visibleZoneIds = useMemo(
+    () => normalizedZoneOrder.filter((zoneId) => zoneVisibility[zoneId] !== false),
+    [normalizedZoneOrder, zoneVisibility],
+  );
+
+  const handleZoneDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      if (!isDashboardEditing) return;
+      const { active, over } = event;
+      if (!over || active.id === over.id) return;
+      const currentOrder = normalizeZoneOrder(zoneLayout.order);
+      const oldIndex = currentOrder.indexOf(active.id as DashboardZoneId);
+      const newIndex = currentOrder.indexOf(over.id as DashboardZoneId);
+      if (oldIndex < 0 || newIndex < 0) return;
+      const nextOrder = arrayMove(currentOrder, oldIndex, newIndex);
+      setZoneLayout({
+        order: nextOrder,
+        presetId: null,
+      });
+    },
+    [isDashboardEditing, zoneLayout.order, setZoneLayout],
+  );
+
   const dashboardRef = useRef<HTMLDivElement | null>(null);
   const statsSectionRef = useRef<HTMLDivElement | null>(null);
   const hasPromptedFeedbackRef = useRef<boolean>(false);
 
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
+  const { stats: studyStats, loading: studyStatsLoading } = useStudyStatsData(
+    user?.id ?? null,
+    currentDate,
+  );
   const [isFeedbackModalOpen, setFeedbackModalOpen] = useState<boolean>(false);
   const [feedbackError, setFeedbackError] = useState<string>("");
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState<boolean>(false);
@@ -95,10 +230,138 @@ const Dashboard: React.FC = () => {
   const activeSessionStudyTime = isCountingStudySeconds ? elapsedStudySeconds : 0;
   const totalSecondsWithSession = totalStudyTime + activeSessionStudyTime;
   const todaySecondsWithSession = todayStudyTime + activeSessionStudyTime;
+  const weeklySeconds = useMemo(() => {
+    if (!Array.isArray(studyData) || studyData.length === 0) return 0;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 6);
+    const cutoffTime = cutoff.setHours(0, 0, 0, 0);
+    return studyData.reduce((sum, day) => {
+      const dayTime = new Date(day.date).setHours(0, 0, 0, 0);
+      if (Number.isNaN(dayTime)) return sum;
+      if (dayTime >= cutoffTime) {
+        return sum + Math.max(0, Number(day.total_seconds) || 0);
+      }
+      return sum;
+    }, 0);
+  }, [studyData]);
+  const activeFocusContribution = isRunning && !isBreak ? activeSessionStudyTime : 0;
+  const communitySecondsWithSession = communitySeconds + activeFocusContribution;
 
   const initialFeedbackAnswer = (progress.steps.feedback.answerOption ?? "") as FeedbackValue | "";
   const initialFeedbackOther = progress.steps.feedback.otherText ?? "";
   const remindCount = progress.steps.feedback.remindCount;
+  const [calendarMetricValues, setCalendarMetricValues] = useState<DashboardMetricValues>({});
+  const baseMetricValues = useMemo<DashboardMetricValues>(() => {
+    const values: DashboardMetricValues = {
+      [DASHBOARD_METRIC_KEYS.STREAK_DAYS]: currentStreak ?? 0,
+      [DASHBOARD_METRIC_KEYS.TODAY_TIME]: todaySecondsWithSession,
+      [DASHBOARD_METRIC_KEYS.TOTAL_SESSIONS]: totalSessions,
+      [DASHBOARD_METRIC_KEYS.BEST_STREAK]: longestStreak ?? 0,
+      [DASHBOARD_METRIC_KEYS.WEEK_TOTAL_TIME]: weeklySeconds,
+      [DASHBOARD_METRIC_KEYS.COMMUNITY_HOURS]: communitySecondsWithSession,
+    };
+    if (studyStats) {
+      values[DASHBOARD_METRIC_KEYS.FOCUS_QUALITY] = studyStats.weekFocusAvg;
+      values[DASHBOARD_METRIC_KEYS.AVERAGE_SESSION_LENGTH] =
+        (studyStats.avgSessionHours ?? 0) * 3_600;
+      values[DASHBOARD_METRIC_KEYS.AVERAGE_DAILY_TIME] =
+        (studyStats.avgDailyHours ?? 0) * 3_600;
+      if (Array.isArray(studyStats.weekdayTotals) && studyStats.weekdayTotals.length) {
+        const maxValue = Math.max(...studyStats.weekdayTotals);
+        const dayIndex = studyStats.weekdayTotals.findIndex((total) => total === maxValue);
+        values[DASHBOARD_METRIC_KEYS.MOST_PRODUCTIVE_DAY] =
+          maxValue > 0 && dayIndex >= 0 ? dayIndex : null;
+      }
+      if (Array.isArray(studyStats.hourlyTotals) && studyStats.hourlyTotals.length) {
+        const maxHourValue = Math.max(...studyStats.hourlyTotals);
+        const hourIndex = studyStats.hourlyTotals.findIndex((total) => total === maxHourValue);
+        values[DASHBOARD_METRIC_KEYS.PEAK_STUDY_HOUR] =
+          maxHourValue > 0 && hourIndex >= 0 ? hourIndex : null;
+      }
+    }
+    return values;
+  }, [
+    communitySecondsWithSession,
+    currentStreak,
+    longestStreak,
+    studyStats,
+    todaySecondsWithSession,
+    totalSessions,
+    weeklySeconds,
+  ]);
+  const metricValues = useMemo(
+    () => ({
+      ...baseMetricValues,
+      ...calendarMetricValues,
+    }),
+    [baseMetricValues, calendarMetricValues],
+  );
+  const metricLoadingState = useMemo(() => {
+    const map: Partial<Record<DashboardMetricKey, boolean>> = {};
+    if (communityLoading) {
+      map[DASHBOARD_METRIC_KEYS.COMMUNITY_HOURS] = true;
+    }
+    if (studyStatsLoading) {
+      [
+        DASHBOARD_METRIC_KEYS.FOCUS_QUALITY,
+        DASHBOARD_METRIC_KEYS.AVERAGE_SESSION_LENGTH,
+        DASHBOARD_METRIC_KEYS.MOST_PRODUCTIVE_DAY,
+        DASHBOARD_METRIC_KEYS.PEAK_STUDY_HOUR,
+        DASHBOARD_METRIC_KEYS.AVERAGE_DAILY_TIME,
+      ].forEach((key) => {
+        map[key] = true;
+      });
+    }
+    return map;
+  }, [communityLoading, studyStatsLoading]);
+  const selectedMetricSlotId = useMemo(() => {
+    if (!selectedWidgetId?.startsWith("metric-slot:")) return null;
+    const slotId = selectedWidgetId.replace("metric-slot:", "") as DashboardMetricSlotId;
+    return resolvedMetricSlots.some((slot) => slot.id === slotId) ? slotId : null;
+  }, [selectedWidgetId, resolvedMetricSlots]);
+  const handleMetricSlotSelect = useCallback(
+    (slotId: DashboardMetricSlotId) => {
+      if (!isDashboardEditing) return;
+      selectWidget(getMetricSlotWidgetId(slotId));
+    },
+    [isDashboardEditing, selectWidget],
+  );
+  const handleSlotReorder = useCallback(
+    (
+      slotType: (typeof DASHBOARD_METRIC_SLOT_TYPES)[keyof typeof DASHBOARD_METRIC_SLOT_TYPES],
+      activeId: DashboardMetricSlotId,
+      overId: DashboardMetricSlotId,
+    ) => {
+      if (activeId === overId) return;
+      const resolved = resolveMetricSlots(metricSlotsBlock.slots);
+      const targetSlots = resolved.filter((slot) => slot.slotType === slotType);
+      const oldIndex = targetSlots.findIndex((slot) => slot.id === activeId);
+      const newIndex = targetSlots.findIndex((slot) => slot.id === overId);
+      if (oldIndex < 0 || newIndex < 0) return;
+      const reordered = arrayMove(targetSlots, oldIndex, newIndex).map((slot, index) => ({
+        ...slot,
+        order: index,
+      }));
+      const otherSlots = resolved.filter((slot) => slot.slotType !== slotType);
+      setMetricSlotsBlock({
+        slots: [...reordered, ...otherSlots],
+      });
+    },
+    [metricSlotsBlock.slots, setMetricSlotsBlock],
+  );
+  const handleHeroSlotReorder = useCallback(
+    (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) =>
+      handleSlotReorder(DASHBOARD_METRIC_SLOT_TYPES.HERO_STRIP, activeId, overId),
+    [handleSlotReorder],
+  );
+  const handleCalendarSlotReorder = useCallback(
+    (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) =>
+      handleSlotReorder(DASHBOARD_METRIC_SLOT_TYPES.CALENDAR_SUMMARY, activeId, overId),
+    [handleSlotReorder],
+  );
+  const handleCalendarMetricsChange = useCallback((values: DashboardMetricValues) => {
+    setCalendarMetricValues(values);
+  }, []);
 
   useEffect(() => {
     if (!user || onboardingLoading) return;
@@ -364,6 +627,184 @@ const Dashboard: React.FC = () => {
     />
   );
 
+  const renderZoneContent = (zoneId: DashboardZoneId, density: DashboardZoneDensity) => {
+    switch (zoneId) {
+      case DASHBOARD_ZONE_IDS.hero:
+        return (
+          <CustomStack spacing={2}>
+            <MomentumDisplay
+              totalSeconds={totalSecondsWithSession}
+              currentSessionTime={time}
+              isRunning={isRunning}
+              formatTime={formatTime}
+              isBreak={isBreak}
+            />
+            <MetricSlotList
+              slots={heroMetricSlots}
+              metricValues={metricValues}
+              metricLoading={metricLoadingState}
+              isEditing={isDashboardEditing}
+              selectedSlotId={selectedMetricSlotId}
+              onSelectSlot={handleMetricSlotSelect}
+              onReorder={handleHeroSlotReorder}
+              variant="hero"
+              orientation="horizontal"
+            />
+          </CustomStack>
+        );
+      case DASHBOARD_ZONE_IDS.quickStart: {
+        const primarySpacing = density === "compact" ? { xs: 1.5, md: 2 } : { xs: 2, md: 3 };
+        const metricsSpacing = density === "compact" ? 1.5 : 2;
+        return (
+          <CustomStack
+            direction={{ xs: "column", lg: "row" }}
+            spacing={primarySpacing}
+            alignItems="stretch"
+          >
+            <CustomStack spacing={0} sx={{ flex: { lg: 0.6 }, width: "100%" }}>
+              <div style={{ display: "flex", flex: 1 }}>
+                <OnboardingGate
+                  className="w-full"
+                  unlocked={topicUnlocked}
+                  placeholder={renderQuickStartPlaceholder()}
+                  contentStyle={{ display: "flex", flexDirection: "column", flex: 1, height: "100%" }}
+                >
+                  <QuickStartCard
+                    suggestion={quickSuggestion}
+                    loadingSuggestion={isQuickSuggestionLoading}
+                    onRefreshSuggestion={refreshQuickSuggestion}
+                  />
+                </OnboardingGate>
+              </div>
+            </CustomStack>
+            <CustomStack spacing={metricsSpacing} sx={{ flex: { lg: 0.4 }, width: "100%" }}>
+              <div className="h-full">
+                <TopMetrics variant="compact" />
+              </div>
+            </CustomStack>
+          </CustomStack>
+        );
+      }
+      case DASHBOARD_ZONE_IDS.calendar: {
+        const calendarPadding = density === "compact" ? { xs: 2, sm: 2.5 } : { xs: 2.5, sm: 3 };
+        return (
+          <OnboardingGate
+            unlocked={sessionUnlocked}
+            placeholder={renderStudyCalendarPlaceholder()}
+            className="h-full"
+          >
+            <CustomBox
+              bordered
+              sx={{
+                p: calendarPadding,
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              <StudyCalendar
+                dailyStudyData={studyData}
+                currentDate={currentDate}
+                setCurrentDate={setCurrentDate}
+                summarySlots={calendarMetricSlots}
+                metricValues={metricValues}
+                onSummaryMetricsChange={handleCalendarMetricsChange}
+                onSummarySlotSelect={handleMetricSlotSelect}
+                onSummarySlotReorder={handleCalendarSlotReorder}
+                selectedSlotId={selectedMetricSlotId}
+                isEditing={isDashboardEditing}
+              />
+            </CustomBox>
+          </OnboardingGate>
+        );
+      }
+      case DASHBOARD_ZONE_IDS.streak: {
+        if (!user) return null;
+        return (
+          <OnboardingGate
+            unlocked={totalSessions > 0 || totalTopics > 0}
+            placeholder={
+              <OnboardingPlaceholderCard
+                title="Study Streak"
+                message="Keep showing up — we'll light up your streaks as sessions roll in."
+                hint="Create a topic or start a session to begin your streak."
+              />
+            }
+          >
+            <StudyStreak
+              currentStreak={currentStreak}
+              longestStreak={longestStreak}
+              streakHistory={streakHistory}
+              plan={plan}
+              freezeSummary={freezeSummary}
+            />
+          </OnboardingGate>
+        );
+      }
+      case DASHBOARD_ZONE_IDS.habits: {
+        if (!user) return null;
+        const habitsSpacing = density === "compact" ? 2 : 3;
+        return (
+          <CustomStack spacing={habitsSpacing}>
+            {statsUnlocked ? (
+              <Notification
+                text="View your mentor's daily reflection"
+                onClick={() =>
+                  openMentorWithPrompt(PRESET_MENTOR_PROMPTS.daily_reflection.prompt, {
+                    type: "daily",
+                    date: currentDate,
+                  })
+                }
+                className="mb-0 !p-4"
+              />
+            ) : null}
+            {statsUnlocked ? (
+              <div ref={statsSectionRef} id="study-stats" className="scroll-mt-24">
+                <HabitsCard userId={user.id} currentDate={currentDate} />
+              </div>
+            ) : null}
+            <OnboardingGate unlocked={statsUnlocked} placeholder={renderAnalyticsPlaceholder()}>
+              <CustomStack spacing={habitsSpacing}>
+                <Notification
+                  text="View your mentor's weekly reflection"
+                  onClick={() =>
+                    openMentorWithPrompt(PRESET_MENTOR_PROMPTS.weekly_report.prompt, {
+                      type: "weekly",
+                    })
+                  }
+                  className="mb-4 !p-4"
+                />
+              </CustomStack>
+            </OnboardingGate>
+          </CustomStack>
+        );
+      }
+      default:
+        return null;
+    }
+  };
+
+  const zoneCards = visibleZoneIds
+    .map((zoneId) => {
+      const density = zoneDensityMap[zoneId];
+      const content = renderZoneContent(zoneId, density);
+      if (!content) return null;
+      return { id: zoneId, density, content };
+    })
+    .filter(
+      (entry): entry is { id: DashboardZoneId; density: DashboardZoneDensity; content: React.ReactNode } =>
+        entry !== null,
+    );
+  const renderedZoneIds = zoneCards.map((entry) => entry.id);
+
+  useEffect(() => {
+    if (!isDashboardEditing) return;
+    if (selectedWidgetId?.startsWith("dashboard-zone:")) return;
+    const firstZone = renderedZoneIds[0];
+    if (firstZone) {
+      selectWidget(getZoneWidgetId(firstZone));
+    }
+  }, [isDashboardEditing, selectedWidgetId, renderedZoneIds, selectWidget]);
+
   const dashboardSurface = useMemo(
     () => ({
       id: "dashboard",
@@ -378,193 +819,101 @@ const Dashboard: React.FC = () => {
   return (
     <>
       <main className="relative min-h-screen bg-black pt-6 pb-10">
-      <UserOnboardingFeedbackModal
-        isOpen={shouldShowFeedbackModal}
-        onSubmit={handleFeedbackSubmit}
-        onRemindLater={handleFeedbackRemindLater}
-        isSubmitting={isSubmittingFeedback}
-        errorMessage={feedbackError}
-        initialAnswer={initialFeedbackAnswer}
-        initialOtherText={initialFeedbackOther}
-        remindCount={remindCount}
-      />
+        <UserOnboardingFeedbackModal
+          isOpen={shouldShowFeedbackModal}
+          onSubmit={handleFeedbackSubmit}
+          onRemindLater={handleFeedbackRemindLater}
+          isSubmitting={isSubmittingFeedback}
+          errorMessage={feedbackError}
+          initialAnswer={initialFeedbackAnswer}
+          initialOtherText={initialFeedbackOther}
+          remindCount={remindCount}
+        />
 
-      <CustomContainer maxWidth="xl">
-        <CustomStack spacing={6} className="relative z-10">
-          <CustomStack
-            spacing={4}
-            direction={{ xs: "column", lg: "row" }}
-            alignItems={{ xs: "flex-start", lg: "center" }}
-            justifyContent="space-between"
-            sx={{ flexWrap: { xs: "wrap", lg: "nowrap" }, rowGap: 3 }}
-          >
+        <CustomContainer maxWidth="xl">
+          <CustomStack spacing={6} className="relative z-10">
             <CustomStack
-              spacing={2}
-              direction={{ xs: "column", sm: "row" }}
-              alignItems={{ xs: "flex-start", sm: "center" }}
-              flexWrap="wrap"
-            >
-              <CustomStack direction="row" spacing={1} alignItems="baseline" flexWrap="wrap">
-                <CustomTypography variant="h3" responsive sx={{ fontWeight: 700 }}>
-                  Welcome back {username}
-                </CustomTypography>
-                {plan && (
-                  <CustomTypography variant="subtitle2" color="text.secondary">
-                    ({plan})
-                  </CustomTypography>
-                )}
-              </CustomStack>
-              {showDiscordInvite && <DiscordInviteButton size="sm" className="self-start" />}
-            </CustomStack>
-            <CustomStack
-              spacing={{ xs: 2, md: 3 }}
-              direction={{ xs: "column", md: "row" }}
-              alignItems={{ xs: "flex-start", md: "center" }}
-              justifyContent="flex-end"
-              className="w-full lg:w-auto"
-            >
-              <WhatsNewPill items={nyficNewsItems} className="w-full md:w-auto lg:min-w-[280px]" />
-              <UserBadges user={user} className="w-full md:w-auto justify-start md:justify-end" />
-            </CustomStack>
-          </CustomStack>
-
-          <OnboardingJourneyOverlay
-            isVisible={shouldShowJourney}
-            progress={progress}
-            onLaunchFeedback={handleLaunchFeedback}
-            onGoToTopics={handleGoToTopics}
-            onGoToSessions={handleGoToSessions}
-            onGoToStats={handleGoToStats}
-          />
-
-          <CustomStack ref={dashboardRef} spacing={6}>
-            <MomentumDisplay
-              totalSeconds={totalSecondsWithSession}
-              todaySeconds={todaySecondsWithSession}
-              currentSessionTime={time}
-              isRunning={isRunning}
-              formatTime={formatTime}
-              isBreak={isBreak}
-              totalSessions={totalSessions}
-              currentStreak={currentStreak}
-            />
-
-            <CustomStack
+              spacing={4}
               direction={{ xs: "column", lg: "row" }}
-              spacing={{ xs: 2, md: 3 }}
-              alignItems="stretch"
+              alignItems={{ xs: "flex-start", lg: "center" }}
+              justifyContent="space-between"
+              sx={{ flexWrap: { xs: "wrap", lg: "nowrap" }, rowGap: 3 }}
             >
-              <CustomStack
-                spacing={0}
-                sx={{ flex: { lg: 0.6 }, width: "100%" }}
-              >
-                <div style={{ display: "flex", flex: 1 }}>
-                  <OnboardingGate
-                    className="w-full"
-                    unlocked={topicUnlocked}
-                    placeholder={renderQuickStartPlaceholder()}
-                    contentStyle={{ display: "flex", flexDirection: "column", flex: 1, height: "100%" }}
-                  >
-                    <QuickStartCard
-                      suggestion={quickSuggestion}
-                      loadingSuggestion={isQuickSuggestionLoading}
-                      onRefreshSuggestion={refreshQuickSuggestion}
-                    />
-                  </OnboardingGate>
-                </div>
-              </CustomStack>
               <CustomStack
                 spacing={2}
-                sx={{ flex: { lg: 0.4 }, width: "100%" }}
+                direction={{ xs: "column", sm: "row" }}
+                alignItems={{ xs: "flex-start", sm: "center" }}
+                flexWrap="wrap"
               >
-                <div className="h-full">
-                  <TopMetrics variant="compact" />
-                </div>
+                <CustomStack direction="row" spacing={1} alignItems="baseline" flexWrap="wrap">
+                  <CustomTypography variant="h3" responsive sx={{ fontWeight: 700 }}>
+                    Welcome back {username}
+                  </CustomTypography>
+                  {plan && (
+                    <CustomTypography variant="subtitle2" color="text.secondary">
+                      ({plan})
+                    </CustomTypography>
+                  )}
+                </CustomStack>
+                {showDiscordInvite && <DiscordInviteButton size="sm" className="self-start" />}
+              </CustomStack>
+              <CustomStack
+                spacing={{ xs: 2, md: 3 }}
+                direction={{ xs: "column", md: "row" }}
+                alignItems={{ xs: "flex-start", md: "center" }}
+                justifyContent="flex-end"
+                className="w-full lg:w-auto"
+              >
+                <WhatsNewPill items={nyficNewsItems} className="w-full md:w-auto lg:min-w-[280px]" />
+                <UserBadges user={user} className="w-full md:w-auto justify-start md:justify-end" />
               </CustomStack>
             </CustomStack>
 
-            <OnboardingGate
-              unlocked={sessionUnlocked}
-              placeholder={renderStudyCalendarPlaceholder()}
-              className="h-full"
+            <OnboardingJourneyOverlay
+              isVisible={shouldShowJourney}
+              progress={progress}
+              onLaunchFeedback={handleLaunchFeedback}
+              onGoToTopics={handleGoToTopics}
+              onGoToSessions={handleGoToSessions}
+              onGoToStats={handleGoToStats}
+            />
+
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleZoneDragEnd}
             >
-              <CustomBox
-                bordered
-                sx={{
-                  p: { xs: 2.5, sm: 3 },
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <StudyCalendar
-                  dailyStudyData={studyData}
-                  currentDate={currentDate}
-                  setCurrentDate={setCurrentDate}
-                />
-              </CustomBox>
-            </OnboardingGate>
-
-            {user && (
-              <OnboardingGate
-                unlocked={totalSessions > 0 || totalTopics > 0}
-                placeholder={
-                  <OnboardingPlaceholderCard
-                    title="Study Streak"
-                    message="Keep showing up — we'll light up your streaks as sessions roll in."
-                    hint="Create a topic or start a session to begin your streak."
-                  />
-                }
-              >
-                <StudyStreak
-                  currentStreak={currentStreak}
-                  longestStreak={longestStreak}
-                  streakHistory={streakHistory}
-                  plan={plan}
-                  freezeSummary={freezeSummary}
-                />
-              </OnboardingGate>
-            )}
-
-            {statsUnlocked ? (
-              <Notification
-                text="View your mentor's daily reflection"
-                onClick={() =>
-                  openMentorWithPrompt(PRESET_MENTOR_PROMPTS.daily_reflection.prompt, {
-                    type: "daily",
-                    date: currentDate,
-                  })
-                }
-                className="mb-0"
-              />
-            ) : null}
-
-            {user && statsUnlocked ? (
-              <div ref={statsSectionRef} id="study-stats" className="scroll-mt-24">
-                <HabitsCard userId={user.id} currentDate={currentDate} />
-              </div>
-            ) : null}
+              <SortableContext items={renderedZoneIds} strategy={verticalListSortingStrategy}>
+                <CustomStack ref={dashboardRef} spacing={6}>
+                  {zoneCards.map(({ id, density, content }) => {
+                    const widgetId = getZoneWidgetId(id);
+                    const zoneMeta = DASHBOARD_ZONE_DEFINITIONS[id];
+                    const handleSelectZone = () => {
+                      if (!isDashboardEditing) return;
+                      selectWidget(widgetId);
+                    };
+                    return (
+                      <DashboardZoneCard
+                        key={id}
+                        zoneId={id}
+                        zoneTitle={zoneMeta.title}
+                        density={density}
+                        isEditing={isDashboardEditing}
+                        isSelected={selectedWidgetId === widgetId}
+                        onSelect={handleSelectZone}
+                      >
+                        {content}
+                      </DashboardZoneCard>
+                    );
+                  })}
+                </CustomStack>
+              </SortableContext>
+            </DndContext>
           </CustomStack>
-        </CustomStack>
-
-        {user && (
-          <OnboardingGate unlocked={statsUnlocked} placeholder={renderAnalyticsPlaceholder()}>
-            <CustomStack spacing={6}>
-              <Notification
-                text="View your mentor's weekly reflection"
-                onClick={() =>
-                  openMentorWithPrompt(PRESET_MENTOR_PROMPTS.weekly_report.prompt, {
-                    type: "weekly",
-                  })
-                }
-                className="mb-4"
-              />
-            </CustomStack>
-          </OnboardingGate>
-        )}
-      </CustomContainer>
-    </main>
+        </CustomContainer>
+      </main>
       <CustomizationPanel surfaceId="dashboard" title="Workspace controls">
-        <DashboardCustomizationGuide />
+        <DashboardCustomizationPanelContent />
       </CustomizationPanel>
     </>
   );

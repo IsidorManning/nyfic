@@ -14,7 +14,6 @@ import { AuthContext } from "@/lib/AuthContext";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { getUserPlan } from "@/lib/utils/subscriptionUtils";
 import CalendarSummaryPanel, {
-  type CalendarMetric,
   type CalendarSummaryScope,
   type DayDetails,
 } from "./CalendarSummaryPanel";
@@ -31,15 +30,30 @@ import {
   type YearOverview,
 } from "./studycalendar/types";
 import { createYearOverview } from "./studycalendar/utils";
+import {
+  DASHBOARD_METRIC_KEYS,
+  type DashboardMetricKey,
+  type DashboardMetricValues,
+} from "@/components/dashboard/metrics/catalog";
 
 const supabase = createBrowserSupabase();
 
-const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDate, setCurrentDate }) => {
+const StudyCalendar: React.FC<StudyCalendarProps> = ({
+  dailyStudyData,
+  currentDate,
+  setCurrentDate,
+  summarySlots,
+  metricValues,
+  onSummaryMetricsChange,
+  onSummarySlotSelect,
+  onSummarySlotReorder,
+  selectedSlotId,
+  isEditing,
+}) => {
   const auth = useContext(AuthContext);
   const user = auth?.user ?? null;
   const [view, setView] = useState<CalendarSummaryScope>("month");
   const [dayDetailsMap, setDayDetailsMap] = useState<DayDetailsMap>({});
-  const [summaryMetrics, setSummaryMetrics] = useState<CalendarMetric[]>([]);
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
   const [loadingMetrics, setLoadingMetrics] = useState(false);
   const [yearOverview, setYearOverview] = useState<YearOverview | null>(null);
@@ -165,23 +179,17 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
       setDayDetailsMap(fallbackDetails);
       setDayAggregateMap(fallbackAggregates);
       setYearSessions([]);
-      setSummaryMetrics([
-        {
-          id: "top-topic",
-          label: scope === "month" ? "Top topic this month" : "Top topic this year",
-          value: "—",
-        },
-        {
-          id: "total-time",
-          label: scope === "month" ? "Total time this month" : "Total time this year",
-          value: fallbackSeconds ? formatHoursMinutes(fallbackSeconds / 3_600) : "0m",
-        },
-        {
-          id: "sessions",
-          label: scope === "month" ? "Sessions this month" : "Sessions this year",
-          value: "—",
-        },
-      ]);
+      const fallbackActiveDays = Object.keys(fallbackAggregates).length;
+      const summaryValues: DashboardMetricValues = {
+        [DASHBOARD_METRIC_KEYS.MONTH_TOP_TOPIC]: "—",
+        [DASHBOARD_METRIC_KEYS.MONTH_TOTAL_TIME]: fallbackSeconds,
+        [DASHBOARD_METRIC_KEYS.MONTH_SESSION_COUNT]: 0,
+        [DASHBOARD_METRIC_KEYS.MONTH_ACTIVE_DAYS]: fallbackActiveDays,
+        [DASHBOARD_METRIC_KEYS.MONTH_AVG_SESSION_LENGTH]: 0,
+        [DASHBOARD_METRIC_KEYS.MONTH_FOCUS_QUALITY]: null,
+        [DASHBOARD_METRIC_KEYS.MONTH_BEST_DAY]: "—",
+      };
+      onSummaryMetricsChange?.(summaryValues);
 
       if (scope === "year") {
         const overview =
@@ -227,6 +235,7 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
         const dayAggregates: Record<string, DayAggregate> = {};
         const topicTotals = new Map<string, number>();
         let totalActiveSeconds = 0;
+        let sumTotalSeconds = 0;
         const typedSessions: StudySessionRecord[] = [];
 
         data?.forEach((session) => {
@@ -256,6 +265,7 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
 
           topicTotals.set(topicName, (topicTotals.get(topicName) ?? 0) + activeSeconds);
           totalActiveSeconds += activeSeconds;
+          sumTotalSeconds += totalSeconds;
 
           typedSessions.push({
             id: session.id,
@@ -287,30 +297,30 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
         });
 
         const topTopicEntry = [...topicTotals.entries()].sort((a, b) => b[1] - a[1])[0];
-        const totalMinutes = Math.round(totalActiveSeconds / 60);
+        const activeDaysCount = Object.keys(dayAggregates).length;
+        const avgSessionSeconds = data && data.length > 0 ? Math.round(totalActiveSeconds / data.length) : 0;
+        const focusQualityRatio =
+          sumTotalSeconds > 0 ? `${Math.round((totalActiveSeconds / sumTotalSeconds) * 100)}%` : "—";
+        const bestDayEntry = Object.entries(dayAggregates).sort(
+          (a, b) => b[1].activeSeconds - a[1].activeSeconds,
+        )[0];
+        const bestDayValue =
+          bestDayEntry && bestDayEntry[1].activeSeconds > 0
+            ? `${formatDateString(new Date(bestDayEntry[0]), "MMM d")} • ${formatHoursMinutes(
+                bestDayEntry[1].activeSeconds / 3_600,
+              )}`
+            : "—";
 
-        const metrics: CalendarMetric[] = [
-          {
-            id: "top-topic",
-            label: scope === "month" ? "Top topic this month" : "Top topic this year",
-            value: topTopicEntry?.[0] ?? "—",
-          },
-          {
-            id: "total-time",
-            label: scope === "month" ? "Total time this month" : "Total time this year",
-            value:
-              totalMinutes > 0
-                ? `${Math.floor(totalMinutes / 60)}h ${(totalMinutes % 60)
-                  .toString()
-                  .padStart(2, "0")}m`
-                : "0m",
-          },
-          {
-            id: "sessions",
-            label: scope === "month" ? "Sessions this month" : "Sessions this year",
-            value: data?.length ?? 0,
-          },
-        ];
+        const summaryValues: DashboardMetricValues = {
+          [DASHBOARD_METRIC_KEYS.MONTH_TOP_TOPIC]: topTopicEntry?.[0] ?? "—",
+          [DASHBOARD_METRIC_KEYS.MONTH_TOTAL_TIME]: totalActiveSeconds,
+          [DASHBOARD_METRIC_KEYS.MONTH_SESSION_COUNT]: data?.length ?? 0,
+          [DASHBOARD_METRIC_KEYS.MONTH_ACTIVE_DAYS]: activeDaysCount,
+          [DASHBOARD_METRIC_KEYS.MONTH_AVG_SESSION_LENGTH]: avgSessionSeconds,
+          [DASHBOARD_METRIC_KEYS.MONTH_FOCUS_QUALITY]:
+            sumTotalSeconds > 0 ? totalActiveSeconds / sumTotalSeconds : null,
+          [DASHBOARD_METRIC_KEYS.MONTH_BEST_DAY]: bestDayValue,
+        };
 
         const overview =
           scope === "year"
@@ -326,7 +336,7 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
             : null;
 
         if (!isMounted) return;
-        setSummaryMetrics(metrics);
+        onSummaryMetricsChange?.(summaryValues);
         setDayDetailsMap(processedDayDetails);
         setDayAggregateMap(dayAggregates);
         setYearSessions(typedSessions);
@@ -367,6 +377,14 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
     yearRangeStart,
     yearRangeEnd,
   ]);
+
+  const summaryLoadingMap = useMemo<Partial<Record<DashboardMetricKey, boolean>>>(() => {
+    if (!loadingMetrics) return {};
+    return summarySlots.reduce<Partial<Record<DashboardMetricKey, boolean>>>((acc, slot) => {
+      acc[slot.metricKey] = true;
+      return acc;
+    }, {});
+  }, [summarySlots, loadingMetrics]);
 
   const handleMonthTileClick = (summary: MonthOverviewSummary) => {
     setActiveMonth(summary);
@@ -489,7 +507,13 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({ dailyStudyData, currentDa
                 scope={view}
                 rangeStart={activeRangeStart}
                 rangeEnd={activeRangeEnd}
-                metrics={summaryMetrics}
+                slots={summarySlots}
+                metricValues={metricValues}
+                metricLoading={summaryLoadingMap}
+                isEditing={isEditing}
+                selectedSlotId={selectedSlotId}
+                onSelectSlot={onSummarySlotSelect}
+                onReorderSlot={onSummarySlotReorder}
                 selectedDayDetails={selectedDayKey ? dayDetailsMap[selectedDayKey] : null}
                 loading={loadingMetrics}
               />

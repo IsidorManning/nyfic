@@ -3,13 +3,14 @@
 import React from "react";
 import { format } from "date-fns";
 import { CustomStack, CustomTypography } from "@/components/ui";
-import KpiMiniCard, { type KpiMiniCardProps } from "./KpiMiniCard";
+import MetricSlotList from "@/components/dashboard/metrics/MetricSlotList";
+import type {
+  DashboardMetricSlotId,
+  MetricSlotConfig,
+} from "@/components/customization/dashboard/dashboardConfig";
+import type { DashboardMetricKey, DashboardMetricValues } from "./metrics/catalog";
 
 export type CalendarSummaryScope = "month" | "year";
-
-export interface CalendarMetric extends KpiMiniCardProps {
-  id: string;
-}
 
 export interface DayDetails {
   dateKey: string;
@@ -24,7 +25,13 @@ export interface CalendarSummaryPanelProps {
   scope: CalendarSummaryScope;
   rangeStart: Date;
   rangeEnd: Date;
-  metrics: CalendarMetric[];
+  slots: MetricSlotConfig[];
+  metricValues: DashboardMetricValues;
+  metricLoading?: Partial<Record<DashboardMetricKey, boolean>>;
+  isEditing: boolean;
+  selectedSlotId: DashboardMetricSlotId | null;
+  onSelectSlot: (slotId: DashboardMetricSlotId) => void;
+  onReorderSlot: (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) => void;
   selectedDayDetails?: DayDetails | null;
   loading?: boolean;
 }
@@ -41,7 +48,13 @@ const CalendarSummaryPanel: React.FC<CalendarSummaryPanelProps> = ({
   scope,
   rangeStart,
   rangeEnd,
-  metrics,
+  slots,
+  metricValues,
+  metricLoading = {},
+  isEditing,
+  selectedSlotId,
+  onSelectSlot,
+  onReorderSlot,
   selectedDayDetails,
   loading = false,
 }) => (
@@ -58,11 +71,17 @@ const CalendarSummaryPanel: React.FC<CalendarSummaryPanelProps> = ({
       </CustomTypography>
     </div>
 
-    <CustomStack spacing={1.5} sx={{ flexGrow: 1 }}>
-      {metrics.map((metric) => (
-        <KpiMiniCard key={metric.id} label={metric.label} value={loading ? "…" : metric.value} />
-      ))}
-    </CustomStack>
+    <MetricSlotList
+      slots={slots}
+      metricValues={metricValues}
+      metricLoading={loading ? metricLoading : {}}
+      isEditing={isEditing}
+      selectedSlotId={selectedSlotId}
+      onSelectSlot={onSelectSlot}
+      onReorder={onReorderSlot}
+      variant="summary"
+      orientation="vertical"
+    />
 
     {selectedDayDetails ? (
       <div>
