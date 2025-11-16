@@ -26,6 +26,8 @@ const SlideInSidebar = ({
   showHeader = true,
   contentClassName = "",
   navbarAware = true,
+  offsetTop = 0,
+  hideWhenClosed = false,
 }) => {
   const sidebarRef = useRef(null);
   const navbarOffsetRef = useRef("0px");
@@ -76,24 +78,26 @@ const SlideInSidebar = ({
     return panelWidth;
   }, [navbarAware, docked, visualWidth, collapsedWidth, isOpen, panelWidth]);
 
+  const offsetVariable = position === "right" ? "--slidein-sidebar-offset-right" : "--slidein-sidebar-offset";
+
   // Update CSS var for navbar awareness (shifts nav + layout)
   useEffect(() => {
     if (!navbarAware) return undefined;
     const updateOffset = () => {
       const amount = `${getNavbarOffset()}px`;
       navbarOffsetRef.current = amount;
-      document.documentElement.style.setProperty("--slidein-sidebar-offset", amount);
+      document.documentElement.style.setProperty(offsetVariable, amount);
     };
     updateOffset();
     window.addEventListener("resize", updateOffset);
     return () => {
       window.removeEventListener("resize", updateOffset);
-      const current = document.documentElement.style.getPropertyValue("--slidein-sidebar-offset");
+      const current = document.documentElement.style.getPropertyValue(offsetVariable);
       if (current === navbarOffsetRef.current) {
-        document.documentElement.style.setProperty("--slidein-sidebar-offset", "0px");
+        document.documentElement.style.setProperty(offsetVariable, "0px");
       }
     };
-  }, [getNavbarOffset, navbarAware]);
+  }, [getNavbarOffset, navbarAware, offsetVariable]);
 
   const from = position === "right" ? "100%" : "-100%";
 
@@ -144,6 +148,7 @@ const SlideInSidebar = ({
     : { x: isOpen ? 0 : from };
 
   const allowScroll = !docked || isOpen;
+  const shouldHide = hideWhenClosed && docked && !isOpen;
 
   return (
     <>
@@ -177,8 +182,12 @@ const SlideInSidebar = ({
           className,
         )}
         style={{
+          top: offsetTop,
+          height: `calc(100% - ${offsetTop}px)`,
+          display: shouldHide ? "none" : undefined,
           width: docked || resizable ? `${visualWidth ?? panelWidth}px` : undefined,
           cursor: isResizing ? "col-resize" : undefined,
+          borderWidth: shouldHide ? 0 : undefined,
         }}
         onClick={(e) => e.stopPropagation()}
       >

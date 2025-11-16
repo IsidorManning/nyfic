@@ -5,6 +5,7 @@
   --color-pink: #CEABB1;
   --color-black: #0a0a0a;
   --slidein-sidebar-offset: 0px;
+  --slidein-sidebar-offset-right: 0px;
 
   /* Neutral colors */
   --color-white: #F8F8F8;
@@ -58,7 +59,8 @@
   body {
     @apply bg-[var(--color-bg-primary)] text-[var(--color-text-primary)];
     padding-left: var(--slidein-sidebar-offset, 0px);
-    transition: padding-left 0.3s ease;
+    padding-right: var(--slidein-sidebar-offset-right, 0px);
+    transition: padding-left 0.3s ease, padding-right 0.3s ease;
   }
 
   /* 1. The track (background behind the thumb) */

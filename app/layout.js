@@ -7,12 +7,14 @@ import { TimerProvider } from '@/lib/TimerContext';
 import ThemeRegistry from '@/components/ThemeRegistry';
 import { AIPanelProvider } from '@/lib/AIPanelContext';
 import AIOverlay from '@/components/ai/ChatSidebar';
+import { CustomizationModeProvider } from '@/lib/CustomizationModeContext';
+import CustomizationCanvasOverlay from '@/components/customization/CustomizationCanvasOverlay';
 
 const inter = Inter({
   subsets: ["latin"],
 });
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://nyfic.com';
+const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://nyfic.app';
 
 export const metadata = {
   metadataBase: new URL(appUrl),
@@ -49,14 +51,19 @@ export default function RootLayout({ children }) {
         <AuthProvider>
           <TimerProvider>
             <AIPanelProvider>
-              <ThemeRegistry>
-                <NavbarWrapper />
-                <main className="px-4 sm:px-6 md:px-8 lg:px-10 xl:px-40">
-                  {children}
-                </main>
-                <Footer />
-                <AIOverlay />
-              </ThemeRegistry>
+              <CustomizationModeProvider>
+                <ThemeRegistry>
+                  <NavbarWrapper />
+                  <div className="relative">
+                    <CustomizationCanvasOverlay />
+                    <main className="relative px-4 sm:px-6 md:px-8 lg:px-10 xl:px-40">
+                      {children}
+                    </main>
+                  </div>
+                  <Footer />
+                  <AIOverlay />
+                </ThemeRegistry>
+              </CustomizationModeProvider>
             </AIPanelProvider>
           </TimerProvider>
         </AuthProvider>

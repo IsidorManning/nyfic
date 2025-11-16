@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Timer from '@/components/sessions/Timer';
 import { useAuth } from '@/lib/AuthContext';
@@ -11,6 +11,9 @@ import { useNotificationComponent } from '@/lib/TimerContext';
 import UpgradeNotice from '@/components/UpgradeNotice';
 import { getSessionQuota } from '@/lib/utils/quota/sessionQuota';
 import { parseSessionParams } from '@/lib/sessions/sessionParams';
+import { useCustomizationSurface } from '@/lib/CustomizationModeContext';
+import CustomizationPanel from '@/components/customization/CustomizationPanel';
+import TimerInspector from '@/components/customization/timer/TimerInspector';
 
 const supabase = createBrowserSupabase();
 
@@ -31,6 +34,16 @@ const SessionsPage = () => {
   const { sessionNotes, setSessionNotes, sessionTodos, setSessionTodos } = useSessionData(activeSessionId);
   const { handleNotesSave, handleTodosChange } = useTodoNotes(activeSessionId, setSessionNotes, setSessionTodos);
   const NotificationComponent = useNotificationComponent();
+  const surfaceConfig = useMemo(
+    () => ({
+      id: 'sessions',
+      title: 'Timer customization',
+      surfaceLabel: 'Sessions',
+      description: 'Preview layouts inline and keep focus on the timer.',
+    }),
+    [],
+  );
+  useCustomizationSurface(surfaceConfig);
 
   useEffect(() => {
     if (!searchParams) return;
@@ -145,7 +158,8 @@ const SessionsPage = () => {
   }, [user, activeSessionId]);
 
   return (
-    <main className="min-h-screen bg-main mainflex flex-col items-center justify-center !m-0 !p-0">
+    <>
+      <main className="min-h-screen bg-main mainflex flex-col items-center justify-center !m-0 !p-0">
       {topicError && (
         <NotificationComponent
           text={topicError}
@@ -191,7 +205,11 @@ const SessionsPage = () => {
           />
         </>
       )}
-    </main>
+      </main>
+      <CustomizationPanel surfaceId="sessions" title="Timer customization">
+        <TimerInspector />
+      </CustomizationPanel>
+    </>
   );
 };
 

@@ -1,10 +1,10 @@
 "use client";
 
 import type { ComponentType, ReactNode } from "react";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { IconArticle, IconDots } from "@tabler/icons-react";
+import { IconArticle, IconDots, IconBrush } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import UnderlineLink from "@/components/UnderlineLink";
 import CustomTooltip from "@/components/CustomTooltip";
@@ -24,6 +24,7 @@ import {
   getDropdownContainerSx,
   getDropdownFabSx,
 } from "./dropdownStyles";
+import { useCustomizationMode } from "@/lib/CustomizationModeContext";
 
 type DropdownConfig = {
   id: string;
@@ -54,6 +55,27 @@ const DesktopNav = ({
 }: DesktopNavProps) => {
   const router = useRouter();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const { isEditing, activeSurfaceId, enterEditMode, exitEditMode, surfaces } = useCustomizationMode();
+
+  const currentSurfaceId = useMemo(() => {
+    if (pathname.startsWith("/sessions")) return "sessions";
+    if (pathname.startsWith("/dashboard")) return "dashboard";
+    return null;
+  }, [pathname]);
+
+  const canCustomize = Boolean(currentSurfaceId && surfaces[currentSurfaceId]);
+  const isCurrentSurfaceActive = Boolean(
+    currentSurfaceId && isEditing && activeSurfaceId === currentSurfaceId,
+  );
+
+  const handleCustomizeToggle = () => {
+    if (!currentSurfaceId) return;
+    if (isCurrentSurfaceActive) {
+      exitEditMode();
+    } else {
+      enterEditMode(currentSurfaceId);
+    }
+  };
 
   const handleItemClick = (item: NavItem) => {
     if (item.action === "toggleAI") toggle();
@@ -202,7 +224,8 @@ const DesktopNav = ({
       className="fixed left-0 right-0 top-0 z-[50] hidden border-b border-theme bg-black/70 backdrop-blur md:block"
       style={{
         paddingLeft: "var(--slidein-sidebar-offset, 0px)",
-        transition: "padding-left 0.3s ease",
+        paddingRight: "var(--slidein-sidebar-offset-right, 0px)",
+        transition: "padding-left 0.3s ease, padding-right 0.3s ease",
       }}
       initial={false}
       animate={isVisible ? "visible" : "hidden"}
@@ -254,6 +277,26 @@ const DesktopNav = ({
           </div>
 
           <div className="flex items-center gap-3">
+            {canCustomize && (
+              <CustomTooltip
+                content={isCurrentSurfaceActive ? "Exit customization" : "Customize this view"}
+                placement="bottom"
+              >
+                <button
+                  type="button"
+                  onClick={handleCustomizeToggle}
+                  aria-pressed={isCurrentSurfaceActive}
+                  className={`flex items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    isCurrentSurfaceActive
+                      ? "border-pink-500 bg-pink-500/20 text-white"
+                      : "border-white/20 text-white hover:border-white/50"
+                  }`}
+                >
+                  <IconBrush className="mr-1.5 h-4 w-4" stroke={1.5} />
+                  {isCurrentSurfaceActive ? "Editing..." : "Customize"}
+                </button>
+              </CustomTooltip>
+            )}
             <div className="relative">
               <Link
                 href="/feedback"

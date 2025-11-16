@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import clsx from 'clsx';
 import {
   IconLayoutSidebarLeftCollapse,
@@ -17,6 +17,8 @@ import {
 import SlideInSidebar from '@/components/SlideInSidebar';
 import CustomTooltip from '@/components/CustomTooltip';
 import { useSessionSidebarPreference } from '@/lib/timer/context/hooks/useSessionSidebarPreference';
+import { motion } from 'framer-motion';
+import { useCustomizationMode } from '@/lib/CustomizationModeContext';
 
 type Preset = { label: string; value: number };
 type Topic = { name?: string; topic_id?: string };
@@ -96,11 +98,32 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     setPinned((prev) => !prev);
   }, [setPinned]);
 
+  const { isEditing, activeSurfaceId } = useCustomizationMode();
+  const isCustomizationView = isEditing && activeSurfaceId === 'sessions';
+
+  useEffect(() => {
+    if (isCustomizationView) {
+      setPinned(false);
+      setHovering(false);
+    }
+  }, [isCustomizationView, setPinned]);
+
+  const sidebarIsOpen = !isCustomizationView && isExpanded;
+
   return (
-    <div className="fixed left-0 top-0 z-[85] h-full overflow-hidden">
+    <motion.div
+      className="fixed left-0 top-0 z-[85] h-full overflow-hidden"
+      initial={false}
+      animate={{
+        x: isCustomizationView ? "-115%" : 0,
+        opacity: isCustomizationView ? 0 : 1,
+      }}
+      transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+      style={{ pointerEvents: isCustomizationView ? 'none' : 'auto' }}
+    >
       <div onMouseLeave={handleMouseLeave} onMouseEnter={() => isExpanded && setHovering(true)}>
         <SlideInSidebar
-          isOpen={isExpanded}
+          isOpen={sidebarIsOpen}
           onClose={() => setPinned(false)}
           title=""
           showHeader={false}
@@ -115,9 +138,10 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           minWidthPx={300}
           maxWidthPx={520}
           onWidthChange={setPanelWidth}
-        className="border-r border-white/10 bg-[var(--color-bg-primary)]/95 px-1.5 py-3 text-white overflow-visible"
+          className="border-r border-white/10 bg-[var(--color-bg-primary)]/95 px-1.5 py-3 text-white overflow-visible"
+          hideWhenClosed={false}
           contentClassName={isExpanded ? 'pr-4' : 'overflow-hidden'}
-          navbarAware
+          navbarAware={!isCustomizationView}
         >
           <div className="relative h-full">
             <div
@@ -445,7 +469,7 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           </div>
         </SlideInSidebar>
       </div>
-    </div>
+    </motion.div>
   );
 };
 

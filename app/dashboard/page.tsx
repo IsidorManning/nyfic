@@ -31,6 +31,9 @@ import useOnboardingProgress from "@/lib/hooks/dashboard/useOnboardingProgress";
 import QuickStartCard, { type QuickStartSuggestion } from "@/components/dashboard/QuickStartCard";
 import { CustomBox, CustomContainer, CustomStack, CustomTypography } from "@/components/ui";
 import WhatsNewPill from "@/components/dashboard/WhatsNewPill";
+import CustomizationPanel from "@/components/customization/CustomizationPanel";
+import { useCustomizationSurface } from "@/lib/CustomizationModeContext";
+import DashboardCustomizationGuide from "@/components/dashboard/DashboardCustomizationGuide";
 
 const supabase = createBrowserSupabase();
 
@@ -361,8 +364,20 @@ const Dashboard: React.FC = () => {
     />
   );
 
+  const dashboardSurface = useMemo(
+    () => ({
+      id: "dashboard",
+      title: "Dashboard customization",
+      surfaceLabel: "Dashboard",
+      description: "Layout, drag handles, and live preview stay in sync.",
+    }),
+    [],
+  );
+  useCustomizationSurface(dashboardSurface);
+
   return (
-    <main className="relative min-h-screen bg-black pt-6 pb-10">
+    <>
+      <main className="relative min-h-screen bg-black pt-6 pb-10">
       <UserOnboardingFeedbackModal
         isOpen={shouldShowFeedbackModal}
         onSubmit={handleFeedbackSubmit}
@@ -548,6 +563,10 @@ const Dashboard: React.FC = () => {
         )}
       </CustomContainer>
     </main>
+      <CustomizationPanel surfaceId="dashboard" title="Workspace controls">
+        <DashboardCustomizationGuide />
+      </CustomizationPanel>
+    </>
   );
 };
 
