@@ -64,7 +64,6 @@ const MomentumDisplay: React.FC<MomentumDisplayProps> = ({
 
   return (
     <CustomBox
-      bordered
       sx={{
         p: { xs: 2.5, md: 3 },
         display: "flex",

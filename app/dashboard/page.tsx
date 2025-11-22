@@ -631,7 +631,17 @@ const Dashboard: React.FC = () => {
     switch (zoneId) {
       case DASHBOARD_ZONE_IDS.hero:
         return (
-          <CustomStack spacing={2}>
+          <CustomBox
+            bordered
+            sx={{
+              p: { xs: 2.5, md: 3 },
+              display: "flex",
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 2,
+            }}
+          >
             <MomentumDisplay
               totalSeconds={totalSecondsWithSession}
               currentSessionTime={time}
@@ -650,7 +660,7 @@ const Dashboard: React.FC = () => {
               variant="hero"
               orientation="horizontal"
             />
-          </CustomStack>
+          </CustomBox >
         );
       case DASHBOARD_ZONE_IDS.quickStart: {
         const primarySpacing = density === "compact" ? { xs: 1.5, md: 2 } : { xs: 2, md: 3 };
@@ -795,12 +805,20 @@ const Dashboard: React.FC = () => {
         entry !== null,
     );
   const renderedZoneIds = zoneCards.map((entry) => entry.id);
+  const hasInitializedSelectionRef = useRef(false);
 
   useEffect(() => {
-    if (!isDashboardEditing) return;
-    if (selectedWidgetId?.startsWith("dashboard-zone:")) return;
+    if (!isDashboardEditing) {
+      hasInitializedSelectionRef.current = false;
+      return;
+    }
+
+    if (hasInitializedSelectionRef.current) return;
+    if (selectedWidgetId) return;
+
     const firstZone = renderedZoneIds[0];
     if (firstZone) {
+      hasInitializedSelectionRef.current = true;
       selectWidget(getZoneWidgetId(firstZone));
     }
   }, [isDashboardEditing, selectedWidgetId, renderedZoneIds, selectWidget]);

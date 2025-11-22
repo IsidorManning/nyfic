@@ -39,6 +39,7 @@ import {
 } from "@/components/dashboard/metrics/catalog";
 
 const getZoneWidgetId = (zoneId: DashboardZoneId) => `dashboard-zone:${zoneId}`;
+
 const SLOT_TYPE_LABELS: Record<DashboardMetricSlotType, string> = {
   [DASHBOARD_METRIC_SLOT_TYPES.HERO_STRIP]: "Hero strip",
   [DASHBOARD_METRIC_SLOT_TYPES.CALENDAR_SUMMARY]: "Monthly summary",

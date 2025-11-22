@@ -48,8 +48,6 @@ type CustomizationModeContextValue = {
   markSurfaceDirty: (surfaceId: string, dirty: boolean) => void;
   saveChanges: () => Promise<void>;
   resetChanges: () => Promise<void>;
-  selectedWidgetId: string | null;
-  selectWidget: (widgetId: string | null) => void;
   widgetValues: WidgetValues;
   registerWidget: (widgetId: string, surfaceId: string, defaults?: Record<string, any>) => void;
   unregisterWidget: (widgetId: string) => void;
@@ -116,6 +114,8 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
       return next;
     });
 
+    console.log("in unregisterSurface")
+
     setSelectedWidgetId((prev) => (prev && prev.startsWith(`${surfaceId}:`) ? null : prev));
     setActiveSurfaceId((prev) => (prev === surfaceId ? null : prev));
     setIsEditing((prev) => {
@@ -136,12 +136,15 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
   }, []);
 
   const exitEditMode = useCallback(() => {
+    console.log("in exitEditMode")
+
     setIsEditing(false);
     setActiveSurfaceId(null);
     setSelectedWidgetId(null);
   }, []);
 
   const selectWidget = useCallback((widgetId: string | null) => {
+    console.log("selectWidget called with:", widgetId, new Error().stack);
     setSelectedWidgetId(widgetId);
   }, []);
 
@@ -343,8 +346,6 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
       markSurfaceDirty,
       saveChanges,
       resetChanges,
-      selectedWidgetId,
-      selectWidget,
       widgetValues,
       registerWidget,
       unregisterWidget,
@@ -371,8 +372,6 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
       markSurfaceDirty,
       saveChanges,
       resetChanges,
-      selectedWidgetId,
-      selectWidget,
       widgetValues,
       registerWidget,
       unregisterWidget,
@@ -403,7 +402,7 @@ export const useCustomizationSurface = (surface: CustomizationSurfaceConfig | nu
   const surfaceDescription = surface?.description ?? null;
 
   useEffect(() => {
-    if (!surfaceId || !surfaceTitle) return () => {};
+    if (!surfaceId || !surfaceTitle) return () => { };
     const payload: CustomizationSurfaceConfig = {
       id: surfaceId,
       title: surfaceTitle,
