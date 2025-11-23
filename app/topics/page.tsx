@@ -402,7 +402,7 @@ export default function TopicsKnowledgePage() {
               </CustomTypography>
             </div>
             <UnderlineLink
-              href="/analytics/#topic-analysis"
+              href="/dashboard#study-stats"
               tooltipText="View detailed topic analytics, knowledge graphs, and learning patterns"
             >
               Topic analytics

@@ -157,15 +157,23 @@ export const DASHBOARD_METRIC_SLOT_IDS = {
   HERO_STRIP_2: "hero-strip-2",
   HERO_STRIP_3: "hero-strip-3",
   HERO_STRIP_4: "hero-strip-4",
+  QUICK_STATS_1: "quick-stats-1",
+  QUICK_STATS_2: "quick-stats-2",
+  QUICK_STATS_3: "quick-stats-3",
+  QUICK_STATS_4: "quick-stats-4",
   CALENDAR_SUMMARY_1: "calendar-summary-1",
   CALENDAR_SUMMARY_2: "calendar-summary-2",
   CALENDAR_SUMMARY_3: "calendar-summary-3",
+  HABITS_ANCHOR_1: "habits-anchor-1",
+  HABITS_ANCHOR_2: "habits-anchor-2",
+  HABITS_ANCHOR_3: "habits-anchor-3",
 } as const;
 
 export type DashboardMetricSlotId =
   (typeof DASHBOARD_METRIC_SLOT_IDS)[keyof typeof DASHBOARD_METRIC_SLOT_IDS];
 
-export type DashboardMetricSlotStyle = "default" | "soft" | "strong";
+export type MetricCardAppearance = "spotlight" | "panel" | "stat";
+export type MetricStylePreset = "obsidian" | "graphite" | "slate" | "void" | "ember";
 
 export type MetricSlotConfig = {
   id: DashboardMetricSlotId;
@@ -174,7 +182,10 @@ export type MetricSlotConfig = {
   metricKey: DashboardMetricKey;
   order: number;
   isVisible: boolean;
-  emphasis?: DashboardMetricSlotStyle;
+  appearance?: MetricCardAppearance;
+  useMetricIcon?: boolean;
+  customEmoji?: string | null;
+  stylePreset?: MetricStylePreset;
 };
 
 const buildSlot = (
@@ -183,6 +194,8 @@ const buildSlot = (
   zoneId: DashboardZoneId,
   metricKey: DashboardMetricKey,
   order: number,
+  appearance?: MetricCardAppearance,
+  stylePreset: MetricStylePreset = "obsidian",
 ): MetricSlotConfig => ({
   id,
   slotType,
@@ -190,7 +203,10 @@ const buildSlot = (
   metricKey,
   order,
   isVisible: true,
-  emphasis: "default",
+  appearance,
+  useMetricIcon: true,
+  customEmoji: null,
+  stylePreset,
 });
 
 export const DEFAULT_METRIC_SLOTS: MetricSlotConfig[] = [
@@ -200,6 +216,8 @@ export const DEFAULT_METRIC_SLOTS: MetricSlotConfig[] = [
     DASHBOARD_ZONE_IDS.hero,
     DASHBOARD_METRIC_KEYS.STREAK_DAYS,
     0,
+    "spotlight",
+    "graphite",
   ),
   buildSlot(
     DASHBOARD_METRIC_SLOT_IDS.HERO_STRIP_2,
@@ -207,6 +225,8 @@ export const DEFAULT_METRIC_SLOTS: MetricSlotConfig[] = [
     DASHBOARD_ZONE_IDS.hero,
     DASHBOARD_METRIC_KEYS.TODAY_TIME,
     1,
+    "spotlight",
+    "graphite",
   ),
   buildSlot(
     DASHBOARD_METRIC_SLOT_IDS.HERO_STRIP_3,
@@ -214,6 +234,8 @@ export const DEFAULT_METRIC_SLOTS: MetricSlotConfig[] = [
     DASHBOARD_ZONE_IDS.hero,
     DASHBOARD_METRIC_KEYS.TOTAL_SESSIONS,
     2,
+    "spotlight",
+    "graphite",
   ),
   buildSlot(
     DASHBOARD_METRIC_SLOT_IDS.HERO_STRIP_4,
@@ -221,6 +243,44 @@ export const DEFAULT_METRIC_SLOTS: MetricSlotConfig[] = [
     DASHBOARD_ZONE_IDS.hero,
     DASHBOARD_METRIC_KEYS.COMMUNITY_HOURS,
     3,
+    "spotlight",
+    "graphite",
+  ),
+  buildSlot(
+    DASHBOARD_METRIC_SLOT_IDS.QUICK_STATS_1,
+    DASHBOARD_METRIC_SLOT_TYPES.QUICK_STATS,
+    DASHBOARD_ZONE_IDS.quickStart,
+    DASHBOARD_METRIC_KEYS.LEVEL,
+    0,
+    "stat",
+    "obsidian",
+  ),
+  buildSlot(
+    DASHBOARD_METRIC_SLOT_IDS.QUICK_STATS_2,
+    DASHBOARD_METRIC_SLOT_TYPES.QUICK_STATS,
+    DASHBOARD_ZONE_IDS.quickStart,
+    DASHBOARD_METRIC_KEYS.WEEK_TOP_TOPIC,
+    1,
+    "panel",
+    "obsidian",
+  ),
+  buildSlot(
+    DASHBOARD_METRIC_SLOT_IDS.QUICK_STATS_3,
+    DASHBOARD_METRIC_SLOT_TYPES.QUICK_STATS,
+    DASHBOARD_ZONE_IDS.quickStart,
+    DASHBOARD_METRIC_KEYS.AVERAGE_DAILY_TIME,
+    2,
+    "stat",
+    "obsidian",
+  ),
+  buildSlot(
+    DASHBOARD_METRIC_SLOT_IDS.QUICK_STATS_4,
+    DASHBOARD_METRIC_SLOT_TYPES.QUICK_STATS,
+    DASHBOARD_ZONE_IDS.quickStart,
+    DASHBOARD_METRIC_KEYS.FOCUS_QUALITY,
+    3,
+    "stat",
+    "obsidian",
   ),
   buildSlot(
     DASHBOARD_METRIC_SLOT_IDS.CALENDAR_SUMMARY_1,
@@ -228,6 +288,8 @@ export const DEFAULT_METRIC_SLOTS: MetricSlotConfig[] = [
     DASHBOARD_ZONE_IDS.calendar,
     DASHBOARD_METRIC_KEYS.MONTH_TOP_TOPIC,
     0,
+    "panel",
+    "obsidian",
   ),
   buildSlot(
     DASHBOARD_METRIC_SLOT_IDS.CALENDAR_SUMMARY_2,
@@ -235,6 +297,8 @@ export const DEFAULT_METRIC_SLOTS: MetricSlotConfig[] = [
     DASHBOARD_ZONE_IDS.calendar,
     DASHBOARD_METRIC_KEYS.MONTH_TOTAL_TIME,
     1,
+    "panel",
+    "obsidian",
   ),
   buildSlot(
     DASHBOARD_METRIC_SLOT_IDS.CALENDAR_SUMMARY_3,
@@ -242,6 +306,35 @@ export const DEFAULT_METRIC_SLOTS: MetricSlotConfig[] = [
     DASHBOARD_ZONE_IDS.calendar,
     DASHBOARD_METRIC_KEYS.MONTH_SESSION_COUNT,
     2,
+    "panel",
+    "obsidian",
+  ),
+  buildSlot(
+    DASHBOARD_METRIC_SLOT_IDS.HABITS_ANCHOR_1,
+    DASHBOARD_METRIC_SLOT_TYPES.HABITS,
+    DASHBOARD_ZONE_IDS.habits,
+    DASHBOARD_METRIC_KEYS.MOST_PRODUCTIVE_DAY,
+    0,
+    "panel",
+    "graphite",
+  ),
+  buildSlot(
+    DASHBOARD_METRIC_SLOT_IDS.HABITS_ANCHOR_2,
+    DASHBOARD_METRIC_SLOT_TYPES.HABITS,
+    DASHBOARD_ZONE_IDS.habits,
+    DASHBOARD_METRIC_KEYS.PEAK_STUDY_HOUR,
+    1,
+    "panel",
+    "graphite",
+  ),
+  buildSlot(
+    DASHBOARD_METRIC_SLOT_IDS.HABITS_ANCHOR_3,
+    DASHBOARD_METRIC_SLOT_TYPES.HABITS,
+    DASHBOARD_ZONE_IDS.habits,
+    DASHBOARD_METRIC_KEYS.AVERAGE_SESSION_LENGTH,
+    2,
+    "panel",
+    "graphite",
   ),
 ];
 
@@ -270,6 +363,11 @@ export const resolveMetricSlots = (slots?: MetricSlotConfig[]): MetricSlotConfig
         order: slot.order ?? existing.order,
         slotType: slot.slotType ?? existing.slotType,
         zoneId: slot.zoneId ?? existing.zoneId,
+        appearance: slot.appearance ?? existing.appearance,
+        useMetricIcon:
+          slot.useMetricIcon === undefined ? existing.useMetricIcon : slot.useMetricIcon,
+        customEmoji: slot.customEmoji ?? existing.customEmoji,
+        stylePreset: slot.stylePreset ?? existing.stylePreset,
       });
     });
   }

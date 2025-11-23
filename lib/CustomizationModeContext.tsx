@@ -10,6 +10,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useAuth } from "@/lib/AuthContext";
+import { createBrowserSupabase } from "@/lib/supabase/browser";
+
+const supabase = createBrowserSupabase();
 
 export type CustomizationSurfaceConfig = {
   id: string;
@@ -76,13 +80,19 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
   const [isResetting, setIsResetting] = useState(false);
   const [widgetValues, setWidgetValues] = useState<WidgetValues>({});
   const [blockValues, setBlockValues] = useState<BlockValues>({});
+  const [persistedSurfaces, setPersistedSurfaces] = useState<
+    Record<string, { widgets: Record<string, any>; blocks: Record<string, any> }>
+  >({});
 
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const surfacesRef = useRef(surfaces);
   const activeSurfaceRef = useRef(activeSurfaceId);
   const widgetDefaultsRef = useRef<Record<string, Record<string, any>>>({});
   const widgetSurfaceRef = useRef<Record<string, string>>({});
   const blockDefaultsRef = useRef<Record<string, Record<string, any>>>({});
   const blockSurfaceRef = useRef<Record<string, string>>({});
+  const persistedSurfacesRef = useRef(persistedSurfaces);
 
   useEffect(() => {
     surfacesRef.current = surfaces;
@@ -91,6 +101,96 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
   useEffect(() => {
     activeSurfaceRef.current = activeSurfaceId;
   }, [activeSurfaceId]);
+
+  useEffect(() => {
+    persistedSurfacesRef.current = persistedSurfaces;
+  }, [persistedSurfaces]);
+
+  const hydrateSurfaceFromPersisted = useCallback((surfaceId: string) => {
+    const persisted = persistedSurfacesRef.current[surfaceId];
+    if (!persisted) return;
+    setWidgetValues((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      Object.entries(widgetSurfaceRef.current).forEach(([widgetId, sid]) => {
+        if (sid !== surfaceId) return;
+        const persistedValue = persisted.widgets?.[widgetId];
+        if (persistedValue) {
+          next[widgetId] = { ...persistedValue };
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+    setBlockValues((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      Object.entries(blockSurfaceRef.current).forEach(([blockId, sid]) => {
+        if (sid !== surfaceId) return;
+        const persistedValue = persisted.blocks?.[blockId];
+        if (persistedValue) {
+          next[blockId] = { ...persistedValue };
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!userId) {
+      setPersistedSurfaces({});
+      setWidgetValues((prev) => {
+        if (!Object.keys(prev).length) return prev;
+        const next: WidgetValues = {};
+        Object.keys(prev).forEach((widgetId) => {
+          next[widgetId] = { ...(widgetDefaultsRef.current[widgetId] ?? {}) };
+        });
+        return next;
+      });
+      setBlockValues((prev) => {
+        if (!Object.keys(prev).length) return prev;
+        const next: BlockValues = {};
+        Object.keys(prev).forEach((blockId) => {
+          next[blockId] = { ...(blockDefaultsRef.current[blockId] ?? {}) };
+        });
+        return next;
+      });
+      return;
+    }
+    const loadCustomizations = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("user_customizations")
+          .select("surface_id, widget_values, block_values")
+          .eq("user_id", userId);
+        if (error) throw error;
+        if (cancelled) return;
+        const map: Record<string, { widgets: Record<string, any>; blocks: Record<string, any> }> =
+          {};
+        (data ?? []).forEach((row) => {
+          map[row.surface_id] = {
+            widgets: (row.widget_values as Record<string, any>) ?? {},
+            blocks: (row.block_values as Record<string, any>) ?? {},
+          };
+        });
+        setPersistedSurfaces(map);
+      } catch (error) {
+        console.error("Failed to load customizations:", error);
+      }
+    };
+    void loadCustomizations();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  useEffect(() => {
+    Object.keys(persistedSurfaces).forEach((surfaceId) => {
+      hydrateSurfaceFromPersisted(surfaceId);
+    });
+  }, [persistedSurfaces, hydrateSurfaceFromPersisted]);
 
   const registerSurface = useCallback((surface: CustomizationSurfaceConfig) => {
     setSurfaces((prev) => ({
@@ -158,7 +258,8 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
       }
       setWidgetValues((prev) => {
         if (prev[widgetId]) return prev;
-        const nextDefaults = widgetDefaultsRef.current[widgetId] ?? {};
+        const persisted = persistedSurfacesRef.current[surfaceId]?.widgets?.[widgetId];
+        const nextDefaults = persisted ?? widgetDefaultsRef.current[widgetId] ?? {};
         return {
           ...prev,
           [widgetId]: { ...nextDefaults },
@@ -218,31 +319,67 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
     });
   }, []);
 
+  const collectSurfacePayload = useCallback(
+    (surfaceId: string) => {
+      const widgetPayload: Record<string, any> = {};
+      Object.entries(widgetSurfaceRef.current).forEach(([widgetId, sid]) => {
+        if (sid !== surfaceId) return;
+        widgetPayload[widgetId] =
+          widgetValues[widgetId] ?? widgetDefaultsRef.current[widgetId] ?? {};
+      });
+      const blockPayload: Record<string, any> = {};
+      Object.entries(blockSurfaceRef.current).forEach(([blockId, sid]) => {
+        if (sid !== surfaceId) return;
+        blockPayload[blockId] =
+          blockValues[blockId] ?? blockDefaultsRef.current[blockId] ?? {};
+      });
+      return { widgetPayload, blockPayload };
+    },
+    [widgetValues, blockValues],
+  );
+
   const saveChanges = useCallback(async () => {
-    if (!activeSurfaceRef.current) return;
+    const surfaceId = activeSurfaceRef.current;
+    if (!surfaceId || !userId) return;
     setIsSaving(true);
     try {
-      // Persistence layer will be attached here (Supabase, etc.)
-      await Promise.resolve();
+      const { widgetPayload, blockPayload } = collectSurfacePayload(surfaceId);
+      const { error } = await supabase.from("user_customizations").upsert(
+        {
+          user_id: userId,
+          surface_id: surfaceId,
+          widget_values: widgetPayload,
+          block_values: blockPayload,
+        },
+        { onConflict: "user_id,surface_id" },
+      );
+      if (error) throw error;
+      setPersistedSurfaces((prev) => ({
+        ...prev,
+        [surfaceId]: { widgets: widgetPayload, blocks: blockPayload },
+      }));
       setDirtyMap((prev) => {
-        if (!prev[activeSurfaceRef.current!]) return prev;
+        if (!prev[surfaceId]) return prev;
         const next = { ...prev };
-        delete next[activeSurfaceRef.current!];
+        delete next[surfaceId];
         return next;
       });
+    } catch (error) {
+      console.error("Failed to save customizations:", error);
     } finally {
       setIsSaving(false);
     }
-  }, []);
+  }, [collectSurfacePayload, userId]);
 
   const resetChanges = useCallback(async () => {
-    if (!activeSurfaceRef.current) return;
+    const surfaceId = activeSurfaceRef.current;
+    if (!surfaceId) return;
     setIsResetting(true);
     try {
-      // Future: reload latest saved configuration from persistence layer.
-      await Promise.resolve();
-      const surfaceId = activeSurfaceRef.current;
-      if (surfaceId) {
+      const persisted = persistedSurfacesRef.current[surfaceId];
+      if (persisted) {
+        hydrateSurfaceFromPersisted(surfaceId);
+      } else {
         setWidgetValues((prev) => {
           const entries = Object.entries(widgetSurfaceRef.current).filter(
             ([, sId]) => sId === surfaceId,
@@ -267,25 +404,26 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
         });
       }
       setDirtyMap((prev) => {
-        if (!prev[activeSurfaceRef.current!]) return prev;
+        if (!prev[surfaceId]) return prev;
         const next = { ...prev };
-        delete next[activeSurfaceRef.current!];
+        delete next[surfaceId];
         return next;
       });
       setSelectedWidgetId(null);
     } finally {
       setIsResetting(false);
     }
-  }, []);
+  }, [hydrateSurfaceFromPersisted]);
 
   const registerBlock = useCallback((config: CustomizationBlockConfig) => {
     blockSurfaceRef.current[config.id] = config.surfaceId;
     blockDefaultsRef.current[config.id] = { ...(config.defaults ?? {}) };
     setBlockValues((prev) => {
       if (prev[config.id]) return prev;
+      const persisted = persistedSurfacesRef.current[config.surfaceId]?.blocks?.[config.id];
       return {
         ...prev,
-        [config.id]: { ...(config.defaults ?? {}) },
+        [config.id]: { ...(persisted ?? config.defaults ?? {}) },
       };
     });
   }, []);

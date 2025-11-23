@@ -50,38 +50,14 @@ export default function SignupPage() {
       }
 
       try {
-        await supabase
-          .from('user_roles')
-          .upsert({ user_id: (data!.user as any).id, role: 'user' }, { onConflict: 'user_id' });
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        await fetch('/api/user/provision', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ timezone }),
+        });
       } catch (e) {
-        console.error('Provision user_roles failed (non-fatal):', e);
-      }
-
-      try {
-        await supabase
-          .from('subscriptions')
-          .upsert({ user_id: (data!.user as any).id, plan: 'free' }, { onConflict: 'user_id' });
-      } catch (e) {
-        console.error('Provision subscriptions failed (non-fatal):', e);
-      }
-
-      try {
-        const defaultTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-        await supabase
-          .from('user_settings')
-          .upsert(
-            {
-              user_id: (data!.user as any).id,
-              theme_preference: 'dark',
-              ai_data_consent: false,
-              timezone: defaultTz,
-              badges: [],
-              quick_start_autostart: true,
-            },
-            { onConflict: 'user_id' }
-          );
-      } catch (e) {
-        console.error('Provision user_settings failed (non-fatal):', e);
+        console.error('Provision defaults failed (non-fatal):', e);
       }
       router.push('/');
     } catch (err: any) {

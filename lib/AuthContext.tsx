@@ -39,38 +39,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const lastUserIdRef = useRef<string | null>(null);
 
   const provisionDefaults = async (userId: string | null) => {
-    if (!userId) return;
+    if (!userId || typeof window === "undefined") return;
     try {
-      await supabase
-        .from("user_roles")
-        .upsert({ user_id: userId, role: "user" }, { onConflict: "user_id" });
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      await fetch("/api/user/provision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timezone }),
+      });
     } catch (e) {
-      console.error("Error upserting user role:", e);
-    }
-    try {
-      await supabase
-        .from("subscriptions")
-        .upsert({ user_id: userId, plan: "free" }, { onConflict: "user_id" });
-    } catch (e) {
-      console.error("Error upserting subscription:", e);
-    }
-    try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-      await supabase
-        .from("user_settings")
-        .upsert(
-          {
-            user_id: userId,
-            theme_preference: "dark",
-            ai_data_consent: false,
-            timezone: tz,
-            badges: [],
-            quick_start_autostart: true,
-          },
-          { onConflict: "user_id" },
-        );
-    } catch (e) {
-      console.error("Error upserting user settings:", e);
+      console.error("Error provisioning defaults via API:", e);
     }
   };
 

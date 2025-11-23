@@ -1,6 +1,6 @@
 "use client";
-import React, { useEffect, useState } from 'react';
-import { fetchStudyStats } from '@/lib/utils/fetching/analyticsFetchers';
+import React from 'react';
+import useStudyStatsData from '@/lib/hooks/dashboard/useStudyStatsData';
 import CustomTooltip from '../CustomTooltip';
 import {
   IconClock,
@@ -17,16 +17,7 @@ import { formatDate, formatHoursMinutes } from '@/lib/utils/time';
 import { CustomBox, CustomGrid, CustomStack, CustomTypography } from '@/components/ui';
 
 const StudyStats = ({ userId, currentDate }) => {
-  const [stats, setStats] = useState(null);
-
-  useEffect(() => {
-    if (!userId) return;
-    const load = async () => {
-      const result = await fetchStudyStats(userId, currentDate);
-      setStats(result);
-    };
-    load();
-  }, [userId, currentDate]);
+  const { stats } = useStudyStatsData(userId, currentDate);
 
   if (!stats) return null;
 

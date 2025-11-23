@@ -1,30 +1,38 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchStudyStats, type StudyStatsResult } from "@/lib/utils/fetching/analyticsFetchers";
+import {
+  fetchDashboardInsights,
+  type DashboardInsights,
+  type StudyStatsResult,
+} from "@/lib/utils/fetching/dashboardInsights";
 
 export const useStudyStatsData = (userId: string | null | undefined, currentDate: Date) => {
   const [stats, setStats] = useState<StudyStatsResult | null>(null);
+  const [insights, setInsights] = useState<DashboardInsights | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!userId) {
       setStats(null);
+      setInsights(null);
       return;
     }
     let isMounted = true;
     const load = async () => {
       try {
         setLoading(true);
-        const result = await fetchStudyStats(userId, currentDate);
+        const result = await fetchDashboardInsights(userId, currentDate);
         if (!isMounted) return;
-        setStats(result);
+        setInsights(result);
+        setStats(result?.studyStats ?? null);
       } catch (error) {
         if (process.env.NODE_ENV !== "production") {
           console.error("Failed to fetch study stats", error);
         }
         if (isMounted) {
           setStats(null);
+          setInsights(null);
         }
       } finally {
         if (isMounted) {
@@ -40,6 +48,7 @@ export const useStudyStatsData = (userId: string | null | undefined, currentDate
 
   return {
     stats,
+    insights,
     loading,
   };
 };

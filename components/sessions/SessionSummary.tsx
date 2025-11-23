@@ -393,25 +393,29 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
   useEffect(() => {
     if (!isVisible || !sessionId) {
       setStatsLoading(false);
+      setProgressLoading(false);
       return;
     }
     if (statsHaveData(sessionStats) || statsHaveData(resolvedStats)) {
       setStatsLoading(false);
+      setProgressLoading(false);
       return;
     }
 
     let cancelled = false;
     setStatsLoading(true);
+    setProgressLoading(true);
 
     const loadMetrics = async () => {
       try {
-        const { data, error } = await supabase
-          .from("study_sessions")
-          .select(
-            "total_seconds, break_time, paused_seconds, pause_count, added_time, start_time, end_time, pomodoro",
-          )
-          .eq("id", sessionId)
-          .maybeSingle();
+        const timezone =
+          typeof Intl !== "undefined"
+            ? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC"
+            : "UTC";
+        const { data, error } = await supabase.rpc("get_session_metrics", {
+          p_session_id: sessionId,
+          p_timezone: timezone,
+        });
 
         if (error) {
           console.error("Failed to load session metrics:", error);
@@ -420,20 +424,32 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
         if (!data || cancelled) return;
 
         setResolvedStats({
-          focusSeconds: coerceSeconds(data.total_seconds ?? data.duration ?? 0),
-          breakSeconds: coerceSeconds(data.break_time ?? data.break_seconds ?? 0),
-          pausedSeconds: coerceSeconds(data.paused_seconds ?? data.pause_seconds ?? 0),
-          pauseCount: typeof data.pause_count === "number" ? data.pause_count : null,
-          addedSeconds: coerceSeconds(data.added_time ?? data.added_seconds ?? 0),
+          focusSeconds: coerceSeconds(data.focus_seconds ?? 0),
+          breakSeconds: coerceSeconds(data.break_seconds ?? 0),
+          pausedSeconds: coerceSeconds(data.paused_seconds ?? 0),
+          pauseCount:
+            typeof data.pause_count === "number" ? data.pause_count : null,
+          addedSeconds: coerceSeconds(data.added_seconds ?? 0),
           startTime: data.start_time ?? null,
           endTime: data.end_time ?? null,
-          isPomodoroSession: Boolean(data.pomodoro),
+          isPomodoroSession: Boolean(data.is_pomodoro),
+        });
+        const snapshot = data.progress_snapshot ?? {};
+        setProgressSnapshot({
+          totalSessions: Number(snapshot.totalSessions ?? 0),
+          totalSeconds: Number(snapshot.totalSeconds ?? 0),
+          currentStreak:
+            snapshot.currentStreak !== undefined
+              ? Number(snapshot.currentStreak)
+              : null,
+          sameDayCount: Number(snapshot.sameDayCount ?? 0),
         });
       } catch (err) {
         console.error("Failed to load session metrics:", err);
       } finally {
         if (!cancelled) {
           setStatsLoading(false);
+          setProgressLoading(false);
         }
       }
     };
@@ -490,62 +506,10 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
   }, [user, isVisible, sessionId]);
 
   useEffect(() => {
-    if (!user || !isVisible) return;
-    let cancelled = false;
-
-    const loadProgress = async () => {
-      setProgressLoading(true);
-      try {
-        const { data, error } = await supabase
-          .from("study_sessions")
-          .select("id, total_seconds, start_time")
-          .eq("user_id", user.id);
-
-        if (error) throw error;
-
-        const totalSessions = data?.length ?? 0;
-        const totalSeconds = data?.reduce(
-          (sum, session) => sum + coerceSeconds(session.total_seconds ?? 0),
-          0,
-        ) ?? 0;
-
-        let sameDayCount = 0;
-        if (resolvedStats?.startTime && data) {
-          const sessionDateKey = new Date(resolvedStats.startTime)
-            .toISOString()
-            .slice(0, 10);
-          sameDayCount = data.filter((session) => {
-            if (!session.start_time) return false;
-            return session.start_time.slice(0, 10) === sessionDateKey;
-          }).length;
-        }
-
-        const streakData = await fetchStreakData(user.id);
-        if (!cancelled) {
-          setProgressSnapshot({
-            totalSessions,
-            totalSeconds,
-            currentStreak: streakData?.currentStreak ?? null,
-            sameDayCount,
-          });
-        }
-      } catch (err) {
-        if (!cancelled) {
-          console.error("Failed to load progress snapshot", err);
-        }
-      } finally {
-        if (!cancelled) {
-          setProgressLoading(false);
-        }
-      }
-    };
-
-    void loadProgress();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user, isVisible, resolvedStats?.startTime]);
+    if (!isVisible) {
+      setProgressLoading(false);
+    }
+  }, [isVisible]);
 
   const handleSaveNotes = async () => {
     const currentNotes = notes;

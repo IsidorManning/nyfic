@@ -64,7 +64,7 @@ export default function GoalsPage() {
           </div>
           <div className="flex gap-4">
             <UnderlineLink
-              href="/analytics/#goal-analysis"
+              href="/dashboard"
               className="ml-2"
               iconSize={20}
               tooltipText="View detailed goal analytics and progress"

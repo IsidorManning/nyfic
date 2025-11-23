@@ -43,41 +43,43 @@ const DashboardZoneCard = ({
     };
   }, [transform, transition]);
 
+  const haloPadding = isEditing ? 6 : 0;
+  const haloBackground = isSelected
+    ? "radial-gradient(circle at top, rgba(206,171,177,0.22), rgba(10,10,12,0.85))"
+    : "rgba(255,255,255,0.01)";
+  const haloShadow = isSelected
+    ? "0 0 0 2px rgba(206,171,177,0.8), 0 25px 55px rgba(206,171,177,0.25)"
+    : isEditing
+      ? "0 0 0 1px rgba(255,255,255,0.1)"
+      : "none";
+
   return (
     <div
       ref={setNodeRef}
-      style={style}
-      className={clsx(
-        "relative w-full",
-        isDragging ? "z-[60]" : "z-0",
-        isEditing ? "pb-6" : "pb-0",
-      )}
+      style={{ ...style, position: "relative" }}
+      className={clsx("w-full", isDragging ? "z-[60]" : "z-0", isEditing ? "pb-6" : "pb-0")}
     >
       {isEditing ? (
         <button
           type="button"
-          className="group absolute -top-4 left-0 flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs font-medium uppercase tracking-[0.15em] text-white/70 transition hover:border-white/40 hover:bg-white/10"
+          className="group absolute -top-6 left-6 flex items-center gap-2 rounded-full border border-white/25 bg-[#0f0f10]/80 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/70 shadow-lg transition hover:border-white/40 hover:bg-white/10"
           {...attributes}
           {...listeners}
         >
           <IconGripVertical size={16} className="text-white/60 transition group-hover:text-white" />
-          <span className="text-[10px] tracking-[0.24em]">{zoneTitle}</span>
+          <span className="tracking-[0.24em]">{zoneTitle}</span>
         </button>
       ) : null}
       <div
         role={isEditing ? "button" : undefined}
         tabIndex={isEditing ? 0 : undefined}
-        className={clsx(
-          "w-full rounded-[32px] border border-transparent px-1.5 py-1.5 transition-all duration-150",
-          isEditing ? "cursor-pointer" : "",
-          isSelected
-            ? "ring-2 ring-[#CEABB1] shadow-[0_0_0_1px_rgba(206,171,177,0.45)]"
-            : isEditing
-              ? "ring-1 ring-white/10 hover:ring-white/30"
-              : "ring-transparent",
-        )}
+        className={clsx("w-full transition-all duration-200", isEditing ? "cursor-pointer" : "")}
         style={{
           outline: "none",
+          borderRadius: 40,
+          padding: `${haloPadding}px`,
+          boxShadow: haloShadow,
+          background: isEditing ? haloBackground : "transparent",
         }}
         onClick={isEditing ? onSelect : undefined}
         onKeyDown={(event) => {

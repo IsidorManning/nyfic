@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   DndContext,
+  DragOverlay,
   PointerSensor,
   closestCenter,
   type DragEndEvent,
+  type DragStartEvent,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -23,7 +25,6 @@ import {
 import { useSessionEngine } from "@/lib/timer/context/SessionEngineProvider";
 import MomentumDisplay from "@/components/dashboard/MomentumDisplay";
 import HabitsCard from "@/components/dashboard/ProductivityInsightsWidget";
-import TopMetrics from "@/components/dashboard/TopMetrics";
 import StudyStreak from "@/components/dashboard/StudyStreak";
 import StudyCalendar from "@/components/dashboard/StudyCalendar";
 import MetricSlotList from "@/components/dashboard/metrics/MetricSlotList";
@@ -164,14 +165,31 @@ const Dashboard: React.FC = () => {
       filterMetricSlotsByType(resolvedMetricSlots, DASHBOARD_METRIC_SLOT_TYPES.HERO_STRIP),
     [resolvedMetricSlots],
   );
+  const quickMetricSlots = useMemo(
+    () =>
+      filterMetricSlotsByType(resolvedMetricSlots, DASHBOARD_METRIC_SLOT_TYPES.QUICK_STATS),
+    [resolvedMetricSlots],
+  );
   const calendarMetricSlots = useMemo(
     () =>
       filterMetricSlotsByType(resolvedMetricSlots, DASHBOARD_METRIC_SLOT_TYPES.CALENDAR_SUMMARY),
     [resolvedMetricSlots],
   );
+  const habitsMetricSlots = useMemo(
+    () =>
+      filterMetricSlotsByType(resolvedMetricSlots, DASHBOARD_METRIC_SLOT_TYPES.HABITS),
+    [resolvedMetricSlots],
+  );
   const { isEditing, activeSurfaceId, selectedWidgetId, selectWidget } = useCustomizationMode();
   const isDashboardEditing = isEditing && activeSurfaceId === "dashboard";
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const [activeZoneId, setActiveZoneId] = useState<DashboardZoneId | null>(null);
+  const [, startDashboardTransition] = useTransition();
+  useEffect(() => {
+    if (!isDashboardEditing) {
+      setActiveZoneId(null);
+    }
+  }, [isDashboardEditing]);
 
   const normalizedZoneOrder = useMemo(
     () => normalizeZoneOrder(zoneLayout.order),
@@ -190,23 +208,45 @@ const Dashboard: React.FC = () => {
     [normalizedZoneOrder, zoneVisibility],
   );
 
+  const handleZoneDragStart = useCallback(
+    (event: DragStartEvent) => {
+      if (!isDashboardEditing) return;
+      setActiveZoneId(event.active.id as DashboardZoneId);
+    },
+    [isDashboardEditing],
+  );
   const handleZoneDragEnd = useCallback(
     (event: DragEndEvent) => {
-      if (!isDashboardEditing) return;
+      if (!isDashboardEditing) {
+        setActiveZoneId(null);
+        return;
+      }
       const { active, over } = event;
-      if (!over || active.id === over.id) return;
+      if (!over || active.id === over.id) {
+        setActiveZoneId(null);
+        return;
+      }
       const currentOrder = normalizeZoneOrder(zoneLayout.order);
       const oldIndex = currentOrder.indexOf(active.id as DashboardZoneId);
       const newIndex = currentOrder.indexOf(over.id as DashboardZoneId);
-      if (oldIndex < 0 || newIndex < 0) return;
+      if (oldIndex < 0 || newIndex < 0) {
+        setActiveZoneId(null);
+        return;
+      }
       const nextOrder = arrayMove(currentOrder, oldIndex, newIndex);
-      setZoneLayout({
-        order: nextOrder,
-        presetId: null,
+      startDashboardTransition(() => {
+        setZoneLayout({
+          order: nextOrder,
+          presetId: null,
+        });
       });
+      setActiveZoneId(null);
     },
     [isDashboardEditing, zoneLayout.order, setZoneLayout],
   );
+  const handleZoneDragCancel = useCallback(() => {
+    setActiveZoneId(null);
+  }, []);
 
   const dashboardRef = useRef<HTMLDivElement | null>(null);
   const statsSectionRef = useRef<HTMLDivElement | null>(null);
@@ -251,6 +291,12 @@ const Dashboard: React.FC = () => {
   const initialFeedbackOther = progress.steps.feedback.otherText ?? "";
   const remindCount = progress.steps.feedback.remindCount;
   const [calendarMetricValues, setCalendarMetricValues] = useState<DashboardMetricValues>({});
+  const lifetimeStudyHours = useMemo(() => {
+    if (typeof studyStats?.totalHours === "number") {
+      return studyStats.totalHours;
+    }
+    return totalStudyTime / 3_600;
+  }, [studyStats?.totalHours, totalStudyTime]);
   const baseMetricValues = useMemo<DashboardMetricValues>(() => {
     const values: DashboardMetricValues = {
       [DASHBOARD_METRIC_KEYS.STREAK_DAYS]: currentStreak ?? 0,
@@ -260,12 +306,25 @@ const Dashboard: React.FC = () => {
       [DASHBOARD_METRIC_KEYS.WEEK_TOTAL_TIME]: weeklySeconds,
       [DASHBOARD_METRIC_KEYS.COMMUNITY_HOURS]: communitySecondsWithSession,
     };
+    const safeHours = Math.max(0, lifetimeStudyHours);
+    const computedLevel = Math.floor(safeHours / 10) + 1;
+    const hoursIntoLevel = safeHours % 10;
+    const levelProgress = safeHours > 0 ? hoursIntoLevel / 10 : 0;
+    const remainingHours = Math.max(0, 10 - hoursIntoLevel);
+    values[DASHBOARD_METRIC_KEYS.LEVEL] = {
+      level: computedLevel,
+      progress: levelProgress,
+      remainingHours,
+    };
     if (studyStats) {
       values[DASHBOARD_METRIC_KEYS.FOCUS_QUALITY] = studyStats.weekFocusAvg;
       values[DASHBOARD_METRIC_KEYS.AVERAGE_SESSION_LENGTH] =
         (studyStats.avgSessionHours ?? 0) * 3_600;
       values[DASHBOARD_METRIC_KEYS.AVERAGE_DAILY_TIME] =
         (studyStats.avgDailyHours ?? 0) * 3_600;
+      if (studyStats.topTopicWeek) {
+        values[DASHBOARD_METRIC_KEYS.WEEK_TOP_TOPIC] = studyStats.topTopicWeek;
+      }
       if (Array.isArray(studyStats.weekdayTotals) && studyStats.weekdayTotals.length) {
         const maxValue = Math.max(...studyStats.weekdayTotals);
         const dayIndex = studyStats.weekdayTotals.findIndex((total) => total === maxValue);
@@ -284,6 +343,7 @@ const Dashboard: React.FC = () => {
     communitySecondsWithSession,
     currentStreak,
     longestStreak,
+    lifetimeStudyHours,
     studyStats,
     todaySecondsWithSession,
     totalSessions,
@@ -308,6 +368,7 @@ const Dashboard: React.FC = () => {
         DASHBOARD_METRIC_KEYS.MOST_PRODUCTIVE_DAY,
         DASHBOARD_METRIC_KEYS.PEAK_STUDY_HOUR,
         DASHBOARD_METRIC_KEYS.AVERAGE_DAILY_TIME,
+        DASHBOARD_METRIC_KEYS.WEEK_TOP_TOPIC,
       ].forEach((key) => {
         map[key] = true;
       });
@@ -343,8 +404,10 @@ const Dashboard: React.FC = () => {
         order: index,
       }));
       const otherSlots = resolved.filter((slot) => slot.slotType !== slotType);
-      setMetricSlotsBlock({
-        slots: [...reordered, ...otherSlots],
+      startDashboardTransition(() => {
+        setMetricSlotsBlock({
+          slots: [...reordered, ...otherSlots],
+        });
       });
     },
     [metricSlotsBlock.slots, setMetricSlotsBlock],
@@ -354,13 +417,25 @@ const Dashboard: React.FC = () => {
       handleSlotReorder(DASHBOARD_METRIC_SLOT_TYPES.HERO_STRIP, activeId, overId),
     [handleSlotReorder],
   );
+  const handleQuickSlotReorder = useCallback(
+    (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) =>
+      handleSlotReorder(DASHBOARD_METRIC_SLOT_TYPES.QUICK_STATS, activeId, overId),
+    [handleSlotReorder],
+  );
   const handleCalendarSlotReorder = useCallback(
     (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) =>
       handleSlotReorder(DASHBOARD_METRIC_SLOT_TYPES.CALENDAR_SUMMARY, activeId, overId),
     [handleSlotReorder],
   );
+  const handleHabitsSlotReorder = useCallback(
+    (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) =>
+      handleSlotReorder(DASHBOARD_METRIC_SLOT_TYPES.HABITS, activeId, overId),
+    [handleSlotReorder],
+  );
   const handleCalendarMetricsChange = useCallback((values: DashboardMetricValues) => {
-    setCalendarMetricValues(values);
+    startDashboardTransition(() => {
+      setCalendarMetricValues(values);
+    });
   }, []);
 
   useEffect(() => {
@@ -688,9 +763,18 @@ const Dashboard: React.FC = () => {
               </div>
             </CustomStack>
             <CustomStack spacing={metricsSpacing} sx={{ flex: { lg: 0.4 }, width: "100%" }}>
-              <div className="h-full">
-                <TopMetrics variant="compact" />
-              </div>
+              <MetricSlotList
+                slots={quickMetricSlots}
+                metricValues={metricValues}
+                metricLoading={metricLoadingState}
+                isEditing={isDashboardEditing}
+                selectedSlotId={selectedMetricSlotId}
+                onSelectSlot={handleMetricSlotSelect}
+                onReorder={handleQuickSlotReorder}
+                variant="summary"
+                orientation="vertical"
+                className="w-full"
+              />
             </CustomStack>
           </CustomStack>
         );
@@ -754,26 +838,33 @@ const Dashboard: React.FC = () => {
         if (!user) return null;
         const habitsSpacing = density === "compact" ? 2 : 3;
         return (
-          <CustomStack spacing={habitsSpacing}>
-            {statsUnlocked ? (
-              <Notification
-                text="View your mentor's daily reflection"
-                onClick={() =>
-                  openMentorWithPrompt(PRESET_MENTOR_PROMPTS.daily_reflection.prompt, {
-                    type: "daily",
-                    date: currentDate,
-                  })
-                }
-                className="mb-0 !p-4"
-              />
-            ) : null}
-            {statsUnlocked ? (
+          <OnboardingGate unlocked={statsUnlocked} placeholder={renderAnalyticsPlaceholder()}>
+            <CustomStack spacing={habitsSpacing}>
               <div ref={statsSectionRef} id="study-stats" className="scroll-mt-24">
-                <HabitsCard userId={user.id} currentDate={currentDate} />
+                <HabitsCard
+                  stats={studyStats}
+                  loading={studyStatsLoading}
+                  metricSlots={habitsMetricSlots}
+                  metricValues={metricValues}
+                  metricLoading={metricLoadingState}
+                  isEditing={isDashboardEditing}
+                  selectedSlotId={selectedMetricSlotId}
+                  onSelectSlot={handleMetricSlotSelect}
+                  onReorderSlots={handleHabitsSlotReorder}
+                  dailyStudyData={studyData}
+                />
               </div>
-            ) : null}
-            <OnboardingGate unlocked={statsUnlocked} placeholder={renderAnalyticsPlaceholder()}>
               <CustomStack spacing={habitsSpacing}>
+                <Notification
+                  text="View your mentor's daily reflection"
+                  onClick={() =>
+                    openMentorWithPrompt(PRESET_MENTOR_PROMPTS.daily_reflection.prompt, {
+                      type: "daily",
+                      date: currentDate,
+                    })
+                  }
+                  className="mb-0 !p-4"
+                />
                 <Notification
                   text="View your mentor's weekly reflection"
                   onClick={() =>
@@ -784,8 +875,8 @@ const Dashboard: React.FC = () => {
                   className="mb-4 !p-4"
                 />
               </CustomStack>
-            </OnboardingGate>
-          </CustomStack>
+            </CustomStack>
+          </OnboardingGate>
         );
       }
       default:
@@ -899,7 +990,9 @@ const Dashboard: React.FC = () => {
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
+              onDragStart={handleZoneDragStart}
               onDragEnd={handleZoneDragEnd}
+              onDragCancel={handleZoneDragCancel}
             >
               <SortableContext items={renderedZoneIds} strategy={verticalListSortingStrategy}>
                 <CustomStack ref={dashboardRef} spacing={6}>
@@ -926,6 +1019,13 @@ const Dashboard: React.FC = () => {
                   })}
                 </CustomStack>
               </SortableContext>
+              <DragOverlay dropAnimation={null}>
+                {activeZoneId ? (
+                  <div className="w-full rounded-[28px] border border-white/15 bg-[#070709]/90 px-4 py-3 text-center text-sm font-semibold text-white/80">
+                    {DASHBOARD_ZONE_DEFINITIONS[activeZoneId]?.title ?? "Moving"}
+                  </div>
+                ) : null}
+              </DragOverlay>
             </DndContext>
           </CustomStack>
         </CustomContainer>

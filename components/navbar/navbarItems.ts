@@ -3,7 +3,6 @@ import {
   IconClock,
   IconBook,
   IconTarget,
-  IconChartBar,
   IconSparkles,
   IconMessage,
   IconTag,
@@ -51,10 +50,6 @@ export const mainMenuItems: NavItem[] = [
   {
     name: 'Goals', href: '/goals', icon: IconTarget,
     tooltip: 'Goals: Set and monitor your study goals'
-  },
-  {
-    name: 'Analytics', href: '/analytics', icon: IconChartBar,
-    tooltip: 'Analytics: View detailed insights about your study patterns', new: true
   },
 ];
 

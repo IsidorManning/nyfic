@@ -108,16 +108,26 @@ const MetricSlotList: React.FC<MetricSlotListProps> = ({
         ? verticalListSortingStrategy
         : rectSortingStrategy;
 
+  const containerStyle = useMemo(() => {
+    if (orientation === "horizontal") {
+      return {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "12px",
+        alignItems: "stretch",
+      } as React.CSSProperties;
+    }
+    return {
+      display: "flex",
+      flexDirection: "column",
+      gap: "12px",
+      width: "100%",
+    } as React.CSSProperties;
+  }, [orientation]);
+
   if (!isMounted) {
     return (
-      <div
-        className={clsx(
-          orientation === "horizontal"
-            ? "grid grid-cols-2 gap-3 md:grid-cols-4"
-            : "flex flex-col gap-3",
-          className,
-        )}
-      >
+      <div style={containerStyle} className={className}>
         {slots.map((slot) => (
           <MetricSlotCard
             key={slot.id}
@@ -137,14 +147,7 @@ const MetricSlotList: React.FC<MetricSlotListProps> = ({
   return (
     <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
       <SortableContext items={slots.map((slot) => slot.id)} strategy={strategy}>
-        <div
-          className={clsx(
-            orientation === "horizontal"
-              ? "grid grid-cols-2 gap-3 md:grid-cols-4"
-              : "flex flex-col gap-3",
-            className,
-          )}
-        >
+        <div style={containerStyle} className={className}>
           {slots.map((slot) => (
             <SortableMetricSlot key={slot.id} slot={slot} isEditing={isEditing}>
               <MetricSlotCard

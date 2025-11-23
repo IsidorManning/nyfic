@@ -1,14 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchStudySessions } from './fetching/sessionFetchers';
-import {
-  fetchTopicData,
-  fetchGoalsData,
-  fetchProductivityData,
-} from './fetching/analyticsFetchers';
 import { fetchStreakData } from './fetching/streakFetchers';
 import { fetchMaterials } from './materialUtils';
 import { fetchFlashcardSets, fetchFlashcards } from './flashcardUtils';
 import { formatSessionsForPrompt } from './aiHelpers';
+import { fetchDashboardInsights } from './fetching/dashboardInsights';
+import { applySpacedRepetitionDecay } from './spacedRepetitionUtils';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 
 type GenericSupabaseClient = SupabaseClient<any, any, any>;
@@ -58,19 +55,19 @@ export const fetchUserData = async (
 
   const [
     sessions,
-    topics,
-    goals,
+    topicResponse,
+    goalsResponse,
     materialsRes,
     setsRes,
-    productivity,
+    insights,
     streak,
   ] = await Promise.all([
     fetchStudySessions(userId, {}, client),
-    fetchTopicData(userId, client),
-    fetchGoalsData(userId, client),
+    client.from('topics').select('*').eq('user_id', userId),
+    client.from('study_goals').select('*').eq('user_id', userId),
     fetchMaterials(userId, undefined, client),
     fetchFlashcardSets(userId, undefined, client),
-    fetchProductivityData(userId, client),
+    fetchDashboardInsights(userId, new Date(), client),
     fetchStreakData(userId, client),
   ]);
 
@@ -79,6 +76,11 @@ export const fetchUserData = async (
 
   const materials = Array.isArray(materialsRes?.data) ? (materialsRes.data as GenericRecord[]) : [];
   const flashcardSets = Array.isArray(setsRes?.data) ? (setsRes.data as FlashcardSet[]) : [];
+
+  const topics = applySpacedRepetitionDecay(
+    Array.isArray(topicResponse?.data) ? (topicResponse.data as GenericRecord[]) : [],
+  );
+  const goals = Array.isArray(goalsResponse?.data) ? (goalsResponse.data as GenericRecord[]) : [];
 
   const flashcards: Flashcard[] = [];
   for (const set of flashcardSets) {
@@ -96,9 +98,9 @@ export const fetchUserData = async (
     materials,
     flashcardSets,
     flashcards,
-    productivity: Array.isArray(productivity)
-      ? (productivity as GenericRecord[])
-      : ((productivity as GenericRecord) ?? []),
+    productivity: Array.isArray(insights?.hourlyProductivity)
+      ? (insights?.hourlyProductivity as GenericRecord[])
+      : [],
     streak: (streak as GenericRecord) ?? null,
   };
 };

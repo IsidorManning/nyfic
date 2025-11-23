@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useTransition } from "react";
 import { Box, Button, Divider, ListSubheader, MenuItem, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import {
   IconArrowLeft,
@@ -28,6 +28,7 @@ import {
   filterMetricSlotsByType,
   type DashboardMetricSlotId,
   type MetricSlotConfig,
+  type MetricCardAppearance,
 } from "@/components/customization/dashboard/dashboardConfig";
 import { useCustomizationMode, useCustomizableBlock } from "@/lib/CustomizationModeContext";
 import { arrayMove } from "@dnd-kit/sortable";
@@ -43,7 +44,35 @@ const getZoneWidgetId = (zoneId: DashboardZoneId) => `dashboard-zone:${zoneId}`;
 const SLOT_TYPE_LABELS: Record<DashboardMetricSlotType, string> = {
   [DASHBOARD_METRIC_SLOT_TYPES.HERO_STRIP]: "Hero strip",
   [DASHBOARD_METRIC_SLOT_TYPES.CALENDAR_SUMMARY]: "Monthly summary",
+  [DASHBOARD_METRIC_SLOT_TYPES.QUICK_STATS]: "Quick stats",
+  [DASHBOARD_METRIC_SLOT_TYPES.HABITS]: "Habits anchors",
 };
+
+const CARD_PRESETS: Array<{ value: MetricCardAppearance; title: string; description: string }> = [
+  {
+    value: "spotlight",
+    title: "Spotlight",
+    description: "Large hero tile with bold typography.",
+  },
+  {
+    value: "panel",
+    title: "Panel",
+    description: "Glass surface for supporting metrics.",
+  },
+  {
+    value: "stat",
+    title: "Stat + progress",
+    description: "Compact metric with a progress bar.",
+  },
+];
+
+const STYLE_PRESET_OPTIONS = [
+  { value: "obsidian", label: "Obsidian", helper: "Matte black pill" },
+  { value: "graphite", label: "Graphite", helper: "Soft grey glass" },
+  { value: "slate", label: "Slate", helper: "Neutral charcoal" },
+  { value: "void", label: "Void", helper: "Ultra-dark minimal" },
+  { value: "ember", label: "Ember", helper: "Warm pink glow" },
+];
 
 const normalizeZoneOrder = (order?: DashboardZoneId[]) => {
   const base = order && order.length > 0 ? order : Object.values(DASHBOARD_ZONE_IDS);
@@ -145,6 +174,7 @@ const DashboardCustomizationPanel = () => {
     "dashboard",
     DASHBOARD_BLOCK_DEFAULTS[DASHBOARD_BLOCK_IDS.metricSlots],
   );
+  const [, startPanelTransition] = useTransition();
   const resolvedMetricSlots = useMemo(
     () => resolveMetricSlots(metricSlots.slots),
     [metricSlots.slots],
@@ -195,26 +225,34 @@ const DashboardCustomizationPanel = () => {
     const nextSlots = resolvedMetricSlots.map((slot) =>
       slot.id === slotId ? { ...slot, ...updates } : slot,
     );
-    setMetricSlots({ slots: nextSlots });
+    startPanelTransition(() => {
+      setMetricSlots({ slots: nextSlots });
+    });
   };
 
   const handleApplyPreset = (preset: DashboardLayoutPreset) => {
-    setZoneLayout({
-      order: preset.order,
-      visibility: preset.visibility,
-      density: preset.density,
-      presetId: preset.id,
+    startPanelTransition(() => {
+      setZoneLayout({
+        order: preset.order,
+        visibility: preset.visibility,
+        density: preset.density,
+        presetId: preset.id,
+      });
     });
   };
 
   const handleZoneVisibilityChange = (zoneId: DashboardZoneId, next: boolean) => {
     const nextVisibility = { ...visibility, [zoneId]: next };
-    setZoneLayout({ visibility: nextVisibility, presetId: null });
+    startPanelTransition(() => {
+      setZoneLayout({ visibility: nextVisibility, presetId: null });
+    });
   };
 
   const handleDensityChange = (zoneId: DashboardZoneId, next: DashboardZoneDensity) => {
     const nextDensity = { ...density, [zoneId]: next };
-    setZoneLayout({ density: nextDensity, presetId: null });
+    startPanelTransition(() => {
+      setZoneLayout({ density: nextDensity, presetId: null });
+    });
   };
 
   const handleZoneMove = (zoneId: DashboardZoneId, direction: "up" | "down") => {
@@ -223,14 +261,15 @@ const DashboardCustomizationPanel = () => {
     const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
     if (targetIndex < 0 || targetIndex >= order.length) return;
     const nextOrder = arrayMove(order, currentIndex, targetIndex);
-    setZoneLayout({ order: nextOrder, presetId: null });
+    startPanelTransition(() => {
+      setZoneLayout({ order: nextOrder, presetId: null });
+    });
   };
 
   if (selectedMetricSlot) {
     const zoneId = selectedMetricSlot.zoneId;
     const slotGroupLabel = SLOT_TYPE_LABELS[selectedMetricSlot.slotType] ?? "Slot";
-    const slotPeers =
-      selectedMetricSlot.slotType === DASHBOARD_METRIC_SLOT_TYPES.HERO_STRIP ? heroSlots : calendarSlots;
+    const slotPeers = resolvedMetricSlots.filter((slot) => slot.slotType === selectedMetricSlot.slotType);
     const slotPosition = slotPeers.findIndex((slot) => slot.id === selectedMetricSlot.id);
     return (
       <CustomStack spacing={3}>
@@ -307,39 +346,82 @@ const DashboardCustomizationPanel = () => {
                 onChange={(_, checked) => handleMetricSlotUpdate(selectedMetricSlot.id, { isVisible: checked })}
               />
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <CustomTypography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  Style
-                </CustomTypography>
-                <CustomTypography variant="body2" color="text.secondary">
-                  Adjust emphasis to highlight important KPIs.
-                </CustomTypography>
+            <div>
+              <CustomTypography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                Card preset
+              </CustomTypography>
+              <CustomTypography variant="body2" color="text.secondary">
+                Swap between spotlight, panel, or stat layouts.
+              </CustomTypography>
+              <div className="mt-2 grid gap-2">
+                {CARD_PRESETS.map((preset) => {
+                  const isActive = (selectedMetricSlot.appearance ?? "panel") === preset.value;
+                  return (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      onClick={() => handleMetricSlotUpdate(selectedMetricSlot.id, { appearance: preset.value })}
+                      className={clsx(
+                        "rounded-2xl border px-3 py-2 text-left transition",
+                        isActive
+                          ? "border-[#CEABB1] bg-[#CEABB1]/15"
+                          : "border-white/15 hover:border-white/35",
+                      )}
+                    >
+                      <div className="text-sm font-semibold">{preset.title}</div>
+                      <div className="text-xs text-white/60">{preset.description}</div>
+                    </button>
+                  );
+                })}
               </div>
-              <ToggleButtonGroup
-                size="small"
-                exclusive
-                value={selectedMetricSlot.emphasis ?? "default"}
-                onChange={(_, next) => {
-                  if (next) handleMetricSlotUpdate(selectedMetricSlot.id, { emphasis: next });
-                }}
-                sx={{
-                  "& .MuiToggleButton-root": {
-                    color: "rgba(255,255,255,0.6)",
-                    borderColor: "rgba(255,255,255,0.2)",
-                    textTransform: "none",
-                    "&.Mui-selected": {
-                      color: "#0c0c0c",
-                      backgroundColor: "#CEABB1",
-                      borderColor: "#CEABB1",
-                    },
-                  },
-                }}
-              >
-                <ToggleButton value="default">Default</ToggleButton>
-                <ToggleButton value="soft">Subtle</ToggleButton>
-                <ToggleButton value="strong">Emphasized</ToggleButton>
-              </ToggleButtonGroup>
+            </div>
+            <CustomTextField
+              select
+              fullWidth
+              label="Visual preset"
+              value={selectedMetricSlot.stylePreset ?? "obsidian"}
+              onChange={(event) =>
+                handleMetricSlotUpdate(selectedMetricSlot.id, {
+                  stylePreset: event.target.value,
+                })
+              }
+              helperText="Choose a pill background + border combo"
+            >
+              {STYLE_PRESET_OPTIONS.map((preset) => (
+                <MenuItem key={preset.value} value={preset.value}>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-semibold">{preset.label}</span>
+                    <span className="text-xs text-white/60">{preset.helper}</span>
+                  </div>
+                </MenuItem>
+              ))}
+            </CustomTextField>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CustomTypography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                    Emoji or icon
+                  </CustomTypography>
+                  <CustomTypography variant="body2" color="text.secondary">
+                    Drop an emoji or show the default icon.
+                  </CustomTypography>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs uppercase tracking-[0.18em] text-white/50">Icon</span>
+                  <CustomToggle
+                    checked={selectedMetricSlot.useMetricIcon !== false}
+                    onChange={(_, checked) => handleMetricSlotUpdate(selectedMetricSlot.id, { useMetricIcon: checked })}
+                  />
+                </div>
+              </div>
+              <CustomTextField
+                label="Emoji"
+                value={selectedMetricSlot.customEmoji ?? ""}
+                placeholder="✨"
+                inputProps={{ maxLength: 2 }}
+                onChange={(event) => handleMetricSlotUpdate(selectedMetricSlot.id, { customEmoji: event.target.value })}
+                helperText="Shown instead of the icon when provided"
+              />
             </div>
           </CustomStack>
         </Box>

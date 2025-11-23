@@ -9,9 +9,6 @@ import {
   Tooltip as RechartTooltip,
   ResponsiveContainer,
 } from "recharts";
-import { fetchStudyStats } from "@/lib/utils/fetching/analyticsFetchers";
-import CustomTooltip from "../CustomTooltip";
-import { formatHoursMinutes } from "@/lib/utils/time";
 import {
   CustomBox,
   CustomSkeleton,
@@ -19,6 +16,7 @@ import {
   CustomTypography,
 } from "@/components/ui";
 import CustomToggle from "@/components/ui/CustomToggle";
+import MetricSlotList from "@/components/dashboard/metrics/MetricSlotList";
 
 const dayNames = [
   "Sunday",
@@ -44,8 +42,8 @@ const hourLabels = Array.from({ length: 24 }, (_, i) => `${i}:00`);
 
 /**
  * @typedef {Object} ProductivityInsightsProps
- * @property {string | null} [userId]
- * @property {Date | string | null} [currentDate]
+ * @property {ProductivityDemoStats | null} [stats]
+ * @property {boolean} [loading]
  * @property {ProductivityDemoStats | null} [demoStats]
  */
 
@@ -53,39 +51,22 @@ const hourLabels = Array.from({ length: 24 }, (_, i) => `${i}:00`);
  * Habits card that combines productivity widgets and hourly/day averages.
  * @param {ProductivityInsightsProps} props
  */
-const HabitsCard = ({ userId = null, currentDate = null, demoStats = null }) => {
-  const [stats, setStats] = useState(() => demoStats ?? null);
-  const [loading, setLoading] = useState(() => !demoStats);
+const HabitsCard = ({
+  stats: liveStats = null,
+  loading = false,
+  demoStats = null,
+  metricSlots = [],
+  metricValues = {},
+  metricLoading = {},
+  isEditing = false,
+  selectedSlotId = null,
+  onSelectSlot = () => { },
+  onReorderSlots = () => { },
+  dailyStudyData = [],
+}) => {
   const [view, setView] = useState("hour");
-
-  useEffect(() => {
-    if (!demoStats) return;
-    setStats(demoStats);
-    setLoading(false);
-  }, [demoStats]);
-
-  useEffect(() => {
-    if (!userId || !currentDate) return;
-    let isMounted = true;
-    setLoading(true);
-    const load = async () => {
-      try {
-        const data = await fetchStudyStats(userId, currentDate);
-        if (!isMounted) return;
-        setStats(data);
-      } catch (error) {
-        if (!isMounted) return;
-        console.error("Failed to fetch productivity insights:", error);
-        setStats(null);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-    load();
-    return () => {
-      isMounted = false;
-    };
-  }, [userId, currentDate]);
+  const stats = liveStats ?? demoStats ?? null;
+  const isLoading = loading && !liveStats;
 
   const mostProductiveIdx = stats?.weekdayTotals?.length
     ? stats.weekdayTotals.indexOf(Math.max(...stats.weekdayTotals))
@@ -98,43 +79,53 @@ const HabitsCard = ({ userId = null, currentDate = null, demoStats = null }) => 
     : -1;
   const peakHour = peakHourIdx >= 0 ? `${peakHourIdx}:00` : "N/A";
 
-  const avgSession = stats?.avgSessionHours ?? 0;
-
-  const buildChartData = useMemo(() => {
-    if (!stats) return [];
-    const totals = view === "hour" ? stats.hourlyTotals : stats.weekdayTotals;
-    const counts = view === "hour" ? stats.hourlyCounts : stats.weekdayCounts;
-    const labels = view === "hour" ? hourLabels : dayLabels;
-    if (!totals) return labels.map((name) => ({ name, average: 0 }));
-
-    return labels.map((label, idx) => {
-      const total = totals[idx] ?? 0;
-      const count = counts?.[idx] ?? (total > 0 ? 1 : 0);
-      const avgMinutes = count ? Math.round((total / count) / 60) : 0;
+  const fallbackDayData = useMemo(() => {
+    if (!Array.isArray(dailyStudyData) || dailyStudyData.length === 0) return null;
+    const totals = Array(7).fill(0);
+    const counts = Array(7).fill(0);
+    dailyStudyData.forEach((entry) => {
+      const date = new Date(entry.date ?? entry?.day ?? Date.now());
+      if (Number.isNaN(date.getTime())) return;
+      const dow = date.getDay();
+      totals[dow] += Number(entry.total_seconds ?? entry.totalSeconds ?? 0);
+      counts[dow] += 1;
+    });
+    return dayLabels.map((label, idx) => {
+      const total = totals[idx];
+      const avgMinutes = counts[idx] ? Math.round((total / counts[idx]) / 60) : 0;
       return { name: label, average: avgMinutes };
     });
-  }, [stats, view]);
+  }, [dailyStudyData]);
+
+  const buildChartData = useMemo(() => {
+    const labels = view === "hour" ? hourLabels : dayLabels;
+    const totals = view === "hour" ? stats?.hourlyTotals : stats?.weekdayTotals;
+    const counts = view === "hour" ? stats?.hourlyCounts : stats?.weekdayCounts;
+    if (totals && totals.length) {
+      return labels.map((label, idx) => {
+        const total = totals[idx] ?? 0;
+        const count = counts?.[idx] ?? (total > 0 ? 1 : 0);
+        const avgMinutes = count ? Math.round((total / count) / 60) : 0;
+        return { name: label, average: avgMinutes };
+      });
+    }
+    if (view === "day" && fallbackDayData) {
+      return fallbackDayData;
+    }
+    return labels.map((name) => ({ name, average: 0 }));
+  }, [stats, view, fallbackDayData]);
+
+  useEffect(() => {
+    if (view === "hour") {
+      const hasHourlyData = stats?.hourlyTotals?.some((value) => (value ?? 0) > 0);
+      if (!hasHourlyData && fallbackDayData?.some((point) => point.average > 0)) {
+        setView("day");
+      }
+    }
+  }, [stats, fallbackDayData, view]);
 
   const chartEmptyState =
-    !loading && (!stats || buildChartData.every((point) => point.average === 0));
-
-  const metrics = [
-    {
-      label: "Most productive day",
-      value: mostProductiveDay,
-      tooltip: "The weekday with the highest total focus time.",
-    },
-    {
-      label: "Peak study hour",
-      value: peakHour,
-      tooltip: "Hour when you usually record the most progress.",
-    },
-    {
-      label: "Avg session length",
-      value: avgSession ? formatHoursMinutes(avgSession) : "N/A",
-      tooltip: "Average duration of your logged sessions.",
-    },
-  ];
+    !isLoading && buildChartData.every((point) => point.average === 0);
 
   return (
     <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }} className="mt-4 mb-8">
@@ -156,20 +147,18 @@ const HabitsCard = ({ userId = null, currentDate = null, demoStats = null }) => 
             >
               Focus anchors
             </CustomTypography>
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              {metrics.map((metric) => (
-                <div key={metric.label} className="rounded-2xl border border-white/5 bg-black/20 p-3">
-                  <div className="flex items-center gap-1 text-[11px] uppercase tracking-[0.25em] text-white/60">
-                    <span>{metric.label}</span>
-                    <CustomTooltip content={metric.tooltip} icon />
-                  </div>
-                  {loading ? (
-                    <CustomSkeleton sx={{ mt: 2, width: "80%", height: 24 }} />
-                  ) : (
-                    <p className="mt-2 text-xl font-semibold text-white">{metric.value}</p>
-                  )}
-                </div>
-              ))}
+            <div className="mt-3">
+              <MetricSlotList
+                slots={metricSlots}
+                metricValues={metricValues}
+                metricLoading={metricLoading}
+                isEditing={isEditing}
+                selectedSlotId={selectedSlotId}
+                onSelectSlot={onSelectSlot}
+                onReorder={onReorderSlots}
+                variant="summary"
+                orientation="horizontal"
+              />
             </div>
           </div>
 
@@ -194,7 +183,7 @@ const HabitsCard = ({ userId = null, currentDate = null, demoStats = null }) => 
               </div>
             </div>
             <div className="mt-4 h-56">
-              {loading ? (
+              {isLoading ? (
                 <CustomSkeleton sx={{ width: "100%", height: "100%", borderRadius: 2 }} />
               ) : chartEmptyState ? (
                 <div className="flex h-full flex-col items-center justify-center text-center text-sm text-white/70">

@@ -109,7 +109,7 @@ const AverageStudyTimeHistogram = () => {
   }, [fetchData]);
 
   const handleAnalyticsClick = () => {
-    router.push('/analytics');
+    router.push('/dashboard#study-stats');
   };
 
   return (

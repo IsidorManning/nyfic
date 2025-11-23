@@ -1,10 +1,22 @@
 "use client";
 
 import { format } from "date-fns";
+import {
+  IconAward,
+  IconBook,
+  IconClock,
+  IconClockPlay,
+  IconFlame,
+  IconListNumbers,
+  IconTarget,
+  IconUsersGroup,
+} from "@tabler/icons-react";
 
 export const DASHBOARD_METRIC_SLOT_TYPES = {
   HERO_STRIP: "HERO_STRIP",
   CALENDAR_SUMMARY: "CALENDAR_SUMMARY",
+  QUICK_STATS: "QUICK_STATS",
+  HABITS: "HABITS",
 } as const;
 
 export type DashboardMetricSlotType =
@@ -15,6 +27,8 @@ export const DASHBOARD_METRIC_KEYS = {
   TODAY_TIME: "TODAY_TIME",
   TOTAL_SESSIONS: "TOTAL_SESSIONS",
   COMMUNITY_HOURS: "COMMUNITY_HOURS",
+  LEVEL: "LEVEL",
+  WEEK_TOP_TOPIC: "WEEK_TOP_TOPIC",
   WEEK_TOTAL_TIME: "WEEK_TOTAL_TIME",
   BEST_STREAK: "BEST_STREAK",
   MONTH_TOP_TOPIC: "MONTH_TOP_TOPIC",
@@ -44,7 +58,10 @@ export type DashboardMetricFormat =
   | "percentage"
   | "weekday"
   | "time"
-  | "text";
+  | "text"
+  | "level";
+
+type MetricIconComponent = React.ComponentType<{ className?: string; size?: number }>;
 
 export interface MetricDefinition {
   key: DashboardMetricKey;
@@ -53,15 +70,19 @@ export interface MetricDefinition {
   group: DashboardMetricGroup;
   format: DashboardMetricFormat;
   allowedSlots: DashboardMetricSlotType[];
+  icon?: MetricIconComponent;
 }
 
 export type DashboardMetricValues = Partial<Record<DashboardMetricKey, unknown>>;
 
 const heroOnly = [DASHBOARD_METRIC_SLOT_TYPES.HERO_STRIP] as const;
 const calendarOnly = [DASHBOARD_METRIC_SLOT_TYPES.CALENDAR_SUMMARY] as const;
+const quickStatsOnly = [DASHBOARD_METRIC_SLOT_TYPES.QUICK_STATS] as const;
 const shared = [
   DASHBOARD_METRIC_SLOT_TYPES.HERO_STRIP,
   DASHBOARD_METRIC_SLOT_TYPES.CALENDAR_SUMMARY,
+  DASHBOARD_METRIC_SLOT_TYPES.QUICK_STATS,
+  DASHBOARD_METRIC_SLOT_TYPES.HABITS,
 ] as const;
 
 export const METRICS: Record<DashboardMetricKey, MetricDefinition> = {
@@ -71,7 +92,8 @@ export const METRICS: Record<DashboardMetricKey, MetricDefinition> = {
     description: "Consecutive study days logged.",
     group: "Daily",
     format: "streak",
-    allowedSlots: heroOnly,
+    allowedSlots: shared,
+    icon: IconFlame,
   },
   [DASHBOARD_METRIC_KEYS.TODAY_TIME]: {
     key: DASHBOARD_METRIC_KEYS.TODAY_TIME,
@@ -79,7 +101,8 @@ export const METRICS: Record<DashboardMetricKey, MetricDefinition> = {
     description: "Active focus time recorded today.",
     group: "Daily",
     format: "duration",
-    allowedSlots: heroOnly,
+    allowedSlots: shared,
+    icon: IconClockPlay,
   },
   [DASHBOARD_METRIC_KEYS.TOTAL_SESSIONS]: {
     key: DASHBOARD_METRIC_KEYS.TOTAL_SESSIONS,
@@ -87,7 +110,8 @@ export const METRICS: Record<DashboardMetricKey, MetricDefinition> = {
     description: "Lifetime number of sessions.",
     group: "Lifetime",
     format: "count",
-    allowedSlots: heroOnly,
+    allowedSlots: shared,
+    icon: IconListNumbers,
   },
   [DASHBOARD_METRIC_KEYS.COMMUNITY_HOURS]: {
     key: DASHBOARD_METRIC_KEYS.COMMUNITY_HOURS,
@@ -95,7 +119,26 @@ export const METRICS: Record<DashboardMetricKey, MetricDefinition> = {
     description: "Live community focus total.",
     group: "Daily",
     format: "duration",
-    allowedSlots: heroOnly,
+    allowedSlots: shared,
+    icon: IconUsersGroup,
+  },
+  [DASHBOARD_METRIC_KEYS.LEVEL]: {
+    key: DASHBOARD_METRIC_KEYS.LEVEL,
+    label: "Level",
+    description: "Levels increase every 10 hours of total study time.",
+    group: "Lifetime",
+    format: "level",
+    allowedSlots: quickStatsOnly,
+    icon: IconAward,
+  },
+  [DASHBOARD_METRIC_KEYS.WEEK_TOP_TOPIC]: {
+    key: DASHBOARD_METRIC_KEYS.WEEK_TOP_TOPIC,
+    label: "Top topic this week",
+    description: "Where you spent the most time over the last 7 days.",
+    group: "Weekly",
+    format: "topic",
+    allowedSlots: quickStatsOnly,
+    icon: IconBook,
   },
   [DASHBOARD_METRIC_KEYS.WEEK_TOTAL_TIME]: {
     key: DASHBOARD_METRIC_KEYS.WEEK_TOTAL_TIME,
@@ -103,7 +146,7 @@ export const METRICS: Record<DashboardMetricKey, MetricDefinition> = {
     description: "Focus time recorded over the last week.",
     group: "Weekly",
     format: "duration",
-    allowedSlots: heroOnly,
+    allowedSlots: shared,
   },
   [DASHBOARD_METRIC_KEYS.BEST_STREAK]: {
     key: DASHBOARD_METRIC_KEYS.BEST_STREAK,
@@ -111,7 +154,7 @@ export const METRICS: Record<DashboardMetricKey, MetricDefinition> = {
     description: "Longest run ever achieved.",
     group: "Lifetime",
     format: "streak",
-    allowedSlots: heroOnly,
+    allowedSlots: shared,
   },
   [DASHBOARD_METRIC_KEYS.MONTH_TOP_TOPIC]: {
     key: DASHBOARD_METRIC_KEYS.MONTH_TOP_TOPIC,
@@ -176,6 +219,7 @@ export const METRICS: Record<DashboardMetricKey, MetricDefinition> = {
     group: "Weekly",
     format: "percentage",
     allowedSlots: shared,
+    icon: IconTarget,
   },
   [DASHBOARD_METRIC_KEYS.AVERAGE_SESSION_LENGTH]: {
     key: DASHBOARD_METRIC_KEYS.AVERAGE_SESSION_LENGTH,
@@ -208,6 +252,7 @@ export const METRICS: Record<DashboardMetricKey, MetricDefinition> = {
     group: "Lifetime",
     format: "duration",
     allowedSlots: shared,
+    icon: IconClock,
   },
 };
 
@@ -256,29 +301,73 @@ const formatCount = (value?: unknown) => {
   return Math.max(0, Math.floor(value)).toLocaleString();
 };
 
+export type FormattedMetricValue = {
+  primary: string;
+  secondary?: string;
+  progress?: number | null;
+};
+
+const formatLevel = (raw?: unknown): FormattedMetricValue => {
+  if (!raw || typeof raw !== "object") {
+    return { primary: "1", progress: 0 };
+  }
+  const value = (raw as { level?: number }).level ?? 1;
+  const progress = (raw as { progress?: number }).progress ?? 0;
+  const remaining = (raw as { remainingHours?: number }).remainingHours ?? 0;
+  let secondary = "Level complete";
+  if (remaining > 0) {
+    const hours = Math.floor(remaining);
+    const minutes = Math.round((remaining - hours) * 60);
+    if (hours > 0 && minutes > 0) {
+      secondary = `${hours}h ${minutes}m to level up`;
+    } else if (hours > 0) {
+      secondary = `${hours}h to level up`;
+    } else if (minutes > 0) {
+      secondary = `${minutes}m to level up`;
+    } else {
+      secondary = "Almost there";
+    }
+  }
+  return {
+    primary: `${Math.max(1, Math.floor(value))}`,
+    secondary,
+    progress: Math.min(Math.max(progress, 0), 1),
+  };
+};
+
 export const formatMetricValue = (
   key: DashboardMetricKey,
   rawValue: unknown,
-): string => {
+): FormattedMetricValue => {
   const definition = METRICS[key];
-  if (!definition) return "—";
+  if (!definition) {
+    return { primary: "—" };
+  }
   switch (definition.format) {
     case "duration":
-      return formatDuration(rawValue);
+      return { primary: formatDuration(rawValue) };
     case "percentage":
-      return formatPercentage(rawValue);
+      return { primary: formatPercentage(rawValue) };
     case "count":
-      return formatCount(rawValue);
+      return { primary: formatCount(rawValue) };
     case "streak":
-      return formatStreak(rawValue);
+      return { primary: formatStreak(rawValue) };
     case "weekday":
-      return formatWeekday(rawValue);
+      return { primary: formatWeekday(rawValue) };
     case "time":
-      return formatHour(rawValue);
+      return { primary: formatHour(rawValue) };
     case "topic":
     case "text":
-      return typeof rawValue === "string" && rawValue.trim().length > 0 ? rawValue : "—";
+      return {
+        primary:
+          typeof rawValue === "string" && rawValue.trim().length > 0 ? rawValue : "—",
+      };
+    case "level":
+      return formatLevel(rawValue);
     default:
-      return typeof rawValue === "string" && rawValue.trim().length > 0 ? rawValue : "—";
+      return {
+        primary:
+          typeof rawValue === "string" && rawValue.trim().length > 0 ? rawValue : "—",
+      };
   }
 };

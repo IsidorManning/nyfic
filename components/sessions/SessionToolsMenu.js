@@ -63,8 +63,8 @@ const SessionToolsMenu = ({
         {
           id: 'analytics',
           icon: IconChartBar,
-          href: '/analytics',
-          tooltip: 'View analytics',
+          href: '/dashboard#study-stats',
+          tooltip: 'View study insights',
         },
       ]
     : [];

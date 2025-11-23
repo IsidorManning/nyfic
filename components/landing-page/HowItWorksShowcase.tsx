@@ -12,7 +12,6 @@ import MomentumDisplay from '@/components/dashboard/MomentumDisplay';
 import TopMetrics from '@/components/dashboard/TopMetrics';
 import StudyCalendar from '@/components/dashboard/StudyCalendar';
 import ProductivityInsightsWidget from '@/components/dashboard/ProductivityInsightsWidget';
-import ProductivityInsights from '@/components/analytics/ProductivityInsights';
 import CtaButton from '@/components/CtaButton';
 import HowItWorksDemoProviders from '@/components/landing-page/HowItWorksDemoProviders';
 import { CustomButton } from '@/components/ui';
@@ -26,7 +25,6 @@ const MemoMomentumDisplay = React.memo(MomentumDisplay);
 const MemoTopMetrics = React.memo(TopMetrics);
 const MemoStudyCalendar = React.memo(StudyCalendar);
 const MemoProductivityInsightsWidget = React.memo(ProductivityInsightsWidget);
-const MemoProductivityInsights = React.memo(ProductivityInsights);
 
 const formatDuration = (seconds: number) => {
   const total = Math.max(0, Math.floor(seconds));
@@ -181,22 +179,6 @@ const HowItWorksShowcase: React.FC = () => {
     return demoTopicSeries[topicId]?.week ?? [];
   }, [demoTopicSeries, demoTopics]);
 
-  const productivityData = useMemo(
-    () =>
-      Array.from({ length: 8 }).map((_, index) => {
-        const studyHoursRaw = 0.35 + deterministicRandom(index + 1, 1.27) * 1.1;
-        const effectiveHoursRaw = 0.25 + deterministicRandom(index + 1, 2.53) * 0.95;
-        const studyHours = Number(studyHoursRaw.toFixed(2));
-        const effectiveHours = Number(Math.min(studyHoursRaw, effectiveHoursRaw).toFixed(2));
-        return {
-          hour: `${8 + index}:00`,
-          studyHours,
-          effectiveHours,
-        };
-      }),
-    [],
-  );
-
   const demoProductivityStats = useMemo(
     () => {
       const weekdayHours = [2.8, 3.4, 4.1, 4.6, 4.2, 1.9, 1.2];
@@ -328,7 +310,6 @@ const HowItWorksShowcase: React.FC = () => {
         </div>
         <div className="rounded-3xl border border-white/10 bg-black/60 p-6">
           <MemoProductivityInsightsWidget demoStats={demoProductivityStats} />
-          <MemoProductivityInsights data={productivityData} />
         </div>
       </div>
     ),
@@ -337,7 +318,6 @@ const HowItWorksShowcase: React.FC = () => {
       calendarDate,
       demoMetrics,
       demoProductivityStats,
-      productivityData,
       totalStudyDisplayFeatures,
       setCalendarDate,
     ],
