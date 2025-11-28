@@ -1,16 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchDashboardInsights,
   type DashboardInsights,
   type StudyStatsResult,
 } from "@/lib/utils/fetching/dashboardInsights";
 
-export const useStudyStatsData = (userId: string | null | undefined, currentDate: Date) => {
-  const [stats, setStats] = useState<StudyStatsResult | null>(null);
-  const [insights, setInsights] = useState<DashboardInsights | null>(null);
+export const useStudyStatsData = (
+  userId: string | null | undefined,
+  currentDate: Date,
+  initialInsights: DashboardInsights | null = null,
+) => {
+  const [stats, setStats] = useState<StudyStatsResult | null>(
+    initialInsights?.studyStats ?? null,
+  );
+  const [insights, setInsights] = useState<DashboardInsights | null>(initialInsights);
   const [loading, setLoading] = useState(false);
+  const initialKeyRef = useRef<string | null>(
+    initialInsights ? currentDate.toISOString() : null,
+  );
+  const currentDateKey = useMemo(() => currentDate.toISOString(), [currentDate]);
 
   useEffect(() => {
     if (!userId) {
@@ -18,6 +28,11 @@ export const useStudyStatsData = (userId: string | null | undefined, currentDate
       setInsights(null);
       return;
     }
+    if (initialInsights && initialKeyRef.current === currentDateKey) {
+      initialKeyRef.current = null;
+      return;
+    }
+
     let isMounted = true;
     const load = async () => {
       try {
@@ -44,7 +59,7 @@ export const useStudyStatsData = (userId: string | null | undefined, currentDate
     return () => {
       isMounted = false;
     };
-  }, [userId, currentDate]);
+  }, [userId, currentDate, currentDateKey, initialInsights]);
 
   return {
     stats,

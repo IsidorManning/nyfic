@@ -117,8 +117,8 @@ export default function SessionList({ onSelect, selectedId, onDeleted }: Props) 
       console.error('Failed to delete sessions:', error);
       return;
     }
-    
-    
+
+
     setSelected(new Set());
     onDeleted?.(ids);
     // refresh list

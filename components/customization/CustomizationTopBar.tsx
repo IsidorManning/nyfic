@@ -1,7 +1,7 @@
 "use client";
 
 import { Box, Button, Stack, Typography } from "@mui/material";
-import { IconArrowLeft, IconDeviceFloppy, IconRefresh } from "@tabler/icons-react";
+import { IconArrowLeft, IconDeviceFloppy, IconHistory, IconRefresh } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "framer-motion";
 import CustomButton from "@/components/ui/CustomButton";
 import CustomTypography from "@/components/ui/CustomTypography";
@@ -19,17 +19,23 @@ const CustomizationTopBar = () => {
     exitEditMode,
     saveChanges,
     resetChanges,
+    resetToDefaults,
   } = useCustomizationMode();
 
   const disableSave = !hasPendingChanges || isSaving;
-  const disableReset = !hasPendingChanges || isResetting;
+  const disableUndo = !hasPendingChanges || isResetting;
+  const disableDefaultReset = isResetting;
 
   const handleSave = () => {
     if (!disableSave) void saveChanges();
   };
 
-  const handleReset = () => {
-    if (!disableReset) void resetChanges();
+  const handleUndoAll = () => {
+    if (!disableUndo) void resetChanges();
+  };
+
+  const handleResetDefaults = () => {
+    if (!disableDefaultReset) void resetToDefaults();
   };
 
   return (
@@ -130,25 +136,46 @@ const CustomizationTopBar = () => {
             >
               <Stack direction="row" spacing={1.5}>
                 <Button
-                  onClick={handleReset}
+                  onClick={handleUndoAll}
                   startIcon={<IconRefresh size={16} />}
-                  disabled={disableReset}
+                  disabled={disableUndo}
                   sx={{
-                    color: disableReset ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.85)",
+                    color: disableUndo ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.85)",
                     border: "1px solid rgba(255,255,255,0.25)",
                     textTransform: "none",
                     fontWeight: 500,
                     px: 2.5,
                     borderRadius: 2,
-                    "&:hover": disableReset
+                    "&:hover": disableUndo
                       ? undefined
                       : {
-                          borderColor: "rgba(255,255,255,0.45)",
-                          backgroundColor: "rgba(255,255,255,0.04)",
-                        },
+                        borderColor: "rgba(255,255,255,0.45)",
+                        backgroundColor: "rgba(255,255,255,0.04)",
+                      },
                   }}
                 >
-                  Reset
+                  Undo all
+                </Button>
+                <Button
+                  onClick={handleResetDefaults}
+                  startIcon={<IconHistory size={16} />}
+                  disabled={disableDefaultReset}
+                  sx={{
+                    color: disableDefaultReset ? "rgba(255,255,255,0.35)" : "#F0D9DE",
+                    border: "1px solid rgba(255,255,255,0.25)",
+                    textTransform: "none",
+                    fontWeight: 500,
+                    px: 2.5,
+                    borderRadius: 2,
+                    "&:hover": disableDefaultReset
+                      ? undefined
+                      : {
+                        borderColor: "rgba(255,255,255,0.45)",
+                        backgroundColor: "rgba(255,255,255,0.04)",
+                      },
+                  }}
+                >
+                  Reset to default
                 </Button>
                 <CustomButton
                   onClick={handleSave}
@@ -165,8 +192,8 @@ const CustomizationTopBar = () => {
                     "&:hover": disableSave
                       ? undefined
                       : {
-                          bgcolor: "#F4C8CF",
-                        },
+                        bgcolor: "#F4C8CF",
+                      },
                   }}
                 >
                   Save

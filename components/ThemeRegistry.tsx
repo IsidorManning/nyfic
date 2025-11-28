@@ -20,7 +20,7 @@ export default function ThemeRegistry({ children }: ThemeRegistryProps) {
     });
     cache.compat = true;
     const prevInsert = cache.insert;
-    let inserted = [];
+    let inserted: string[] = [];
     cache.insert = (...args) => {
       const serialized = args[1];
       if (cache.inserted[serialized.name] === undefined) {

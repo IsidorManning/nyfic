@@ -40,7 +40,6 @@ type DesktopNavProps = {
   isVisible: boolean;
   pathname: string;
   toggle: () => void;
-  feedbackNotification: ReactNode;
   getAvatarUrl: () => string | null;
   handleSignOut: () => void;
 };
@@ -49,7 +48,6 @@ const DesktopNav = ({
   isVisible,
   pathname,
   toggle,
-  feedbackNotification,
   getAvatarUrl,
   handleSignOut,
 }: DesktopNavProps) => {
@@ -102,7 +100,6 @@ const DesktopNav = ({
   const renderNavItem = (item: NavItem) => {
     const Icon = item.icon;
     const isActive = pathname === item.href;
-    const isFeedback = item.href === "/feedback";
 
     const base = "bg-black group flex items-center rounded-xl px-2 py-1.5 transition-colors";
     const color = isActive ? "bg-neutral-900 text-white" : "text-neutral-200";
@@ -134,7 +131,6 @@ const DesktopNav = ({
             </button>
           )}
         </CustomTooltip>
-        {isFeedback && feedbackNotification}
       </div>
     );
   };
@@ -286,11 +282,10 @@ const DesktopNav = ({
                   type="button"
                   onClick={handleCustomizeToggle}
                   aria-pressed={isCurrentSurfaceActive}
-                  className={`flex items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-                    isCurrentSurfaceActive
+                  className={`flex items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${isCurrentSurfaceActive
                       ? "border-pink-500 bg-pink-500/20 text-white"
                       : "border-white/20 text-white hover:border-white/50"
-                  }`}
+                    }`}
                 >
                   <IconBrush className="mr-1.5 h-4 w-4" stroke={1.5} />
                   {isCurrentSurfaceActive ? "Editing..." : "Customize"}
@@ -304,7 +299,6 @@ const DesktopNav = ({
               >
                 Feedback
               </Link>
-              {feedbackNotification}
             </div>
             <UserMenu getAvatarUrl={getAvatarUrl} handleSignOut={handleSignOut} />
           </div>

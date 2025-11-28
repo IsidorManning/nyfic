@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import SlideInSidebar from "@/components/SlideInSidebar";
-import { useCustomizationMode } from "@/lib/CustomizationModeContext";
+import { useCustomizationState } from "@/lib/CustomizationModeContext";
 import CustomTypography from "@/components/ui/CustomTypography";
 import CustomStack from "@/components/ui/CustomStack";
 import { CUSTOMIZATION_TOP_BAR_HEIGHT } from "@/components/customization/CustomizationTopBar";
@@ -14,7 +14,7 @@ type CustomizationPanelProps = {
 };
 
 const CustomizationPanel = ({ surfaceId, title, children }: CustomizationPanelProps) => {
-  const { isEditing, activeSurfaceId, exitEditMode } = useCustomizationMode();
+  const { isEditing, activeSurfaceId, exitEditMode } = useCustomizationState();
   const isOpen = isEditing && activeSurfaceId === surfaceId;
 
   return (
@@ -33,10 +33,11 @@ const CustomizationPanel = ({ surfaceId, title, children }: CustomizationPanelPr
       maxWidthPx={640}
       className="border-neutral-900 bg-[#070708]"
       offsetTop={CUSTOMIZATION_TOP_BAR_HEIGHT + 12}
-      keepMounted={false}
-      hideWhenClosed
+      keepMounted
       showHeader={Boolean(title)}
       contentClassName="mt-4"
+      onWidthChange={() => { }}
+      onResizingChange={() => { }}
     >
       {children ?? (
         <CustomStack spacing={2} sx={{ color: "text.secondary" }}>

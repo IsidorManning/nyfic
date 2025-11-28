@@ -1,6 +1,6 @@
 "use client";
 
-import { MouseEvent, useState, ReactNode } from 'react';
+import { MouseEvent, useState, ReactNode, memo } from 'react';
 import Box from '@mui/material/Box';
 import { IconPlayerPlay, IconEdit, IconTrash } from '@tabler/icons-react';
 
@@ -27,12 +27,19 @@ const ACCENT_COLORS: Record<string, string> = {
   amber: '#FBBF24',
 };
 
+const resolveAccentColor = (value: unknown, fallback = '#CEABB1') => {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return fallback;
+  }
+  return ACCENT_COLORS[value] ?? value;
+};
+
 const WEEKLY_SOFT_TARGET = 5 * 3600;
 const formatSeconds = (seconds = 0) => formatHoursMinutes(seconds / 3600);
 
 export type TopicMicroCardProps = {
   topic: TopicRecord;
-  metrics?: TopicMetrics;
+  metrics?: TopicMetrics | undefined;
   onSelect: (topic: TopicRecord) => void;
   onStartSession: (topic: TopicRecord) => void;
   onEdit: (topic: TopicRecord) => void;
@@ -44,8 +51,7 @@ const TopicMicroCard = ({ topic, metrics, onSelect, onStartSession, onEdit, onDe
   const topicName = topic.name ? String(topic.name) : 'Untitled topic';
   const topicField = topic.field ? String(topic.field) : 'General';
   const emoji = topic.emoji ? String(topic.emoji) : '📘';
-  const accentColor =
-    (topic.accent_color && (ACCENT_COLORS[topic.accent_color] ?? topic.accent_color)) || '#CEABB1';
+  const accentColor = resolveAccentColor(topic.accent_color);
 
   const totalLabel = formatSeconds(metrics?.totalSeconds ?? 0);
   const lastLabel = getRelativeTimeLabel(metrics?.lastSessionAt ?? null);
@@ -194,7 +200,7 @@ const ActionIcon = ({
   color: string;
   hovered: boolean;
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) => (
   <CustomTooltip content={label} placement="top">
     <CustomButton
@@ -249,4 +255,4 @@ const getRelativeTimeLabel = (input: string | null) => {
   return `${years}y ago`;
 };
 
-export default TopicMicroCard;
+export default memo(TopicMicroCard);

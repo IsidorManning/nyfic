@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { motion, type Variants } from 'framer-motion';
 import { IconClock, IconBook, IconLayoutDashboard } from '@tabler/icons-react';
 import Timer from '@/components/sessions/Timer';
 import TopicTimeDistribution from '@/components/dashboard/TopicTimeDistribution';
@@ -11,12 +10,14 @@ import TopicOverview from '@/components/topics/TopicOverview';
 import MomentumDisplay from '@/components/dashboard/MomentumDisplay';
 import TopMetrics from '@/components/dashboard/TopMetrics';
 import StudyCalendar from '@/components/dashboard/StudyCalendar';
-import ProductivityInsightsWidget from '@/components/dashboard/ProductivityInsightsWidget';
-import CtaButton from '@/components/CtaButton';
+import HabitsCard from '@/components/dashboard/HabitsCard';
 import HowItWorksDemoProviders from '@/components/landing-page/HowItWorksDemoProviders';
 import { CustomButton } from '@/components/ui';
-
-gsap.registerPlugin(ScrollTrigger);
+import {
+  type MetricSlotConfig,
+  type DashboardMetricSlotId,
+} from '@/components/customization/dashboard/dashboardConfig';
+import { type DashboardMetricValues } from '@/components/dashboard/metrics/catalog';
 
 const MemoTimer = React.memo(Timer);
 const MemoTopicTimeDistribution = React.memo(TopicTimeDistribution);
@@ -24,7 +25,7 @@ const MemoTopicOverview = React.memo(TopicOverview);
 const MemoMomentumDisplay = React.memo(MomentumDisplay);
 const MemoTopMetrics = React.memo(TopMetrics);
 const MemoStudyCalendar = React.memo(StudyCalendar);
-const MemoProductivityInsightsWidget = React.memo(ProductivityInsightsWidget);
+const MemoHabitsCard = React.memo(HabitsCard);
 
 const formatDuration = (seconds: number) => {
   const total = Math.max(0, Math.floor(seconds));
@@ -56,13 +57,58 @@ const heroCopy = {
     'Scroll to see the real tools you will use to capture time, understand progress, and turn study sessions into confident outcomes.',
 };
 
+const panelTransition = { duration: 0.55, ease: [0.33, 1, 0.68, 1] };
+
+const panelVariants: Variants = {
+  active: {
+    opacity: 1,
+    y: 0,
+    scale: 0.98,
+    pointerEvents: 'auto' as const,
+    transition: panelTransition,
+  },
+  inactive: (direction: number) => ({
+    opacity: 0,
+    y: direction < 0 ? -8 : 8,
+    scale: 1,
+    pointerEvents: 'none' as const,
+    transition: panelTransition,
+  }),
+};
+
+const headerPrimaryVariants = {
+  initial: { y: 30, opacity: 0 },
+  animate: {
+    y: 0,
+    opacity: 1,
+    transition: { duration: 0.35, ease: [0.34, 1.56, 0.64, 1] },
+  },
+};
+
+const headerSecondaryVariants = {
+  initial: { y: 60, opacity: 0, scale: 0.85 },
+  animate: {
+    y: 0,
+    opacity: 1,
+    scale: 1,
+    transition: { duration: 0.45, ease: [0.34, 1.56, 0.64, 1] },
+  },
+};
+
+const headerIconVariants = {
+  initial: { rotate: -10, scale: 0.85, opacity: 0 },
+  animate: {
+    rotate: 0,
+    scale: 1,
+    opacity: 1,
+    transition: { duration: 0.4, ease: [0.34, 1.56, 0.64, 1] },
+  },
+};
+
+const MotionPanel = motion.div;
+
 const HowItWorksShowcase: React.FC = () => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const stageRefs = useRef<HTMLElement[]>([]);
-  const componentRefs = useRef<HTMLDivElement[]>([]);
-  const headerPrimaryRef = useRef<HTMLSpanElement | null>(null);
-  const headerSecondaryRef = useRef<HTMLSpanElement | null>(null);
-  const headerIconRef = useRef<HTMLDivElement | null>(null);
+  const stageRefs = useRef<Array<HTMLElement | null>>([]);
 
   const [calendarDate, setCalendarDate] = useState(() => new Date(Date.UTC(2025, 9, 15)));
   const [activeStage, setActiveStage] = useState(0);
@@ -83,6 +129,7 @@ const HowItWorksShowcase: React.FC = () => {
   const demoTopics = useMemo(
     () => [
       {
+        id: 'topic-linear-algebra',
         topic_id: 'topic-linear-algebra',
         name: 'Linear Algebra',
         total_study_time: 5_400,
@@ -93,6 +140,7 @@ const HowItWorksShowcase: React.FC = () => {
         recent_practice: 0.68,
       },
       {
+        id: 'topic-neural-networks',
         topic_id: 'topic-neural-networks',
         name: 'Neural Networks',
         total_study_time: 3_600,
@@ -103,6 +151,7 @@ const HowItWorksShowcase: React.FC = () => {
         recent_practice: 0.59,
       },
       {
+        id: 'topic-chemistry',
         topic_id: 'topic-chemistry',
         name: 'Organic Chemistry',
         total_study_time: 4_200,
@@ -113,6 +162,7 @@ const HowItWorksShowcase: React.FC = () => {
         recent_practice: 0.47,
       },
       {
+        id: 'topic-history',
         topic_id: 'topic-history',
         name: 'World History',
         total_study_time: 2_700,
@@ -196,23 +246,23 @@ const HowItWorksShowcase: React.FC = () => {
     [],
   );
 
-    const trackTimePanel = useMemo(
-      () => (
-        <MemoTimer
-          initialDuration={25 * 60}
-          initialTopic={demoTopics[0]}
+  const trackTimePanel = useMemo(
+    () => (
+      <MemoTimer
+        initialDuration={25 * 60}
+        initialTopic={demoTopics[0]}
         sessionNotes="Structured matrices unlocked today. Remember to revisit vector spaces tomorrow."
         onNotesSave={async () => { }}
-          sessionTodos={[
-            { id: 'todo-1', text: 'Complete eigenvalues drill', completed: false },
-            { id: 'todo-2', text: 'Summarise lecture highlights', completed: true },
-          ]}
-          onTodosChange={async () => { }}
-          enableCustomization={false}
-        />
-      ),
-      [demoTopics],
-    );
+        sessionTodos={[
+          { id: 'todo-1', text: 'Complete eigenvalues drill', completed: false },
+          { id: 'todo-2', text: 'Summarise lecture highlights', completed: true },
+        ]}
+        onTodosChange={async () => { }}
+        enableCustomization={false}
+      />
+    ),
+    [demoTopics],
+  );
 
   const topicDepthPanel = useMemo(
     () => (
@@ -283,6 +333,18 @@ const HowItWorksShowcase: React.FC = () => {
     () => ({ currentSessionLink: false }),
     [],
   );
+  const summarySlots = useMemo<MetricSlotConfig[]>(() => [], []);
+  const metricValues = useMemo<DashboardMetricValues>(() => ({}), []);
+  const handleSummarySlotSelect = useCallback(
+    (_slotId: DashboardMetricSlotId) => {},
+    [],
+  );
+  const handleSummarySlotReorder = useCallback(
+    (_activeId: DashboardMetricSlotId, _overId: DashboardMetricSlotId) => {},
+    [],
+  );
+  const selectedSummarySlotId: DashboardMetricSlotId | null = null;
+  const isSummaryEditing = false;
 
   const dashboardInsightsPanel = useMemo(
     () => (
@@ -290,26 +352,27 @@ const HowItWorksShowcase: React.FC = () => {
         <div className="rounded-3xl border border-white/10 bg-black/60 p-6">
           <MemoMomentumDisplay
             totalSeconds={96_000}
-            todaySeconds={3_600}
             currentSessionTime={1_200}
             isRunning
             formatTime={formatDuration}
             isBreak={false}
-            totalSessions={148}
-            initialCommunityTotal={125_000}
-            disableCommunityFetch
             featureVisibility={totalStudyDisplayFeatures}
-            currentStreak={7}
           />
           <MemoTopMetrics metrics={demoMetrics} />
           <MemoStudyCalendar
             dailyStudyData={calendarData}
             currentDate={calendarDate}
             setCurrentDate={setCalendarDate}
+            summarySlots={summarySlots}
+            metricValues={metricValues}
+            onSummarySlotSelect={handleSummarySlotSelect}
+            onSummarySlotReorder={handleSummarySlotReorder}
+            selectedSlotId={selectedSummarySlotId}
+            isEditing={isSummaryEditing}
           />
         </div>
         <div className="rounded-3xl border border-white/10 bg-black/60 p-6">
-          <MemoProductivityInsightsWidget demoStats={demoProductivityStats} />
+          <MemoHabitsCard demoStats={demoProductivityStats} />
         </div>
       </div>
     ),
@@ -320,6 +383,11 @@ const HowItWorksShowcase: React.FC = () => {
       demoProductivityStats,
       totalStudyDisplayFeatures,
       setCalendarDate,
+      summarySlots,
+      metricValues,
+      handleSummarySlotSelect,
+      handleSummarySlotReorder,
+      isSummaryEditing,
     ],
   );
 
@@ -367,92 +435,35 @@ const HowItWorksShowcase: React.FC = () => {
   const ActiveIcon = activeStageConfig?.icon ?? IconClock;
 
   useEffect(() => {
-    if (!isDesktop) return;
-    if (!stages.length) return;
+    if (!isDesktop || !stages.length) return;
 
-    componentRefs.current.forEach((panel) => {
-      if (!panel) return;
-      panel.style.willChange = 'transform, opacity';
-      panel.style.backfaceVisibility = 'hidden';
-    });
-
-    const showPanel = (index: number) => {
-      componentRefs.current.forEach((panel, idx) => {
-        if (!panel) return;
-        const isActivePanel = idx === index;
-        gsap.to(panel, {
-          duration: 0.55,
-          ease: 'power3.out',
-          autoAlpha: isActivePanel ? 1 : 0,
-          yPercent: isActivePanel ? 0 : idx < index ? -8 : 8,
-          pointerEvents: isActivePanel ? 'auto' : 'none',
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const index = stageRefs.current.findIndex((stage) => stage === entry.target);
+          if (index >= 0) {
+            setActiveStage((prev) => (prev === index ? prev : index));
+          }
         });
-      });
-      setActiveStage((prev) => (prev === index ? prev : index));
-    };
+      },
+      { threshold: 0.55, rootMargin: '0px 0px -40% 0px' },
+    );
 
-    const triggers = stageRefs.current.map((stage, index) => {
-      if (!stage) return null;
-      return ScrollTrigger.create({
-        trigger: stage,
-        start: 'top center',
-        end: 'bottom center',
-        onEnter: () => showPanel(index),
-        onEnterBack: () => showPanel(index),
-      });
-    });
-
-    if (componentRefs.current[0]) {
-      gsap.set(componentRefs.current[0], { autoAlpha: 1, yPercent: 0, pointerEvents: 'auto', scale: 0.98 });
-    }
+    const targets = stageRefs.current.filter(
+      (stage): stage is HTMLElement => Boolean(stage),
+    );
+    targets.forEach((stage) => observer.observe(stage));
 
     return () => {
-      triggers.forEach((trigger) => trigger?.kill());
+      targets.forEach((stage) => observer.unobserve(stage));
+      observer.disconnect();
     };
   }, [isDesktop, stages.length]);
 
-  useEffect(() => {
-    if (!isDesktop) return;
-    const timeline = gsap.timeline();
-    if (headerPrimaryRef.current) {
-      timeline.fromTo(
-        headerPrimaryRef.current,
-        { yPercent: 30, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: 0.35, ease: 'back.out(1.6)' },
-      );
-    }
-    if (headerSecondaryRef.current) {
-      timeline.fromTo(
-        headerSecondaryRef.current,
-        { yPercent: 60, opacity: 0, scale: 0.85 },
-        {
-          yPercent: 0,
-          opacity: 1,
-          scale: 1,
-          duration: 0.45,
-          ease: 'back.out(1.7)',
-          color: '#CEABB1',
-        },
-        '<0.05',
-      );
-    }
-    if (headerIconRef.current) {
-      timeline.fromTo(
-        headerIconRef.current,
-        { rotate: -10, scale: 0.85 },
-        { rotate: 0, scale: 1, duration: 0.4, ease: 'back.out(1.7)' },
-        '<0.05',
-      );
-    }
-
-    return () => {
-      timeline.kill();
-    };
-  }, [activeStage, isDesktop]);
-
   return (
     <HowItWorksDemoProviders>
-      <div ref={containerRef} className="relative min-h-screen w-full mt-40 text-white">
+      <div className="relative min-h-screen w-full mt-40 text-white">
         <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-b from-black/60 to-black/20">
           <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-4 py-24 text-center sm:px-6">
             <h1 className="text-3xl font-bold leading-tight sm:text-4xl md:text-5xl">
@@ -503,25 +514,34 @@ const HowItWorksShowcase: React.FC = () => {
           <div className="flex flex-col gap-20">
             <div className="sticky top-24 z-[2] rounded-3xl border border-white/10 bg-black/40 p-6 backdrop-blur">
               <div className="flex items-center gap-4">
-                <div
-                  ref={headerIconRef}
+                <motion.div
+                  key={`header-icon-${activeStage}`}
                   className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pink/25 text-pink"
+                  variants={headerIconVariants}
+                  initial="initial"
+                  animate="animate"
                 >
                   <ActiveIcon size={26} />
-                </div>
+                </motion.div>
                 <div className="flex flex-col">
-                  <span
-                    ref={headerPrimaryRef}
+                  <motion.span
+                    key={`header-primary-${activeStage}`}
                     className="text-xs font-semibold uppercase tracking-[0.35em] text-white/60"
+                    variants={headerPrimaryVariants}
+                    initial="initial"
+                    animate="animate"
                   >
                     {activeStageConfig?.primaryLabel ?? ''}
-                  </span>
-                  <span
-                    ref={headerSecondaryRef}
+                  </motion.span>
+                  <motion.span
+                    key={`header-secondary-${activeStage}`}
                     className="text-3xl font-bold uppercase tracking-wider text-pink sm:text-4xl"
+                    variants={headerSecondaryVariants}
+                    initial="initial"
+                    animate="animate"
                   >
                     {activeStageConfig?.secondaryLabel ?? ''}
-                  </span>
+                  </motion.span>
                 </div>
               </div>
             </div>
@@ -531,12 +551,12 @@ const HowItWorksShowcase: React.FC = () => {
                 const Icon = stage.icon;
                 const isActive = activeStage === index;
                 return (
-                  <article
-                    key={stage.title}
-                    id={`how-it-works-stage-${index}`}
-                    ref={(el) => {
-                      stageRefs.current[index] = el as HTMLElement;
-                    }}
+                    <article
+                      key={stage.title}
+                      id={`how-it-works-stage-${index}`}
+                      ref={(el) => {
+                        stageRefs.current[index] = el;
+                      }}
                     className={`relative flex min-h-[60vh] flex-col justify-center rounded-3xl border border-white/10 p-6 transition-all duration-500 backdrop-blur ${isActive ? 'bg-white/10 text-white scale-103' : 'bg-white/5 text-white/70 scale-100'
                       }`}
                   >
@@ -555,17 +575,21 @@ const HowItWorksShowcase: React.FC = () => {
           <div className="relative">
             <div className="sticky top-24 h-[75vh] rounded-[32px] border border-white/10 bg-black/60 p-4 sm:p-6 shadow-[0_30px_60px_rgba(0,0,0,0.35)] backdrop-blur">
               <div className="relative h-full overflow-hidden rounded-[28px]">
-                {stages.map((stage, index) => (
-                  <div
-                    key={`${stage.title}-panel`}
-                    ref={(el) => {
-                      componentRefs.current[index] = el as HTMLDivElement;
-                    }}
-                    className="absolute inset-0 flex h-full w-full scale-[0.98] flex-col overflow-y-auto rounded-[28px] bg-black/30 px-3 py-4 opacity-0 shadow-inner sm:px-6 sm:py-6"
-                  >
-                    {stage.content}
-                  </div>
-                ))}
+                {stages.map((stage, index) => {
+                  const isActivePanel = activeStage === index;
+                  return (
+                    <MotionPanel
+                      key={`${stage.title}-panel`}
+                      variants={panelVariants}
+                      custom={index - activeStage}
+                      initial="inactive"
+                      animate={isActivePanel ? 'active' : 'inactive'}
+                      className="absolute inset-0 flex h-full w-full flex-col overflow-y-auto rounded-[28px] bg-black/30 px-3 py-4 shadow-inner sm:px-6 sm:py-6"
+                    >
+                      {stage.content}
+                    </MotionPanel>
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -14,7 +14,7 @@ const PINK = '#CEABB1';
 const BG_HOVER = 'rgba(206,171,177,0.06)';
 
 export interface CustomDateFieldProps
-  extends Omit<DatePickerProps<Dayjs>, 'value' | 'onChange'> {
+  extends Omit<DatePickerProps, 'value' | 'onChange'> {
   value?: string | Dayjs | null;
   defaultDate?: string;
   defaultYear?: string;
@@ -88,7 +88,7 @@ const CustomDateField = ({
                 bgcolor: 'rgb(10,10,10)',
                 color: 'white',
                 border: '1px solid #1e1e1e',
-                borderRadius: 12,
+                borderRadius: 5,
                 boxShadow: 6,
                 overflow: 'hidden',
               },
@@ -97,7 +97,7 @@ const CustomDateField = ({
                 backgroundColor: 'rgba(255,255,255,0.02)',
               },
               '& .MuiPickersDay-root': {
-                borderRadius: 10,
+                borderRadius: 4,
                 '&:hover': { backgroundColor: BG_HOVER },
                 '&.Mui-selected': {
                   backgroundColor: 'rgba(206,171,177,0.22)',
@@ -110,7 +110,7 @@ const CustomDateField = ({
               },
               '& .MuiPickersYear-yearButton, & .MuiPickersMonth-monthButton': {
                 color: 'white',
-                borderRadius: 10,
+                borderRadius: 4,
                 '&:hover': { backgroundColor: BG_HOVER },
                 '&.Mui-selected': {
                   backgroundColor: 'rgba(206,171,177,0.22)',
@@ -143,7 +143,6 @@ const CustomDateField = ({
         }}
         openTo="day"
         views={['year', 'month', 'day']}
-        disableCloseOnSelect={false}
         {...props}
       />
     </LocalizationProvider>

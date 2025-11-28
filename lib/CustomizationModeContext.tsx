@@ -8,10 +8,12 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
+import type { PersistedSurfaceMap } from "@/lib/types/dashboard";
 
 const supabase = createBrowserSupabase();
 
@@ -28,14 +30,14 @@ type WidgetValues = Record<string, Record<string, any>>;
 
 export type CustomizationBlockConfig = {
   id: string;
-  title: string;
+  title?: string;
   surfaceId: string;
   defaults?: Record<string, any>;
 };
 
 type BlockValues = Record<string, Record<string, any>>;
 
-type CustomizationModeContextValue = {
+type CustomizationModeStateValue = {
   isEditing: boolean;
   activeSurfaceId: string | null;
   activeSurface: CustomizationSurfaceConfig | null;
@@ -52,23 +54,52 @@ type CustomizationModeContextValue = {
   markSurfaceDirty: (surfaceId: string, dirty: boolean) => void;
   saveChanges: () => Promise<void>;
   resetChanges: () => Promise<void>;
-  widgetValues: WidgetValues;
+  resetToDefaults: () => Promise<void>;
+  primePersistedSurfaces: (payload: PersistedSurfaceMap, options?: { replace?: boolean }) => void;
+};
+
+type CustomizationModeValuesValue = {
   registerWidget: (widgetId: string, surfaceId: string, defaults?: Record<string, any>) => void;
   unregisterWidget: (widgetId: string) => void;
   updateWidgetValues: (
     widgetId: string,
     values: Partial<Record<string, any>> | ((prev: Record<string, any>) => Record<string, any>),
   ) => void;
-  blockValues: BlockValues;
+  getWidgetValue: (widgetId: string) => Record<string, any>;
+  subscribeWidgetValue: (widgetId: string, listener: () => void) => () => void;
   registerBlock: (config: CustomizationBlockConfig) => void;
   unregisterBlock: (blockId: string) => void;
   updateBlockValues: (
     blockId: string,
     values: Partial<Record<string, any>> | ((prev: Record<string, any>) => Record<string, any>),
   ) => void;
+  getBlockValue: (blockId: string) => Record<string, any>;
+  subscribeBlockValue: (blockId: string, listener: () => void) => () => void;
 };
 
-const CustomizationModeContext = createContext<CustomizationModeContextValue | null>(null);
+const CustomizationStateContext = createContext<CustomizationModeStateValue | null>(null);
+const CustomizationValuesContext = createContext<CustomizationModeValuesValue | null>(null);
+
+type CustomizationSubscriptionStore<T> = {
+  subscribe: (listener: () => void) => () => void;
+  getSnapshot: () => T;
+};
+
+type CustomizationEditingSnapshot = {
+  isEditing: boolean;
+  activeSurfaceId: string | null;
+};
+
+type CustomizationSelectionSnapshot = {
+  selectedWidgetId: string | null;
+};
+
+const CustomizationEditingSubscriptionContext = createContext<
+  CustomizationSubscriptionStore<CustomizationEditingSnapshot> | null
+>(null);
+const CustomizationSelectionSubscriptionContext = createContext<
+  CustomizationSubscriptionStore<CustomizationSelectionSnapshot> | null
+>(null);
 
 export const CustomizationModeProvider = ({ children }: { children: ReactNode }) => {
   const [isEditing, setIsEditing] = useState(false);
@@ -78,11 +109,74 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
   const [dirtyMap, setDirtyMap] = useState<DirtyMap>({});
   const [isSaving, setIsSaving] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
-  const [widgetValues, setWidgetValues] = useState<WidgetValues>({});
-  const [blockValues, setBlockValues] = useState<BlockValues>({});
   const [persistedSurfaces, setPersistedSurfaces] = useState<
     Record<string, { widgets: Record<string, any>; blocks: Record<string, any> }>
   >({});
+  const widgetValuesRef = useRef<WidgetValues>({});
+  const blockValuesRef = useRef<BlockValues>({});
+  const widgetListenersRef = useRef<Map<string, Set<() => void>>>(new Map());
+  const blockListenersRef = useRef<Map<string, Set<() => void>>>(new Map());
+  const pendingSurfacesRef = useRef<Set<string>>(new Set());
+  const persistenceTimerRef = useRef<number | null>(null);
+  const editingSnapshotRef = useRef<CustomizationEditingSnapshot>({
+    isEditing: false,
+    activeSurfaceId: null,
+  });
+  const selectionSnapshotRef = useRef<CustomizationSelectionSnapshot>({ selectedWidgetId: null });
+  const editingListenersRef = useRef<Set<() => void>>(new Set());
+  const selectionListenersRef = useRef<Set<() => void>>(new Set());
+  const getWidgetValue = useCallback(
+    (widgetId: string) => widgetValuesRef.current[widgetId] ?? widgetDefaultsRef.current[widgetId] ?? {},
+    [],
+  );
+  const getBlockValue = useCallback(
+    (blockId: string) => blockValuesRef.current[blockId] ?? blockDefaultsRef.current[blockId] ?? {},
+    [],
+  );
+  const notifyWidgetListeners = useCallback((widgetId: string) => {
+    const listeners = widgetListenersRef.current.get(widgetId);
+    if (!listeners) return;
+    listeners.forEach((listener) => listener());
+  }, []);
+  const notifyBlockListeners = useCallback((blockId: string) => {
+    const listeners = blockListenersRef.current.get(blockId);
+    if (!listeners) return;
+    listeners.forEach((listener) => listener());
+  }, []);
+  const subscribeWidgetValue = useCallback(
+    (widgetId: string, listener: () => void) => {
+      let listeners = widgetListenersRef.current.get(widgetId);
+      if (!listeners) {
+        listeners = new Set();
+        widgetListenersRef.current.set(widgetId, listeners);
+      }
+      listeners.add(listener);
+      return () => {
+        listeners?.delete(listener);
+        if (listeners && listeners.size === 0) {
+          widgetListenersRef.current.delete(widgetId);
+        }
+      };
+    },
+    [],
+  );
+  const subscribeBlockValue = useCallback(
+    (blockId: string, listener: () => void) => {
+      let listeners = blockListenersRef.current.get(blockId);
+      if (!listeners) {
+        listeners = new Set();
+        blockListenersRef.current.set(blockId, listeners);
+      }
+      listeners.add(listener);
+      return () => {
+        listeners?.delete(listener);
+        if (listeners && listeners.size === 0) {
+          blockListenersRef.current.delete(blockId);
+        }
+      };
+    },
+    [],
+  );
 
   const { user } = useAuth();
   const userId = user?.id ?? null;
@@ -93,6 +187,22 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
   const blockDefaultsRef = useRef<Record<string, Record<string, any>>>({});
   const blockSurfaceRef = useRef<Record<string, string>>({});
   const persistedSurfacesRef = useRef(persistedSurfaces);
+  const skipRemoteLoadRef = useRef(false);
+  const scheduleBackgroundWork = useCallback((work: () => Promise<void> | void) => {
+    if (typeof window !== "undefined") {
+      const idle = (window as typeof window & { requestIdleCallback?: (cb: IdleRequestCallback) => number })
+        .requestIdleCallback;
+      if (idle) {
+        idle(() => {
+          void work();
+        });
+        return;
+      }
+    }
+    setTimeout(() => {
+      void work();
+    }, 0);
+  }, []);
 
   useEffect(() => {
     surfacesRef.current = surfaces;
@@ -106,57 +216,71 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
     persistedSurfacesRef.current = persistedSurfaces;
   }, [persistedSurfaces]);
 
-  const hydrateSurfaceFromPersisted = useCallback((surfaceId: string) => {
-    const persisted = persistedSurfacesRef.current[surfaceId];
-    if (!persisted) return;
-    setWidgetValues((prev) => {
-      let changed = false;
-      const next = { ...prev };
+  useEffect(() => {
+    editingSnapshotRef.current = { isEditing, activeSurfaceId };
+    editingListenersRef.current.forEach((listener) => listener());
+  }, [isEditing, activeSurfaceId]);
+
+  useEffect(() => {
+    selectionSnapshotRef.current = { selectedWidgetId };
+    selectionListenersRef.current.forEach((listener) => listener());
+  }, [selectedWidgetId]);
+
+  useEffect(() => {
+    return () => {
+      if (persistenceTimerRef.current) {
+        clearTimeout(persistenceTimerRef.current);
+        persistenceTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const hydrateSurfaceFromPersisted = useCallback(
+    (surfaceId: string) => {
+      const persisted = persistedSurfacesRef.current[surfaceId];
       Object.entries(widgetSurfaceRef.current).forEach(([widgetId, sid]) => {
         if (sid !== surfaceId) return;
-        const persistedValue = persisted.widgets?.[widgetId];
-        if (persistedValue) {
-          next[widgetId] = { ...persistedValue };
-          changed = true;
-        }
+        const persistedValue = persisted?.widgets?.[widgetId];
+        const fallback = widgetDefaultsRef.current[widgetId] ?? {};
+        widgetValuesRef.current[widgetId] = { ...(persistedValue ?? fallback) };
+        notifyWidgetListeners(widgetId);
       });
-      return changed ? next : prev;
-    });
-    setBlockValues((prev) => {
-      let changed = false;
-      const next = { ...prev };
       Object.entries(blockSurfaceRef.current).forEach(([blockId, sid]) => {
         if (sid !== surfaceId) return;
-        const persistedValue = persisted.blocks?.[blockId];
-        if (persistedValue) {
-          next[blockId] = { ...persistedValue };
-          changed = true;
-        }
+        const persistedValue = persisted?.blocks?.[blockId];
+        const fallback = blockDefaultsRef.current[blockId] ?? {};
+        blockValuesRef.current[blockId] = { ...(persistedValue ?? fallback) };
+        notifyBlockListeners(blockId);
       });
-      return changed ? next : prev;
-    });
-  }, []);
+    },
+    [notifyBlockListeners, notifyWidgetListeners],
+  );
+  const primePersistedSurfaces = useCallback(
+    (payload: PersistedSurfaceMap, options?: { replace?: boolean }) => {
+      if (!payload || Object.keys(payload).length === 0) return;
+      skipRemoteLoadRef.current = true;
+      setPersistedSurfaces((prev) => {
+        if (options?.replace === false) {
+          return { ...prev, ...payload };
+        }
+        return { ...payload };
+      });
+    },
+    [],
+  );
 
   useEffect(() => {
     let cancelled = false;
     if (!userId) {
       setPersistedSurfaces({});
-      setWidgetValues((prev) => {
-        if (!Object.keys(prev).length) return prev;
-        const next: WidgetValues = {};
-        Object.keys(prev).forEach((widgetId) => {
-          next[widgetId] = { ...(widgetDefaultsRef.current[widgetId] ?? {}) };
-        });
-        return next;
-      });
-      setBlockValues((prev) => {
-        if (!Object.keys(prev).length) return prev;
-        const next: BlockValues = {};
-        Object.keys(prev).forEach((blockId) => {
-          next[blockId] = { ...(blockDefaultsRef.current[blockId] ?? {}) };
-        });
-        return next;
-      });
+      widgetValuesRef.current = {};
+      blockValuesRef.current = {};
+      widgetListenersRef.current.forEach((listeners) => listeners.forEach((listener) => listener()));
+      blockListenersRef.current.forEach((listeners) => listeners.forEach((listener) => listener()));
+      return;
+    }
+    if (skipRemoteLoadRef.current) {
+      skipRemoteLoadRef.current = false;
       return;
     }
     const loadCustomizations = async () => {
@@ -214,8 +338,6 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
       return next;
     });
 
-    console.log("in unregisterSurface")
-
     setSelectedWidgetId((prev) => (prev && prev.startsWith(`${surfaceId}:`) ? null : prev));
     setActiveSurfaceId((prev) => (prev === surfaceId ? null : prev));
     setIsEditing((prev) => {
@@ -236,17 +358,31 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
   }, []);
 
   const exitEditMode = useCallback(() => {
-    console.log("in exitEditMode")
-
     setIsEditing(false);
     setActiveSurfaceId(null);
     setSelectedWidgetId(null);
   }, []);
 
   const selectWidget = useCallback((widgetId: string | null) => {
-    console.log("selectWidget called with:", widgetId, new Error().stack);
     setSelectedWidgetId(widgetId);
   }, []);
+
+  const collectSurfacePayload = useCallback(
+    (surfaceId: string) => {
+      const widgetPayload: Record<string, any> = {};
+      Object.entries(widgetSurfaceRef.current).forEach(([widgetId, sid]) => {
+        if (sid !== surfaceId) return;
+        widgetPayload[widgetId] = getWidgetValue(widgetId);
+      });
+      const blockPayload: Record<string, any> = {};
+      Object.entries(blockSurfaceRef.current).forEach(([blockId, sid]) => {
+        if (sid !== surfaceId) return;
+        blockPayload[blockId] = getBlockValue(blockId);
+      });
+      return { widgetPayload, blockPayload };
+    },
+    [getBlockValue, getWidgetValue],
+  );
 
   const registerWidget = useCallback(
     (widgetId: string, surfaceId: string, defaults?: Record<string, any>) => {
@@ -256,53 +392,21 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
       } else if (!widgetDefaultsRef.current[widgetId]) {
         widgetDefaultsRef.current[widgetId] = {};
       }
-      setWidgetValues((prev) => {
-        if (prev[widgetId]) return prev;
+      if (!widgetValuesRef.current[widgetId]) {
         const persisted = persistedSurfacesRef.current[surfaceId]?.widgets?.[widgetId];
         const nextDefaults = persisted ?? widgetDefaultsRef.current[widgetId] ?? {};
-        return {
-          ...prev,
-          [widgetId]: { ...nextDefaults },
-        };
-      });
+        widgetValuesRef.current[widgetId] = { ...nextDefaults };
+        notifyWidgetListeners(widgetId);
+      }
     },
-    [],
+    [notifyWidgetListeners],
   );
 
   const unregisterWidget = useCallback((widgetId: string) => {
-    setWidgetValues((prev) => {
-      if (!prev[widgetId]) return prev;
-      const next = { ...prev };
-      delete next[widgetId];
-      return next;
-    });
+    delete widgetValuesRef.current[widgetId];
     delete widgetDefaultsRef.current[widgetId];
     delete widgetSurfaceRef.current[widgetId];
   }, []);
-
-  const updateWidgetValues = useCallback(
-    (
-      widgetId: string,
-      values: Partial<Record<string, any>> | ((prev: Record<string, any>) => Record<string, any>),
-    ) => {
-      setWidgetValues((prev) => {
-        const current = prev[widgetId] ?? widgetDefaultsRef.current[widgetId] ?? {};
-        const nextValues = typeof values === "function" ? values(current) : { ...current, ...values };
-        return {
-          ...prev,
-          [widgetId]: nextValues,
-        };
-      });
-      const surfaceId = widgetSurfaceRef.current[widgetId];
-      if (surfaceId) {
-        setDirtyMap((prev) => ({
-          ...prev,
-          [surfaceId]: true,
-        }));
-      }
-    },
-    [],
-  );
 
   const markSurfaceDirty = useCallback((surfaceId: string, dirty: boolean) => {
     setDirtyMap((prev) => {
@@ -319,30 +423,8 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
     });
   }, []);
 
-  const collectSurfacePayload = useCallback(
-    (surfaceId: string) => {
-      const widgetPayload: Record<string, any> = {};
-      Object.entries(widgetSurfaceRef.current).forEach(([widgetId, sid]) => {
-        if (sid !== surfaceId) return;
-        widgetPayload[widgetId] =
-          widgetValues[widgetId] ?? widgetDefaultsRef.current[widgetId] ?? {};
-      });
-      const blockPayload: Record<string, any> = {};
-      Object.entries(blockSurfaceRef.current).forEach(([blockId, sid]) => {
-        if (sid !== surfaceId) return;
-        blockPayload[blockId] =
-          blockValues[blockId] ?? blockDefaultsRef.current[blockId] ?? {};
-      });
-      return { widgetPayload, blockPayload };
-    },
-    [widgetValues, blockValues],
-  );
-
-  const saveChanges = useCallback(async () => {
-    const surfaceId = activeSurfaceRef.current;
-    if (!surfaceId || !userId) return;
-    setIsSaving(true);
-    try {
+  const persistSurface = useCallback(
+    async (surfaceId: string) => {
       const { widgetPayload, blockPayload } = collectSurfacePayload(surfaceId);
       const { error } = await supabase.from("user_customizations").upsert(
         {
@@ -364,12 +446,97 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
         delete next[surfaceId];
         return next;
       });
-    } catch (error) {
-      console.error("Failed to save customizations:", error);
-    } finally {
-      setIsSaving(false);
-    }
-  }, [collectSurfacePayload, userId]);
+    },
+    [collectSurfacePayload, userId],
+  );
+
+  const flushPersistenceQueue = useCallback(
+    async (forceSurfaceId?: string, options?: { markSaving?: boolean }) => {
+      if (!userId) return;
+      const surfaces = new Set(pendingSurfacesRef.current);
+      if (forceSurfaceId) {
+        surfaces.add(forceSurfaceId);
+      }
+      pendingSurfacesRef.current.clear();
+      if (surfaces.size === 0) return;
+      if (persistenceTimerRef.current) {
+        clearTimeout(persistenceTimerRef.current);
+        persistenceTimerRef.current = null;
+      }
+      await new Promise<void>((resolve) => {
+        scheduleBackgroundWork(async () => {
+          if (options?.markSaving) {
+            setIsSaving(true);
+          }
+          try {
+            for (const surfaceId of surfaces) {
+              await persistSurface(surfaceId);
+            }
+          } catch (error) {
+            console.error("Failed to save customizations:", error);
+          } finally {
+            if (options?.markSaving) {
+              setIsSaving(false);
+            }
+            resolve();
+          }
+        });
+      });
+    },
+    [persistSurface, scheduleBackgroundWork, userId],
+  );
+
+  const scheduleSurfacePersistence = useCallback(
+    (surfaceId: string, options?: { autoFlush?: boolean }) => {
+      if (!surfaceId || !userId) return;
+      pendingSurfacesRef.current.add(surfaceId);
+      if (options?.autoFlush === false) {
+        return;
+      }
+      if (persistenceTimerRef.current) {
+        clearTimeout(persistenceTimerRef.current);
+      }
+      const flush = () => {
+        persistenceTimerRef.current = null;
+        void flushPersistenceQueue();
+      };
+      if (typeof window !== "undefined") {
+        persistenceTimerRef.current = window.setTimeout(flush, 400);
+      } else {
+        void flushPersistenceQueue();
+      }
+    },
+    [flushPersistenceQueue, userId],
+  );
+
+  const updateWidgetValues = useCallback(
+    (
+      widgetId: string,
+      values: Partial<Record<string, any>> | ((prev: Record<string, any>) => Record<string, any>),
+    ) => {
+      const current = widgetValuesRef.current[widgetId] ?? widgetDefaultsRef.current[widgetId] ?? {};
+      const nextValues = typeof values === "function" ? values(current) : { ...current, ...values };
+      widgetValuesRef.current[widgetId] = nextValues;
+      notifyWidgetListeners(widgetId);
+      const surfaceId = widgetSurfaceRef.current[widgetId];
+      if (surfaceId) {
+        setDirtyMap((prev) => ({
+          ...prev,
+          [surfaceId]: true,
+        }));
+        const snapshot = editingSnapshotRef.current;
+        const shouldAutoFlush = !(snapshot.isEditing && snapshot.activeSurfaceId === surfaceId);
+        scheduleSurfacePersistence(surfaceId, { autoFlush: shouldAutoFlush });
+      }
+    },
+    [notifyWidgetListeners, scheduleSurfacePersistence],
+  );
+
+  const saveChanges = useCallback(async () => {
+    const surfaceId = activeSurfaceRef.current;
+    if (!surfaceId || !userId) return;
+    await flushPersistenceQueue(surfaceId, { markSaving: true });
+  }, [flushPersistenceQueue, userId]);
 
   const resetChanges = useCallback(async () => {
     const surfaceId = activeSurfaceRef.current;
@@ -380,28 +547,24 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
       if (persisted) {
         hydrateSurfaceFromPersisted(surfaceId);
       } else {
-        setWidgetValues((prev) => {
-          const entries = Object.entries(widgetSurfaceRef.current).filter(
-            ([, sId]) => sId === surfaceId,
-          );
-          if (entries.length === 0) return prev;
-          const next = { ...prev };
-          for (const [widgetId] of entries) {
-            next[widgetId] = { ...(widgetDefaultsRef.current[widgetId] ?? {}) };
-          }
-          return next;
-        });
-        setBlockValues((prev) => {
-          const entries = Object.entries(blockSurfaceRef.current).filter(
-            ([, sId]) => sId === surfaceId,
-          );
-          if (entries.length === 0) return prev;
-          const next = { ...prev };
-          for (const [blockId] of entries) {
-            next[blockId] = { ...(blockDefaultsRef.current[blockId] ?? {}) };
-          }
-          return next;
-        });
+        const widgetEntries = Object.entries(widgetSurfaceRef.current).filter(
+          ([, sId]) => sId === surfaceId,
+        );
+        if (widgetEntries.length) {
+          widgetEntries.forEach(([widgetId]) => {
+            widgetValuesRef.current[widgetId] = { ...(widgetDefaultsRef.current[widgetId] ?? {}) };
+            notifyWidgetListeners(widgetId);
+          });
+        }
+        const blockEntries = Object.entries(blockSurfaceRef.current).filter(
+          ([, sId]) => sId === surfaceId,
+        );
+        if (blockEntries.length) {
+          blockEntries.forEach(([blockId]) => {
+            blockValuesRef.current[blockId] = { ...(blockDefaultsRef.current[blockId] ?? {}) };
+            notifyBlockListeners(blockId);
+          });
+        }
       }
       setDirtyMap((prev) => {
         if (!prev[surfaceId]) return prev;
@@ -413,28 +576,64 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
     } finally {
       setIsResetting(false);
     }
-  }, [hydrateSurfaceFromPersisted]);
+  }, [hydrateSurfaceFromPersisted, notifyBlockListeners, notifyWidgetListeners]);
 
-  const registerBlock = useCallback((config: CustomizationBlockConfig) => {
-    blockSurfaceRef.current[config.id] = config.surfaceId;
-    blockDefaultsRef.current[config.id] = { ...(config.defaults ?? {}) };
-    setBlockValues((prev) => {
-      if (prev[config.id]) return prev;
-      const persisted = persistedSurfacesRef.current[config.surfaceId]?.blocks?.[config.id];
-      return {
-        ...prev,
-        [config.id]: { ...(persisted ?? config.defaults ?? {}) },
-      };
-    });
-  }, []);
+  const applySurfaceDefaults = useCallback(
+    (surfaceId: string) => {
+      let changed = false;
+      Object.entries(widgetSurfaceRef.current).forEach(([widgetId, sid]) => {
+        if (sid !== surfaceId) return;
+        const defaults = widgetDefaultsRef.current[widgetId] ?? {};
+        widgetValuesRef.current[widgetId] = { ...defaults };
+        notifyWidgetListeners(widgetId);
+        changed = true;
+      });
+      Object.entries(blockSurfaceRef.current).forEach(([blockId, sid]) => {
+        if (sid !== surfaceId) return;
+        const defaults = blockDefaultsRef.current[blockId] ?? {};
+        blockValuesRef.current[blockId] = { ...defaults };
+        notifyBlockListeners(blockId);
+        changed = true;
+      });
+      return changed;
+    },
+    [notifyBlockListeners, notifyWidgetListeners],
+  );
+
+  const resetToDefaults = useCallback(async () => {
+    const surfaceId = activeSurfaceRef.current;
+    if (!surfaceId) return;
+    setIsResetting(true);
+    try {
+      const changed = applySurfaceDefaults(surfaceId);
+      if (changed) {
+        setDirtyMap((prev) => ({
+          ...prev,
+          [surfaceId]: true,
+        }));
+        setSelectedWidgetId(null);
+      }
+    } finally {
+      setIsResetting(false);
+    }
+  }, [applySurfaceDefaults]);
+
+  const registerBlock = useCallback(
+    (config: CustomizationBlockConfig) => {
+      blockSurfaceRef.current[config.id] = config.surfaceId;
+      blockDefaultsRef.current[config.id] = { ...(config.defaults ?? {}) };
+      if (!blockValuesRef.current[config.id]) {
+        const persisted = persistedSurfacesRef.current[config.surfaceId]?.blocks?.[config.id];
+
+        blockValuesRef.current[config.id] = { ...(persisted ?? config.defaults ?? {}) };
+        notifyBlockListeners(config.id);
+      }
+    },
+    [notifyBlockListeners],
+  );
 
   const unregisterBlock = useCallback((blockId: string) => {
-    setBlockValues((prev) => {
-      if (!prev[blockId]) return prev;
-      const next = { ...prev };
-      delete next[blockId];
-      return next;
-    });
+    delete blockValuesRef.current[blockId];
     delete blockDefaultsRef.current[blockId];
     delete blockSurfaceRef.current[blockId];
   }, []);
@@ -444,29 +643,39 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
       blockId: string,
       values: Partial<Record<string, any>> | ((prev: Record<string, any>) => Record<string, any>),
     ) => {
-      setBlockValues((prev) => {
-        const current = prev[blockId] ?? blockDefaultsRef.current[blockId] ?? {};
-        const nextValues = typeof values === "function" ? values(current) : { ...current, ...values };
-        return {
-          ...prev,
-          [blockId]: nextValues,
-        };
-      });
+      const startMark = `customization-block-update-${blockId}-start`;
+      const endMark = `customization-block-update-${blockId}-end`;
+      if (typeof performance !== "undefined" && performance.mark) {
+        performance.mark(startMark);
+      }
+      const current = blockValuesRef.current[blockId] ?? blockDefaultsRef.current[blockId] ?? {};
+      const nextValues = typeof values === "function" ? values(current) : { ...current, ...values };
+      blockValuesRef.current[blockId] = nextValues;
+      notifyBlockListeners(blockId);
       const surfaceId = blockSurfaceRef.current[blockId];
       if (surfaceId) {
         setDirtyMap((prev) => ({
           ...prev,
           [surfaceId]: true,
         }));
+        const snapshot = editingSnapshotRef.current;
+        const shouldAutoFlush = !(snapshot.isEditing && snapshot.activeSurfaceId === surfaceId);
+        scheduleSurfacePersistence(surfaceId, { autoFlush: shouldAutoFlush });
+      }
+      if (typeof performance !== "undefined" && performance.mark) {
+        performance.mark(endMark);
+        if (performance.measure) {
+          performance.measure(`customization-block-update-${blockId}`, startMark, endMark);
+        }
       }
     },
-    [],
+    [notifyBlockListeners, scheduleSurfacePersistence],
   );
 
   const hasPendingChanges = activeSurfaceId ? Boolean(dirtyMap[activeSurfaceId]) : false;
   const activeSurface = activeSurfaceId ? surfaces[activeSurfaceId] ?? null : null;
 
-  const value = useMemo<CustomizationModeContextValue>(
+  const stateValue = useMemo<CustomizationModeStateValue>(
     () => ({
       isEditing,
       activeSurfaceId,
@@ -484,14 +693,8 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
       markSurfaceDirty,
       saveChanges,
       resetChanges,
-      widgetValues,
-      registerWidget,
-      unregisterWidget,
-      updateWidgetValues,
-      blockValues,
-      registerBlock,
-      unregisterBlock,
-      updateBlockValues,
+      resetToDefaults,
+      primePersistedSurfaces,
     }),
     [
       isEditing,
@@ -510,42 +713,176 @@ export const CustomizationModeProvider = ({ children }: { children: ReactNode })
       markSurfaceDirty,
       saveChanges,
       resetChanges,
-      widgetValues,
-      registerWidget,
-      unregisterWidget,
-      updateWidgetValues,
-      blockValues,
-      registerBlock,
-      unregisterBlock,
-      updateBlockValues,
+      resetToDefaults,
+      primePersistedSurfaces,
     ],
   );
 
-  return <CustomizationModeContext.Provider value={value}>{children}</CustomizationModeContext.Provider>;
+  const valuesValue = useMemo<CustomizationModeValuesValue>(
+    () => ({
+      registerWidget,
+      unregisterWidget,
+      updateWidgetValues,
+      getWidgetValue,
+      subscribeWidgetValue,
+      registerBlock,
+      unregisterBlock,
+      updateBlockValues,
+      getBlockValue,
+      subscribeBlockValue,
+    }),
+    [
+      registerWidget,
+      unregisterWidget,
+      updateWidgetValues,
+      getWidgetValue,
+      subscribeWidgetValue,
+      registerBlock,
+      unregisterBlock,
+      updateBlockValues,
+      getBlockValue,
+      subscribeBlockValue,
+    ],
+  );
+
+  const editingStore = useMemo(
+    () => ({
+      subscribe: (listener: () => void) => {
+        editingListenersRef.current.add(listener);
+        return () => editingListenersRef.current.delete(listener);
+      },
+      getSnapshot: () => editingSnapshotRef.current,
+    }),
+    [],
+  );
+
+  const selectionStore = useMemo(
+    () => ({
+      subscribe: (listener: () => void) => {
+        selectionListenersRef.current.add(listener);
+        return () => selectionListenersRef.current.delete(listener);
+      },
+      getSnapshot: () => selectionSnapshotRef.current,
+    }),
+    [],
+  );
+
+  return (
+    <CustomizationEditingSubscriptionContext.Provider value={editingStore}>
+      <CustomizationSelectionSubscriptionContext.Provider value={selectionStore}>
+        <CustomizationStateContext.Provider value={stateValue}>
+          <CustomizationValuesContext.Provider value={valuesValue}>
+            {children}
+          </CustomizationValuesContext.Provider>
+        </CustomizationStateContext.Provider>
+      </CustomizationSelectionSubscriptionContext.Provider>
+    </CustomizationEditingSubscriptionContext.Provider>
+  );
 };
 
-export const useCustomizationMode = () => {
-  const context = useContext(CustomizationModeContext);
-  if (!context) {
+export const useCustomizationState = () => {
+  const state = useContext(CustomizationStateContext);
+  if (!state) {
     throw new Error("useCustomizationMode must be used within a CustomizationModeProvider");
   }
-  return context;
+  return state;
+};
+
+export const useCustomizationValues = () => {
+  const values = useContext(CustomizationValuesContext);
+  if (!values) {
+    throw new Error("useCustomizationMode must be used within a CustomizationModeProvider");
+  }
+  return values;
+};
+
+export const useCustomizationMode = () => ({
+  ...useCustomizationState(),
+  ...useCustomizationValues(),
+});
+
+export const useCustomizationEditingState = () => {
+  const store = useContext(CustomizationEditingSubscriptionContext);
+  if (!store) {
+    throw new Error("useCustomizationEditingState must be used within a CustomizationModeProvider");
+  }
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+};
+
+export const useCustomizationSelectionState = () => {
+  const store = useContext(CustomizationSelectionSubscriptionContext);
+  if (!store) {
+    throw new Error("useCustomizationSelectionState must be used within a CustomizationModeProvider");
+  }
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+};
+
+export const useCustomizationWidgetValue = (widgetId: string) => {
+  const { getWidgetValue, subscribeWidgetValue } = useCustomizationValues();
+  const widgetSnapshotRef = useRef<Record<string, any>>(getWidgetValue(widgetId));
+
+  useEffect(() => {
+    widgetSnapshotRef.current = getWidgetValue(widgetId);
+  }, [getWidgetValue, widgetId]);
+
+  const getSnapshot = useCallback(() => widgetSnapshotRef.current, []);
+
+  const subscribeToWidgetValues = useCallback(
+    (listener: () => void) => {
+      const updateSnapshotAndNotify = () => {
+        widgetSnapshotRef.current = getWidgetValue(widgetId);
+        listener();
+      };
+      const unsubscribe = subscribeWidgetValue(widgetId, updateSnapshotAndNotify);
+      widgetSnapshotRef.current = getWidgetValue(widgetId);
+      return unsubscribe;
+    },
+    [getWidgetValue, widgetId, subscribeWidgetValue],
+  );
+
+  return useSyncExternalStore(subscribeToWidgetValues, getSnapshot, getSnapshot);
+};
+
+export const useCustomizationBlockValue = (blockId: string) => {
+  const { getBlockValue, subscribeBlockValue } = useCustomizationValues();
+  const blockSnapshotRef = useRef<Record<string, any>>(getBlockValue(blockId));
+
+  useEffect(() => {
+    blockSnapshotRef.current = getBlockValue(blockId);
+  }, [getBlockValue, blockId]);
+
+  const getSnapshot = useCallback(() => blockSnapshotRef.current, []);
+
+  const subscribeToBlockValues = useCallback(
+    (listener: () => void) => {
+      const updateSnapshotAndNotify = () => {
+        blockSnapshotRef.current = getBlockValue(blockId);
+        listener();
+      };
+      const unsubscribe = subscribeBlockValue(blockId, updateSnapshotAndNotify);
+      blockSnapshotRef.current = getBlockValue(blockId);
+      return unsubscribe;
+    },
+    [blockId, getBlockValue, subscribeBlockValue],
+  );
+
+  return useSyncExternalStore(subscribeToBlockValues, getSnapshot, getSnapshot);
 };
 
 export const useCustomizationSurface = (surface: CustomizationSurfaceConfig | null) => {
-  const { registerSurface, unregisterSurface } = useCustomizationMode();
+  const { registerSurface, unregisterSurface } = useCustomizationState();
   const surfaceId = surface?.id ?? null;
   const surfaceTitle = surface?.title ?? null;
   const surfaceLabel = surface?.surfaceLabel ?? null;
   const surfaceDescription = surface?.description ?? null;
 
   useEffect(() => {
-    if (!surfaceId || !surfaceTitle) return () => { };
+    if (!surfaceId || !surfaceTitle) return () => {};
     const payload: CustomizationSurfaceConfig = {
       id: surfaceId,
       title: surfaceTitle,
-      surfaceLabel: surfaceLabel ?? undefined,
-      description: surfaceDescription ?? undefined,
+      ...(surfaceLabel != null ? { surfaceLabel } : {}),
+      ...(surfaceDescription != null ? { description: surfaceDescription } : {}),
     };
     registerSurface(payload);
     return () => unregisterSurface(surfaceId);
@@ -564,14 +901,27 @@ export const useCustomizableWidget = (
   surfaceId: string,
   defaults: Record<string, any> = {},
 ) => {
-  const { registerWidget, unregisterWidget, widgetValues, updateWidgetValues } = useCustomizationMode();
+  const {
+    registerWidget,
+    unregisterWidget,
+    updateWidgetValues,
+    getWidgetValue,
+    subscribeWidgetValue,
+  } = useCustomizationValues();
 
   useEffect(() => {
     registerWidget(widgetId, surfaceId, defaults);
     return () => unregisterWidget(widgetId);
   }, [widgetId, surfaceId, defaults, registerWidget, unregisterWidget]);
 
-  const currentValues = widgetValues[widgetId] ?? defaults;
+  const currentValues = useSyncExternalStore(
+    useCallback(
+      (listener: () => void) => subscribeWidgetValue(widgetId, listener),
+      [subscribeWidgetValue, widgetId],
+    ),
+    useCallback(() => getWidgetValue(widgetId), [getWidgetValue, widgetId]),
+    useCallback(() => getWidgetValue(widgetId), [getWidgetValue, widgetId]),
+  );
 
   const setValues = useCallback(
     (updates: Partial<Record<string, any>>) => {
@@ -588,14 +938,45 @@ export const useCustomizableBlock = (
   surfaceId: string,
   defaults: Record<string, any> = {},
 ) => {
-  const { registerBlock, unregisterBlock, blockValues, updateBlockValues } = useCustomizationMode();
+  const {
+    registerBlock,
+    unregisterBlock,
+    updateBlockValues,
+    getBlockValue,
+    subscribeBlockValue,
+  } = useCustomizationValues();
 
   useEffect(() => {
     registerBlock({ id: blockId, surfaceId, defaults });
     return () => unregisterBlock(blockId);
   }, [blockId, surfaceId, defaults, registerBlock, unregisterBlock]);
 
-  const currentValues = blockValues[blockId] ?? defaults;
+  const blockSnapshotRef = useRef<Record<string, any>>(getBlockValue(blockId));
+
+  useEffect(() => {
+    blockSnapshotRef.current = getBlockValue(blockId);
+  }, [getBlockValue, blockId]);
+
+  const subscribeToBlockValues = useCallback(
+    (listener: () => void) => {
+      const updateSnapshotAndNotify = () => {
+        blockSnapshotRef.current = getBlockValue(blockId);
+        listener();
+      };
+      const unsubscribe = subscribeBlockValue(blockId, updateSnapshotAndNotify);
+      blockSnapshotRef.current = getBlockValue(blockId);
+      return unsubscribe;
+    },
+    [blockId, getBlockValue, subscribeBlockValue],
+  );
+
+  const getSnapshot = useCallback(() => blockSnapshotRef.current, []);
+
+  const currentValues = useSyncExternalStore(
+    subscribeToBlockValues,
+    getSnapshot,
+    getSnapshot,
+  );
 
   const setValues = useCallback(
     (updates: Partial<Record<string, any>>) => {

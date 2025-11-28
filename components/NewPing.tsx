@@ -41,7 +41,6 @@ const StyledBadge = styled(Badge)(({ theme }) => ({
 export type NewPingProps = Omit<BadgeProps, 'badgeContent'>;
 
 const NewPing = ({
-  className,
   overlap = 'circular',
   anchorOrigin = { vertical: 'top', horizontal: 'right' },
   ...props
@@ -50,7 +49,6 @@ const NewPing = ({
     variant="dot"
     overlap={overlap}
     anchorOrigin={anchorOrigin}
-    className={className}
     {...props}
   >
     <span aria-hidden style={{ display: 'inline-block', width: 0, height: 0 }} />

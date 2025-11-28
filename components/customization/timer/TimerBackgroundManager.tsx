@@ -30,25 +30,26 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </Box>
 );
 
+type BackgroundCardProps = {
+  item: any;
+  isActive: boolean;
+  onSelect: () => void;
+  onDelete?: (() => void) | undefined;
+  canDelete?: boolean;
+};
+
 const BackgroundCard = ({
   item,
   isActive,
   onSelect,
   onDelete,
   canDelete,
-}: {
-  item: any;
-  isActive: boolean;
-  onSelect: () => void;
-  onDelete?: () => void;
-  canDelete?: boolean;
-}) => (
+}: BackgroundCardProps) => (
   <button
     type="button"
     onClick={onSelect}
-    className={`group relative overflow-hidden rounded-xl border transition ${
-      isActive ? "border-[#CEABB1]" : "border-white/10 hover:border-white/30"
-    }`}
+    className={`group relative overflow-hidden rounded-xl border transition ${isActive ? "border-[#CEABB1]" : "border-white/10 hover:border-white/30"
+      }`}
   >
     {item.type === "video" ? (
       <video src={item.src} className="h-24 w-full object-cover" muted loop />
@@ -121,12 +122,16 @@ const TimerBackgroundManager = ({ blur, onBlurChange }: TimerBackgroundManagerPr
   const onDrop = useCallback(
     async (accepted: File[]) => {
       if (!user || accepted.length === 0) return;
+
+      const file = accepted[0];
+      if (!file) return;
+
       const allowed = await canAddTimerBackground(user.id);
       if (!allowed) {
         setStatusMessage("Background limit reached. Upgrade for more uploads.");
         return;
       }
-      const file = accepted[0];
+
       const { path, type, error } = await uploadTimerBackgroundFile(user.id, file);
       if (error) {
         setStatusMessage("Upload failed. Please try again.");
@@ -146,7 +151,7 @@ const TimerBackgroundManager = ({ blur, onBlurChange }: TimerBackgroundManagerPr
 
   const handleDelete = useCallback(
     async (item: any) => {
-      await resetTimerCustomizationSettings(item.id, item.path);
+      await resetTimerCustomizationSettings(item.id);
       if (timerBackground?.path === item.path) {
         setTimerBackground(null, true);
       }
@@ -178,7 +183,7 @@ const TimerBackgroundManager = ({ blur, onBlurChange }: TimerBackgroundManagerPr
               item={item}
               isActive={timerBackground?.path === item.path}
               onSelect={() => setTimerBackground(item, true)}
-              onDelete={allowDelete ? () => handleDelete(item) : undefined}
+              onDelete={allowDelete ? () => { void handleDelete(item) } : undefined}
               canDelete={allowDelete}
             />
           ))}
@@ -193,9 +198,8 @@ const TimerBackgroundManager = ({ blur, onBlurChange }: TimerBackgroundManagerPr
       <Section title="Upload new background">
         <div
           {...getRootProps()}
-          className={`rounded-2xl border-2 border-dashed px-4 py-6 text-center transition ${
-            isDragActive ? "border-[#CEABB1] bg-[#CEABB1]/5" : "border-white/20 hover:border-white/40"
-          } ${limitReached ? "opacity-50 pointer-events-none" : ""}`}
+          className={`rounded-2xl border-2 border-dashed px-4 py-6 text-center transition ${isDragActive ? "border-[#CEABB1] bg-[#CEABB1]/5" : "border-white/20 hover:border-white/40"
+            } ${limitReached ? "opacity-50 pointer-events-none" : ""}`}
         >
           <input {...getInputProps()} />
           <Typography sx={{ color: "white", fontWeight: 500 }}>
@@ -235,7 +239,13 @@ const TimerBackgroundManager = ({ blur, onBlurChange }: TimerBackgroundManagerPr
             min={0}
             max={100}
             value={Math.round(timerBgOpacity * 100)}
-            onChange={(_, next) => setTimerBgOpacity((Array.isArray(next) ? next[0] : next) / 100)}
+            onChange={(_, next) => {
+              if (next == null) return;
+              const raw = Array.isArray(next) ? next[0] : next;
+              if (raw == null) return;
+              setTimerBgOpacity(raw / 100);
+            }}
+            deferChange
           />
         </Box>
       </Section>
@@ -249,6 +259,7 @@ const TimerBackgroundManager = ({ blur, onBlurChange }: TimerBackgroundManagerPr
           max={60}
           value={blur}
           onChange={(_, next) => onBlurChange(Array.isArray(next) ? Number(next[0]) : Number(next))}
+          deferChange
         />
       </Section>
 

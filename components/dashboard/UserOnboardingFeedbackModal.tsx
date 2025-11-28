@@ -150,11 +150,10 @@ const UserOnboardingFeedbackModal: React.FC<UserOnboardingFeedbackModalProps> = 
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => setSelectedOption(option.value)}
-                      className={`group w-full rounded-2xl border px-4 py-2 text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-acc-1 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f0f0f] ${
-                        isActive
-                          ? "border-acc-1 bg-acc-1/20 text-white shadow-[0_0_25px_rgba(206,171,177,0.18)]"
-                          : "border-white/10 bg-white/5 text-acc-3 hover:border-acc-1/50 hover:bg-white/10 hover:text-white"
-                      }`}
+                      className={`group w-full rounded-2xl border px-4 py-2 text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-acc-1 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f0f0f] ${isActive
+                        ? "border-acc-1 bg-acc-1/20 text-white shadow-[0_0_25px_rgba(206,171,177,0.18)]"
+                        : "border-white/10 bg-white/5 text-acc-3 hover:border-acc-1/50 hover:bg-white/10 hover:text-white"
+                        }`}
                     >
                       <span className="text-base font-medium md:text-sm">
                         {option.label}

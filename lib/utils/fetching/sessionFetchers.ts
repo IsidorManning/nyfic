@@ -51,58 +51,63 @@ export const executeCountQuery = async (query: any) => {
   return count || 0;
 };
 
-export const fetchStudySessions = async (
+export const fetchStudySessions = async <T>(
   userId: string,
   options: SessionQueryOptions = {},
   client = supabase
-) => {
+): Promise<T[]> => {
   if (!userId) return [];
   const query = buildSessionQuery(userId, options, client);
   const { data, error } = await query;
   if (error) {
-    console.error('Error fetching study sessions:', error);
+    console.error("Error fetching study sessions:", error);
     return [];
   }
-  return data || [];
+  return (data ?? []) as T[];
 };
 
-export const fetchSessionHistory = async (
+
+export const fetchSessionHistory = async <T>(
   userId: string,
   options: SessionQueryOptions = {},
   client = supabase
-) => {
+): Promise<T[]> => {
   if (!userId) return [];
   const { limit, offset, sortField, sortDirection } = options;
+
   let query = buildSessionQuery(userId, options, client);
+
   if (limit !== undefined) {
     const from = offset || 0;
     query = query.range(from, from + limit - 1);
   }
+
   if (sortField) {
-    query = query.order(sortField, { ascending: (sortDirection || 'desc') === 'asc' });
+    query = query.order(sortField, { ascending: (sortDirection || "desc") === "asc" });
   } else {
-    query = query.order('start_time', { ascending: false });
+    query = query.order("start_time", { ascending: false });
   }
+
   const { data, error } = await query;
   if (error) {
-    console.error('Error fetching session history:', error);
+    console.error("Error fetching session history:", error);
     return [];
   }
-  return data || [];
+  return (data ?? []) as T[];
 };
 
-export const fetchSessionsByIds = async (
+export const fetchSessionsByIds = async <T>(
   userId: string,
   ids: string[],
-  { columns = '*' }: Pick<SessionQueryOptions, 'columns'> = {},
+  { columns = "*" }: Pick<SessionQueryOptions, "columns"> = {},
   client = supabase,
-) => {
+): Promise<T[]> => {
   if (!userId || !ids?.length) return [];
-  let query = client.from('study_sessions').select(columns).eq('user_id', userId).in('id', ids);
+  let query = client.from("study_sessions").select(columns).eq("user_id", userId).in("id", ids);
   const { data, error } = await query;
   if (error) {
-    console.error('Error fetching sessions by ids:', error);
+    console.error("Error fetching sessions by ids:", error);
     return [];
   }
-  return data || [];
+  return (data ?? []) as T[];
 };

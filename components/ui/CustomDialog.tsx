@@ -14,7 +14,7 @@ import {
 
 import CustomTypography from './CustomTypography';
 
-export interface CustomDialogProps extends Omit<DialogProps, 'children'> {
+export interface CustomDialogProps extends Omit<DialogProps, 'children' | 'title'> {
   severity?: AlertColor;
   title?: ReactNode;
   description?: ReactNode;

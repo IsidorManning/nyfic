@@ -1,15 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import UnderlineLink from '@/components/UnderlineLink';
 import Notification from '@/components/Notification';
-import TopicSidebar from '@/components/topics/TopicSidebar';
 import TopicStatsHeader from '@/components/topics/TopicStatsHeader';
 import TopicToolbar from '@/components/topics/TopicToolbar';
 import TopicMicroCard from '@/components/topics/TopicMicroCard';
-import TopicDetailOverlay from '@/components/topics/TopicDetailOverlay';
-import TopicTimeDistribution from '@/components/dashboard/TopicTimeDistribution';
 import UpgradeNotice from '@/components/UpgradeNotice';
 import { CustomContainer, CustomStack, CustomTypography, CustomGrid, CustomBox, LoadingIndicator } from '@/components/ui';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -20,6 +17,44 @@ import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 import { canAddTopic, getTopicQuota } from '@/lib/utils/quota/topicQuota';
 import { TOPIC_LIMITS } from '@/lib/utils/constants';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
+
+const ChartSkeleton = () => (
+  <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }}>
+    <div className="h-[200px] sm:h-[250px] md:h-[300px] animate-pulse rounded-2xl bg-white/5" />
+  </CustomBox>
+);
+
+const SidebarSkeleton = () => (
+  <div className="fixed inset-y-0 right-0 z-[90] flex w-full max-w-md items-center justify-center bg-black/40 text-sm text-white/70">
+    Loading…
+  </div>
+);
+
+const TopicSidebar = dynamic(() => import('@/components/topics/TopicSidebar'), {
+  ssr: false,
+  loading: SidebarSkeleton,
+});
+
+const TopicDetailOverlay = dynamic(() => import('@/components/topics/TopicDetailOverlay'), {
+  ssr: false,
+  loading: () => null,
+});
+
+type TopicTimeDistributionProps = {
+  demoTopics?: TopicRecord[];
+  demoData?: unknown[];
+  demoSeriesByTopicAndRange?: Record<string, Record<string, unknown>>;
+  defaultRange?: string;
+  topics?: TopicRecord[];
+};
+
+const TopicTimeDistribution = dynamic(
+  () => import('@/components/dashboard/TopicTimeDistribution'),
+  {
+    ssr: false,
+    loading: ChartSkeleton,
+  },
+) as ComponentType<TopicTimeDistributionProps>;
 
 const supabase = createBrowserSupabase();
 
@@ -90,6 +125,7 @@ type TopicFormData = {
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
   const { topics, loading, error, fetchTopics } = useTopics(user);
+  const userId = user?.id ?? null;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sortConfig, setSortConfig] = useState<{ field: string; direction: SortDirection }>(
     { field: 'created_at', direction: 'desc' },
@@ -104,22 +140,20 @@ export default function TopicsKnowledgePage() {
   const [sidebarMode, setSidebarMode] = useState<'create' | 'edit'>('create');
   const [sidebarTopic, setSidebarTopic] = useState<TopicRecord | null>(null);
   const [pendingDelete, setPendingDelete] = useState<TopicRecord | null>(null);
+  const [shouldRenderCharts, setShouldRenderCharts] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
-    if (user) {
-      fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
-    }
-  }, [user, fetchTopics, sortConfig]);
-
-  useEffect(() => {
     const fetchQuota = async () => {
-      if (!user) return;
-      const q = await getTopicQuota(user.id);
+      if (!userId) {
+        setTopicQuota(null);
+        return;
+      }
+      const q = await getTopicQuota(userId);
       setTopicQuota(q);
     };
     fetchQuota();
-  }, [user, topics]);
+  }, [userId, topics.length]);
 
   const topicIds = useMemo(
     () => topics.map((topic) => topic.id).filter((id): id is string => Boolean(id)),
@@ -138,13 +172,49 @@ export default function TopicsKnowledgePage() {
     }
   }, [topics, selectedTopic]);
 
-  const handleSortChange = (value: SortOption['value']) => {
-    setSortValue(value);
-    if (value === 'created_desc') setSortConfig({ field: 'created_at', direction: 'desc' });
-    if (value === 'created_asc') setSortConfig({ field: 'created_at', direction: 'asc' });
-    if (value === 'name_asc') setSortConfig({ field: 'name', direction: 'asc' });
-    if (value === 'name_desc') setSortConfig({ field: 'name', direction: 'desc' });
-  };
+  useEffect(() => {
+    if (shouldRenderCharts) return;
+    let idleHandle: number | null = null;
+    let timeoutHandle: ReturnType<typeof setTimeout> | number | null = null;
+
+    const enableCharts = () => {
+      setShouldRenderCharts(true);
+    };
+
+    if (typeof window !== 'undefined') {
+      const win = window as typeof window & {
+        requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
+        cancelIdleCallback?: (handle: number) => void;
+      };
+      if (win.requestIdleCallback) {
+        idleHandle = win.requestIdleCallback(enableCharts, { timeout: 1200 });
+      } else {
+        timeoutHandle = window.setTimeout(enableCharts, 400);
+      }
+    }
+
+    return () => {
+      if (idleHandle !== null && typeof window !== 'undefined') {
+        const win = window as typeof window & { cancelIdleCallback?: (handle: number) => void };
+        win.cancelIdleCallback?.(idleHandle);
+      }
+      if (timeoutHandle !== null) {
+        clearTimeout(timeoutHandle);
+      }
+    };
+  }, [shouldRenderCharts]);
+
+  const handleSortChange = useCallback((value: string) => {
+    const typedValue = value as SortOption['value'];
+    setSortValue(typedValue);
+    if (typedValue === 'created_desc') setSortConfig({ field: 'created_at', direction: 'desc' });
+    if (typedValue === 'created_asc') setSortConfig({ field: 'created_at', direction: 'asc' });
+    if (typedValue === 'name_asc') setSortConfig({ field: 'name', direction: 'asc' });
+    if (typedValue === 'name_desc') setSortConfig({ field: 'name', direction: 'desc' });
+  }, []);
+  const handleFilterChange = useCallback((value: FilterOption['value']) => {
+    setFilterValue(value);
+  }, []);
 
   const filteredTopics = useMemo(() => {
     const normalizedQuery = searchTerm.trim().toLowerCase();
@@ -210,10 +280,10 @@ export default function TopicsKnowledgePage() {
     };
   };
 
-  const handleSaveTopic = async (topicData: TopicFormData) => {
-    if (!user) return;
+  const handleSaveTopic = useCallback(async (topicData: TopicFormData) => {
+    if (!userId) return;
     try {
-      const allowed = await canAddTopic(user.id);
+      const allowed = await canAddTopic(userId);
       if (!allowed) {
         setLimitError(
           <UpgradeNotice message={`Free plan allows up to ${TOPIC_LIMITS.free} topics.`} />,
@@ -223,7 +293,7 @@ export default function TopicsKnowledgePage() {
 
       const knowledge = buildKnowledgeFields(topicData.knowledge_level);
       const transformedData = {
-        user_id: user.id,
+        user_id: userId,
         name: topicData.name,
         description: topicData.description,
         field: topicData.field,
@@ -246,7 +316,10 @@ export default function TopicsKnowledgePage() {
 
       if (insertError) throw insertError;
       const { data: sessionData } = await supabase.auth.getSession();
-      await requestEmbeddingUpdate('topics', data, 'upsert', sessionData?.session?.access_token ?? undefined);
+      const accessToken = sessionData?.session?.access_token;
+      if (accessToken && data) {
+        await requestEmbeddingUpdate('topics', data, 'upsert', accessToken);
+      }
       setIsSidebarOpen(false);
       setSidebarTopic(null);
       setLimitError('');
@@ -254,10 +327,10 @@ export default function TopicsKnowledgePage() {
     } catch (err) {
       console.error('Error saving topic:', err);
     }
-  };
+  }, [userId, fetchTopics, sortConfig.field, sortConfig.direction]);
 
-  const handleUpdateTopic = async (topicId: string, updatedData: TopicFormData) => {
-    if (!user) return;
+  const handleUpdateTopic = useCallback(async (topicId: string, updatedData: TopicFormData) => {
+    if (!userId) return;
     try {
       const knowledge = buildKnowledgeFields(updatedData.knowledge_level);
       const transformedData = {
@@ -279,67 +352,73 @@ export default function TopicsKnowledgePage() {
         .from('topics')
         .update(transformedData)
         .eq('id', topicId)
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .select()
         .maybeSingle();
 
       if (updateError) throw updateError;
       const { data: sessionData } = await supabase.auth.getSession();
-      await requestEmbeddingUpdate('topics', data, 'upsert', sessionData?.session?.access_token ?? undefined);
+      const accessToken = sessionData?.session?.access_token;
+      if (accessToken && data) {
+        await requestEmbeddingUpdate('topics', data, 'upsert', accessToken);
+      }
       setIsSidebarOpen(false);
       setSidebarTopic(null);
       fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     } catch (err) {
       console.error('Error updating topic:', err);
     }
-  };
+  }, [userId, sidebarTopic?.resources, fetchTopics, sortConfig.field, sortConfig.direction]);
 
-  const handleDeleteTopic = async (topicId: string) => {
-    if (!user) return;
+  const handleDeleteTopic = useCallback(async (topicId: string) => {
+    if (!userId) return;
     try {
       const { error: deleteError } = await supabase
         .from('topics')
         .delete()
         .eq('id', topicId)
-        .eq('user_id', user.id);
+        .eq('user_id', userId);
 
       if (deleteError) throw deleteError;
 
       const { data: sessionData } = await supabase.auth.getSession();
-      await requestEmbeddingUpdate(
-        'topics',
-        { id: topicId },
-        'delete',
-        sessionData?.session?.access_token ?? undefined,
-      );
+      const accessToken = sessionData?.session?.access_token;
+      if (accessToken) {
+        await requestEmbeddingUpdate(
+          'topics',
+          { id: topicId },
+          'delete',
+          accessToken,
+        );
+      }
 
       fetchTopics({ sortField: sortConfig.field, sortDirection: sortConfig.direction });
     } catch (err) {
       console.error('Error deleting topic:', err);
     }
-  };
+  }, [userId, fetchTopics, sortConfig.field, sortConfig.direction]);
 
-  const handleSelectTopic = (topic: TopicRecord) => {
+  const handleSelectTopic = useCallback((topic: TopicRecord) => {
     setSelectedTopic(topic);
     setIsOverlayOpen(true);
-  };
+  }, []);
 
-  const openCreateSidebar = () => {
+  const openCreateSidebar = useCallback(() => {
     setSidebarMode('create');
     setSidebarTopic(null);
     setLimitError('');
     setIsSidebarOpen(true);
-  };
+  }, []);
 
-  const openEditSidebar = (topic: TopicRecord) => {
+  const openEditSidebar = useCallback((topic: TopicRecord) => {
     setSidebarMode('edit');
     setSidebarTopic(topic);
     setLimitError('');
     setIsSidebarOpen(true);
     setIsOverlayOpen(false);
-  };
+  }, []);
 
-  const handleStartSession = (topic: TopicRecord) => {
+  const handleStartSession = useCallback((topic: TopicRecord) => {
     const topicId = (topic.topic_id as string) ?? topic.id;
     const params = new URLSearchParams();
     if (topicId) params.set('topicId', String(topicId));
@@ -347,9 +426,9 @@ export default function TopicsKnowledgePage() {
     const qs = params.toString();
     router.push(`/sessions${qs ? `?${qs}` : ''}`);
     setIsOverlayOpen(false);
-  };
+  }, [router]);
 
-  const performTopicDelete = async (topic?: TopicRecord | null) => {
+  const performTopicDelete = useCallback(async (topic?: TopicRecord | null) => {
     if (!topic?.id) return;
     await handleDeleteTopic(topic.id);
     if (sidebarTopic?.id === topic.id) {
@@ -360,22 +439,51 @@ export default function TopicsKnowledgePage() {
       setIsOverlayOpen(false);
       setSelectedTopic(null);
     }
-  };
+  }, [handleDeleteTopic, sidebarTopic?.id, selectedTopic?.id]);
 
-  const requestTopicDelete = (topic: TopicRecord) => {
+  const requestTopicDelete = useCallback((topic: TopicRecord) => {
     setPendingDelete(topic);
-  };
+  }, []);
 
-  const handleEditTopic = (topic: TopicRecord) => {
+  const handleEditTopic = useCallback((topic: TopicRecord) => {
     openEditSidebar(topic);
-  };
+  }, [openEditSidebar]);
+
+  const handleSidebarSubmit = useCallback((data: TopicFormData) => {
+    if (sidebarMode === 'edit' && sidebarTopic?.id) {
+      return handleUpdateTopic(sidebarTopic.id, data);
+    }
+    return handleSaveTopic(data);
+  }, [handleSaveTopic, handleUpdateTopic, sidebarMode, sidebarTopic?.id]);
+
+  const handleSidebarClose = useCallback(() => {
+    setIsSidebarOpen(false);
+    setLimitError('');
+    if (sidebarMode === 'create') {
+      setSidebarTopic(null);
+    }
+  }, [sidebarMode]);
+
+  const handleOverlayClose = useCallback(() => {
+    setIsOverlayOpen(false);
+  }, []);
+
+  const sidebarDeleteHandler = useMemo(() => {
+    if (sidebarMode === 'edit' && sidebarTopic) {
+      return () => requestTopicDelete(sidebarTopic);
+    }
+    return undefined;
+  }, [sidebarMode, sidebarTopic, requestTopicDelete]);
+
+  const toolbarFilterChange = useCallback(
+    (value: string) => {
+      handleFilterChange(value as FilterOption['value']);
+    },
+    [handleFilterChange],
+  );
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingIndicator text="Loading" />
-      </div>
-    );
+    return <LoadingIndicator open message="Loading topics..." />;
   }
 
   const showQuotaNotice =
@@ -401,12 +509,6 @@ export default function TopicsKnowledgePage() {
                 Track your knowledge level and study momentum per topic.
               </CustomTypography>
             </div>
-            <UnderlineLink
-              href="/dashboard#study-stats"
-              tooltipText="View detailed topic analytics, knowledge graphs, and learning patterns"
-            >
-              Topic analytics
-            </UnderlineLink>
           </CustomStack>
 
           {error ? (
@@ -441,7 +543,7 @@ export default function TopicsKnowledgePage() {
                   minWidth: 0,
                 }}
               >
-                <TopicTimeDistribution />
+                {shouldRenderCharts ? <TopicTimeDistribution topics={topics} /> : <ChartSkeleton />}
               </CustomGrid>
               <CustomGrid
                 item
@@ -463,7 +565,7 @@ export default function TopicsKnowledgePage() {
               sortValue={sortValue}
               onSortChange={handleSortChange}
               filterValue={filterValue}
-              onFilterChange={(value) => setFilterValue(value as FilterOption['value'])}
+              onFilterChange={toolbarFilterChange}
               sortOptions={SORT_OPTIONS}
               filterOptions={FILTER_OPTIONS}
               onAddTopic={openCreateSidebar}
@@ -508,22 +610,11 @@ export default function TopicsKnowledgePage() {
 
       <TopicSidebar
         isOpen={isSidebarOpen}
-        onClose={() => {
-          setIsSidebarOpen(false);
-          setLimitError('');
-          if (sidebarMode === 'create') {
-            setSidebarTopic(null);
-          }
-        }}
+        onClose={handleSidebarClose}
         mode={sidebarMode}
         initialValues={sidebarTopic}
-        onSubmit={(data: TopicFormData) => {
-          if (sidebarMode === 'edit' && sidebarTopic?.id) {
-            return handleUpdateTopic(sidebarTopic.id, data);
-          }
-          return handleSaveTopic(data);
-        }}
-        onDelete={sidebarMode === 'edit' && sidebarTopic ? () => requestTopicDelete(sidebarTopic) : undefined}
+        onSubmit={handleSidebarSubmit}
+        onDelete={sidebarDeleteHandler}
         error={limitError}
       />
 
@@ -531,7 +622,7 @@ export default function TopicsKnowledgePage() {
         open={isOverlayOpen}
         topic={selectedTopic}
         metrics={selectedTopic ? metrics?.[selectedTopic.id] : undefined}
-        onClose={() => setIsOverlayOpen(false)}
+        onClose={handleOverlayClose}
         onStartSession={handleStartSession}
         onEdit={handleEditTopic}
         onDelete={requestTopicDelete}

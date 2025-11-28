@@ -56,7 +56,7 @@ import TimerCustomizationSidebar from '@/components/sessions/TimerCustomizationS
 import UnderlineLink from '@/components/UnderlineLink';
 import { useSessionEngine } from '@/lib/timer/context/SessionEngineProvider';
 import SessionsSidebar from '@/components/sessions/SessionsSidebar';
-import { useCustomizationMode } from '@/lib/CustomizationModeContext';
+import { useCustomizationMode, useCustomizationWidgetValue, useCustomizableBlock } from '@/lib/CustomizationModeContext';
 import {
   TIMER_WIDGET_DEFAULTS,
   TIMER_WIDGET_IDS,
@@ -68,10 +68,9 @@ import {
   type TimerHeaderBlockConfig,
   type TimerContainerBlockLayout,
 } from '@/components/customization/timer/timerConfig';
-import { useCustomizableBlock } from '@/lib/CustomizationModeContext';
 
 interface TimerProps {
-  initialDuration?: number;
+  initialDuration?: number | undefined;
   initialTopic?: any;
   autostart?: boolean;
   sessionIntentKey?: number;
@@ -106,7 +105,6 @@ const Timer: React.FC<TimerProps> = ({
     selectWidget,
     registerWidget,
     unregisterWidget,
-    widgetValues,
   } = useCustomizationMode();
 
   const {
@@ -435,12 +433,9 @@ const Timer: React.FC<TimerProps> = ({
     const b = bigint & 255;
     return `rgba(${r}, ${g}, ${b}, ${opacity})`;
   };
-  const containerConfig = (widgetValues[TIMER_WIDGET_IDS.container] ??
-    TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.container]) as TimerContainerConfig;
-  const textConfig = (widgetValues[TIMER_WIDGET_IDS.text] ??
-    TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.text]) as TimerTextConfig;
-  const backgroundOverlayConfig = (widgetValues[TIMER_WIDGET_IDS.background] ??
-    TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.background]) as TimerBackgroundConfig;
+  const containerConfig = useCustomizationWidgetValue(TIMER_WIDGET_IDS.container) as TimerContainerConfig;
+  const textConfig = useCustomizationWidgetValue(TIMER_WIDGET_IDS.text) as TimerTextConfig;
+  const backgroundOverlayConfig = useCustomizationWidgetValue(TIMER_WIDGET_IDS.background) as TimerBackgroundConfig;
   const [containerBlockLayout, setContainerBlockLayout] = useCustomizableBlock(
     TIMER_BLOCK_IDS.timerContainer,
     timerSurfaceId,
@@ -559,7 +554,7 @@ const Timer: React.FC<TimerProps> = ({
       event.stopPropagation();
       selectWidget(BACKGROUND_WIDGET_ID);
     },
-    [isTimerSurfaceEditing, selectWidget],
+    [BACKGROUND_WIDGET_ID, isTimerSurfaceEditing, selectWidget],
   );
 
   const clearPauseTracking = useCallback(() => {
@@ -1087,26 +1082,40 @@ const Timer: React.FC<TimerProps> = ({
     storedFocusSeconds,
   ]);
 
+  const sessionSidebarTopic = selectedTopic
+    ? {
+      id: selectedTopic.topic_id ?? "",
+      topic_id: selectedTopic.topic_id ?? null,
+      name: selectedTopic.name,
+    }
+    : null;
+
   return (
     <>
       <SessionsSidebar
         presets={presets}
-        selectedTopic={selectedTopic}
+        selectedTopic={sessionSidebarTopic}
         topics={topics}
         topicsLoading={topicsLoading}
         onSelectPreset={handlePresetSelect}
         onSelectTopic={handleTopicSelect}
         onOpenPresetOverlay={() => setShowPresets(true)}
         onOpenTopicOverlay={() => setShowTopicSelector(true)}
-        onOpenNotes={enableSidebars ? () => setShowNotesSidebar(true) : undefined}
-        onOpenTodos={enableSidebars ? () => setShowTodoSidebar(true) : undefined}
-        onManualEntry={!isRunning ? handleTimerClick : undefined}
-        onOpenPomodoro={enablePomodoro ? handlePomodoroClick : undefined}
         headerText={headerText}
         statusInfo={statusInfo}
         fullscreenMode={isFullscreen}
         forceExpanded={fullscreenSidebarForceOpen}
         onInteractionZoneChange={handleSidebarPointerZoneChange}
+        {...(!isRunning && {
+          onManualEntry: handleTimerClick
+        })}
+        {...(enableSidebars && {
+          onOpenNotes: () => setShowNotesSidebar(true),
+          onOpenTodos: () => setShowTodoSidebar(true),
+        })}
+        {...(enablePomodoro && {
+          onOpenPomodoro: handlePomodoroClick,
+        })}
       />
       {isFullscreen && (
         <div
@@ -1457,7 +1466,6 @@ const Timer: React.FC<TimerProps> = ({
             onClose={() => setShowTodoSidebar(false)}
             initialTodos={sessionTodosState}
             onChange={handleTodosChangeLocal}
-            variant="overlay"
           />
         )}
 

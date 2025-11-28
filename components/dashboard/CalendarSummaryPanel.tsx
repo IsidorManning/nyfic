@@ -32,7 +32,7 @@ export interface CalendarSummaryPanelProps {
   selectedSlotId: DashboardMetricSlotId | null;
   onSelectSlot: (slotId: DashboardMetricSlotId) => void;
   onReorderSlot: (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) => void;
-  selectedDayDetails?: DayDetails | null;
+  selectedDayDetails?: DayDetails | undefined;
   loading?: boolean;
 }
 

@@ -1,15 +1,49 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+  useLayoutEffect,
+  type ReactNode,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import { IconX } from "@tabler/icons-react";
 import { motion } from "framer-motion";
 import { Button, Typography } from "@mui/material";
 import clsx from "clsx";
 
-const SlideInSidebar = ({
+type SlideInSidebarProps = {
+  isOpen: boolean;
+  onClose?: () => void;
+  title?: ReactNode;
+  children: ReactNode;
+  width?: string;
+  position?: "left" | "right";
+  keepMounted?: boolean;
+  backdrop?: boolean;
+  docked?: boolean;
+  collapsedWidth?: number;
+  resizable?: boolean;
+  minWidthPx?: number;
+  maxWidthPx?: number;
+  defaultWidthPx?: number;
+  onWidthChange?: (width: number) => void;
+  onResizingChange?: (resizing: boolean) => void;
+  className?: string;
+  paddingClassName?: string;
+  showHeader?: boolean;
+  contentClassName?: string;
+  navbarAware?: boolean;
+  offsetTop?: number;
+  hideWhenClosed?: boolean;
+};
+
+const SlideInSidebar: React.FC<SlideInSidebarProps> = ({
   isOpen,
   onClose,
-  title,
+  title = "",
   children,
   width = "w-full md:w-[480px]",
   position = "left",
@@ -22,15 +56,18 @@ const SlideInSidebar = ({
   maxWidthPx = 560,
   defaultWidthPx = 420,
   onWidthChange,
+  onResizingChange,
   className = "",
+  paddingClassName = "",
   showHeader = true,
   contentClassName = "",
   navbarAware = true,
   offsetTop = 0,
   hideWhenClosed = false,
 }) => {
-  const sidebarRef = useRef(null);
-  const navbarOffsetRef = useRef("0px");
+  const sidebarRef = useRef<HTMLDivElement | null>(null);
+  const navbarOffsetRef = useRef<string>("0px");
+  const offsetFrameRef = useRef<number | null>(null);
   const startXRef = useRef(0);
   const startWidthRef = useRef(defaultWidthPx);
   const [panelWidth, setPanelWidth] = useState(defaultWidthPx);
@@ -40,24 +77,17 @@ const SlideInSidebar = ({
     setPanelWidth(defaultWidthPx);
   }, [defaultWidthPx]);
 
-  const visualWidth = docked
-    ? isOpen
-      ? panelWidth
-      : collapsedWidth
-    : resizable
-      ? panelWidth
-      : undefined;
+  const reservedWidth = docked ? Math.max(panelWidth, collapsedWidth) : undefined;
+  const offscreenOffset = reservedWidth ?? panelWidth;
 
-  // Close on escape key
   useEffect(() => {
-    const handleEscape = (e) => {
+    const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose?.();
     };
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, [onClose]);
 
-  // Prevent body scroll when open (overlay mode only)
   useEffect(() => {
     if (!isOpen || docked) return;
     const prev = document.body.style.overflow;
@@ -67,42 +97,61 @@ const SlideInSidebar = ({
     };
   }, [isOpen, docked]);
 
+  const updateResizingState = useCallback(
+    (value: boolean) => {
+      setIsResizing(value);
+      onResizingChange?.(value);
+    },
+    [onResizingChange],
+  );
+
   const getNavbarOffset = useCallback(() => {
     if (!navbarAware) return 0;
-    if (docked) return visualWidth ?? collapsedWidth;
+    if (docked) return isOpen ? reservedWidth ?? collapsedWidth : 0;
     if (!isOpen) return 0;
-    if (sidebarRef.current) {
-      const bounds = sidebarRef.current.getBoundingClientRect();
-      return Math.max(0, Math.round(bounds.width));
-    }
-    return panelWidth;
-  }, [navbarAware, docked, visualWidth, collapsedWidth, isOpen, panelWidth]);
+    return offscreenOffset ?? 0;
+  }, [navbarAware, docked, reservedWidth, collapsedWidth, isOpen, offscreenOffset]);
 
-  const offsetVariable = position === "right" ? "--slidein-sidebar-offset-right" : "--slidein-sidebar-offset";
+  const offsetVariable =
+    position === "right"
+      ? "--slidein-sidebar-offset-right"
+      : "--slidein-sidebar-offset";
 
-  // Update CSS var for navbar awareness (shifts nav + layout)
-  useEffect(() => {
-    if (!navbarAware) return undefined;
-    const updateOffset = () => {
+  const scheduleNavbarOffsetUpdate = useCallback(() => {
+    if (!navbarAware) return;
+    if (offsetFrameRef.current) return;
+    offsetFrameRef.current = requestAnimationFrame(() => {
+      offsetFrameRef.current = null;
       const amount = `${getNavbarOffset()}px`;
+      if (amount === navbarOffsetRef.current) return;
       navbarOffsetRef.current = amount;
       document.documentElement.style.setProperty(offsetVariable, amount);
-    };
-    updateOffset();
-    window.addEventListener("resize", updateOffset);
+    });
+  }, [getNavbarOffset, navbarAware, offsetVariable]);
+
+  useLayoutEffect(() => {
+    if (!navbarAware) return undefined;
+    scheduleNavbarOffsetUpdate();
+    window.addEventListener("resize", scheduleNavbarOffsetUpdate);
     return () => {
-      window.removeEventListener("resize", updateOffset);
+      window.removeEventListener("resize", scheduleNavbarOffsetUpdate);
+      if (offsetFrameRef.current) {
+        cancelAnimationFrame(offsetFrameRef.current);
+        offsetFrameRef.current = null;
+      }
       const current = document.documentElement.style.getPropertyValue(offsetVariable);
       if (current === navbarOffsetRef.current) {
         document.documentElement.style.setProperty(offsetVariable, "0px");
       }
     };
-  }, [getNavbarOffset, navbarAware, offsetVariable]);
+  }, [navbarAware, offsetVariable, scheduleNavbarOffsetUpdate]);
 
-  const from = position === "right" ? "100%" : "-100%";
+  useEffect(() => {
+    scheduleNavbarOffsetUpdate();
+  }, [panelWidth, isOpen, docked, scheduleNavbarOffsetUpdate]);
 
   const resize = useCallback(
-    (nextWidth) => {
+    (nextWidth: number) => {
       const clamped = Math.min(maxWidthPx, Math.max(minWidthPx, nextWidth));
       setPanelWidth(clamped);
       onWidthChange?.(clamped);
@@ -110,9 +159,9 @@ const SlideInSidebar = ({
     [maxWidthPx, minWidthPx, onWidthChange],
   );
 
-  const handleResizeStart = (event) => {
-    if (!resizable) return;
-    setIsResizing(true);
+  const handleResizeStart = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (!resizable || (docked && !isOpen)) return;
+    updateResizingState(true);
     startXRef.current = event.clientX;
     startWidthRef.current = panelWidth;
     document.body.style.userSelect = "none";
@@ -120,7 +169,7 @@ const SlideInSidebar = ({
 
   useEffect(() => {
     if (!isResizing) return;
-    const handleMove = (event) => {
+    const handleMove = (event: MouseEvent) => {
       const delta =
         position === "right"
           ? startXRef.current - event.clientX
@@ -128,7 +177,7 @@ const SlideInSidebar = ({
       resize(startWidthRef.current + delta);
     };
     const stop = () => {
-      setIsResizing(false);
+      updateResizingState(false);
       document.body.style.userSelect = "";
     };
     window.addEventListener("mousemove", handleMove);
@@ -139,13 +188,24 @@ const SlideInSidebar = ({
       window.removeEventListener("mouseup", stop);
       window.removeEventListener("mouseleave", stop);
     };
-  }, [isResizing, position, resize]);
+  }, [isResizing, position, resize, updateResizingState]);
 
   if (!keepMounted && !isOpen && !docked) return null;
 
-  const animationProps = docked
-    ? { width: visualWidth ?? collapsedWidth }
-    : { x: isOpen ? 0 : from };
+  const collapsedGap = docked ? Math.max(collapsedWidth ?? 0, 0) : 0;
+  const hiddenDistance = docked
+    ? Math.max((reservedWidth ?? panelWidth) - collapsedGap, 0)
+    : undefined;
+  const hiddenX = docked
+    ? position === "right"
+      ? hiddenDistance ?? 0
+      : -(hiddenDistance ?? 0)
+    : position === "right"
+      ? "100%"
+      : "-100%";
+  const animationProps = {
+    x: isOpen ? 0 : hiddenX,
+  };
 
   const allowScroll = !docked || isOpen;
   const shouldHide = hideWhenClosed && docked && !isOpen;
@@ -170,26 +230,33 @@ const SlideInSidebar = ({
         ref={sidebarRef}
         role="dialog"
         aria-modal={!docked}
-        aria-hidden={false}
+        aria-hidden={!isOpen && !docked}
         initial={false}
         animate={animationProps}
-        transition={{ type: "spring", damping: 24, stiffness: 220 }}
+        transition={{
+          x: { type: "spring", damping: 28, stiffness: 320 },
+        }}
         className={clsx(
-          "fixed top-0 h-full z-[105] bg-black border-theme  md:p-6 overflow-hidden",
+          "fixed top-0 h-full z-[105] bg-black border-theme overflow-hidden",
           width,
           position === "right" ? "right-0 border-l" : "left-0 border-r",
-          docked ? "pointer-events-auto" : isOpen ? "pointer-events-auto" : "pointer-events-none",
-          isOpen ? "p-4" : "!px-0",
+          docked
+            ? "pointer-events-auto"
+            : isOpen
+              ? "pointer-events-auto"
+              : "pointer-events-none",
+          isOpen ? "p-4 md:p-6" : "!px-0",
+          paddingClassName,
           className,
-
         )}
         style={{
           top: offsetTop,
           height: `calc(100% - ${offsetTop}px)`,
           display: shouldHide ? "none" : undefined,
-          width: docked || resizable ? `${visualWidth ?? panelWidth}px` : undefined,
+          width: docked ? `${reservedWidth ?? panelWidth}px` : undefined,
           cursor: isResizing ? "col-resize" : undefined,
           borderWidth: shouldHide ? 0 : undefined,
+          willChange: "transform",
         }}
         onClick={(e) => e.stopPropagation()}
       >

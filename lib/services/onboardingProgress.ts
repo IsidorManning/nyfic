@@ -1,60 +1,12 @@
 "use client";
 
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-
-type Nullable<T> = T | null;
-
-export type OnboardingStep = "feedback" | "topic" | "session" | "stats";
-
-export interface UserOnboardingRow {
-  user_id: string;
-  feedback_answer_option?: Nullable<string>;
-  feedback_other_text?: Nullable<string>;
-  feedback_remind_count?: number;
-  feedback_answered_at?: Nullable<string>;
-  feedback_last_prompted_at?: Nullable<string>;
-  first_topic_at?: Nullable<string>;
-  first_session_at?: Nullable<string>;
-  first_stats_view_at?: Nullable<string>;
-  completed_at?: Nullable<string>;
-  created_at?: string;
-  updated_at?: string;
-}
-
-export interface LegacyFeedbackRow {
-  user_id: string;
-  answer_option?: Nullable<string>;
-  other_text?: Nullable<string>;
-  remind_me_later_count?: number;
-  is_answered?: boolean;
-  created_at?: string;
-  updated_at?: string;
-}
-
-export interface OnboardingStepProgress {
-  completed: boolean;
-  completedAt: Nullable<string>;
-}
-
-export interface FeedbackStepProgress extends OnboardingStepProgress {
-  answerOption: string;
-  otherText: string;
-  remindCount: number;
-  lastPromptedAt: Nullable<string>;
-}
-
-export interface NormalizedOnboardingProgress {
-  steps: {
-    feedback: FeedbackStepProgress;
-    topic: OnboardingStepProgress;
-    session: OnboardingStepProgress;
-    stats: OnboardingStepProgress;
-  };
-  remindCount: number;
-  completedAt: Nullable<string>;
-  isComplete: boolean;
-  raw: Nullable<UserOnboardingRow>;
-}
+import {
+  type LegacyFeedbackRow,
+  type Nullable,
+  type OnboardingStep,
+  type UserOnboardingRow,
+} from "@/lib/types/onboarding";
 
 const supabase = createBrowserSupabase();
 const TABLE_NAME = "user_onboarding";
@@ -65,7 +17,9 @@ const isNoRowError = (error: any) => {
   return typeof code === "string" && code.includes("PGRST116");
 };
 
-const safeMaybeSingle = async <T>(promise: Promise<{ data: any; error: any }>): Promise<Nullable<T>> => {
+const safeMaybeSingle = async <T>(
+  promise: PromiseLike<{ data: any; error: any }>,
+): Promise<Nullable<T>> => {
   const { data, error } = await promise;
   if (error) {
     if (isNoRowError(error)) {
@@ -74,46 +28,6 @@ const safeMaybeSingle = async <T>(promise: Promise<{ data: any; error: any }>): 
     throw error;
   }
   return (data ?? null) as Nullable<T>;
-};
-
-export const normalizeOnboardingRow = (row: Nullable<UserOnboardingRow>): NormalizedOnboardingProgress => {
-  const feedback: FeedbackStepProgress = {
-    completed: Boolean(row?.feedback_answered_at),
-    completedAt: row?.feedback_answered_at ?? null,
-    answerOption: row?.feedback_answer_option ?? "",
-    otherText: row?.feedback_other_text ?? "",
-    remindCount: row?.feedback_remind_count ?? 0,
-    lastPromptedAt: row?.feedback_last_prompted_at ?? null,
-  };
-
-  const topic: OnboardingStepProgress = {
-    completed: Boolean(row?.first_topic_at),
-    completedAt: row?.first_topic_at ?? null,
-  };
-
-  const session: OnboardingStepProgress = {
-    completed: Boolean(row?.first_session_at),
-    completedAt: row?.first_session_at ?? null,
-  };
-
-  const stats: OnboardingStepProgress = {
-    completed: Boolean(row?.first_stats_view_at),
-    completedAt: row?.first_stats_view_at ?? null,
-  };
-
-  const allComplete =
-    feedback.completed &&
-    topic.completed &&
-    session.completed &&
-    stats.completed;
-
-  return {
-    steps: { feedback, topic, session, stats },
-    remindCount: feedback.remindCount,
-    completedAt: row?.completed_at ?? null,
-    isComplete: Boolean(row?.completed_at) || allComplete,
-    raw: row ?? null,
-  };
 };
 
 export const fetchUserOnboarding = async (userId: string): Promise<Nullable<UserOnboardingRow>> => {
@@ -200,6 +114,42 @@ export const markOnboardingStep = async (
     default:
       return null;
   }
+};
+
+export const markOnboardingSteps = async (
+  userId: string,
+  steps: Partial<Record<OnboardingStep, StepPayload>>,
+): Promise<Nullable<UserOnboardingRow>> => {
+  if (!userId) return null;
+  if (!steps || Object.keys(steps).length === 0) return null;
+
+  const now = new Date().toISOString();
+  const payload: Record<string, unknown> = { user_id: userId };
+
+  const applyStep = (step: OnboardingStep, column: keyof UserOnboardingRow) => {
+    const entry = steps[step];
+    if (!entry) return;
+    payload[String(column)] = entry.completedAt ?? now;
+  };
+
+  applyStep("topic", "first_topic_at");
+  applyStep("session", "first_session_at");
+  applyStep("stats", "first_stats_view_at");
+
+  const { data, error } = await supabase
+    .from(TABLE_NAME)
+    .upsert(payload, { onConflict: "user_id" })
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    if (isNoRowError(error)) {
+      return { user_id: userId, ...payload } as UserOnboardingRow;
+    }
+    throw error;
+  }
+
+  return (data ?? null) as Nullable<UserOnboardingRow>;
 };
 
 export const recordOnboardingReminder = async (userId: string, increment = 1) => {

@@ -62,7 +62,7 @@ const DashboardZoneCard = ({
       {isEditing ? (
         <button
           type="button"
-          className="group absolute -top-6 left-6 flex items-center gap-2 rounded-full border border-white/25 bg-[#0f0f10]/80 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/70 shadow-lg transition hover:border-white/40 hover:bg-white/10"
+          className="group absolute -top-6 left-6 flex items-center gap-2 rounded-t-lg border border-white/25 bg-[#0f0f10] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/70 shadow-lg transition hover:border-white/40 transition hover:cursor-pointer"
           {...attributes}
           {...listeners}
         >
@@ -76,7 +76,7 @@ const DashboardZoneCard = ({
         className={clsx("w-full transition-all duration-200", isEditing ? "cursor-pointer" : "")}
         style={{
           outline: "none",
-          borderRadius: 40,
+          borderRadius: 20,
           padding: `${haloPadding}px`,
           boxShadow: haloShadow,
           background: isEditing ? haloBackground : "transparent",

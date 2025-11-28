@@ -182,10 +182,10 @@ export type MetricSlotConfig = {
   metricKey: DashboardMetricKey;
   order: number;
   isVisible: boolean;
-  appearance?: MetricCardAppearance;
-  useMetricIcon?: boolean;
-  customEmoji?: string | null;
-  stylePreset?: MetricStylePreset;
+  appearance?: MetricCardAppearance | undefined;
+  useMetricIcon?: boolean | undefined;
+  customEmoji?: string | null | undefined;
+  stylePreset?: MetricStylePreset | undefined;
 };
 
 const buildSlot = (
@@ -196,18 +196,23 @@ const buildSlot = (
   order: number,
   appearance?: MetricCardAppearance,
   stylePreset: MetricStylePreset = "obsidian",
-): MetricSlotConfig => ({
-  id,
-  slotType,
-  zoneId,
-  metricKey,
-  order,
-  isVisible: true,
-  appearance,
-  useMetricIcon: true,
-  customEmoji: null,
-  stylePreset,
-});
+): MetricSlotConfig => {
+  const slot: MetricSlotConfig = {
+    id,
+    slotType,
+    zoneId,
+    metricKey,
+    order,
+    isVisible: true,
+    useMetricIcon: true,
+    customEmoji: null,
+    stylePreset,
+  };
+  if (appearance) {
+    slot.appearance = appearance;
+  }
+  return slot;
+};
 
 export const DEFAULT_METRIC_SLOTS: MetricSlotConfig[] = [
   buildSlot(
@@ -357,18 +362,24 @@ export const resolveMetricSlots = (slots?: MetricSlotConfig[]): MetricSlotConfig
         map.set(slot.id as DashboardMetricSlotId, { ...slot });
         return;
       }
-      map.set(slot.id as DashboardMetricSlotId, {
+      const merged: MetricSlotConfig = {
         ...existing,
         ...slot,
         order: slot.order ?? existing.order,
         slotType: slot.slotType ?? existing.slotType,
         zoneId: slot.zoneId ?? existing.zoneId,
-        appearance: slot.appearance ?? existing.appearance,
         useMetricIcon:
           slot.useMetricIcon === undefined ? existing.useMetricIcon : slot.useMetricIcon,
         customEmoji: slot.customEmoji ?? existing.customEmoji,
         stylePreset: slot.stylePreset ?? existing.stylePreset,
-      });
+      };
+      const nextAppearance = slot.appearance ?? existing.appearance;
+      if (nextAppearance) {
+        merged.appearance = nextAppearance;
+      } else {
+        delete merged.appearance;
+      }
+      map.set(slot.id as DashboardMetricSlotId, merged);
     });
   }
   return Array.from(map.values()).sort((a, b) => a.order - b.order);

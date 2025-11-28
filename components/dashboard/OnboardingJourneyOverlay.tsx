@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import gsap from "gsap";
 import {
   IconArrowRight,
   IconChecks,
@@ -13,9 +12,8 @@ import {
   IconPlayerPlay,
   IconChartHistogram,
 } from "@tabler/icons-react";
-import clsx from "clsx";
 import { CustomBox, CustomButton, CustomTypography } from "@/components/ui";
-import type { NormalizedOnboardingProgress, OnboardingStep } from "@/lib/services/onboardingProgress";
+import type { NormalizedOnboardingProgress, OnboardingStep } from "@/lib/types/onboarding";
 
 interface OnboardingJourneyOverlayProps {
   isVisible: boolean;
@@ -24,6 +22,7 @@ interface OnboardingJourneyOverlayProps {
   onGoToTopics: () => void;
   onGoToSessions: () => void;
   onGoToStats: () => void;
+  disableAnimations?: boolean;
 }
 
 type JourneyStep = {
@@ -37,32 +36,56 @@ type JourneyStep = {
   icon: React.ReactNode;
 };
 
-const StepIcon: React.FC<{ completed: boolean; stepId: OnboardingStep }> = ({ completed, stepId }) =>
-  completed ? (
-    <span
-      data-step-icon={stepId}
-      className="flex h-6 w-10 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300 shadow-[0_10px_30px_rgba(16,185,129,0.25)]"
-    >
-      <IconChecks size={20} />
-    </span>
-  ) : (
-    <span
-      data-step-icon={stepId}
-      className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/70"
-    >
-      <IconCircle size={16} />
-    </span>
-  );
+const iconVariants = {
+  completed: {
+    rotate: 0,
+    scale: 1,
+    opacity: 1,
+    transition: { duration: 0.35, ease: [0.34, 1.56, 0.64, 1] },
+  },
+  pending: {
+    rotate: -18,
+    scale: 0.85,
+    opacity: 0.6,
+    transition: { duration: 0.25, ease: "easeInOut" },
+  },
+};
+
+const StepIcon: React.FC<{ completed: boolean; stepId: OnboardingStep }> = ({
+  completed,
+  stepId,
+}) => (
+  <motion.span
+    data-step-icon={stepId}
+    className={`flex items-center justify-center rounded-full ${completed
+      ? "h-6 w-10 bg-emerald-500/20 text-emerald-300 shadow-[0_10px_30px_rgba(16,185,129,0.25)]"
+      : "h-10 w-10 bg-white/10 text-white/70"
+      }`}
+    variants={iconVariants}
+    initial="pending"
+    animate={completed ? "completed" : "pending"}
+  >
+    {completed ? <IconChecks size={20} /> : <IconCircle size={16} />}
+  </motion.span>
+);
 
 const stepVariants = {
-  initial: { opacity: 0, y: 16 },
-  animate: { opacity: 1, y: 0 },
+  hidden: { opacity: 0, y: 16 },
+  visible: { opacity: 1, y: 0 },
   exit: { opacity: 0, y: -12 },
 };
 
+const stepsContainerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08, delayChildren: 0.1 },
+  },
+};
+
 const rewardVariants = {
-  initial: { opacity: 0, scale: 0.9, y: 8 },
-  animate: { opacity: 1, scale: 1, y: 0 },
+  hidden: { opacity: 0, scale: 0.9, y: 8 },
+  visible: { opacity: 1, scale: 1, y: 0 },
   exit: { opacity: 0, scale: 0.95, y: -8 },
 };
 
@@ -76,9 +99,8 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
   onGoToTopics,
   onGoToSessions,
   onGoToStats,
+  disableAnimations = false,
 }) => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
   const steps: JourneyStep[] = useMemo(
     () => [
       {
@@ -134,66 +156,6 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
     ],
   );
 
-  useEffect(() => {
-    if (!isVisible) return;
-    const node = containerRef.current;
-    if (!node) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".onboarding-journey-step",
-        { y: 18, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          ease: "power3.out",
-          duration: 0.6,
-          stagger: 0.08,
-        },
-      );
-    }, node);
-
-    return () => {
-      ctx.revert();
-    };
-  }, [isVisible, steps.length]);
-
-  useEffect(() => {
-    if (!isVisible) return;
-    const ctx = gsap.context(() => {
-      steps.forEach((step) => {
-        const iconSelector = `[data-step-icon="${step.id}"] svg`;
-        if (progress.steps[step.id].completed) {
-          gsap.to(iconSelector, {
-            rotate: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 0.35,
-            ease: "back.out(2)",
-          });
-        } else {
-          gsap.to(iconSelector, {
-            rotate: -18,
-            scale: 0.85,
-            opacity: 0.6,
-            duration: 0.25,
-            ease: "power2.inOut",
-          });
-        }
-      });
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, [
-    isVisible,
-    steps,
-    progress.steps.feedback.completed,
-    progress.steps.topic.completed,
-    progress.steps.session.completed,
-    progress.steps.stats.completed,
-    progress.steps
-  ]);
-
   const allDone = useMemo(
     () =>
       progress.steps.feedback.completed &&
@@ -212,9 +174,20 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
     return null;
   }
 
+  const sectionMotionProps = disableAnimations
+    ? { initial: false as const, animate: false as const }
+    : {
+      initial: { opacity: 0, y: -18 },
+      animate: { opacity: 1, y: 0 },
+      transition: { duration: 0.45, ease: "easeOut" },
+    };
+  const gridMotionProps = disableAnimations
+    ? { initial: false as const, animate: false as const }
+    : { initial: "hidden" as const, animate: "visible" as const };
+  const gridVariantProps = disableAnimations ? {} : { variants: stepsContainerVariants };
+
   return (
     <MotionSection
-      ref={containerRef}
       component="section"
       bordered
       sx={{
@@ -224,9 +197,7 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
         borderRadius: 6,
         p: { xs: 3, md: 5 },
       }}
-      initial={{ opacity: 0, y: -18 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: "easeOut" }}
+      {...sectionMotionProps}
     >
       <div className="pointer-events-none absolute -left-40 top-6 h-56 w-56 rounded-full bg-pink/20 blur-[120px]" />
       <div className="pointer-events-none absolute -right-32 bottom-0 h-48 w-48 rounded-full" />
@@ -253,13 +224,18 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
         </div>
       </div>
 
-      <div className="relative mt-8 grid grid-cols-1 gap-5 md:grid-cols-4 md:gap-6">
+      <motion.div
+        className="relative mt-8 grid grid-cols-1 gap-5 md:grid-cols-4 md:gap-6"
+        {...gridVariantProps}
+        {...gridMotionProps}
+      >
         {steps.map((step) => {
           const completed = progress.steps[step.id].completed;
+          const cardVariantProps = disableAnimations ? {} : { variants: stepVariants };
           return (
             <MotionCard
               key={step.id}
-              variants={stepVariants}
+              {...cardVariantProps}
               className="onboarding-journey-step"
               bordered
               sx={{
@@ -303,10 +279,14 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
                   <motion.div
                     key="reward"
                     className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white/85"
-                    variants={rewardVariants}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
+                    {...(disableAnimations
+                      ? { initial: false as const, animate: false as const }
+                      : {
+                        variants: rewardVariants,
+                        initial: "hidden" as const,
+                        animate: "visible" as const,
+                        exit: "exit" as const,
+                      })}
                   >
                     <IconSparkles size={16} />
                     {step.reward}
@@ -314,10 +294,14 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
                 ) : (
                   <motion.div
                     key="cta"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.25 }}
+                    {...(disableAnimations
+                      ? { initial: false as const, animate: false as const }
+                      : {
+                        initial: { opacity: 0, y: 8 },
+                        animate: { opacity: 1, y: 0 },
+                        exit: { opacity: 0, y: -6 },
+                        transition: { duration: 0.25 },
+                      })}
                   >
                     <CustomButton
                       onClick={step.onAction}
@@ -340,7 +324,7 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
             </MotionCard>
           );
         })}
-      </div>
+      </motion.div>
     </MotionSection>
   );
 };

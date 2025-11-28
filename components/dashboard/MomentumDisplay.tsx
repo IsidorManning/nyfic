@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import UnderlineLink from "@/components/UnderlineLink";
 import CustomTooltip from "@/components/CustomTooltip";
 import { CustomBox, CustomStack, CustomTypography } from "@/components/ui";
+import { Link } from "@mui/material";
 
 type DurationSeconds = number;
 
@@ -103,13 +104,13 @@ const MomentumDisplay: React.FC<MomentumDisplayProps> = ({
           </CustomStack>
         </CustomStack>
         {isRunning && resolvedFeatures.currentSessionLink ? (
-          <UnderlineLink
+          <Link
             href="/sessions"
             className="text-sm font-medium text-white transition-colors duration-200 hover:text-pink"
           >
             {isBreak ? "Break" : "Current session"}:{" "}
             <span className="font-semibold text-pink">{formatTime(currentSessionTime)}</span>
-          </UnderlineLink>
+          </Link>
         ) : null}
       </CustomStack>
     </CustomBox>

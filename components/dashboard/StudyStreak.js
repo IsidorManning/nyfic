@@ -23,6 +23,8 @@ import { CustomBox, CustomButton, InfoDropdown } from '@/components/ui';
 import UpgradeNotice from '../UpgradeNotice';
 import { useTheme } from '@mui/material';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const milestoneTargets = [
   3, 5, 7, 10, 14, 21, 25, 30, 45, 50, 60, 75, 90, 100, 120, 150, 180, 200, 240, 275, 300, 365, 500,
 ];
@@ -111,8 +113,6 @@ const StudyStreak = ({
     [range],
   );
   const selectedRangeDays = selectedRange.days;
-
-  const DAY_MS = 24 * 60 * 60 * 1000;
 
   const normalizedHistory = useMemo(() => {
     return (streakHistory ?? [])

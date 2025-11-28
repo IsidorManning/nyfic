@@ -18,7 +18,6 @@ export interface StudyCalendarProps {
   setCurrentDate: React.Dispatch<React.SetStateAction<Date>>;
   summarySlots: MetricSlotConfig[];
   metricValues: DashboardMetricValues;
-  onSummaryMetricsChange?: (values: DashboardMetricValues) => void;
   onSummarySlotSelect: (slotId: DashboardMetricSlotId) => void;
   onSummarySlotReorder: (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) => void;
   selectedSlotId: DashboardMetricSlotId | null;
@@ -69,7 +68,7 @@ export interface YearOverview {
   studyDaysCount: number;
   totalDays: number;
   bestStreak: { length: number; start: Date; end: Date } | null;
-  bestDay: { date: Date; seconds: number; topic?: string } | null;
+  bestDay: { date: Date; seconds: number; topic: string | null } | null;
   mostProductiveMonth: MonthOverviewSummary | null;
   mostConsistentMonth: MonthOverviewSummary | null;
 }

@@ -12,6 +12,11 @@ type PresetMutationState = "idle" | "pending" | "error";
 
 const supabase = createBrowserSupabase();
 
+export type UseQuickStartPresetsOptions = {
+  initialPresets?: StudyPresetRecord[] | null;
+  initialAutoStart?: boolean | null;
+};
+
 export type UseQuickStartPresetsResult = {
   loading: boolean;
   presets: StudyPresetRecord[];
@@ -63,14 +68,23 @@ const safeMessage = (err: unknown): string => {
   }
 };
 
-export const useQuickStartPresets = (): UseQuickStartPresetsResult => {
+export const useQuickStartPresets = (
+  options: UseQuickStartPresetsOptions = {},
+): UseQuickStartPresetsResult => {
   const { user } = useAuth();
+  const initialPresets = options.initialPresets ?? null;
+  const initialAutoStart = options.initialAutoStart;
+  const hasInitialAutoStart = typeof initialAutoStart === "boolean";
   const [loading, setLoading] = useState<boolean>(false);
-  const [presets, setPresets] = useState<StudyPresetRecord[]>([]);
+  const [presets, setPresets] = useState<StudyPresetRecord[]>(() => initialPresets ?? []);
   const [error, setError] = useState<string | null>(null);
-  const [autoStartEnabled, setAutoStartEnabled] = useState<boolean>(DEFAULT_AUTOSTART);
+  const [autoStartEnabled, setAutoStartEnabled] = useState<boolean>(
+    initialAutoStart ?? DEFAULT_AUTOSTART,
+  );
   const [autoStartStatus, setAutoStartStatus] = useState<PresetMutationState>("idle");
-  const lastAutoStartRef = useRef<boolean>(DEFAULT_AUTOSTART);
+  const lastAutoStartRef = useRef<boolean>(initialAutoStart ?? DEFAULT_AUTOSTART);
+  const skipPresetsFetchRef = useRef<boolean>(Boolean(initialPresets));
+  const skipAutoStartFetchRef = useRef<boolean>(hasInitialAutoStart);
 
   const fetchAutoStart = useCallback(async () => {
     if (!user) return;
@@ -124,11 +138,21 @@ export const useQuickStartPresets = (): UseQuickStartPresetsResult => {
     if (!user) {
       setPresets([]);
       setAutoStartEnabled(DEFAULT_AUTOSTART);
+      skipPresetsFetchRef.current = Boolean(initialPresets);
+      skipAutoStartFetchRef.current = hasInitialAutoStart;
       return;
     }
-    void fetchPresets();
-    void fetchAutoStart();
-  }, [user, fetchPresets, fetchAutoStart]);
+    if (skipPresetsFetchRef.current) {
+      skipPresetsFetchRef.current = false;
+    } else {
+      void fetchPresets();
+    }
+    if (skipAutoStartFetchRef.current) {
+      skipAutoStartFetchRef.current = false;
+    } else {
+      void fetchAutoStart();
+    }
+  }, [user, fetchPresets, fetchAutoStart, initialPresets, hasInitialAutoStart]);
 
   const refresh = useCallback(async () => {
     await Promise.all([fetchPresets(), fetchAutoStart()]);

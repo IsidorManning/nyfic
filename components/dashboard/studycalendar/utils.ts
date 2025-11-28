@@ -17,6 +17,17 @@ import { formatInTimeZone } from "date-fns-tz";
 import { alpha } from "@mui/material/styles";
 import { DayAggregate, MiniCalendarCell, MonthOverviewSummary, StudySessionRecord, WeekSparklinePoint, YearOverview } from "./types";
 
+type StreakRange = {
+  start: Date;
+  end: Date;
+};
+
+interface BestStreakResult {
+  length: number;
+  start: Date;
+  end: Date;
+}
+
 export const formatHoursCompact = (seconds: number) => {
   if (!seconds) return "0m";
   const hours = seconds / 3_600;
@@ -31,34 +42,47 @@ export const formatHoursCompact = (seconds: number) => {
   return `${wholeHours}h ${minutes}m`;
 };
 
-export const calculateBestStreak = (dayAggregates: Record<string, DayAggregate>) => {
+export const calculateBestStreak = (
+  dayAggregates: Record<string, DayAggregate>,
+): BestStreakResult | null => {
   const keys = Object.keys(dayAggregates).sort();
+
   let bestLength = 0;
   let currentLength = 0;
-  let bestRange: { start: Date; end: Date } | null = null;
+  let bestRange: StreakRange | null = null;
   let currentStart: Date | null = null;
   let prevDate: Date | null = null;
 
-  keys.forEach((key) => {
+  for (const key of keys) {
     const date = new Date(key);
+
     if (prevDate && differenceInCalendarDays(date, prevDate) === 1) {
       currentLength += 1;
     } else {
       currentLength = 1;
       currentStart = date;
     }
-    if (!currentStart) currentStart = date;
-    if (currentLength > bestLength) {
+
+    if (!currentStart) {
+      currentStart = date;
+    }
+
+    if (currentLength > bestLength && currentStart) {
       bestLength = currentLength;
       bestRange = { start: currentStart, end: date };
     }
-    prevDate = date;
-  });
 
-  return bestLength && bestRange
-    ? { length: bestLength, start: bestRange.start, end: bestRange.end }
-    : null;
+    prevDate = date;
+  }
+
+  if (!bestRange || bestLength <= 0) {
+    return null;
+  }
+
+  const { start, end } = bestRange;
+  return { length: bestLength, start, end };
 };
+
 
 export const buildSparklineGeometry = (values: number[], width: number, height: number) => {
   if (!values.length) {
@@ -121,10 +145,13 @@ export const createYearOverview = (
         sessionCount: 0,
       };
     }
-    const monthBucket = monthBuckets[monthKey];
+    const monthBucket = monthBuckets[monthKey]!;
     monthBucket.totalSeconds += aggregate.activeSeconds;
     monthBucket.studyDays.add(dateKey);
     const sparkIndex = Math.min(4, Math.floor((dayDate.getDate() - 1) / 7));
+    if (!monthBucket.sparkline[sparkIndex]) {
+      monthBucket.sparkline[sparkIndex] = 0
+    }
     monthBucket.sparkline[sparkIndex] += aggregate.activeSeconds;
     aggregate.topics.forEach((value, topic) => {
       monthBucket.topicTotals.set(topic, (monthBucket.topicTotals.get(topic) ?? 0) + value);
@@ -140,9 +167,9 @@ export const createYearOverview = (
     const bucket = monthBuckets[key];
     const topTopicsDetailed = bucket
       ? [...bucket.topicTotals.entries()]
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 3)
-          .map(([name, seconds]) => ({ name, seconds }))
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([name, seconds]) => ({ name, seconds }))
       : [];
     return {
       key,
@@ -170,24 +197,41 @@ export const createYearOverview = (
   });
 
   const sortedTopics = [...topicTotals.entries()].sort((a, b) => b[1] - a[1]);
-  const bestDayEntry = Object.entries(dayAggregates)
-    .filter(([key]) => {
+  type DayAggregateEntry = [string, DayAggregate];
+  const bestDayEntry = (() => {
+    const entries = Object.entries(dayAggregates).filter(([key]) => {
       const dayDate = new Date(key);
       return dayDate >= yearRangeStart && dayDate <= yearRangeEnd;
-    })
-    .sort((a, b) => b[1].activeSeconds - a[1].activeSeconds)[0];
+    }) as DayAggregateEntry[];
+    if (!entries.length) return null;
+    entries.sort((a, b) => b[1].activeSeconds - a[1].activeSeconds);
+    return entries[0] ?? null;
+  })();
 
-  const bestDay =
-    bestDayEntry && bestDayEntry[1].activeSeconds > 0
-      ? {
-          date: new Date(bestDayEntry[0]),
-          seconds: bestDayEntry[1].activeSeconds,
-          topic:
-            bestDayEntry[1].topics.size > 0
-              ? [...bestDayEntry[1].topics.entries()].sort((a, b) => b[1] - a[1])[0][0]
-              : undefined,
-        }
-      : null;
+  let bestDay: {
+    date: Date;
+    seconds: number;
+    topic: string | null;
+  } | null = null;
+
+  if (bestDayEntry && bestDayEntry[1].activeSeconds > 0) {
+    const [dateKey, stats] = bestDayEntry;
+
+    const topicEntries = stats.topics
+      ? [...stats.topics.entries()]
+      : [];
+
+    const topTopic =
+      topicEntries.length > 0
+        ? topicEntries.sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+        : null;
+
+    bestDay = {
+      date: new Date(dateKey),
+      seconds: stats.activeSeconds,
+      topic: topTopic,
+    };
+  }
 
   const bestStreak = calculateBestStreak(dayAggregates);
 

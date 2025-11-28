@@ -1,5 +1,6 @@
 "use client";
 
+import { type ReactNode } from 'react';
 import { TextField, TextFieldProps, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 
@@ -7,8 +8,10 @@ import { mergeSx } from './utils';
 
 const CONTROL_HEIGHT = { xs: 40, sm: 44 };
 
-export interface CustomTextFieldProps extends TextFieldProps {
+export type CustomTextFieldProps = TextFieldProps & {
   autoCompact?: boolean;
+  children?: ReactNode;
+  select?: boolean;
 }
 
 const labelStyles = {
@@ -44,13 +47,13 @@ const CustomTextField = ({
     transition: 'background-color 120ms ease, border-color 120ms ease',
     ...(isMultiline
       ? {
-          height: 'auto',
-          alignItems: 'flex-start',
-          minHeight: height,
-        }
+        height: 'auto',
+        alignItems: 'flex-start',
+        minHeight: height,
+      }
       : {
-          height,
-        }),
+        height,
+      }),
     '& .MuiOutlinedInput-input': {
       padding: isMultiline ? multilinePadding : inputPadding,
       boxSizing: 'border-box',
@@ -60,10 +63,10 @@ const CustomTextField = ({
     },
     ...(isMultiline
       ? {
-          '& .MuiOutlinedInput-inputMultiline': {
-            padding: multilinePadding,
-          },
-        }
+        '& .MuiOutlinedInput-inputMultiline': {
+          padding: multilinePadding,
+        },
+      }
       : {}),
     '& fieldset': { borderColor: '#2a2a2a' },
     '&:hover fieldset': { borderColor: '#4a4a4a' },
@@ -73,10 +76,10 @@ const CustomTextField = ({
     '& .MuiInputBase-input': { color: 'white' },
     ...(isMultiline
       ? {
-          '& textarea': {
-            color: 'white',
-          },
-        }
+        '& textarea': {
+          color: 'white',
+        },
+      }
       : {}),
   };
 

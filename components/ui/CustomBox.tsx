@@ -1,14 +1,16 @@
 "use client";
 
-import { forwardRef } from 'react';
-import Box, { BoxProps } from '@mui/material/Box';
-import { Theme } from '@mui/material/styles';
+import { forwardRef, type ButtonHTMLAttributes } from "react";
+import Box, { type BoxProps } from "@mui/material/Box";
+import { type Theme } from "@mui/material/styles";
 
-import { mergeSx } from './utils';
+import { mergeSx } from "./utils";
 
 export interface CustomBoxProps extends BoxProps {
   elevated?: boolean;
   bordered?: boolean;
+  type?: ButtonHTMLAttributes<HTMLButtonElement>["type"];
+  disabled?: boolean;
 }
 
 const CustomBox = forwardRef<HTMLDivElement, CustomBoxProps>(
@@ -20,9 +22,9 @@ const CustomBox = forwardRef<HTMLDivElement, CustomBoxProps>(
         (theme: Theme) => ({
           borderRadius: theme.shape.borderRadius * 0.15,
           backgroundColor: theme.palette.background.default,
-          border: bordered ? `1px solid ${theme.palette.divider}` : 'none',
-          boxShadow: elevated ? theme.shadows[8] : 'none',
-          backdropFilter: elevated ? 'blur(4px)' : undefined,
+          border: bordered ? `1px solid ${theme.palette.divider}` : "none",
+          boxShadow: elevated ? theme.shadows[8] : "none",
+          backdropFilter: elevated ? "blur(4px)" : undefined,
         }),
         sx,
       )}
@@ -30,6 +32,6 @@ const CustomBox = forwardRef<HTMLDivElement, CustomBoxProps>(
   ),
 );
 
-CustomBox.displayName = 'CustomBox';
+CustomBox.displayName = "CustomBox";
 
 export default CustomBox;

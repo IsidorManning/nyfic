@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 
 const supabase = createBrowserSupabase();
@@ -21,12 +21,18 @@ export const useTopicMetrics = (userId: string | null, topicIds: string[]) => {
   const [metrics, setMetrics] = useState<TopicMetricsMap>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const fetchedKeysRef = useRef(new Set<string>());
+  const topicKey = useMemo(() => JSON.stringify(topicIds ?? []), [topicIds]);
 
   useEffect(() => {
-    if (!userId) return;              // don’t fetch if not logged in
+    if (!userId) return; // don’t fetch if not logged in
     if (!topicIds || topicIds.length === 0) return;
 
     let cancelled = false;
+    const fetchKey = `${userId}:${topicKey}`;
+    const fetchedKeys = fetchedKeysRef.current;
+    if (fetchedKeys.has(fetchKey)) return;
+    fetchedKeys.add(fetchKey);
 
     const fetchMetrics = async () => {
       setLoading(true);
@@ -71,8 +77,9 @@ export const useTopicMetrics = (userId: string | null, topicIds: string[]) => {
 
     return () => {
       cancelled = true;
+      fetchedKeys.delete(fetchKey);
     };
-  }, [userId, JSON.stringify(topicIds)]); // JSON.stringify so we refetch when list changes
+  }, [userId, topicIds, topicKey]);
 
   return { metrics, loading, error };
 };

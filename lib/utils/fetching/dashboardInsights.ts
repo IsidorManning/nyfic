@@ -58,14 +58,14 @@ export interface DashboardInsights {
     archived: number;
   };
   aiUsage:
-    | {
-        message_count: number;
-        conversation_count: number;
-        flashcard_count: number;
-        insight_count: number;
-        last_insight_at: string | null;
-      }
-    | null;
+  | {
+    message_count: number;
+    conversation_count: number;
+    flashcard_count: number;
+    insight_count: number;
+    last_insight_at: string | null;
+  }
+  | null;
 }
 
 type GenericSupabaseClient = SupabaseClient<any, any, any>;

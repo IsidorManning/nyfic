@@ -1,18 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
   ensureOnboardingRow,
   markOnboardingCompleted,
   markOnboardingStep,
-  normalizeOnboardingRow,
+  markOnboardingSteps,
   recordOnboardingPrompt,
   recordOnboardingReminder,
+} from "@/lib/services/onboardingProgress";
+import type { StepPayload } from "@/lib/services/onboardingProgress";
+import {
+  normalizeOnboardingRow,
   type NormalizedOnboardingProgress,
   type OnboardingStep,
   type UserOnboardingRow,
-} from "@/lib/services/onboardingProgress";
+} from "@/lib/types/onboarding";
 
 interface UseOnboardingProgressResult {
   loading: boolean;
@@ -21,6 +25,7 @@ interface UseOnboardingProgressResult {
   progress: NormalizedOnboardingProgress;
   refresh: () => Promise<void>;
   completeStep: (step: OnboardingStep, payload?: Record<string, unknown>) => Promise<void>;
+  completeSteps: (steps: Partial<Record<OnboardingStep, StepPayload>>) => Promise<void>;
   markReminder: () => Promise<void>;
   markPrompted: () => Promise<void>;
   markComplete: () => Promise<void>;
@@ -57,20 +62,27 @@ const EMPTY_PROGRESS: NormalizedOnboardingProgress = {
 
 const mergePayload = (payload?: Record<string, unknown>) => payload ?? {};
 
-const mergeRows = (
-  prev: UserOnboardingRow | null,
-  next: UserOnboardingRow | null,
-): UserOnboardingRow | null => {
+const mergeRows = (prev: UserOnboardingRow | null, next: UserOnboardingRow | null): UserOnboardingRow | null => {
   if (!prev && !next) return null;
   return { ...(prev ?? {}), ...(next ?? {}) } as UserOnboardingRow;
 };
 
-export default function useOnboardingProgress(user: User | null): UseOnboardingProgressResult {
+export default function useOnboardingProgress(
+  user: User | null,
+  initialProgress: NormalizedOnboardingProgress | null = null,
+): UseOnboardingProgressResult {
   const userId = user?.id ?? null;
-  const [raw, setRaw] = useState<NormalizedOnboardingProgress["raw"]>(null);
+  const [raw, setRaw] = useState<NormalizedOnboardingProgress["raw"]>(initialProgress?.raw ?? null);
   const [loading, setLoading] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(Boolean(initialProgress));
   const [error, setError] = useState<unknown>(null);
+  const initialHydratedRef = useRef<boolean>(Boolean(initialProgress));
+
+  useEffect(() => {
+    if (initialProgress) {
+      initialHydratedRef.current = false;
+    }
+  }, [initialProgress]);
 
   const load = useCallback(async () => {
     if (!userId) {
@@ -96,8 +108,22 @@ export default function useOnboardingProgress(user: User | null): UseOnboardingP
   }, [userId]);
 
   useEffect(() => {
+    if (!userId) {
+      setRaw(null);
+      setLoaded(true);
+      setLoading(false);
+      initialHydratedRef.current = false;
+      return;
+    }
+    if (initialProgress && !initialHydratedRef.current) {
+      setRaw(initialProgress.raw ?? null);
+      setLoaded(true);
+      setLoading(false);
+      initialHydratedRef.current = true;
+      return;
+    }
     void load();
-  }, [load]);
+  }, [userId, initialProgress, load]);
 
   const progress = useMemo(() => normalizeOnboardingRow(raw), [raw]);
 
@@ -110,6 +136,17 @@ export default function useOnboardingProgress(user: User | null): UseOnboardingP
       if (!userId) return;
       const merged = mergePayload(payload);
       const updated = await markOnboardingStep(userId, step, merged);
+      if (updated) {
+        setRaw((prev) => mergeRows(prev, updated));
+      }
+    },
+    [userId],
+  );
+
+  const completeSteps = useCallback(
+    async (steps: Partial<Record<OnboardingStep, StepPayload>>) => {
+      if (!userId) return;
+      const updated = await markOnboardingSteps(userId, steps);
       if (updated) {
         setRaw((prev) => mergeRows(prev, updated));
       }
@@ -148,6 +185,7 @@ export default function useOnboardingProgress(user: User | null): UseOnboardingP
     progress,
     refresh,
     completeStep,
+    completeSteps,
     markReminder,
     markPrompted,
     markComplete,

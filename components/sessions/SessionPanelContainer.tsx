@@ -44,9 +44,9 @@ const SessionPanelContainer: React.FC<SessionPanelContainerProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={title}
-      width={width}
-      position={position}
-      backdrop={backdrop}
+      {...(width ? { width } : {})}
+      {...(position ? { position } : {})}
+      {...(typeof backdrop !== "undefined" ? { backdrop } : {})}
     >
       {children}
     </SlideInSidebar>

@@ -2,7 +2,10 @@
 
 import { ReactNode } from 'react';
 import SpeedDial, { SpeedDialProps } from '@mui/material/SpeedDial';
-import SpeedDialAction, { SpeedDialActionProps } from '@mui/material/SpeedDialAction';
+import SpeedDialAction, {
+  type SpeedDialActionProps,
+  type SpeedDialActionSlots,
+} from '@mui/material/SpeedDialAction';
 import SpeedDialIcon from '@mui/material/SpeedDialIcon';
 import type { TooltipProps } from '@mui/material/Tooltip';
 
@@ -76,28 +79,30 @@ const CustomSpeedDial = ({
     )}
     {...props}
   >
-    {actions.map(({
-      label,
-      tooltipContent,
-      tooltipPlacement = 'left',
-      slots,
-      slotProps,
-      ...action
-    }) => {
-      const mergedSlots = useCustomTooltip
-        ? { ...slots, tooltip: CustomTooltip }
-        : slots;
-
-      const actionProps: SpeedDialActionProps = {
-        ...action,
-        slots: mergedSlots,
+    {actions.map(
+      ({
+        label,
+        tooltipContent,
+        tooltipPlacement = 'left',
+        slots,
         slotProps,
-        tooltipTitle: tooltipContent ?? label,
-        tooltipPlacement,
-      };
+        ...action
+      }) => {
+        const mergedSlots: Partial<SpeedDialActionSlots> | undefined = useCustomTooltip
+          ? { ...(slots ?? {}), tooltip: CustomTooltip }
+          : slots;
 
-      return <SpeedDialAction key={label} {...actionProps} />;
-    })}
+        const actionProps: SpeedDialActionProps = {
+          ...action,
+          ...(mergedSlots && { slots: mergedSlots }),
+          ...(slotProps && { slotProps }), // ✅ only include if not undefined
+          tooltipTitle: tooltipContent ?? label,
+          tooltipPlacement,
+        };
+
+        return <SpeedDialAction key={label} {...actionProps} />;
+      },
+    )}
   </SpeedDial>
 );
 

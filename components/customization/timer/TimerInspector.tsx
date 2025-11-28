@@ -9,7 +9,11 @@ import CustomColorPicker from "@/components/ui/CustomColorPicker";
 import CustomTextField from "@/components/ui/CustomTextField";
 import CustomToggle from "@/components/ui/CustomToggle";
 import { CustomButton } from "@/components/ui";
-import { useCustomizationMode } from "@/lib/CustomizationModeContext";
+import {
+  useCustomizationMode,
+  useCustomizationBlockValue,
+  useCustomizationWidgetValue,
+} from "@/lib/CustomizationModeContext";
 import {
   TIMER_WIDGET_IDS,
   TIMER_WIDGET_DEFAULTS,
@@ -86,33 +90,65 @@ const SliderField = ({
     <CustomSlider
       min={min}
       max={max}
-      step={step}
+      step={step ?? null}
       value={value}
       onChange={(_, next) => onChange(Array.isArray(next) ? Number(next[0]) : Number(next))}
+      deferChange
     />
   </Box>
 );
 
 const TimerInspector = () => {
-  const {
-    selectedWidgetId,
-    selectWidget,
-    widgetValues,
-    updateWidgetValues,
-    blockValues,
-    updateBlockValues,
-  } = useCustomizationMode();
+  const { selectedWidgetId, selectWidget, updateWidgetValues, updateBlockValues } =
+    useCustomizationMode();
 
-  const containerConfig = (widgetValues[TIMER_WIDGET_IDS.container] ??
-    TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.container]) as TimerContainerConfig;
-  const textConfig = (widgetValues[TIMER_WIDGET_IDS.text] ??
-    TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.text]) as TimerTextConfig;
-  const backgroundConfig = (widgetValues[TIMER_WIDGET_IDS.background] ??
-    TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.background]) as TimerBackgroundConfig;
-  const containerLayout = (blockValues[TIMER_BLOCK_IDS.timerContainer] ??
-    TIMER_BLOCK_DEFAULTS[TIMER_BLOCK_IDS.timerContainer]) as TimerContainerBlockLayout;
-  const headerConfig = (blockValues[TIMER_BLOCK_IDS.header] ??
-    TIMER_BLOCK_DEFAULTS[TIMER_BLOCK_IDS.header]) as TimerHeaderBlockConfig;
+  const containerConfigValues = useCustomizationWidgetValue(
+    TIMER_WIDGET_IDS.container,
+  ) as Partial<TimerContainerConfig>;
+  const textConfigValues = useCustomizationWidgetValue(TIMER_WIDGET_IDS.text) as Partial<TimerTextConfig>;
+  const backgroundConfigValues = useCustomizationWidgetValue(
+    TIMER_WIDGET_IDS.background,
+  ) as Partial<TimerBackgroundConfig>;
+  const containerLayoutValues = useCustomizationBlockValue(
+    TIMER_BLOCK_IDS.timerContainer,
+  ) as Partial<TimerContainerBlockLayout>;
+  const headerConfigValues = useCustomizationBlockValue(TIMER_BLOCK_IDS.header) as Partial<TimerHeaderBlockConfig>;
+
+  const containerConfig = useMemo(
+    () => ({
+      ...TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.container],
+      ...containerConfigValues,
+    }),
+    [containerConfigValues],
+  );
+  const textConfig = useMemo(
+    () => ({
+      ...TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.text],
+      ...textConfigValues,
+    }),
+    [textConfigValues],
+  );
+  const backgroundConfig = useMemo(
+    () => ({
+      ...TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.background],
+      ...backgroundConfigValues,
+    }),
+    [backgroundConfigValues],
+  );
+  const containerLayout = useMemo(
+    () => ({
+      ...TIMER_BLOCK_DEFAULTS[TIMER_BLOCK_IDS.timerContainer],
+      ...containerLayoutValues,
+    }),
+    [containerLayoutValues],
+  );
+  const headerConfig = useMemo(
+    () => ({
+      ...TIMER_BLOCK_DEFAULTS[TIMER_BLOCK_IDS.header],
+      ...headerConfigValues,
+    }),
+    [headerConfigValues],
+  );
 
   const quickLinks = [
     { id: TIMER_WIDGET_IDS.container, label: "Container" },
@@ -147,6 +183,7 @@ const TimerInspector = () => {
               <CustomColorPicker
                 value={headerConfig.color}
                 onChange={(e) => updateBlockValues(TIMER_BLOCK_IDS.header, { color: e.target.value })}
+                deferPickerChange
               />
               <CustomToggle
                 checked={headerConfig.uppercase}
@@ -224,6 +261,7 @@ const TimerInspector = () => {
               <CustomColorPicker
                 value={textConfig.color}
                 onChange={(e) => updateWidgetValues(TIMER_WIDGET_IDS.text, { color: e.target.value })}
+                deferPickerChange
               />
             </ControlSection>
           </CustomStack>
@@ -245,6 +283,7 @@ const TimerInspector = () => {
                 onChange={(e) =>
                   updateWidgetValues(TIMER_WIDGET_IDS.container, { backgroundColor: e.target.value })
                 }
+                deferPickerChange
               />
               <SliderField
                 label="Opacity"
@@ -418,11 +457,10 @@ const TimerInspector = () => {
             key={link.id}
             type="button"
             onClick={() => selectWidget(link.id)}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide transition ${
-              selectedWidgetId === link.id
-                ? "border-[#CEABB1] bg-[#CEABB1]/20 text-white"
-                : "border-white/15 text-white/70 hover:border-white/40 hover:text-white"
-            }`}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide transition ${selectedWidgetId === link.id
+              ? "border-[#CEABB1] bg-[#CEABB1]/20 text-white"
+              : "border-white/15 text-white/70 hover:border-white/40 hover:text-white"
+              }`}
           >
             {link.label}
           </button>

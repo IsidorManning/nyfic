@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Box, Stack } from "@mui/material";
 import {
   CustomButton,
@@ -12,12 +12,14 @@ import {
   CustomDivider,
   CustomMultiSelect,
   CustomNumberField,
+  CustomEmojiPicker,
+  CustomColorPicker,
 } from "@/components/ui";
 import SlideInSidebar from "@/components/SlideInSidebar";
 import FieldSelector from "./FieldSelector";
 import type { TopicRecord } from "@/lib/hooks/useTopics";
 
-const ACCENT_MAP = {
+const ACCENT_PRESETS = {
   pink: "#F2BDC6",
   blue: "#93C5FD",
   mint: "#6EE7B7",
@@ -26,9 +28,7 @@ const ACCENT_MAP = {
   amber: "#FBBF24",
 } as const;
 
-const COLOR_OPTIONS = Object.keys(ACCENT_MAP) as Array<keyof typeof ACCENT_MAP>;
-
-type AccentKey = keyof typeof ACCENT_MAP;
+const DEFAULT_ACCENT_COLOR = ACCENT_PRESETS.pink;
 
 type TopicSidebarMode = "create" | "edit";
 
@@ -46,8 +46,23 @@ export type TopicFormSubmitData = {
   weekly_target_minutes: number | null;
 };
 
-type TopicFormState = Omit<TopicFormSubmitData, "weekly_target_minutes"> & {
+type TopicFormState = {
+  name: string;
+  description: string;
+  field: string;
+  status: string;
+  target_end_date: string;
+  notes: string;
+  knowledge_level: number;
+  emoji: string;
+  accent_color: string;
+  tags: string[];
   weekly_target_minutes: number | "";
+};
+
+const resolveAccentColor = (value: unknown): string => {
+  if (!value || typeof value !== "string") return DEFAULT_ACCENT_COLOR;
+  return ACCENT_PRESETS[value as keyof typeof ACCENT_PRESETS] ?? value;
 };
 
 interface TopicSidebarProps {
@@ -56,15 +71,15 @@ interface TopicSidebarProps {
   mode?: TopicSidebarMode;
   initialValues?: TopicRecord | null;
   onSubmit?: (data: TopicFormSubmitData) => Promise<void> | void;
-  onDelete?: () => Promise<void> | void;
+  onDelete?: (() => Promise<void> | void) | undefined;
   error?: ReactNode;
 }
 
-const STATUS_OPTIONS = [
+const STATUS_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "not_started", label: "Not started" },
   { value: "in_progress", label: "In progress" },
   { value: "mastered", label: "Completed" },
-] as const;
+];
 
 const createDefaultState = (): TopicFormState => ({
   name: "",
@@ -75,7 +90,7 @@ const createDefaultState = (): TopicFormState => ({
   notes: "",
   knowledge_level: 5,
   emoji: "",
-  accent_color: "pink",
+  accent_color: DEFAULT_ACCENT_COLOR,
   tags: [],
   weekly_target_minutes: "",
 });
@@ -106,7 +121,7 @@ const toFormState = (topic: TopicRecord | null): TopicFormState => {
     notes: (topic.notes as string) ?? "",
     knowledge_level: Number.isFinite(avg) ? Math.round(avg) : 5,
     emoji: (topic.emoji as string) ?? "",
-    accent_color: (topic.accent_color as string) ?? "pink",
+    accent_color: resolveAccentColor(topic.accent_color),
     tags: Array.isArray(topic.tags) ? (topic.tags as string[]) : [],
     weekly_target_minutes: typeof topic.weekly_target_minutes === "number" ? topic.weekly_target_minutes : "",
   };
@@ -140,11 +155,21 @@ const TopicSidebar = ({
     event.preventDefault();
     setSaving(true);
     try {
-      await onSubmit?.({
-        ...formData,
+      const submissionData: TopicFormSubmitData = {
+        name: formData.name,
+        description: formData.description,
+        field: formData.field,
+        status: formData.status,
+        notes: formData.notes,
+        knowledge_level: formData.knowledge_level,
+        accent_color: formData.accent_color,
+        tags: formData.tags,
         weekly_target_minutes:
           formData.weekly_target_minutes === "" ? null : Number(formData.weekly_target_minutes),
-      });
+        ...(formData.target_end_date ? { target_end_date: formData.target_end_date } : {}),
+        ...(formData.emoji ? { emoji: formData.emoji } : {}),
+      };
+      await onSubmit?.(submissionData);
       if (mode === "create") {
         setFormData(createDefaultState());
       }
@@ -157,38 +182,15 @@ const TopicSidebar = ({
     await onDelete?.();
   };
 
-  const accentSwatches = useMemo(
-    () =>
-      COLOR_OPTIONS.map((color) => (
-        <Box
-          key={color}
-          onClick={() => setFormData((prev) => ({ ...prev, accent_color: color }))}
-          role="button"
-          aria-pressed={formData.accent_color === color}
-          tabIndex={0}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              setFormData((prev) => ({ ...prev, accent_color: color }));
-            }
-          }}
-          sx={{
-            width: 32,
-            height: 32,
-            borderRadius: "50%",
-            cursor: "pointer",
-            border: formData.accent_color === color ? "2px solid white" : "2px solid transparent",
-            backgroundColor: ACCENT_MAP[color as AccentKey],
-            transition: "transform 120ms ease",
-            "&:hover": { transform: "translateY(-2px)" },
-          }}
-        />
-      )),
-    [formData.accent_color],
-  );
-
   return (
-    <SlideInSidebar isOpen={isOpen} onClose={onClose} title={title}>
+    <SlideInSidebar
+      isOpen={isOpen}
+      onClose={onClose}
+      title={title}
+      navbarAware={false}
+      hideWhenClosed={false}
+      keepMounted
+    >
       <Box component="form" onSubmit={handleSubmit} sx={{ p: 2 }}>
         <Stack spacing={3}>
           <CustomDivider label="Basics" />
@@ -217,7 +219,10 @@ const TopicSidebar = ({
           <CustomDropdown
             label="Learning status"
             value={formData.status}
-            onChange={(event) => setFormData((prev) => ({ ...prev, status: event.target.value }))}
+            onChange={(event) => {
+              const nextStatus = String(event.target.value);
+              setFormData((prev) => ({ ...prev, status: nextStatus }));
+            }}
             options={STATUS_OPTIONS}
           />
 
@@ -228,7 +233,6 @@ const TopicSidebar = ({
               const iso = dayjsValue?.isValid?.() ? dayjsValue.toISOString() : "";
               setFormData((prev) => ({ ...prev, target_end_date: iso }));
             }}
-            fullWidth
           />
 
           <CustomTextField
@@ -248,9 +252,11 @@ const TopicSidebar = ({
               max={10}
               step={1}
               value={formData.knowledge_level}
-              onChange={(_, value) =>
-                setFormData((prev) => ({ ...prev, knowledge_level: Array.isArray(value) ? value[0] : value }))
-              }
+              onChange={(_, value) => {
+                const nextValue =
+                  Array.isArray(value) ? value[0] ?? 0 : typeof value === "number" ? value : 0;
+                setFormData((prev) => ({ ...prev, knowledge_level: nextValue }));
+              }}
               valueLabelDisplay="auto"
             />
           </div>
@@ -258,19 +264,21 @@ const TopicSidebar = ({
           <CustomDivider label="Customization" />
 
           <Stack spacing={2}>
-            <CustomTextField
+            <CustomEmojiPicker
               label="Emoji icon"
               value={formData.emoji}
-              onChange={(event) => setFormData((prev) => ({ ...prev, emoji: event.target.value.slice(0, 2) }))}
+              onChange={(emoji) => setFormData((prev) => ({ ...prev, emoji }))}
               placeholder="e.g. 📚"
+              helperText="Select an emoji to personalize this topic."
+              maxLength={2}
             />
 
-            <div>
-              <CustomTypography variant="caption" sx={{ color: "text.secondary", textTransform: "uppercase" }}>
-                Accent color
-              </CustomTypography>
-              <Box sx={{ display: "flex", gap: 1, mt: 1 }}>{accentSwatches}</Box>
-            </div>
+            <CustomColorPicker
+              label="Accent color"
+              value={formData.accent_color}
+              onChange={(event) => setFormData((prev) => ({ ...prev, accent_color: event.target.value }))}
+              fullWidth
+            />
 
             <CustomMultiSelect
               label="Tags (max 3)"

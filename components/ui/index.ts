@@ -24,3 +24,4 @@ export { default as CustomSpeedDial } from './CustomSpeedDial';
 export { default as CustomDivider } from './CustomDivider';
 export { default as CustomNumberField } from './CustomNumberField';
 export { default as CustomMultiSelect } from './CustomMultiSelect';
+export { default as CustomEmojiPicker } from './CustomEmojiPicker';

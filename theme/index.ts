@@ -1,4 +1,12 @@
-import { createTheme, PaletteMode, ThemeOptions } from '@mui/material/styles';
+import {
+  createTheme,
+  type PaletteMode,
+  type PaletteOptions,
+  type Components,
+  type Theme,
+  type TypographyVariantsOptions
+} from "@mui/material/styles";
+import "@mui/x-date-pickers/themeAugmentation";
 
 const baseColors = {
   pink: '#CEABB1',
@@ -10,8 +18,8 @@ const baseColors = {
   grey4: '#666666',
 };
 
-const buildPalette = (mode: PaletteMode): ThemeOptions['palette'] => {
-  if (mode === 'dark') {
+const buildPalette = (mode: PaletteMode): PaletteOptions => {
+  if (mode === "dark") {
     return {
       mode,
       primary: {
@@ -23,13 +31,13 @@ const buildPalette = (mode: PaletteMode): ThemeOptions['palette'] => {
       },
       background: {
         default: baseColors.black,
-        paper: '#151515',
+        paper: "#151515",
       },
       text: {
-        primary: '#fff3f3',
+        primary: "#fff3f3",
         secondary: baseColors.grey3,
       },
-      divider: 'rgba(255,255,255,0.18)',
+      divider: "rgba(255,255,255,0.18)",
     };
   }
 
@@ -50,11 +58,11 @@ const buildPalette = (mode: PaletteMode): ThemeOptions['palette'] => {
       primary: baseColors.black,
       secondary: baseColors.grey4,
     },
-    divider: 'rgba(0,0,0,0.12)',
+    divider: "rgba(0,0,0,0.12)",
   };
 };
 
-const typography: ThemeOptions['typography'] = {
+const typography: TypographyVariantsOptions = {
   fontFamily: '"Space Grotesk", "Inter", "Roboto", sans-serif',
   h1: {
     fontSize: 'clamp(2.5rem, 3vw, 3.5rem)',
@@ -106,8 +114,8 @@ const typography: ThemeOptions['typography'] = {
     letterSpacing: '0.04em',
   },
 };
-
-const components: ThemeOptions['components'] = {
+const components: Components<Omit<Theme, "components">> = {
+  // we'll fix the pickers bit below
   MuiButton: {
     styleOverrides: {
       root: {
@@ -119,7 +127,7 @@ const components: ThemeOptions['components'] = {
     styleOverrides: {
       root: {
         borderRadius: 20,
-        backgroundImage: 'none',
+        backgroundImage: "none",
       },
     },
   },
@@ -127,30 +135,39 @@ const components: ThemeOptions['components'] = {
     styleOverrides: {
       paper: {
         borderRadius: 24,
-        backgroundImage: 'none',
+        backgroundImage: "none",
       },
     },
   },
   MuiBackdrop: {
     styleOverrides: {
       root: {
-        backdropFilter: 'brightness(0.9)',
+        backdropFilter: "brightness(0.9)",
       },
     },
   },
   MuiPickersCalendarHeader: {
     styleOverrides: {
-      switchViewButton: {
-        color: baseColors.pink,
-      },
-      iconButton: {
-        color: baseColors.pink,
+      root: {
+        "& .MuiIconButton-root": {
+          color: baseColors.pink,
+        },
+        "& .MuiPickersCalendarHeader-switchViewButton": {
+          color: baseColors.pink,
+        },
       },
     },
   },
 };
 
-const baseThemeOptions = (mode: PaletteMode): ThemeOptions => ({
+type BaseThemeOptions = {
+  palette: PaletteOptions;
+  typography: TypographyVariantsOptions;
+  shape: { borderRadius: number };
+  components: Components<Omit<Theme, "components">>;
+};
+
+const baseThemeOptions = (mode: PaletteMode): BaseThemeOptions => ({
   palette: buildPalette(mode),
   typography,
   shape: { borderRadius: 10 },

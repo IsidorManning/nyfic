@@ -3,7 +3,13 @@
 import React, { useMemo, useState } from "react";
 import { IconButton } from "@mui/material";
 import { IconStar, IconStarFilled } from "@tabler/icons-react";
-import { CustomButton, CustomDropdown, CustomTextField, CustomCheckbox } from "@/components/ui";
+import {
+  CustomButton,
+  CustomDropdown,
+  CustomTextField,
+  CustomCheckbox,
+  CustomNumberField,
+} from "@/components/ui";
 import { useTopics } from "@/lib/hooks/useTopics";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -18,8 +24,12 @@ export type QuickStartPresetFormValues = {
   makePrimary: boolean;
 };
 
+type QuickStartPresetFormState = Omit<QuickStartPresetFormValues, "durationMinutes"> & {
+  durationMinutes: number | "";
+};
+
 type QuickStartPresetFormProps = {
-  initialValues?: Partial<QuickStartPresetFormValues>;
+  initialValues?: Partial<QuickStartPresetFormValues> | undefined;
   isSubmitting?: boolean;
   submitLabel?: string;
   includePrimaryOption?: boolean;
@@ -53,11 +63,13 @@ const QuickStartPresetForm: React.FC<QuickStartPresetFormProps> = ({
 }) => {
   const { user } = useAuth();
   const { topics } = useTopics(user);
-  const [values, setValues] = useState<QuickStartPresetFormValues>({
+  const [values, setValues] = useState<QuickStartPresetFormState>({
     ...DEFAULT_VALUES,
     ...initialValues,
     durationMinutes:
-      initialValues?.durationMinutes ?? DEFAULT_VALUES.durationMinutes,
+      typeof initialValues?.durationMinutes === "number"
+        ? initialValues.durationMinutes
+        : DEFAULT_VALUES.durationMinutes,
     isFavorite: initialValues?.isFavorite ?? DEFAULT_VALUES.isFavorite,
     makePrimary: initialValues?.makePrimary ?? DEFAULT_VALUES.makePrimary,
   });
@@ -68,35 +80,39 @@ const QuickStartPresetForm: React.FC<QuickStartPresetFormProps> = ({
       [
         { value: "", label: "No topic (select later)" },
         ...topics.map((topic) => ({
-          value: topic.topic_id ?? topic.id,
-          label: topic.name ?? topic.title ?? "Untitled topic",
+          value: topic.id,
+          label: topic.name ?? "Untitled topic",
         })),
-      ] ?? [],
+      ],
     [topics],
   );
 
   const handleChange =
     (field: keyof QuickStartPresetFormValues) =>
-    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      const { value } = event.target;
-      setValues((prev) => ({
-        ...prev,
-        [field]:
-          field === "durationMinutes"
-            ? Number(value)
-            : value,
-      }));
-    };
+      (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { value } = event.target;
+        setValues((prev) => ({
+          ...prev,
+          [field]: value,
+        }));
+      };
+
+  const handleDurationChange = (nextValue: number | "") => {
+    setValues((prev) => ({
+      ...prev,
+      durationMinutes: nextValue === "" ? "" : Number(nextValue),
+    }));
+  };
 
   const handleDropdownChange =
     (field: "mode" | "topicId") =>
-    (event: any) => {
-      const value = event.target.value;
-      setValues((prev) => ({
-        ...prev,
-        [field]: value === "" ? null : value,
-      }));
-    };
+      (event: any) => {
+        const value = event.target.value;
+        setValues((prev) => ({
+          ...prev,
+          [field]: value === "" ? null : value,
+        }));
+      };
 
   const handleFavoriteToggle = () => {
     setValues((prev) => {
@@ -121,7 +137,8 @@ const QuickStartPresetForm: React.FC<QuickStartPresetFormProps> = ({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     const trimmedLabel = values.label.trim();
-    const normalizedDuration = Math.max(1, Math.round(values.durationMinutes || 0));
+    const rawDuration = typeof values.durationMinutes === "number" ? values.durationMinutes : 0;
+    const normalizedDuration = Math.max(1, Math.round(rawDuration || 0));
 
     if (!trimmedLabel) {
       setError("Give this preset a name so you can find it later.");
@@ -166,13 +183,13 @@ const QuickStartPresetForm: React.FC<QuickStartPresetFormProps> = ({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <CustomTextField
+        <CustomNumberField
           label="Duration (minutes)"
-          type="number"
           value={values.durationMinutes}
-          onChange={handleChange("durationMinutes")}
-          required
-          inputProps={{ min: 1 }}
+          onChange={handleDurationChange}
+          min={1}
+          step={1}
+          placeholder="25"
         />
         <CustomDropdown
           label="Mode"

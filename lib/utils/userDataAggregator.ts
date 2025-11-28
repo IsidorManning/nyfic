@@ -1,8 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchStudySessions } from './fetching/sessionFetchers';
 import { fetchStreakData } from './fetching/streakFetchers';
-import { fetchMaterials } from './materialUtils';
-import { fetchFlashcardSets, fetchFlashcards } from './flashcardUtils';
 import { formatSessionsForPrompt } from './aiHelpers';
 import { fetchDashboardInsights } from './fetching/dashboardInsights';
 import { applySpacedRepetitionDecay } from './spacedRepetitionUtils';
@@ -59,14 +57,16 @@ export const fetchUserData = async (
     goalsResponse,
     materialsRes,
     setsRes,
+    flashcardsRes,
     insights,
     streak,
   ] = await Promise.all([
     fetchStudySessions(userId, {}, client),
     client.from('topics').select('*').eq('user_id', userId),
     client.from('study_goals').select('*').eq('user_id', userId),
-    fetchMaterials(userId, undefined, client),
-    fetchFlashcardSets(userId, undefined, client),
+    client.from('materials').select('*').eq('user_id', userId),
+    client.from('flashcard_sets').select('*').eq('user_id', userId),
+    client.from('flashcards').select('*').eq('user_id', userId),
     fetchDashboardInsights(userId, new Date(), client),
     fetchStreakData(userId, client),
   ]);
@@ -76,20 +76,12 @@ export const fetchUserData = async (
 
   const materials = Array.isArray(materialsRes?.data) ? (materialsRes.data as GenericRecord[]) : [];
   const flashcardSets = Array.isArray(setsRes?.data) ? (setsRes.data as FlashcardSet[]) : [];
+  const flashcards = Array.isArray(flashcardsRes?.data) ? (flashcardsRes.data as Flashcard[]) : [];
 
   const topics = applySpacedRepetitionDecay(
     Array.isArray(topicResponse?.data) ? (topicResponse.data as GenericRecord[]) : [],
   );
   const goals = Array.isArray(goalsResponse?.data) ? (goalsResponse.data as GenericRecord[]) : [];
-
-  const flashcards: Flashcard[] = [];
-  for (const set of flashcardSets) {
-    if (!set?.id) continue;
-    const { data } = await fetchFlashcards(set.id, client);
-    if (Array.isArray(data)) {
-      flashcards.push(...(data as Flashcard[]));
-    }
-  }
 
   return {
     sessions: toRecordArray(sessions),
@@ -101,7 +93,7 @@ export const fetchUserData = async (
     productivity: Array.isArray(insights?.hourlyProductivity)
       ? (insights?.hourlyProductivity as GenericRecord[])
       : [],
-    streak: (streak as GenericRecord) ?? null,
+    streak: streak && typeof streak === 'object' ? (streak as GenericRecord) : null,
   };
 };
 
@@ -146,15 +138,20 @@ export const formatUserDataForPrompt = (
   }
 
   if (Array.isArray(productivity) && productivity.length) {
-    const best = productivity.reduce(
-      (a: any, b: any) => (b.effectiveHours > (a.effectiveHours || 0) ? b : a),
-      {}
+    const best = productivity.reduce<GenericRecord | null>(
+      (current, candidate) => {
+        if (!current) return candidate;
+        const candidateHours = Number(candidate.effectiveHours ?? 0);
+        const currentHours = Number(current.effectiveHours ?? 0);
+        return candidateHours > currentHours ? candidate : current;
+      },
+      null,
     );
     if (best && typeof best.hour === 'number' && typeof best.effectiveHours === 'number') {
       blocks.push(
         `Peak Productivity Hour: ${best.hour}:00 with ${best.effectiveHours.toFixed(
-          2
-        )} effective hrs`
+          2,
+        )} effective hrs`,
       );
     }
   }

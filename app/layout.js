@@ -3,7 +3,6 @@ import "./globals.css";
 import Footer from "@/components/Footer";
 import NavbarWrapper from "@/components/NavbarWrapper";
 import { AuthProvider } from '@/lib/AuthContext';
-import { TimerProvider } from '@/lib/TimerContext';
 import ThemeRegistry from '@/components/ThemeRegistry';
 import { AIPanelProvider } from '@/lib/AIPanelContext';
 import AIOverlay from '@/components/ai/ChatSidebar';
@@ -49,23 +48,21 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body className={`${inter.className} antialiased min-h-screen bg-black`}>
         <AuthProvider>
-          <TimerProvider>
-            <AIPanelProvider>
-              <CustomizationModeProvider>
-                <ThemeRegistry>
-                  <NavbarWrapper />
-                  <div className="relative">
-                    <CustomizationCanvasOverlay />
-                    <main className="relative px-4 sm:px-6 md:px-8 lg:px-10 xl:px-40">
-                      {children}
-                    </main>
-                  </div>
-                  <Footer />
-                  <AIOverlay />
-                </ThemeRegistry>
-              </CustomizationModeProvider>
-            </AIPanelProvider>
-          </TimerProvider>
+          <AIPanelProvider>
+            <CustomizationModeProvider>
+              <ThemeRegistry>
+                <NavbarWrapper />
+                <div className="relative">
+                  <CustomizationCanvasOverlay />
+                  <main className="relative px-4 sm:px-6 md:px-8 lg:px-10 xl:px-40">
+                    {children}
+                  </main>
+                </div>
+                <Footer />
+                <AIOverlay />
+              </ThemeRegistry>
+            </CustomizationModeProvider>
+          </AIPanelProvider>
         </AuthProvider>
       </body>
     </html>

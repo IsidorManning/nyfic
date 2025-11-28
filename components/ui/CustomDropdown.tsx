@@ -25,7 +25,7 @@ type Option = {
 };
 
 export interface CustomDropdownProps
-  extends Omit<SelectProps<OptionValue>, 'value' | 'onChange' | 'label' | 'sx'> {
+  extends Omit<SelectProps<OptionValue>, 'value' | 'onChange' | 'label' | 'sx' | 'variant'> {
   label?: string;
   options?: (Option | OptionValue)[];
   value?: OptionValue;
@@ -90,10 +90,6 @@ const itemStyles = (compact: boolean) => ({
   '&:hover': {
     bgcolor: 'rgba(206,171,177,0.10)',
   },
-  '&.Mui-selected': {
-    bgcolor: 'rgba(206,171,177,0.18)',
-    '&:hover': { bgcolor: 'rgba(206,171,177,0.22)' },
-  },
   '&:active': { transform: 'translateY(1px)' },
 });
 
@@ -118,6 +114,7 @@ const CustomDropdown = ({
   const isXs = useMediaQuery(theme.breakpoints.down('sm'));
   const compact = autoCompact && isXs;
   const { sx: formControlSx, ...restFormControl } = formControlProps ?? {};
+  const resolvedValue: OptionValue = value ?? ("" as OptionValue);
 
   return (
     <FormControl
@@ -140,13 +137,15 @@ const CustomDropdown = ({
       ) : null}
 
       <Select
-        value={value}
+        variant="outlined"
+        value={resolvedValue}
         onChange={onChange}
         label={label}
         {...selectProps}
         sx={mergeSx(selectStyles, selectSx)}
         MenuProps={{
           disableScrollLock: true,
+          disablePortal: true,
           anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
           transformOrigin: { vertical: 'top', horizontal: 'left' },
           PaperProps: {

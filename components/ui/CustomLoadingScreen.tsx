@@ -5,13 +5,15 @@ import { CircularProgress, Stack } from '@mui/material';
 import CustomBackdrop, { CustomBackdropProps } from './CustomBackdrop';
 import CustomTypography from './CustomTypography';
 
-export interface CustomLoadingScreenProps extends Omit<CustomBackdropProps, 'children'> {
+export interface CustomLoadingScreenProps
+  extends Omit<CustomBackdropProps, 'children' | 'open'> {
   message?: string;
+  open?: boolean;
 }
 
 const CustomLoadingScreen = ({
   message = 'Loading your study data…',
-  open,
+  open = true,
   ...backdropProps
 }: CustomLoadingScreenProps) => (
   <CustomBackdrop open={open} {...backdropProps}>

@@ -165,9 +165,9 @@ const AccordionSection: React.FC<{
     <AnimatePresence initial={false}>
       {isOpen && (
         <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
           transition={{ duration: 0.25 }}
           className="overflow-hidden"
         >
@@ -696,271 +696,275 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-        >
-          <div className="mx-auto flex min-h-full w-full max-w-6xl items-center justify-center">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="relative w-full max-h-[calc(100vh-4rem)] overflow-y-auto rounded-3xl border border-white/10 bg-neutral-900/95 p-6 text-white shadow-2xl sm:p-8"
-            >
-              <IconButton
-                onClick={onClose}
-                sx={{
-                  color: "white",
-                  "&:hover": {
-                    color: "pink",
-                    transform: "scale(1.05)",
-                    backgroundColor: "rgba(255, 255, 255, 0.08)",
-                  },
-                  transition: "all 0.2s ease-in-out",
-                  position: "absolute",
-                  top: 12,
-                  right: 12,
-                }}
-                aria-label="Close summary"
+          >
+            <div className="mx-auto flex min-h-full w-full max-w-6xl items-center justify-center">
+              <motion.div
+                initial={{ scale: 0.95, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="relative w-full max-h-[calc(100vh-4rem)] overflow-y-auto rounded-3xl border border-white/10 bg-neutral-900/95 p-6 text-white shadow-2xl sm:p-8"
               >
-                <IconX size={22} />
-              </IconButton>
+                <IconButton
+                  onClick={onClose}
+                  sx={{
+                    color: "white",
+                    "&:hover": {
+                      color: "pink",
+                      transform: "scale(1.05)",
+                      backgroundColor: "rgba(255, 255, 255, 0.08)",
+                    },
+                    transition: "all 0.2s ease-in-out",
+                    position: "absolute",
+                    top: 12,
+                    right: 12,
+                  }}
+                  aria-label="Close summary"
+                >
+                  <IconX size={22} />
+                </IconButton>
 
-              <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-pink/15 via-black/60 to-black/85 p-6 sm:p-8">
-                <div className="relative flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="max-w-xl">
-                    <h2 className="text-3xl font-semibold text-white sm:text-[32px]">
-                      Great session, {displayName}!
-                    </h2>
-                    <p className="mt-2 text-sm text-white/70 sm:text-base">
-                      You stayed focused for {focusDuration}
-                      {topicName ? ` on ${topicName}` : ""}. Keep the momentum rolling.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <CustomButton
-                      onClick={handleViewStats}
-                      sx={{
-                        bgcolor: "var(--color-pink)",
-                        color: "var(--color-black)",
-                        borderColor: "var(--color-pink)",
-                        fontWeight: 600,
-                        "&:hover": { opacity: 0.9, bgcolor: "var(--color-pink)" },
-                      }}
-                    >
-                      View today&apos;s stats
-                    </CustomButton>
-                    <CustomButton
-                      onClick={handleLogNotesClick}
-                      sx={{
-                        bgcolor: "transparent",
-                        color: "#CEABB1",
-                        borderColor: "#CEABB1",
-                        "&:hover": {
-                          bgcolor: "rgba(206,171,177,0.12)",
-                          borderColor: "#CEABB1",
-                        },
-                      }}
-                    >
-                      Log notes
-                    </CustomButton>
-                    <CustomButton
-                      variant="outlined"
-                      onClick={() => {
-                        const durationSec = coerceSeconds(
-                          (sessionStats as any)?.focusSeconds ?? (sessionStats as any)?.total_seconds ?? 0
-                        );
-                        onStartNewSession({
-                          durationSec,
-                          topicId: (topic as any)?.topic_id ?? null,
-                          topicName: (topic as any)?.name ?? null,
-                        });
-                      }}
-                      sx={{
-                        borderColor: "#CEABB1",
-                        color: "#CEABB1",
-                        "&:hover": {
-                          borderColor: "#CEABB1",
-                          bgcolor: "rgba(206,171,177,0.12)",
-                        },
-                      }}
-                    >
-                      Start new session
-                    </CustomButton>
-                    <CustomButton
-                      variant="outlined"
-                      onClick={handleOpenPresetModal}
-                      sx={{
-                        borderColor: "#CEABB1",
-                        color: "#CEABB1",
-                        "&:hover": {
-                          borderColor: "#CEABB1",
-                          bgcolor: "rgba(206,171,177,0.12)",
-                        },
-                      }}
-                    >
-                      Save as preset
-                    </CustomButton>
-                  </div>
-                </div>
-                {upgradeBanner}
-              </div>
-
-              <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
-                <section className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-black/60 p-4 text-left sm:p-5">
-                  <div>
-                    <h3 className="text-lg font-semibold text-white">Session metrics</h3>
-                    <p className="text-sm text-white/50">A quick recap of where your focus time went.</p>
-                    {sessionTimeRange && (
-                      <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-sm text-white/80">
-                        <IconClock size={16} />
-                        <span>{sessionTimeRange.start}</span>
-                        <IconArrowRight size={16} />
-                        <span>{sessionTimeRange.end}</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {metrics.map((metric) => (
-                      <div
-                        key={metric.label}
-                        className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5"
-                      >
-                        <p className="text-xs uppercase tracking-wide text-white/60">{metric.label}</p>
-                        <p className="mt-1 text-lg font-semibold text-white">{metric.value}</p>
-                      </div>
-                    ))}
-                  </div>
-                  {!hasMetrics && (
-                    <p className="text-sm text-white/50">
-                      {statsLoading ? "Syncing your session metrics..." : "No metrics recorded for this session yet."}
-                    </p>
-                  )}
-                </section>
-
-                <section className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-black/60 p-4 text-left sm:p-5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-lg font-semibold text-white">Progress</h3>
-                      <p className="text-sm text-white/50">
-                        See how this sprint stacks on your journey.
+                <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-pink/15 via-black/60 to-black/85 p-6 sm:p-8">
+                  <div className="relative flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="max-w-xl">
+                      <h2 className="text-3xl font-semibold text-white sm:text-[32px]">
+                        Great session, {displayName}!
+                      </h2>
+                      <p className="mt-2 text-sm text-white/70 sm:text-base">
+                        You stayed focused for {focusDuration}
+                        {topicName ? ` on ${topicName}` : ""}. Keep the momentum rolling.
                       </p>
                     </div>
-                    <IconTrendingUp className="text-pink" size={22} />
+                    <div className="flex flex-wrap gap-2">
+                      <CustomButton
+                        onClick={handleViewStats}
+                        sx={{
+                          bgcolor: "var(--color-pink)",
+                          color: "var(--color-black)",
+                          borderColor: "var(--color-pink)",
+                          fontWeight: 600,
+                          "&:hover": { opacity: 0.9, bgcolor: "var(--color-pink)" },
+                        }}
+                      >
+                        View today&apos;s stats
+                      </CustomButton>
+                      <CustomButton
+                        onClick={handleLogNotesClick}
+                        sx={{
+                          bgcolor: "transparent",
+                          color: "#CEABB1",
+                          borderColor: "#CEABB1",
+                          "&:hover": {
+                            bgcolor: "rgba(206,171,177,0.12)",
+                            borderColor: "#CEABB1",
+                          },
+                        }}
+                      >
+                        Log notes
+                      </CustomButton>
+                      <CustomButton
+                        variant="outlined"
+                        onClick={() => {
+                          const durationSec = coerceSeconds(
+                            (sessionStats as any)?.focusSeconds ?? (sessionStats as any)?.total_seconds ?? 0
+                          );
+                          onStartNewSession({
+                            durationSec,
+                            topicId: (topic as any)?.topic_id ?? null,
+                            topicName: (topic as any)?.name ?? null,
+                          });
+                        }}
+                        sx={{
+                          borderColor: "#CEABB1",
+                          color: "#CEABB1",
+                          "&:hover": {
+                            borderColor: "#CEABB1",
+                            bgcolor: "rgba(206,171,177,0.12)",
+                          },
+                        }}
+                      >
+                        Start new session
+                      </CustomButton>
+                      <CustomButton
+                        variant="outlined"
+                        onClick={handleOpenPresetModal}
+                        sx={{
+                          borderColor: "#CEABB1",
+                          color: "#CEABB1",
+                          "&:hover": {
+                            borderColor: "#CEABB1",
+                            bgcolor: "rgba(206,171,177,0.12)",
+                          },
+                        }}
+                      >
+                        Save as preset
+                      </CustomButton>
+                    </div>
                   </div>
+                  {upgradeBanner}
+                </div>
 
-                  {progressLoading && (
-                    <p className="text-sm text-white/50">Crunching your numbers...</p>
-                  )}
-
-                  {!progressLoading && progressItems.length === 0 && (
-                    <p className="text-sm text-white/50">
-                      Keep logging sessions to build your progress story.
-                    </p>
-                  )}
-
-                  {!progressLoading && progressItems.length > 0 && (
-                    <div className="space-y-3">
-                      {progressItems.map((item) => (
+                <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
+                  <section className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-black/60 p-4 text-left sm:p-5">
+                    <div>
+                      <h3 className="text-lg font-semibold text-white">Session metrics</h3>
+                      <p className="text-sm text-white/50">A quick recap of where your focus time went.</p>
+                      {sessionTimeRange && (
+                        <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-sm text-white/80">
+                          <IconClock size={16} />
+                          <span>{sessionTimeRange.start}</span>
+                          <IconArrowRight size={16} />
+                          <span>{sessionTimeRange.end}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {metrics.map((metric) => (
                         <div
-                          key={item.key}
-                          className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3"
+                          key={metric.label}
+                          className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5"
                         >
-                          <div>
-                            <p className="text-xs uppercase tracking-wide text-white/60">{item.label}</p>
-                            <span className="text-2xl font-semibold text-white">
-                              {item.formatter(item.value ?? 0)}
-                            </span>
-                          </div>
-                          {item.deltaLabel && (
-                            <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-300">
-                              {item.deltaLabel}
-                              <IconArrowUpRight size={16} />
-                            </span>
-                          )}
+                          <p className="text-xs uppercase tracking-wide text-white/60">{metric.label}</p>
+                          <p className="mt-1 text-lg font-semibold text-white">{metric.value}</p>
                         </div>
                       ))}
                     </div>
-                  )}
+                    {!hasMetrics && (
+                      <p className="text-sm text-white/50">
+                        {statsLoading ? "Syncing your session metrics..." : "No metrics recorded for this session yet."}
+                      </p>
+                    )}
+                  </section>
+
+                  <section className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-black/60 p-4 text-left sm:p-5">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-lg font-semibold text-white">Progress</h3>
+                        <p className="text-sm text-white/50">
+                          See how this sprint stacks on your journey.
+                        </p>
+                      </div>
+                      <IconTrendingUp className="text-pink" size={22} />
+                    </div>
+
+                    {progressLoading && (
+                      <p className="text-sm text-white/50">Crunching your numbers...</p>
+                    )}
+
+                    {!progressLoading && progressItems.length === 0 && (
+                      <p className="text-sm text-white/50">
+                        Keep logging sessions to build your progress story.
+                      </p>
+                    )}
+
+                    {!progressLoading && progressItems.length > 0 && (
+                      <div className="space-y-3">
+                        {progressItems.map((item) => (
+                          <div
+                            key={item.key}
+                            className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3"
+                          >
+                            <div>
+                              <p className="text-xs uppercase tracking-wide text-white/60">{item.label}</p>
+                              <span className="text-2xl font-semibold text-white">
+                                {item.formatter(item.value ?? 0)}
+                              </span>
+                            </div>
+                            {item.deltaLabel && (
+                              <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-300">
+                                {item.deltaLabel}
+                                <IconArrowUpRight size={16} />
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+
+                <section className="mt-6 rounded-2xl border border-white/10 bg-black/60 p-4 sm:p-5">
+                  <AccordionSection
+                    title="Session notes"
+                    subtitle="Capture highlights while everything is fresh."
+                    isOpen={panels.notes}
+                    onToggle={() => handlePanelToggle("notes")}
+                  >
+                    <CustomTextField
+                      label="Notes"
+                      multiline
+                      minRows={6}
+                      value={notes}
+                      onChange={handleNotesChange}
+                      inputRef={notesFieldRef}
+                    />
+                    {notesError && <p className="text-sm text-red-400">{notesError}</p>}
+                    {notesSuccess && <p className="text-sm text-emerald-400">{notesSuccess}</p>}
+                    <div className="flex justify-end">
+                      <CustomButton
+                        variant="contained"
+                        onClick={handleSaveNotes}
+                        disabled={savingNotes}
+                        sx={{ color: "white", bgcolor: "#CEABB1", "&:hover": { bgcolor: "#CEABB1", opacity: 0.9 } }}
+                      >
+                        {savingNotes ? "Saving..." : "Save notes"}
+                      </CustomButton>
+                    </div>
+                    <MentorPrompt
+                      text="Reflect with mentor"
+                      mentorPromptKey="reflect_on_session"
+                      mentorContext={{ sessionId, notes }}
+                    />
+                  </AccordionSection>
+
+                  <AccordionSection
+                    title="Knowledge follow-up"
+                    subtitle="Update your mastery levels if you'd like."
+                    isOpen={panels.knowledge || showUpdate}
+                    onToggle={() => {
+                      handlePanelToggle("knowledge");
+                      setShowUpdate((prev) => !prev);
+                    }}
+                  >
+                    <Stack spacing={2}>
+                      <KnowledgeAspect
+                        label="Theoretical understanding"
+                        value={values.theoretical}
+                        onChange={handleChange("theoretical")}
+                      />
+                      <KnowledgeAspect
+                        label="Practical application"
+                        value={values.practical}
+                        onChange={handleChange("practical")}
+                      />
+                      <KnowledgeAspect
+                        label="Problem-solving ability"
+                        value={values.problem_solving}
+                        onChange={handleChange("problem_solving")}
+                      />
+                      <KnowledgeAspect
+                        label="Recent practice"
+                        value={values.recent_practice}
+                        onChange={handleChange("recent_practice")}
+                      />
+                    </Stack>
+                    <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                      <CustomButton variant="text" onClick={() => setShowUpdate(false)} sx={{ color: "white" }}>
+                        Cancel
+                      </CustomButton>
+                      <CustomButton
+                        variant="contained"
+                        onClick={handleSaveKnowledge}
+                        sx={{ color: "white", bgcolor: "#CEABB1", "&:hover": { bgcolor: "#CEABB1", opacity: 0.9 } }}
+                      >
+                        Save
+                      </CustomButton>
+                    </div>
+                  </AccordionSection>
                 </section>
-              </div>
-
-              <section className="mt-6 rounded-2xl border border-white/10 bg-black/60 p-4 sm:p-5">
-                <AccordionSection
-                  title="Session notes"
-                  subtitle="Capture highlights while everything is fresh."
-                  isOpen={panels.notes}
-                  onToggle={() => handlePanelToggle("notes")}
-                >
-                  <CustomTextField
-                    label="Notes"
-                    multiline
-                    minRows={6}
-                    value={notes}
-                    onChange={handleNotesChange}
-                    inputRef={notesFieldRef}
-                  />
-                  {notesError && <p className="text-sm text-red-400">{notesError}</p>}
-                  {notesSuccess && <p className="text-sm text-emerald-400">{notesSuccess}</p>}
-                  <div className="flex justify-end">
-                    <CustomButton
-                      variant="contained"
-                      onClick={handleSaveNotes}
-                      disabled={savingNotes}
-                      sx={{ color: "white", bgcolor: "#CEABB1", "&:hover": { bgcolor: "#CEABB1", opacity: 0.9 } }}
-                    >
-                      {savingNotes ? "Saving..." : "Save notes"}
-                    </CustomButton>
-                  </div>
-                  <MentorPrompt mentorPromptKey="reflect_on_session" mentorContext={{ sessionId, notes }} />
-                </AccordionSection>
-
-                <AccordionSection
-                  title="Knowledge follow-up"
-                  subtitle="Update your mastery levels if you'd like."
-                  isOpen={panels.knowledge || showUpdate}
-                  onToggle={() => {
-                    handlePanelToggle("knowledge");
-                    setShowUpdate((prev) => !prev);
-                  }}
-                >
-                  <Stack spacing={2}>
-                    <KnowledgeAspect
-                      label="Theoretical understanding"
-                      value={values.theoretical}
-                      onChange={handleChange("theoretical")}
-                    />
-                    <KnowledgeAspect
-                      label="Practical application"
-                      value={values.practical}
-                      onChange={handleChange("practical")}
-                    />
-                    <KnowledgeAspect
-                      label="Problem-solving ability"
-                      value={values.problem_solving}
-                      onChange={handleChange("problem_solving")}
-                    />
-                    <KnowledgeAspect
-                      label="Recent practice"
-                      value={values.recent_practice}
-                      onChange={handleChange("recent_practice")}
-                    />
-                  </Stack>
-                  <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-                    <CustomButton variant="text" onClick={() => setShowUpdate(false)} sx={{ color: "white" }}>
-                      Cancel
-                    </CustomButton>
-                    <CustomButton
-                      variant="contained"
-                      onClick={handleSaveKnowledge}
-                      sx={{ color: "white", bgcolor: "#CEABB1", "&:hover": { bgcolor: "#CEABB1", opacity: 0.9 } }}
-                    >
-                      Save
-                    </CustomButton>
-                  </div>
-                </AccordionSection>
-              </section>
-            </motion.div>
-          </div>
-        </motion.div>
+              </motion.div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
       <OverlayPage

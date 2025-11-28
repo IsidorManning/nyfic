@@ -47,13 +47,16 @@ const FieldSelector = ({
     return searchFields(search.trim());
   }, [search]);
 
-  const grouped = useMemo(() => {
-    return filtered.reduce<Record<string, FieldOption[]>>((acc, field) => {
-      if (!acc[field.category]) acc[field.category] = [];
-      acc[field.category].push(field);
-      return acc;
-    }, {});
-  }, [filtered]);
+  const grouped = useMemo<Record<string, FieldOption[]>>(
+    () =>
+      filtered.reduce<Record<string, FieldOption[]>>((acc, field) => {
+        const key = field.category;
+        const group = acc[key] ?? (acc[key] = []);
+        group.push(field);
+        return acc;
+      }, {} as Record<string, FieldOption[]>),
+    [filtered],
+  );
 
   useEffect(() => {
     if (open && searchRef.current) {

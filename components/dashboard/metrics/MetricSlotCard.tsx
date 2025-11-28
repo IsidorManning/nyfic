@@ -27,7 +27,7 @@ type MetricSlotCardVariant = "hero" | "summary";
 export interface MetricSlotCardProps {
   slot: MetricSlotConfig;
   value: unknown;
-  loading?: boolean;
+  loading?: boolean | undefined;
   isEditing: boolean;
   isSelected: boolean;
   onSelect?: (slotId: DashboardMetricSlotId) => void;
@@ -37,7 +37,7 @@ export interface MetricSlotCardProps {
 
 const appearanceDefaults: Record<MetricCardAppearance, {
   padding: { xs: number; sm?: number };
-  valueVariant: "h5" | "subtitle1" | "h6";
+  valueVariant: "h5" | "h6" | "h7";
   minWidth: number;
   borderRadius: number;
   borderColor: string;
@@ -53,7 +53,7 @@ const appearanceDefaults: Record<MetricCardAppearance, {
   },
   panel: {
     padding: { xs: 1.75 },
-    valueVariant: "subtitle1",
+    valueVariant: "h7",
     minWidth: 150,
     borderRadius: 16,
     borderColor: "rgba(255,255,255,0.12)",
@@ -125,13 +125,9 @@ const MetricSlotCard: React.FC<MetricSlotCardProps> = ({
     : null;
   const iconEmoji = slot.customEmoji?.trim();
   const IconComponent = slot.useMetricIcon !== false ? METRICS[slot.metricKey as DashboardMetricKey]?.icon : null;
-  const selectionShadow = isSelected
-    ? "0 0 0 1px rgba(206,171,177,0.8), 0 18px 35px rgba(206,171,177,0.35)"
-    : presetStyles.shadow;
-  const selectionBackground = isSelected
-    ? "linear-gradient(125deg, rgba(206,171,177,0.18), rgba(20,20,24,0.8))"
-    : presetStyles.background;
-  const borderColor = isSelected ? "rgba(206,171,177,0.8)" : presetStyles.borderColor;
+  const borderColor = presetStyles.borderColor;
+  const background = presetStyles.background;
+  const selectionTransform = isEditing && isSelected ? "scale(1.03)" : "scale(1)";
 
   return (
     <CustomBox
@@ -140,9 +136,9 @@ const MetricSlotCard: React.FC<MetricSlotCardProps> = ({
       onClick={
         isEditing
           ? (event: React.MouseEvent) => {
-              event.stopPropagation();
-              onSelect?.(slot.id);
-            }
+            event.stopPropagation();
+            onSelect?.(slot.id);
+          }
           : undefined
       }
       disabled={!isEditing}
@@ -152,12 +148,15 @@ const MetricSlotCard: React.FC<MetricSlotCardProps> = ({
         px: appearanceStyle.padding,
         py: appearanceStyle.padding,
         opacity: slot.isVisible ? 1 : 0.4,
-        borderRadius: appearanceStyle.borderRadius,
+        borderRadius: appearanceStyle.borderRadius * 0.2,
         borderColor,
-        background: selectionBackground,
-        boxShadow: selectionShadow,
+        background,
+        boxShadow: presetStyles.shadow,
         minWidth: appearanceStyle.minWidth,
         flex: variant === "hero" ? "1 1 180px" : "1 1 auto",
+        transform: selectionTransform,
+        transformOrigin: "center",
+        transition: "transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease",
       }}
     >
       <CustomStack spacing={1.25}>

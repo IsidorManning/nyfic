@@ -21,10 +21,17 @@ const ACCENT_COLORS: Record<string, string> = {
   amber: '#FBBF24',
 };
 
+const resolveAccentColor = (value: unknown, fallback = '#CEABB1') => {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return fallback;
+  }
+  return ACCENT_COLORS[value] ?? value;
+};
+
 export type TopicDetailOverlayProps = {
   open: boolean;
   topic: TopicRecord | null;
-  metrics?: TopicMetrics;
+  metrics?: TopicMetrics | undefined;
   onClose: () => void;
   onStartSession: (topic: TopicRecord) => void;
   onEdit: (topic: TopicRecord) => void;
@@ -34,16 +41,19 @@ export type TopicDetailOverlayProps = {
 const formatSeconds = (seconds = 0) => formatHoursMinutes(seconds / 3600);
 
 const TopicDetailOverlay = ({ open, topic, metrics, onClose, onStartSession, onEdit, onDelete }: TopicDetailOverlayProps) => {
-  if (!topic) return null;
+  const topicName = topic?.name ? String(topic.name) : 'Untitled topic';
+  const topicField = topic?.field ? String(topic.field) : 'General';
+  const emoji = topic?.emoji ? String(topic.emoji) : '📘';
+  const accentColor = resolveAccentColor(topic?.accent_color);
+  const tags = Array.isArray(topic?.tags) ? topic.tags : [];
 
-  const topicName = topic.name ? String(topic.name) : 'Untitled topic';
-  const topicField = topic.field ? String(topic.field) : 'General';
-  const emoji = topic.emoji ? String(topic.emoji) : '📘';
-  const accentColor =
-    (topic.accent_color && (ACCENT_COLORS[topic.accent_color] ?? topic.accent_color)) || '#CEABB1';
-  const tags = Array.isArray(topic.tags) ? topic.tags : [];
-
-  const knowledgeLevel = topic.knowledge_level ? Number(topic.knowledge_level) : undefined;
+  const knowledgeLevelValue =
+    typeof topic?.knowledge_level === 'number'
+      ? topic.knowledge_level
+      : typeof topic?.knowledge_level === 'string'
+        ? Number(topic.knowledge_level)
+        : NaN;
+  const knowledgeLevel = Number.isFinite(knowledgeLevelValue) ? knowledgeLevelValue : undefined;
 
   const kpis = [
     { label: 'Total hours', value: formatSeconds(metrics?.totalSeconds ?? 0) },
@@ -54,17 +64,21 @@ const TopicDetailOverlay = ({ open, topic, metrics, onClose, onStartSession, onE
     { label: 'Last studied', value: metrics?.lastSessionAt ? formatDate(metrics.lastSessionAt) : 'Never' },
   ];
 
-  const notes = typeof topic.notes === 'string' ? topic.notes : '';
-  const resources = Array.isArray(topic.resources) ? topic.resources : [];
+  const notes = typeof topic?.notes === 'string' ? topic.notes : '';
+  const resources = Array.isArray(topic?.resources) ? topic.resources : [];
+  const weeklyTargetMinutes = Number(topic?.weekly_target_minutes ?? 0);
 
   const momentumPercent = useMemo(() => {
+    if (!topic) return 0;
     const week = metrics?.weekSeconds ?? 0;
-    const targetSeconds = (topic.weekly_target_minutes ?? 0) * 60;
+    const targetSeconds = Number.isFinite(weeklyTargetMinutes) ? weeklyTargetMinutes * 60 : 0;
     if (targetSeconds > 0) {
       return Math.min(Math.max(week / targetSeconds, 0), 1);
     }
     return Math.min(Math.max(week / (5 * 3600), 0), 1);
-  }, [metrics, topic.weekly_target_minutes]);
+  }, [metrics, topic, weeklyTargetMinutes]);
+
+  if (!topic) return null;
 
   return (
     <OverlayPage
@@ -197,7 +211,7 @@ const TopicDetailOverlay = ({ open, topic, metrics, onClose, onStartSession, onE
 
         {resources.length ? (
           <CustomBox bordered sx={{ p: 3, borderRadius: 3 }}>
-            <TopicResources resources={resources} onDelete={() => {}} />
+            <TopicResources resources={resources} onDelete={() => { }} />
           </CustomBox>
         ) : null}
 

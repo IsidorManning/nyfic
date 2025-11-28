@@ -18,10 +18,11 @@ export const useCommunityStudyTime = () => {
     const fetchCommunityTime = async () => {
       try {
         setLoading(true);
-        const { data, error } = await supabase.rpc<CommunityTimeRow[]>("get_authenticated_community_time");
+        const { data, error } = await supabase.rpc("get_authenticated_community_time");
         if (error) throw error;
         if (!isMounted) return;
-        setCommunitySeconds(data?.[0]?.total_study_time ?? 0);
+        const rows = (data as CommunityTimeRow[] | undefined) ?? [];
+        setCommunitySeconds(rows[0]?.total_study_time ?? 0);
       } catch (error) {
         if (process.env.NODE_ENV !== "production") {
           console.error("Failed to fetch community study time", error);

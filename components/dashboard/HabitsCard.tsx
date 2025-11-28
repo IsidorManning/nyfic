@@ -17,39 +17,56 @@ import {
 } from "@/components/ui";
 import CustomToggle from "@/components/ui/CustomToggle";
 import MetricSlotList from "@/components/dashboard/metrics/MetricSlotList";
-
-const dayNames = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+import type {
+  DashboardMetricSlotId,
+  MetricSlotConfig,
+} from "@/components/customization/dashboard/dashboardConfig";
+import type {
+  DashboardMetricKey,
+  DashboardMetricValues,
+} from "@/components/dashboard/metrics/catalog";
 
 const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const hourLabels = Array.from({ length: 24 }, (_, i) => `${i}:00`);
 
-/**
- * @typedef {Object} ProductivityDemoStats
- * @property {number[]} weekdayTotals
- * @property {number[]} [weekdayCounts]
- * @property {number[]} hourlyTotals
- * @property {number[]} [hourlyCounts]
- * @property {number} avgSessionHours
- */
+type HabitChartView = "hour" | "day";
 
-/**
- * @typedef {Object} ProductivityInsightsProps
- * @property {ProductivityDemoStats | null} [stats]
- * @property {boolean} [loading]
- * @property {ProductivityDemoStats | null} [demoStats]
- */
+interface ProductivityDemoStats {
+  weekdayTotals?: number[];
+  weekdayCounts?: number[];
+  hourlyTotals?: number[];
+  hourlyCounts?: number[];
+  avgSessionHours?: number;
+}
+
+interface DailyStudyEntry {
+  date?: string | number | Date;
+  day?: string | number | Date;
+  total_seconds?: number;
+  totalSeconds?: number;
+}
+
+interface ChartPoint {
+  name: string;
+  average: number;
+}
+
+interface HabitsCardProps {
+  stats?: ProductivityDemoStats | null;
+  demoStats?: ProductivityDemoStats | null;
+  loading?: boolean;
+  metricSlots?: MetricSlotConfig[];
+  metricValues?: DashboardMetricValues;
+  metricLoading?: Partial<Record<DashboardMetricKey, boolean>>;
+  isEditing?: boolean;
+  selectedSlotId?: DashboardMetricSlotId | null;
+  onSelectSlot?: (slotId: DashboardMetricSlotId) => void;
+  onReorderSlots?: (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) => void;
+  dailyStudyData?: DailyStudyEntry[];
+}
 
 /**
  * Habits card that combines productivity widgets and hourly/day averages.
- * @param {ProductivityInsightsProps} props
  */
 const HabitsCard = ({
   stats: liveStats = null,
@@ -60,44 +77,34 @@ const HabitsCard = ({
   metricLoading = {},
   isEditing = false,
   selectedSlotId = null,
-  onSelectSlot = () => { },
-  onReorderSlots = () => { },
+  onSelectSlot = () => undefined,
+  onReorderSlots = () => undefined,
   dailyStudyData = [],
-}) => {
-  const [view, setView] = useState("hour");
+}: HabitsCardProps) => {
+  const [view, setView] = useState<HabitChartView>("hour");
   const stats = liveStats ?? demoStats ?? null;
   const isLoading = loading && !liveStats;
 
-  const mostProductiveIdx = stats?.weekdayTotals?.length
-    ? stats.weekdayTotals.indexOf(Math.max(...stats.weekdayTotals))
-    : -1;
-  const mostProductiveDay =
-    mostProductiveIdx >= 0 ? dayNames[mostProductiveIdx] : "N/A";
-
-  const peakHourIdx = stats?.hourlyTotals?.length
-    ? stats.hourlyTotals.indexOf(Math.max(...stats.hourlyTotals))
-    : -1;
-  const peakHour = peakHourIdx >= 0 ? `${peakHourIdx}:00` : "N/A";
-
-  const fallbackDayData = useMemo(() => {
+  const fallbackDayData = useMemo<ChartPoint[] | null>(() => {
     if (!Array.isArray(dailyStudyData) || dailyStudyData.length === 0) return null;
-    const totals = Array(7).fill(0);
-    const counts = Array(7).fill(0);
+    const totals = Array.from({ length: 7 }, () => 0);
+    const counts = Array.from({ length: 7 }, () => 0);
     dailyStudyData.forEach((entry) => {
       const date = new Date(entry.date ?? entry?.day ?? Date.now());
       if (Number.isNaN(date.getTime())) return;
       const dow = date.getDay();
-      totals[dow] += Number(entry.total_seconds ?? entry.totalSeconds ?? 0);
-      counts[dow] += 1;
+      totals[dow] = (totals[dow] ?? 0) + Number(entry.total_seconds ?? entry.totalSeconds ?? 0);
+      counts[dow] = (counts[dow] ?? 0) + 1;
     });
     return dayLabels.map((label, idx) => {
-      const total = totals[idx];
-      const avgMinutes = counts[idx] ? Math.round((total / counts[idx]) / 60) : 0;
+      const total = totals[idx] ?? 0;
+      const dayCount = counts[idx] ?? 0;
+      const avgMinutes = dayCount ? Math.round((total / dayCount) / 60) : 0;
       return { name: label, average: avgMinutes };
     });
   }, [dailyStudyData]);
 
-  const buildChartData = useMemo(() => {
+  const buildChartData = useMemo<ChartPoint[]>(() => {
     const labels = view === "hour" ? hourLabels : dayLabels;
     const totals = view === "hour" ? stats?.hourlyTotals : stats?.weekdayTotals;
     const counts = view === "hour" ? stats?.hourlyCounts : stats?.weekdayCounts;
@@ -176,7 +183,7 @@ const HabitsCard = ({
                 <span className={`text-xs ${view === "day" ? "text-white" : "text-white/60"}`}>Day</span>
                 <CustomToggle
                   checked={view === "hour"}
-                  onChange={(_, checked) => setView(checked ? "hour" : "day")}
+                  onChange={(_event: React.SyntheticEvent, checked: boolean) => setView(checked ? "hour" : "day")}
                   inputProps={{ "aria-label": "Toggle habit chart granularity" }}
                 />
                 <span className={`text-xs ${view === "hour" ? "text-white" : "text-white/60"}`}>Hour</span>
@@ -211,7 +218,7 @@ const HabitsCard = ({
                         borderRadius: 8,
                         color: 'var(--color-text-primary)',
                       }}
-                      formatter={(value) => [`${value} min`, 'Average']}
+                      formatter={(value: number | string) => [`${value} min`, 'Average']}
                     />
                     <Bar dataKey="average" fill="var(--color-pink)" radius={[6, 6, 0, 0]} />
                   </BarChart>

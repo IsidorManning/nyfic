@@ -45,9 +45,6 @@ export function useEngine(
   );
 
   const initialRef = useRef<Partial<TimerState> | undefined>(initial);
-  const frameRef = useRef<number | null>(null);
-  const accumulatorRef = useRef<number>(0);
-  const lastTickAtRef = useRef<number | null>(null);
   const pauseStartedAtRef = useRef<number | null>(null);
   const prevStateRef = useRef<EngineState>(state);
   const callbacksRef = useRef<EngineCallbacks | undefined>(callbacks);
@@ -74,13 +71,13 @@ export function useEngine(
       return;
     }
 
-    // ensure we never leave a stale interval running
-    if (intervalRef.current != null) clearInterval(intervalRef.current);
+    if (intervalRef.current != null) {
+      clearInterval(intervalRef.current);
+    }
 
     intervalRef.current = window.setInterval(() => {
-      // 1Hz, one second at a time
-      dispatch({ type: 'TICK', payload: { seconds: 1 } });
-    }, 1000);
+      dispatch({ type: 'TICK', payload: { seconds: 15 } });
+    }, 15000);
 
     return () => {
       if (intervalRef.current != null) {
@@ -119,8 +116,6 @@ export function useEngine(
 
   const reset = useCallback(() => {
     pauseStartedAtRef.current = null;
-    accumulatorRef.current = 0;
-    lastTickAtRef.current = null;
     dispatch({ type: 'RESET', payload: { mode: state.mode } });
   }, [state.mode]);
 

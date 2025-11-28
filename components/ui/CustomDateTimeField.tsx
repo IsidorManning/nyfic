@@ -14,7 +14,7 @@ const PINK = '#CEABB1';
 const BG_HOVER = 'rgba(206,171,177,0.06)';
 
 export interface CustomDateTimeFieldProps
-  extends Omit<DateTimePickerProps<Dayjs>, 'value' | 'onChange'> {
+  extends Omit<DateTimePickerProps, 'value' | 'onChange'> {
   value?: string | Dayjs | null;
   autoCompact?: boolean;
   onChange?: (value: Dayjs | null) => void;

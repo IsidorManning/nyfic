@@ -18,9 +18,10 @@ import CustomTooltip from '@/components/CustomTooltip';
 import { useSessionSidebarPreference } from '@/lib/timer/context/hooks/useSessionSidebarPreference';
 import { motion } from 'framer-motion';
 import { useCustomizationMode } from '@/lib/CustomizationModeContext';
+import type { TopicRecord } from '@/lib/hooks/useTopics';
 
 type Preset = { label: string; value: number };
-type Topic = { name?: string; topic_id?: string };
+type Topic = TopicRecord;
 
 type SessionsSidebarProps = {
   presets: Preset[];
@@ -116,8 +117,8 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   };
 
   const handlePinToggle = useCallback(() => {
-    setPinned((prev) => !prev);
-  }, [setPinned]);
+    setPinned(!pinned);
+  }, [pinned, setPinned]);
 
   useEffect(() => {
     if (isCustomizationView) {

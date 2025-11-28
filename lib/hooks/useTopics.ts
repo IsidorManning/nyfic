@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 
@@ -33,15 +33,17 @@ export const useTopics = (user: UseTopicsUser): UseTopicsResult => {
   const [topics, setTopics] = useState<TopicRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const userId = user?.id ?? null;
+  const initialFetchRef = useRef<string | null>(null);
 
   const fetchTopics = useCallback(
     async ({ sortField, sortDirection }: FetchTopicsOptions = {}) => {
-      if (!user?.id) return;
+      if (!userId) return;
       setLoading(true);
       setError(null);
 
       try {
-        let query = supabase.from('topics').select('*').eq('user_id', user.id);
+        let query = supabase.from('topics').select('*').eq('user_id', userId);
         if (sortField) {
           query = query.order(sortField, { ascending: sortDirection === 'asc' });
         }
@@ -60,16 +62,24 @@ export const useTopics = (user: UseTopicsUser): UseTopicsResult => {
         setLoading(false);
       }
     },
-    [user],
+    [userId],
   );
 
   useEffect(() => {
-    if (user?.id) {
-      void fetchTopics();
-    } else {
+    if (!userId) {
       setTopics([]);
+      initialFetchRef.current = null;
+      return;
     }
-  }, [user, fetchTopics]);
+    if (initialFetchRef.current === userId) return;
+    initialFetchRef.current = userId;
+    void fetchTopics();
+    return () => {
+      if (initialFetchRef.current === userId) {
+        initialFetchRef.current = null;
+      }
+    };
+  }, [userId, fetchTopics]);
 
   return { topics, loading, error, fetchTopics };
 };

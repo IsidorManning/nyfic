@@ -69,7 +69,7 @@ export interface MetricDefinition {
   description: string;
   group: DashboardMetricGroup;
   format: DashboardMetricFormat;
-  allowedSlots: DashboardMetricSlotType[];
+  allowedSlots: readonly DashboardMetricSlotType[];
   icon?: MetricIconComponent;
 }
 

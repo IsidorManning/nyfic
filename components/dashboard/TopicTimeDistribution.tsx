@@ -1,7 +1,15 @@
 "use client";
-import React, { useState, useEffect, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { useTopics } from '@/lib/hooks/useTopics';
+import { SelectChangeEvent } from '@mui/material';
+import { useTopics, type TopicRecord } from '@/lib/hooks/useTopics';
 import CustomDropdown from '@/components/ui/CustomDropdown';
 import CustomTooltip from '../CustomTooltip';
 import {
@@ -19,32 +27,69 @@ import { CustomBox, CustomTypography } from '@/components/ui';
 
 const supabase = createBrowserSupabase();
 
-const RANGE_OPTIONS = [
+type ChartDataPoint = {
+  date: string;
+  hours: number;
+};
+
+type DemoSeriesByTopicAndRange = Record<
+  string,
+  Record<string, ChartDataPoint[] | undefined>
+> & {
+  __all?: Record<string, ChartDataPoint[]>;
+};
+
+type RangeOptionValue = 'week' | 'month' | 'year';
+
+type TopicTimeDistributionProps = {
+  demoTopics?: TopicRecord[];
+  demoData?: ChartDataPoint[];
+  demoSeriesByTopicAndRange?: DemoSeriesByTopicAndRange;
+  defaultRange?: RangeOptionValue;
+  topics?: TopicRecord[];
+};
+
+const RANGE_OPTIONS: { value: RangeOptionValue; label: string }[] = [
   { value: 'week', label: 'Last Week' },
   { value: 'month', label: 'Last Month' },
   { value: 'year', label: 'Last Year' },
 ];
 
-const TopicTimeDistribution = ({
+type StudySession = {
+  start_time: string | null;
+  total_seconds: number | null;
+};
+
+const TopicTimeDistribution: React.FC<TopicTimeDistributionProps> = ({
   demoTopics,
   demoData,
   demoSeriesByTopicAndRange,
   defaultRange = 'month',
+  topics: topicsProp,
 }) => {
   const { user } = useAuth();
   const isDemo = Boolean(
     demoTopics?.length ||
-    demoData?.length ||
-    (demoSeriesByTopicAndRange && Object.keys(demoSeriesByTopicAndRange).length),
+      demoData?.length ||
+      (demoSeriesByTopicAndRange &&
+        Object.keys(demoSeriesByTopicAndRange).length),
   );
-  const { topics: fetchedTopics } = useTopics(isDemo ? null : user);
+  const shouldFetchTopics = !isDemo && !topicsProp;
+  const { topics: fetchedTopics = [] } = useTopics(shouldFetchTopics ? user : null);
 
-  const topics = demoTopics ?? fetchedTopics;
-  const [selectedTopic, setSelectedTopic] = useState('');
-  const [range, setRange] = useState(defaultRange);
-  const [data, setData] = useState(() => demoData || []);
+  const topics = useMemo(() => {
+    if (demoTopics) return demoTopics;
+    if (topicsProp) return topicsProp;
+    return fetchedTopics;
+  }, [demoTopics, topicsProp, fetchedTopics]);
 
-  const resolveTopicId = useCallback((topic) => {
+  const userId = user?.id ?? null;
+  const [selectedTopic, setSelectedTopic] = useState<string>('');
+  const [range, setRange] = useState<RangeOptionValue>(defaultRange);
+  const [data, setData] = useState<ChartDataPoint[]>(() => demoData ?? []);
+  const lastFetchKeyRef = useRef<string | null>(null);
+
+  const resolveTopicId = useCallback((topic?: TopicRecord | null): string => {
     if (!topic) return '';
     return topic.topic_id ?? topic.id ?? '';
   }, []);
@@ -60,11 +105,11 @@ const TopicTimeDistribution = ({
     });
   }, [topics, resolveTopicId]);
 
-  const resolveDemoSeries = useCallback(() => {
+  const resolveDemoSeries = useCallback((): boolean => {
     if (!isDemo) return false;
     const currentTopicId =
       selectedTopic || (topics.length ? resolveTopicId(topics[0]) : '');
-    let series = [];
+    let series: ChartDataPoint[] = [];
     if (demoSeriesByTopicAndRange && currentTopicId) {
       const topicSeries = demoSeriesByTopicAndRange[currentTopicId] || {};
       series =
@@ -88,7 +133,7 @@ const TopicTimeDistribution = ({
 
   const fetchData = useCallback(async () => {
     if (isDemo) return;
-    if (!user || !selectedTopic || !topics.length) return;
+    if (!userId || !selectedTopic) return;
     const now = new Date();
     const start = new Date(now);
     if (range === 'week') start.setDate(now.getDate() - 6);
@@ -99,40 +144,44 @@ const TopicTimeDistribution = ({
       const { data: sessions, error } = await supabase
         .from('study_sessions')
         .select('start_time,total_seconds')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .eq('topic_id', selectedTopic)
         .gte('start_time', start.toISOString())
         .lte('start_time', now.toISOString());
       if (error) throw error;
 
-      const result = [];
+      const result: ChartDataPoint[] = [];
       if (range === 'year') {
-        const months = [];
+        const months: string[] = [];
         const iter = new Date(start);
         iter.setDate(1);
         while (iter <= now) {
-          months.push(`${iter.getFullYear()}-${String(iter.getMonth() + 1).padStart(2, '0')}`);
+          months.push(
+            `${iter.getFullYear()}-${String(iter.getMonth() + 1).padStart(2, '0')}`,
+          );
           iter.setMonth(iter.getMonth() + 1);
         }
         months.forEach((m) => result.push({ date: m, hours: 0 }));
-        sessions.forEach((s) => {
-          const d = new Date(s.start_time);
+        const sessionRows = (sessions ?? []) as StudySession[];
+        sessionRows.forEach((s) => {
+          const d = new Date(s.start_time ?? '');
           const label = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
           const entry = result.find((r) => r.date === label);
-          if (entry) entry.hours += (s.total_seconds || 0) / 3600;
+          if (entry) entry.hours += (s.total_seconds ?? 0) / 3600;
         });
       } else {
-        const diff = Math.round((now - start) / 86400000);
+        const diff = Math.round((now.getTime() - start.getTime()) / 86400000);
         for (let i = 0; i <= diff; i++) {
           const d = new Date(start);
           d.setDate(start.getDate() + i);
-          const label = d.toISOString().split('T')[0];
+          const label = d.toISOString().split('T')[0] ?? '';
           result.push({ date: label, hours: 0 });
         }
-        sessions.forEach((s) => {
-          const label = s.start_time.split('T')[0];
+        const sessionRows = (sessions ?? []) as StudySession[];
+        sessionRows.forEach((s) => {
+          const label = s.start_time?.split('T')[0] ?? '';
           const entry = result.find((r) => r.date === label);
-          if (entry) entry.hours += (s.total_seconds || 0) / 3600;
+          if (entry) entry.hours += (s.total_seconds ?? 0) / 3600;
         });
       }
 
@@ -141,12 +190,15 @@ const TopicTimeDistribution = ({
       console.error('Error fetching topic study time', err);
       setData([]);
     }
-  }, [user, selectedTopic, range, topics.length, isDemo]);
+  }, [userId, selectedTopic, range, isDemo]);
 
   useEffect(() => {
     if (resolveDemoSeries()) return;
+    const fetchKey = `${userId ?? 'anon'}:${selectedTopic}:${range}`;
+    if (lastFetchKeyRef.current === fetchKey) return;
+    lastFetchKeyRef.current = fetchKey;
     fetchData();
-  }, [fetchData, resolveDemoSeries]);
+  }, [fetchData, resolveDemoSeries, userId, selectedTopic, range]);
 
   useEffect(() => {
     if (!user || !topics.length || selectedTopic) return;
@@ -154,7 +206,21 @@ const TopicTimeDistribution = ({
     setSelectedTopic(resolveTopicId(randomTopic));
   }, [user, topics, selectedTopic, resolveTopicId]);
 
-  const formatHours = (v) => `${v.toFixed(2)}h`;
+  const formatHours = (value: number) => `${value.toFixed(2)}h`;
+
+  const handleTopicChange = (
+    event: SelectChangeEvent<string | number>,
+    _child: ReactNode,
+  ) => {
+    setSelectedTopic(String(event.target.value));
+  };
+
+  const handleRangeChange = (
+    event: SelectChangeEvent<string | number>,
+    _child: ReactNode,
+  ) => {
+    setRange(event.target.value as RangeOptionValue);
+  };
 
   if (!topics.length) {
     return (
@@ -175,25 +241,28 @@ const TopicTimeDistribution = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
         <h3 className="text-white flex items-center gap-2 text-xl sm:text-2xl font-semibold leading-tight">
           Topic Study Time
-          <CustomTooltip content='Shows hours spent on the selected topic over the chosen range. Use it to balance your study focus.' icon />
+          <CustomTooltip
+            content="Shows hours spent on the selected topic over the chosen range. Use it to balance your study focus."
+            icon
+          />
         </h3>
         <div className="flex gap-2 w-full sm:w-auto">
           <CustomDropdown
             label="Topic"
             value={selectedTopic}
-            onChange={(e) => setSelectedTopic(e.target.value)}
+            onChange={handleTopicChange}
             options={topics.map((t) => ({
-              value: t.topic_id ?? t.id,
-              label: t.name,
+              value: t.topic_id ?? t.id ?? '',
+              label: t.name ?? 'Untitled topic',
             }))}
-            sx={{ minWidth: 120 }}
+            sx={{ minWidth: 140 }}
           />
           <CustomDropdown
             label="Range"
             value={range}
-            onChange={(e) => setRange(e.target.value)}
+            onChange={handleRangeChange}
             options={RANGE_OPTIONS}
-            sx={{ minWidth: 120 }}
+            sx={{ minWidth: 140 }}
           />
         </div>
       </div>
@@ -201,8 +270,15 @@ const TopicTimeDistribution = ({
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.5} />
-            <XAxis dataKey="date" stroke="var(--color-text-tertiary)" tick={{ fill: 'var(--color-text-tertiary)', fontSize: 10 }} />
-            <YAxis stroke="var(--color-text-tertiary)" tick={{ fill: 'var(--color-text-tertiary)', fontSize: 10 }} />
+            <XAxis
+              dataKey="date"
+              stroke="var(--color-text-tertiary)"
+              tick={{ fill: 'var(--color-text-tertiary)', fontSize: 10 }}
+            />
+            <YAxis
+              stroke="var(--color-text-tertiary)"
+              tick={{ fill: 'var(--color-text-tertiary)', fontSize: 10 }}
+            />
             <Tooltip
               contentStyle={{
                 backgroundColor: 'var(--color-bg-secondary)',

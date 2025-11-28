@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useTransition } from "react";
-import { Box, Button, Divider, ListSubheader, MenuItem, ToggleButton, ToggleButtonGroup } from "@mui/material";
+import { Box, Button, Divider, ListSubheader, MenuItem } from "@mui/material";
 import {
   IconArrowLeft,
   IconArrowsSort,
@@ -12,6 +12,7 @@ import CustomStack from "@/components/ui/CustomStack";
 import CustomTypography from "@/components/ui/CustomTypography";
 import CustomToggle from "@/components/ui/CustomToggle";
 import CustomTextField from "@/components/ui/CustomTextField";
+import CustomEmojiPicker from "@/components/ui/CustomEmojiPicker";
 import {
   DASHBOARD_BLOCK_DEFAULTS,
   DASHBOARD_BLOCK_IDS,
@@ -20,7 +21,6 @@ import {
   DASHBOARD_ZONE_IDS,
   DASHBOARD_ALL_ZONE_IDS,
   type DashboardZoneId,
-  type DashboardZoneDensity,
   type DashboardLayoutPreset,
   resolveMetricSlots,
   getMetricSlotWidgetId,
@@ -37,6 +37,7 @@ import {
   METRICS,
   type DashboardMetricKey,
   type DashboardMetricSlotType,
+  type MetricDefinition,
 } from "@/components/dashboard/metrics/catalog";
 
 const getZoneWidgetId = (zoneId: DashboardZoneId) => `dashboard-zone:${zoneId}`;
@@ -47,6 +48,10 @@ const SLOT_TYPE_LABELS: Record<DashboardMetricSlotType, string> = {
   [DASHBOARD_METRIC_SLOT_TYPES.QUICK_STATS]: "Quick stats",
   [DASHBOARD_METRIC_SLOT_TYPES.HABITS]: "Habits anchors",
 };
+
+const metricDefinitionGroupCache: Partial<
+  Record<DashboardMetricSlotType, Record<string, MetricDefinition[]>>
+> = {};
 
 const CARD_PRESETS: Array<{ value: MetricCardAppearance; title: string; description: string }> = [
   {
@@ -91,17 +96,6 @@ const resolveZoneVisibility = (visibility?: Record<DashboardZoneId, boolean>) =>
   return map;
 };
 
-const resolveZoneDensity = (density?: Record<DashboardZoneId, DashboardZoneDensity>) => {
-  const map: Record<DashboardZoneId, DashboardZoneDensity> = {} as Record<
-    DashboardZoneId,
-    DashboardZoneDensity
-  >;
-  DASHBOARD_ALL_ZONE_IDS.forEach((zoneId) => {
-    map[zoneId] = density?.[zoneId] ?? "comfortable";
-  });
-  return map;
-};
-
 const OptionCard = ({
   title,
   description,
@@ -128,38 +122,6 @@ const OptionCard = ({
       {description}
     </CustomTypography>
   </button>
-);
-
-const DensityToggle = ({
-  value,
-  onChange,
-}: {
-  value: DashboardZoneDensity;
-  onChange: (next: DashboardZoneDensity) => void;
-}) => (
-  <ToggleButtonGroup
-    size="small"
-    exclusive
-    value={value}
-    onChange={(_, next) => {
-      if (next) onChange(next);
-    }}
-    sx={{
-      "& .MuiToggleButton-root": {
-        color: "rgba(255,255,255,0.6)",
-        borderColor: "rgba(255,255,255,0.2)",
-        textTransform: "none",
-        "&.Mui-selected": {
-          color: "#0c0c0c",
-          backgroundColor: "#CEABB1",
-          borderColor: "#CEABB1",
-        },
-      },
-    }}
-  >
-    <ToggleButton value="comfortable">Comfortable</ToggleButton>
-    <ToggleButton value="compact">Compact</ToggleButton>
-  </ToggleButtonGroup>
 );
 
 const DashboardCustomizationPanel = () => {
@@ -194,15 +156,17 @@ const DashboardCustomizationPanel = () => {
     () => resolveZoneVisibility(zoneLayout.visibility),
     [zoneLayout.visibility],
   );
-  const density = useMemo(
-    () => resolveZoneDensity(zoneLayout.density),
-    [zoneLayout.density],
-  );
   const selectedZoneId = useMemo(() => {
     if (!selectedWidgetId?.startsWith("dashboard-zone:")) return null;
     const zoneKey = selectedWidgetId.replace("dashboard-zone:", "") as DashboardZoneId;
     return DASHBOARD_ALL_ZONE_IDS.includes(zoneKey) ? zoneKey : null;
   }, [selectedWidgetId]);
+  const zoneMetricSlots = useMemo(() => {
+    if (!selectedZoneId) return [];
+    return resolvedMetricSlots
+      .filter((slot) => slot.zoneId === selectedZoneId)
+      .sort((a, b) => a.order - b.order);
+  }, [resolvedMetricSlots, selectedZoneId]);
   const selectedMetricSlot = useMemo(() => {
     if (!selectedWidgetId?.startsWith("metric-slot:")) return null;
     const slotId = selectedWidgetId.replace("metric-slot:", "") as DashboardMetricSlotId;
@@ -210,16 +174,22 @@ const DashboardCustomizationPanel = () => {
   }, [selectedWidgetId, resolvedMetricSlots]);
   const metricDropdownGroups = useMemo(() => {
     if (!selectedMetricSlot) return null;
-    return getMetricDefinitionsForSlot(selectedMetricSlot.slotType).reduce<
-      Record<string, Array<(typeof METRICS)[DashboardMetricKey]>>
-    >((acc, definition) => {
-      const group = definition.group;
-      if (!acc[group]) {
-        acc[group] = [];
-      }
-      acc[group].push(definition);
-      return acc;
-    }, {});
+    const slotType = selectedMetricSlot.slotType;
+    if (!metricDefinitionGroupCache[slotType]) {
+      const grouped = getMetricDefinitionsForSlot(slotType).reduce<Record<string, MetricDefinition[]>>(
+        (acc, definition) => {
+          const group = definition.group;
+          if (!acc[group]) {
+            acc[group] = [];
+          }
+          acc[group].push(definition);
+          return acc;
+        },
+        {},
+      );
+      metricDefinitionGroupCache[slotType] = grouped;
+    }
+    return metricDefinitionGroupCache[slotType] ?? null;
   }, [selectedMetricSlot]);
   const handleMetricSlotUpdate = (slotId: DashboardMetricSlotId, updates: Partial<MetricSlotConfig>) => {
     const nextSlots = resolvedMetricSlots.map((slot) =>
@@ -245,13 +215,6 @@ const DashboardCustomizationPanel = () => {
     const nextVisibility = { ...visibility, [zoneId]: next };
     startPanelTransition(() => {
       setZoneLayout({ visibility: nextVisibility, presetId: null });
-    });
-  };
-
-  const handleDensityChange = (zoneId: DashboardZoneId, next: DashboardZoneDensity) => {
-    const nextDensity = { ...density, [zoneId]: next };
-    startPanelTransition(() => {
-      setZoneLayout({ density: nextDensity, presetId: null });
     });
   };
 
@@ -312,7 +275,7 @@ const DashboardCustomizationPanel = () => {
               fullWidth
               label="Metric"
               value={selectedMetricSlot.metricKey}
-              onChange={(event) =>
+              onChange={(event: any) =>
                 handleMetricSlotUpdate(selectedMetricSlot.id, {
                   metricKey: event.target.value as DashboardMetricKey,
                 })
@@ -380,7 +343,7 @@ const DashboardCustomizationPanel = () => {
               fullWidth
               label="Visual preset"
               value={selectedMetricSlot.stylePreset ?? "obsidian"}
-              onChange={(event) =>
+              onChange={(event: any) =>
                 handleMetricSlotUpdate(selectedMetricSlot.id, {
                   stylePreset: event.target.value,
                 })
@@ -414,12 +377,10 @@ const DashboardCustomizationPanel = () => {
                   />
                 </div>
               </div>
-              <CustomTextField
+              <CustomEmojiPicker
                 label="Emoji"
                 value={selectedMetricSlot.customEmoji ?? ""}
-                placeholder="✨"
-                inputProps={{ maxLength: 2 }}
-                onChange={(event) => handleMetricSlotUpdate(selectedMetricSlot.id, { customEmoji: event.target.value })}
+                onChange={(emoji) => handleMetricSlotUpdate(selectedMetricSlot.id, { customEmoji: emoji })}
                 helperText="Shown instead of the icon when provided"
               />
             </div>
@@ -476,17 +437,6 @@ const DashboardCustomizationPanel = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CustomTypography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  Density
-                </CustomTypography>
-                <CustomTypography variant="body2" color="text.secondary">
-                  Adjust vertical spacing and padding within this zone.
-                </CustomTypography>
-              </div>
-              <DensityToggle value={density[selectedZoneId]} onChange={(next) => handleDensityChange(selectedZoneId, next)} />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CustomTypography variant="subtitle2" sx={{ fontWeight: 600 }}>
                   Position
                 </CustomTypography>
                 <CustomTypography variant="body2" color="text.secondary">
@@ -514,6 +464,59 @@ const DashboardCustomizationPanel = () => {
             </div>
           </CustomStack>
         </Box>
+        {zoneMetricSlots.length ? (
+          <Box
+            sx={{
+              border: "1px solid rgba(255,255,255,0.1)",
+              borderRadius: 2,
+              p: 2,
+              backgroundColor: "rgba(7,7,9,0.65)",
+            }}
+          >
+            <CustomStack spacing={1.5}>
+              <div>
+                <CustomTypography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                  Metrics in this zone
+                </CustomTypography>
+                <CustomTypography variant="body2" color="text.secondary">
+                  Pick a card below to jump into its settings.
+                </CustomTypography>
+              </div>
+              <CustomStack spacing={1}>
+                {zoneMetricSlots.map((slot) => {
+                  const metric = METRICS[slot.metricKey];
+                  const widgetId = getMetricSlotWidgetId(slot.id);
+                  const isActive = selectedWidgetId === widgetId;
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      onClick={() => selectWidget(widgetId)}
+                      className={clsx(
+                        "flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition",
+                        isActive ? "border-[#CEABB1] bg-[#CEABB1]/10" : "border-white/10 hover:border-white/30",
+                      )}
+                    >
+                      <div>
+                        <CustomTypography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                          {metric?.label ?? slot.metricKey}
+                        </CustomTypography>
+                        <CustomTypography variant="caption" color="text.secondary">
+                          {metric?.group ?? "Metric"} · Slot {slot.order + 1}
+                        </CustomTypography>
+                      </div>
+                      {slot.isVisible === false ? (
+                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.2em] text-white/60">
+                          Hidden
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </CustomStack>
+            </CustomStack>
+          </Box>
+        ) : null}
       </CustomStack>
     );
   }
@@ -615,7 +618,6 @@ const DashboardCustomizationPanel = () => {
                     />
                     Show on dashboard
                   </label>
-                  <DensityToggle value={density[zoneId]} onChange={(next) => handleDensityChange(zoneId, next)} />
                 </div>
               </Box>
             );

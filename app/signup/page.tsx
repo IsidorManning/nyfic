@@ -74,11 +74,13 @@ export default function SignupPage() {
   const handleSocialSignup = async (provider: 'google' | 'github' | 'discord' | 'notion') => {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
-        provider: provider as any,
+        provider: provider,
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
           queryParams: { access_type: 'offline', prompt: 'consent' },
-          scopes: provider === 'google' ? 'openid email profile' : undefined,
+          ...(provider === 'google'
+            ? { scopes: 'openid email profile' }
+            : {}),
         },
       });
       if (error) throw error as any;

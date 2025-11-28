@@ -32,18 +32,21 @@ const MonthDetailModal: React.FC<MonthDetailModalProps> = ({
   sessions,
 }) => {
   const isOpen = open && Boolean(monthSummary);
-  if (!monthSummary) {
-    return null;
-  }
-
-  const monthKey = formatInTimeZone(monthSummary.date, timezone, "yyyy-MM");
-  const { cells, maxSeconds } = useMemo(
-    () => buildMiniMonthCalendar(monthSummary.date, timezone, dayAggregates),
-    [monthSummary.date, timezone, dayAggregates],
+  const monthDate = monthSummary?.date ?? null;
+  const monthKey = useMemo(
+    () => (monthDate ? formatInTimeZone(monthDate, timezone, "yyyy-MM") : ""),
+    [monthDate, timezone],
   );
+  const { cells, maxSeconds } = useMemo(() => {
+    if (!monthDate) {
+      return { cells: [] as MiniCalendarCell[], maxSeconds: 0 };
+    }
+    return buildMiniMonthCalendar(monthDate, timezone, dayAggregates);
+  }, [monthDate, timezone, dayAggregates]);
 
   const monthlyAggregates = useMemo(() => {
     const map: Record<string, DayAggregate> = {};
+    if (!monthKey) return map;
     Object.entries(dayAggregates).forEach(([key, aggregate]) => {
       if (key.startsWith(monthKey)) {
         map[key] = aggregate;
@@ -54,25 +57,31 @@ const MonthDetailModal: React.FC<MonthDetailModalProps> = ({
 
   const monthBestStreak = useMemo(() => calculateBestStreak(monthlyAggregates), [monthlyAggregates]);
 
-  const bestDayEntry = useMemo(() => {
+  type DayAggregateEntry = [string, DayAggregate];
+  const bestDayEntry = useMemo<DayAggregateEntry | null>(() => {
     const entries = Object.entries(monthlyAggregates);
     if (!entries.length) return null;
-    return entries.sort((a, b) => b[1].activeSeconds - a[1].activeSeconds)[0];
+    entries.sort((a, b) => b[1].activeSeconds - a[1].activeSeconds);
+    return entries[0] ?? null;
   }, [monthlyAggregates]);
 
-  const bestDay =
-    bestDayEntry && bestDayEntry[1].activeSeconds > 0
-      ? {
-        date: new Date(bestDayEntry[0]),
-        seconds: bestDayEntry[1].activeSeconds,
-        topic:
-          bestDayEntry[1].topics.size > 0
-            ? [...bestDayEntry[1].topics.entries()].sort((a, b) => b[1] - a[1])[0][0]
-            : undefined,
-      }
-      : null;
+  const bestDay = useMemo(() => {
+    if (!bestDayEntry) return null;
+    const [key, aggregate] = bestDayEntry;
+    if (aggregate.activeSeconds <= 0) return null;
+    const topicEntries = [...aggregate.topics.entries()];
+    topicEntries.sort((a, b) => b[1] - a[1]);
+    const topTopicEntry = topicEntries[0];
+    const topic = topTopicEntry ? topTopicEntry[0] : null;
+    return {
+      date: new Date(key),
+      seconds: aggregate.activeSeconds,
+      topic,
+    };
+  }, [bestDayEntry]);
 
   const recentSessions = useMemo(() => {
+    if (!monthKey) return [];
     return sessions
       .map((session) => {
         const sessionDate = new Date(session.start_time);
@@ -93,6 +102,10 @@ const MonthDetailModal: React.FC<MonthDetailModalProps> = ({
       .sort((a, b) => b.start.getTime() - a.start.getTime())
       .slice(0, 6);
   }, [sessions, monthKey, timezone]);
+
+  if (!monthSummary) {
+    return null;
+  }
 
   const studyPercentage = monthSummary.daysInMonth
     ? Math.round((monthSummary.studyDays / monthSummary.daysInMonth) * 100)
@@ -272,12 +285,14 @@ const MiniCalendarCellView: React.FC<{ cell: MiniCalendarCell; maxSeconds: numbe
   maxSeconds,
   todayKey,
 }) => {
+  const theme = useTheme();
   if (cell.isPlaceholder) {
     return <span key={cell.key} className="h-8 rounded border border-white/5" />;
   }
-  const theme = useTheme()
   const intensity = maxSeconds ? cell.seconds / maxSeconds : 0;
-  const backgroundColor = cell.seconds ? alpha(theme.palette.primary.main, 0.18 + 0.5 * intensity) : "rgba(255,255,255,0.04)";
+  const backgroundColor = cell.seconds
+    ? alpha(theme.palette.primary.main, 0.18 + 0.5 * intensity)
+    : "rgba(255,255,255,0.04)";
   return (
     <CustomTooltip
       key={cell.key}

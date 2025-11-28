@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  IconArrowRight,
   IconPlus,
   IconRocket,
   IconSparkles,
@@ -37,6 +36,8 @@ type QuickStartCardProps = {
   suggestion: QuickStartSuggestion | null;
   loadingSuggestion?: boolean;
   onRefreshSuggestion?: () => void;
+  initialPresets?: StudyPresetRecord[] | null;
+  initialAutoStart?: boolean | null;
 };
 
 type PresetModalState =
@@ -58,6 +59,8 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
   suggestion,
   loadingSuggestion = false,
   onRefreshSuggestion,
+  initialPresets = null,
+  initialAutoStart = null,
 }) => {
   const router = useRouter();
   const {
@@ -72,7 +75,10 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
     deletePreset,
     setFavorite,
     setPrimaryPreset,
-  } = useQuickStartPresets();
+  } = useQuickStartPresets({
+    initialPresets,
+    initialAutoStart,
+  });
 
   const [modalState, setModalState] = useState<PresetModalState>({ open: false });
   const [deleteState, setDeleteState] = useState<DeleteState>({ open: false });
@@ -110,7 +116,7 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
     const href = buildSessionLink({
       durationSec: Math.max(60, Math.round(duration * 60)),
       topicId: summary.topicId ?? null,
-      topicName: summary.topicName ?? summary.label,
+      topicName: summary.topicName ?? null,
       autostart: autoStartEnabled,
       from,
     });
@@ -118,7 +124,11 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
   };
 
   const openCreateModal = (initialValues?: Partial<QuickStartPresetFormValues>) => {
-    setModalState({ open: true, mode: "create", initialValues });
+    if (initialValues) {
+      setModalState({ open: true, mode: "create", initialValues });
+      return;
+    }
+    setModalState({ open: true, mode: "create" });
   };
 
   const openEditModal = (preset: StudyPresetRecord) => {
@@ -158,7 +168,7 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
           label: values.label,
           durationMinutes: values.durationMinutes,
           topicId: values.topicId,
-          topicName: normalizedTopicName || undefined,
+          topicName: normalizedTopicName || null,
           mode: values.mode,
           notes: values.notes,
           metadata: baseMetadata,
@@ -173,12 +183,12 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
           label: values.label,
           durationMinutes: values.durationMinutes,
           topicId: values.topicId,
-          topicName: normalizedTopicName || undefined,
+          topicName: normalizedTopicName || null,
           mode: values.mode,
           notes: values.notes,
           isFavorite: values.isFavorite,
           makePrimary: values.makePrimary,
-          metadata: normalizedTopicName ? { topicName: normalizedTopicName } : undefined,
+          metadata: normalizedTopicName ? { topicName: normalizedTopicName } : null,
         });
         if (created && values.makePrimary) {
           await setPrimaryPreset(created.id);
@@ -198,9 +208,9 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
         label: suggestion.label,
         durationMinutes: suggestion.durationMinutes,
         topicId: suggestion.topicId,
-        topicName: suggestion.topicName ?? undefined,
+        topicName: suggestion.topicName ?? null,
         isFavorite: false,
-        metadata: { topicName: suggestion.topicName, sourceId: suggestion.id },
+        metadata: { topicName: suggestion.topicName ?? null, sourceId: suggestion.id },
         source: "suggestion",
       });
       if (created) openEditModal(created);
@@ -222,20 +232,26 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
   const quickLaunchCards: QuickCardConfig[] = [];
   quickLaunchPresets.forEach((preset, index) => {
     const summary = summarizePreset(preset);
-    quickLaunchCards.push({
+    const card: QuickCardConfig = {
       key: preset.id,
       label: summary.label,
       subtitle: `${summary.topicName ?? "Any topic"} • ${summary.durationMinutes} min`,
-      badge: preset.id === primaryPreset?.id ? "Main" : undefined,
       onClick: () => launchSession(preset, `dash-quick-${index}`),
-    });
+    };
+    if (preset.id === primaryPreset?.id) {
+      card.badge = "Main";
+    }
+    quickLaunchCards.push(card);
   });
 
   if (quickLaunchCards.length === 0 && suggestion) {
+    const suggestionSubtitle = suggestion.topicName
+      ? `${suggestion.topicName} • ${suggestion.durationMinutes} min`
+      : `${suggestion.durationMinutes} min recommended`;
     quickLaunchCards.push({
       key: suggestion.id,
       label: suggestion.label,
-      subtitle: `${suggestion.topicName ?? "Suggested"} • ${suggestion.durationMinutes} min`,
+      subtitle: suggestionSubtitle,
       badge: "Idea",
       onClick: () => launchSession(suggestion, "dash-quick-suggestion"),
     });
@@ -249,6 +265,8 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
   const autoStartDescription = autoStartEnabled
     ? "Sessions begin as soon as you open a preset."
     : "We’ll wait until you hit start.";
+
+  const activeModal = modalState.open ? modalState : null;
 
   return (
     <CustomBox
@@ -316,22 +334,30 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
                 {presetsHeading}
               </h3>
               <div className="flex items-center gap-3 text-sm text-[var(--color-text-secondary)]">
-                <button
+                <CustomButton
                   type="button"
+                  variant="outlined"
                   onClick={() => openCreateModal()}
-                  className="inline-flex items-center gap-1 font-medium text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-text-secondary)] rounded-full"
+                  sx={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 0.5,
+                    borderColor: "var(--color-border-subtle)",
+                    color: "var(--color-text-primary)",
+                    backgroundColor: "transparent",
+                    borderRadius: 999,
+                    px: 1.5,
+                    py: 0.5,
+                    fontSize: 13,
+                    "&:hover": {
+                      borderColor: "var(--color-border-strong)",
+                      color: "var(--color-text-primary)",
+                    },
+                  }}
                 >
                   <IconPlus size={16} />
                   Create preset
-                </button>
-                <button
-                  type="button"
-                  onClick={() => router.push("/sessions")}
-                  className="inline-flex items-center gap-1 transition-colors hover:text-[var(--color-text-primary)] rounded-full"
-                >
-                  Manage in Sessions
-                  <IconArrowRight size={16} />
-                </button>
+                </CustomButton>
               </div>
             </div>
 
@@ -356,7 +382,8 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
                         {suggestion.label}
                       </p>
                       <p className="text-xs text-[var(--color-text-secondary)]">
-                        {suggestion.topicName ?? "Fresh pick"} • {suggestion.durationMinutes} min
+                        {suggestion.topicName ? `${suggestion.topicName} • ` : ""}
+                        {suggestion.durationMinutes} min
                       </p>
                       {suggestion.reason && (
                         <p className="text-xs text-[var(--color-text-tertiary)]">
@@ -504,19 +531,21 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
         </div>
       </InfoDropdown>
 
-      <OverlayPage
-        isOpen={modalState.open}
-        onClose={closeModal}
-        title={modalState.mode === "edit" ? "Edit preset" : "Create preset"}
-      >
-        <QuickStartPresetForm
-          initialValues={modalState.initialValues}
-          isSubmitting={isSubmitting}
-          onSubmit={handleSubmitPreset}
-          onCancel={closeModal}
-          submitLabel={modalState.mode === "edit" ? "Update preset" : "Save preset"}
-        />
-      </OverlayPage>
+      {activeModal && (
+        <OverlayPage
+          isOpen={true}
+          onClose={closeModal}
+          title={activeModal.mode === "edit" ? "Edit preset" : "Create preset"}
+        >
+          <QuickStartPresetForm
+            initialValues={activeModal.initialValues}
+            isSubmitting={isSubmitting}
+            onSubmit={handleSubmitPreset}
+            onCancel={closeModal}
+            submitLabel={activeModal.mode === "edit" ? "Update preset" : "Save preset"}
+          />
+        </OverlayPage>
+      )}
 
       <ConfirmDialog
         isOpen={deleteState.open}
@@ -539,14 +568,28 @@ const QuickLaunchButton = ({
   badge,
   onClick,
 }: QuickLaunchButtonProps) => (
-  <button
+  <CustomButton
     type="button"
     onClick={onClick}
-    className="group flex min-h-[92px] flex-col justify-between rounded-xl border px-4 py-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]"
-    style={{
+    fullWidth
+    sx={{
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "flex-start",
+      justifyContent: "space-between",
+      minHeight: 92,
+      textAlign: "left",
+      borderRadius: 2,
       borderColor: "var(--color-border-subtle)",
       background: "linear-gradient(145deg, var(--surface-muted), var(--surface-panel))",
       boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.02)",
+      px: 2,
+      py: 2,
+      color: "var(--color-text-primary)",
+      "&:hover": {
+        borderColor: "var(--color-border-strong)",
+        transform: "translateY(-2px)",
+      },
     }}
   >
     <div>
@@ -561,17 +604,33 @@ const QuickLaunchButton = ({
         </span>
       )}
     </div>
-  </button>
+  </CustomButton>
 );
 
 const QuickLaunchAddCard = ({ onClick }: { onClick: () => void }) => (
-  <button
+  <CustomButton
     type="button"
     onClick={onClick}
-    className="flex min-h-[92px] flex-col justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-left text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
-    style={{
+    variant="outlined"
+    fullWidth
+    sx={{
+      display: "flex",
+      flexDirection: "column",
+      justifyContent: "center",
+      gap: 1,
+      minHeight: 92,
+      textAlign: "left",
+      borderRadius: 2,
+      borderStyle: "dashed",
       borderColor: "var(--color-border-subtle)",
-      background: "var(--surface-panel)",
+      color: "var(--color-text-secondary)",
+      backgroundColor: "var(--surface-panel)",
+      px: 2,
+      py: 2,
+      "&:hover": {
+        borderColor: "var(--color-border-strong)",
+        color: "var(--color-text-primary)",
+      },
     }}
   >
     <div className="flex items-center gap-2 text-[var(--color-text-primary)]">
@@ -581,7 +640,7 @@ const QuickLaunchAddCard = ({ onClick }: { onClick: () => void }) => (
     <p className="text-xs">
       Capture a routine and pin it to your Quick Start stack for one-tap launches.
     </p>
-  </button>
+  </CustomButton>
 );
 
 const Badge = ({ icon, text }: { icon: React.ReactNode; text: string }) => (

@@ -16,7 +16,7 @@ type StudySessionSummary = {
   topic_name?: string | null;
 };
 
-export interface TopMetric extends Omit<MetricCardProps, "variant"> {}
+export interface TopMetric extends Omit<MetricCardProps, "variant"> { }
 
 interface TopMetricsProps {
   metrics?: TopMetric[];

@@ -76,7 +76,10 @@ const CustomMultiSelect = ({
     return Array.from(merged);
   }, [options, value]);
 
-  const handleChange: AutocompleteProps<string, true, false, true>["onChange"] = (_, newValue) => {
+  const handleChange: AutocompleteProps<string, true, false, true>["onChange"] = (
+    _,
+    newValue,
+  ) => {
     const nextValues = newValue
       .map((entry) => (typeof entry === "string" ? entry.trim() : entry))
       .filter((entry): entry is string => Boolean(entry));
@@ -131,19 +134,25 @@ const CustomMultiSelect = ({
           />
         ))
       }
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          label={label}
-          placeholder={value.length === 0 ? placeholder : ""}
-          helperText={helperText}
-          InputLabelProps={{
-            ...params.InputLabelProps,
-            sx: inputLabelSx,
-          }}
-          sx={inputRootSx}
-        />
-      )}
+      renderInput={(params) => {
+        const { InputLabelProps: _ignored, size, ...restParams } = params;
+
+        return (
+          <TextField
+            {...restParams}
+            size={size ?? "medium"} // avoid `"small" | undefined` issue
+            label={label}
+            placeholder={value.length === 0 ? placeholder : ""}
+            helperText={helperText}
+            sx={inputRootSx}
+            slotProps={{
+              inputLabel: {
+                sx: inputLabelSx,
+              },
+            }}
+          />
+        );
+      }}
     />
   );
 };
