@@ -25,7 +25,14 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+// After
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from 'react';
 import type { TimerState, EngineControls } from '../../engine/types';
 import type { ActiveSessionMirror } from '../../persistence/activeSessionMirror';
 import type { SessionTopic, StudySessionRow } from '../../persistence/types';
@@ -46,7 +53,7 @@ export const useMirrorSync = (
   mirror: ActiveSessionMirror,
   state: TimerState,
   engine: EngineControls,
-  topicRef: RefObject<SessionTopic | null>,
+  topicRef: MutableRefObject<SessionTopic | null>,   // ← change here
   setSelectedTopic: (topic: SessionTopic | null) => void,
   initialFocusSeconds: number,
 ): MirrorSyncResult => {

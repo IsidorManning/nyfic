@@ -1,5 +1,7 @@
 "use client";
 
+import type { IconProps } from "@tabler/icons-react";
+import type React from "react";
 import { format } from "date-fns";
 import {
   IconAward,
@@ -61,7 +63,7 @@ export type DashboardMetricFormat =
   | "text"
   | "level";
 
-type MetricIconComponent = React.ComponentType<{ className?: string; size?: number }>;
+type MetricIconComponent = React.ComponentType<IconProps>;
 
 export interface MetricDefinition {
   key: DashboardMetricKey;

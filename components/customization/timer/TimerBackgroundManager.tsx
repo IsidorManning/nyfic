@@ -242,7 +242,7 @@ const TimerBackgroundManager = ({
 
       <Section title="Tint overlay">
         <CustomColorPicker
-        value={overlayColor || "#0A0A0A"}
+          value={overlayColor || "#0A0A0A"}
           onChange={(e) => {
             const next = e.target.value;
             onOverlayColorChange(next);

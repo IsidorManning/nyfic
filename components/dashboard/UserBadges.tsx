@@ -13,7 +13,7 @@ type BadgeDefinition = {
   id: string;
   label: string;
   description: string;
-  icon: ComponentType<{ size?: number; className?: string }>;
+  icon: ComponentType<any>;
 };
 
 const BADGE_DEFINITIONS = {

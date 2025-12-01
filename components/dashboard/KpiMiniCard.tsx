@@ -16,7 +16,7 @@ const KpiMiniCard: React.FC<KpiMiniCardProps> = ({ label, value }) => (
       backgroundColor: "rgba(255,255,255,0.02)",
       px: 3,
       py: 2.5,
-      borderRadius: (theme) => theme.shape.borderRadius * 2,
+      borderRadius: (theme) => (theme.shape.borderRadius as number) * 2,
     }}
   >
     <CustomTypography

@@ -4,7 +4,7 @@ import React from "react";
 import CustomTooltip from "../CustomTooltip";
 import { CustomBox, CustomStack, CustomTypography } from "@/components/ui";
 
-type IconComponent = React.ComponentType<{ className?: string }>;
+type IconComponent = React.ComponentType<any>;
 
 export interface MetricCardProps {
   icon?: IconComponent;

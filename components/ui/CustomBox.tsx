@@ -20,7 +20,7 @@ const CustomBox = forwardRef<HTMLDivElement, CustomBoxProps>(
       {...props}
       sx={mergeSx(
         (theme: Theme) => ({
-          borderRadius: theme.shape.borderRadius * 0.15,
+          borderRadius: (theme.shape.borderRadius as number) * 0.15,
           backgroundColor: theme.palette.background.default,
           border: bordered ? `1px solid ${theme.palette.divider}` : "none",
           boxShadow: elevated ? theme.shadows[8] : "none",

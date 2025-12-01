@@ -1,12 +1,12 @@
 "use client";
 
-import type { ComponentType } from "react";
+import type React from "react";
 import { Box } from "@mui/material";
 import CustomStack from "@/components/ui/CustomStack";
 import CustomTypography from "@/components/ui/CustomTypography";
 import CustomDivider from "@/components/ui/CustomDivider";
 
-type IconComponent = ComponentType<{ size?: number; stroke?: number; className?: string }>;
+type IconComponent = React.ComponentType<any>;
 
 export type PanelGuideItem = {
   icon: IconComponent;

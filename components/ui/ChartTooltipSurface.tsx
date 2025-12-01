@@ -19,8 +19,8 @@ const ChartTooltipSurface = React.forwardRef<HTMLDivElement, ChartTooltipSurface
       elevation === "none"
         ? ""
         : elevation === "sm"
-        ? "shadow-[0_12px_30px_rgba(0,0,0,0.35)]"
-        : "shadow-[0_20px_45px_rgba(0,0,0,0.45)]";
+          ? "shadow-[0_12px_30px_rgba(0,0,0,0.35)]"
+          : "shadow-[0_20px_45px_rgba(0,0,0,0.45)]";
 
     return (
       <div

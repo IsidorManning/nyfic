@@ -26,7 +26,7 @@
  *   - useSessionControls: returns SessionEngineContextValue consumed by the UI tree.
  */
 
-import type { RefObject } from 'react';
+import type { MutableRefObject } from 'react';
 import type { Mode, Phase, PomodoroSettings, EngineControls } from '../../engine/types';
 import type { SessionTopic, StudySessionRow } from '../../persistence/types';
 import type { ResetOptions } from './useMirrorSync';
@@ -42,7 +42,7 @@ const formatTimeString = (seconds: number) => {
 type ControlOptions = {
   engine: EngineControls;
   state: EngineControls['state'];
-  topicRef: RefObject<SessionTopic | null>;
+  topicRef: MutableRefObject<SessionTopic | null>;
   selectedTopic: SessionTopic | null;
   setSelectedTopic: (topic: SessionTopic | null) => void;
   finalizeWithOptions: (options?: ResetOptions) => Promise<StudySessionRow | null>;

@@ -877,7 +877,7 @@ export const useCustomizationSurface = (surface: CustomizationSurfaceConfig | nu
   const surfaceDescription = surface?.description ?? null;
 
   useEffect(() => {
-    if (!surfaceId || !surfaceTitle) return () => {};
+    if (!surfaceId || !surfaceTitle) return () => { };
     const payload: CustomizationSurfaceConfig = {
       id: surfaceId,
       title: surfaceTitle,

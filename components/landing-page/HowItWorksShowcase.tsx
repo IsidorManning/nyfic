@@ -44,7 +44,7 @@ type StageConfig = {
   title: string;
   subtitle: string;
   description: string;
-  icon: React.ComponentType<{ size?: number; className?: string }>;
+  icon: React.ComponentType<any>;
   primaryLabel: string;
   secondaryLabel: string;
   content: React.ReactNode;
@@ -337,11 +337,11 @@ const HowItWorksShowcase: React.FC = () => {
   const metricValues = useMemo<DashboardMetricValues>(() => ({}), []);
   const metricLoading = useMemo<Partial<Record<DashboardMetricKey, boolean>>>(() => ({}), []);
   const handleSummarySlotSelect = useCallback(
-    (_slotId: DashboardMetricSlotId) => {},
+    (_slotId: DashboardMetricSlotId) => { },
     [],
   );
   const handleSummarySlotReorder = useCallback(
-    (_activeId: DashboardMetricSlotId, _overId: DashboardMetricSlotId) => {},
+    (_activeId: DashboardMetricSlotId, _overId: DashboardMetricSlotId) => { },
     [],
   );
   const selectedSummarySlotId: DashboardMetricSlotId | null = null;
@@ -554,12 +554,12 @@ const HowItWorksShowcase: React.FC = () => {
                 const Icon = stage.icon;
                 const isActive = activeStage === index;
                 return (
-                    <article
-                      key={stage.title}
-                      id={`how-it-works-stage-${index}`}
-                      ref={(el) => {
-                        stageRefs.current[index] = el;
-                      }}
+                  <article
+                    key={stage.title}
+                    id={`how-it-works-stage-${index}`}
+                    ref={(el) => {
+                      stageRefs.current[index] = el;
+                    }}
                     className={`relative flex min-h-[60vh] flex-col justify-center rounded-3xl border border-white/10 p-6 transition-all duration-500 backdrop-blur ${isActive ? 'bg-white/10 text-white scale-103' : 'bg-white/5 text-white/70 scale-100'
                       }`}
                   >

@@ -113,7 +113,7 @@ const MonthView: React.FC<MonthViewProps> = ({
                 key={cell.key}
                 sx={{
                   minHeight: 48,
-                  borderRadius: (theme) => theme.shape.borderRadius * 2,
+                  borderRadius: (theme) => (theme.shape.borderRadius as number) * 2,
                   border: "1px dashed rgba(255,255,255,0.08)",
                 }}
               />
@@ -150,7 +150,7 @@ const MonthView: React.FC<MonthViewProps> = ({
                 sx={(theme) => ({
                   position: "relative",
                   minHeight: 48,
-                  borderRadius: theme.shape.borderRadius * 2,
+                  borderRadius: (theme) => (theme.shape.borderRadius as number) * 2,
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",

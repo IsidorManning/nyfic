@@ -117,7 +117,7 @@ const MonthTile: React.FC<MonthTileProps> = ({ summary, maxSeconds, onSelect, in
       <CustomBox
         bordered
         sx={(theme) => ({
-          borderRadius: theme.shape.borderRadius * 0.2,
+          borderRadius: (theme.shape.borderRadius as number) * 0.2,
           minHeight: 170,
           cursor: "pointer",
           p: 2.5,

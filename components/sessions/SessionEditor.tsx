@@ -285,27 +285,27 @@ export default function SessionEditor({ sessionId, onSaved, onDeleted }: Props) 
 
             <div>
               <label htmlFor="duration-nudge" className="block text-sm mb-1 text-[#CEABB1]">Nudge duration (± minutes)</label>
-                <CustomSlider
-                  id="duration-nudge"
-                  min={-30}
-                  max={30}
-                  step={1}
-                  value={slider}
-                  onChange={(_event: Event, val: number | number[]) => {
-                    const next = Array.isArray(val) ? val[0] ?? slider : val;
-                    setSlider(next);
-                  }}
-                  onChangeCommitted={(
-                    _event: Event | React.SyntheticEvent<Element, Event>,
-                    val: number | number[],
-                  ) => {
-                    const next = Array.isArray(val) ? val[0] ?? 0 : val;
-                    if (next !== 0) {
-                      setDuration(durationMs + next * 60_000);
-                      setSlider(0);
-                    }
-                  }}
-                />
+              <CustomSlider
+                id="duration-nudge"
+                min={-30}
+                max={30}
+                step={1}
+                value={slider}
+                onChange={(_event: Event, val: number | number[]) => {
+                  const next = Array.isArray(val) ? val[0] ?? slider : val;
+                  setSlider(next);
+                }}
+                onChangeCommitted={(
+                  _event: Event | React.SyntheticEvent<Element, Event>,
+                  val: number | number[],
+                ) => {
+                  const next = Array.isArray(val) ? val[0] ?? 0 : val;
+                  if (next !== 0) {
+                    setDuration(durationMs + next * 60_000);
+                    setSlider(0);
+                  }
+                }}
+              />
               <div className="text-xs mt-1 text-[#CEABB1]">Current nudge: {slider}m (reverts to 0 on release)</div>
             </div>
 
