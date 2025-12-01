@@ -13,6 +13,7 @@ export interface CustomNumberFieldProps
   min?: number;
   max?: number;
   step?: number;
+  disableNativeStep?: boolean;
 }
 
 const clampValue = (value: number, min?: number, max?: number) => {
@@ -32,6 +33,7 @@ const CustomNumberField = ({
   min,
   max,
   step = 1,
+  disableNativeStep = false,
   InputProps,
   ...props
 }: CustomNumberFieldProps) => {
@@ -123,7 +125,7 @@ const CustomNumberField = ({
         inputProps: {
           min,
           max,
-          step,
+          step: disableNativeStep ? "any" : step,
         },
         endAdornment: mergedEndAdornment,
         ...InputProps,

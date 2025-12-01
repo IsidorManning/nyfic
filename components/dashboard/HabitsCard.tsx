@@ -9,7 +9,9 @@ import {
   Tooltip as RechartTooltip,
   ResponsiveContainer,
 } from "recharts";
+import type { TooltipProps } from "recharts";
 import {
+  ChartTooltipSurface,
   CustomBox,
   CustomSkeleton,
   CustomStack,
@@ -65,6 +67,22 @@ interface HabitsCardProps {
   dailyStudyData?: DailyStudyEntry[];
 }
 
+const HabitChartTooltip: React.FC<TooltipProps<number, string>> = ({ active, payload }) => {
+  if (!active || !payload?.length) return null;
+  const datum = payload[0];
+  const label = typeof datum?.payload?.name === "string" ? datum.payload.name : datum?.name ?? "";
+  const rawValue = datum?.value ?? 0;
+  const minutes = typeof rawValue === "number" ? rawValue : Number(rawValue) || 0;
+
+  return (
+    <ChartTooltipSurface className="min-w-[120px]">
+      <div className="text-[11px] uppercase tracking-wide text-white/60">{label}</div>
+      <div className="mt-1 text-base font-semibold text-white">{minutes} min</div>
+      <div className="mt-0.5 text-[11px] text-white/60">Average</div>
+    </ChartTooltipSurface>
+  );
+};
+
 /**
  * Habits card that combines productivity widgets and hourly/day averages.
  */
@@ -104,35 +122,74 @@ const HabitsCard = ({
     });
   }, [dailyStudyData]);
 
-  const buildChartData = useMemo<ChartPoint[]>(() => {
-    const labels = view === "hour" ? hourLabels : dayLabels;
-    const totals = view === "hour" ? stats?.hourlyTotals : stats?.weekdayTotals;
-    const counts = view === "hour" ? stats?.hourlyCounts : stats?.weekdayCounts;
-    if (totals && totals.length) {
-      return labels.map((label, idx) => {
-        const total = totals[idx] ?? 0;
-        const count = counts?.[idx] ?? (total > 0 ? 1 : 0);
+  const hourlyChartData = useMemo<ChartPoint[]>(() => {
+    if (Array.isArray(stats?.hourlyTotals) && stats.hourlyTotals.length) {
+      return hourLabels.map((label, idx) => {
+        const total = stats.hourlyTotals?.[idx] ?? 0;
+        const count = stats.hourlyCounts?.[idx] ?? (total > 0 ? 1 : 0);
         const avgMinutes = count ? Math.round((total / count) / 60) : 0;
         return { name: label, average: avgMinutes };
       });
     }
-    if (view === "day" && fallbackDayData) {
+    return hourLabels.map((name) => ({ name, average: 0 }));
+  }, [stats?.hourlyTotals, stats?.hourlyCounts]);
+
+  const dayChartData = useMemo<ChartPoint[]>(() => {
+    if (Array.isArray(stats?.weekdayTotals) && stats.weekdayTotals.length) {
+      return dayLabels.map((label, idx) => {
+        const total = stats.weekdayTotals?.[idx] ?? 0;
+        const count = stats.weekdayCounts?.[idx] ?? (total > 0 ? 1 : 0);
+        const avgMinutes = count ? Math.round((total / count) / 60) : 0;
+        return { name: label, average: avgMinutes };
+      });
+    }
+    if (fallbackDayData) {
       return fallbackDayData;
     }
-    return labels.map((name) => ({ name, average: 0 }));
-  }, [stats, view, fallbackDayData]);
+    return dayLabels.map((name) => ({ name, average: 0 }));
+  }, [stats?.weekdayTotals, stats?.weekdayCounts, fallbackDayData]);
+
+  const hasFallbackDaySeries = useMemo(
+    () => fallbackDayData?.some((point) => point.average > 0) ?? false,
+    [fallbackDayData],
+  );
+
+  const dayViewAvailable =
+    (Array.isArray(stats?.weekdayTotals) &&
+      stats.weekdayTotals.some((value) => (value ?? 0) > 0)) ||
+    hasFallbackDaySeries;
+  const hourViewAvailable =
+    Array.isArray(stats?.hourlyTotals) &&
+    stats.hourlyTotals.some((value) => (value ?? 0) > 0);
 
   useEffect(() => {
-    if (view === "hour") {
-      const hasHourlyData = stats?.hourlyTotals?.some((value) => (value ?? 0) > 0);
-      if (!hasHourlyData && fallbackDayData?.some((point) => point.average > 0)) {
-        setView("day");
-      }
+    if (view === "hour" && !hourViewAvailable && dayViewAvailable) {
+      setView("day");
+    } else if (view === "day" && !dayViewAvailable && hourViewAvailable) {
+      setView("hour");
     }
-  }, [stats, fallbackDayData, view]);
+  }, [view, dayViewAvailable, hourViewAvailable]);
+
+  const handleToggleChange = (_event: React.SyntheticEvent, checked: boolean) => {
+    const nextView: HabitChartView = checked ? "hour" : "day";
+    if (nextView === "hour" && !hourViewAvailable) return;
+    if (nextView === "day" && !dayViewAvailable) return;
+    setView(nextView);
+  };
+
+  const chartData = view === "hour" ? hourlyChartData : dayChartData;
 
   const chartEmptyState =
-    !isLoading && buildChartData.every((point) => point.average === 0);
+    !isLoading &&
+    ((view === "hour" && !hourViewAvailable) ||
+      (view === "day" && !dayViewAvailable));
+  const toggleDisabled = !dayViewAvailable || !hourViewAvailable;
+  const toggleHelperText =
+    !dayViewAvailable && hourViewAvailable
+      ? "Your day-of-week view will appear after you log across multiple days."
+      : !hourViewAvailable && dayViewAvailable
+        ? "Hour view unlocks once we detect consistent session time patterns."
+        : null;
 
   return (
     <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }} className="mt-4 mb-8">
@@ -147,7 +204,7 @@ const HabitsCard = ({
         </div>
 
         <div className="flex flex-col gap-4 lg:flex-row">
-          <div className="flex-1 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+          <div className="flex-1 rounded-2xl border border-white/10 bg-white/[0.02] p-4 lg:basis-2/5 lg:flex-none">
             <CustomTypography
               variant="overline"
               sx={{ letterSpacing: 4, color: "text.secondary" }}
@@ -169,7 +226,7 @@ const HabitsCard = ({
             </div>
           </div>
 
-          <div className="flex-1 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+          <div className="flex-1 rounded-2xl border border-white/10 bg-white/[0.02] p-4 lg:basis-3/5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CustomTypography variant="overline" sx={{ letterSpacing: 4, color: "text.secondary" }}>
@@ -179,14 +236,20 @@ const HabitsCard = ({
                   Toggle between day-of-week and hour-of-day.
                 </CustomTypography>
               </div>
-              <div className="flex items-center gap-2">
-                <span className={`text-xs ${view === "day" ? "text-white" : "text-white/60"}`}>Day</span>
-                <CustomToggle
-                  checked={view === "hour"}
-                  onChange={(_event: React.SyntheticEvent, checked: boolean) => setView(checked ? "hour" : "day")}
-                  inputProps={{ "aria-label": "Toggle habit chart granularity" }}
-                />
-                <span className={`text-xs ${view === "hour" ? "text-white" : "text-white/60"}`}>Hour</span>
+              <div className="flex flex-col items-end gap-1 text-right">
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs ${view === "day" ? "text-white" : "text-white/60"}`}>Day</span>
+                  <CustomToggle
+                    checked={view === "hour"}
+                    onChange={handleToggleChange}
+                    disabled={toggleDisabled}
+                    inputProps={{ "aria-label": "Toggle habit chart granularity" }}
+                  />
+                  <span className={`text-xs ${view === "hour" ? "text-white" : "text-white/60"}`}>Hour</span>
+                </div>
+                {toggleDisabled && toggleHelperText ? (
+                  <span className="text-[11px] text-white/60">{toggleHelperText}</span>
+                ) : null}
               </div>
             </div>
             <div className="mt-4 h-56">
@@ -198,7 +261,7 @@ const HabitsCard = ({
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={buildChartData} margin={{ top: 10, bottom: 0 }}>
+                  <BarChart data={chartData} margin={{ top: 10, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.4} />
                     <XAxis
                       dataKey="name"
@@ -211,15 +274,7 @@ const HabitsCard = ({
                       stroke="var(--color-text-tertiary)"
                       width={35}
                     />
-                    <RechartTooltip
-                      contentStyle={{
-                        backgroundColor: 'var(--color-bg-secondary)',
-                        border: '1px solid var(--color-border)',
-                        borderRadius: 8,
-                        color: 'var(--color-text-primary)',
-                      }}
-                      formatter={(value: number | string) => [`${value} min`, 'Average']}
-                    />
+                    <RechartTooltip content={<HabitChartTooltip />} />
                     <Bar dataKey="average" fill="var(--color-pink)" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>

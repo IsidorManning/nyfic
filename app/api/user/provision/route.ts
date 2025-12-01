@@ -4,6 +4,14 @@ import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
+const DEFAULT_SESSION_TIME_PRESETS = [
+  { label: "30 minutes", seconds: 30 * 60 },
+  { label: "45 minutes", seconds: 45 * 60 },
+  { label: "1 hour", seconds: 60 * 60 },
+  { label: "1h 30m", seconds: 90 * 60 },
+  { label: "2 hours", seconds: 120 * 60 },
+];
+
 export async function POST(request: Request) {
   try {
     const supabaseServer = await createServerSupabase();
@@ -36,8 +44,22 @@ export async function POST(request: Request) {
           timezone: timezone ?? "UTC",
           badges: [],
           quick_start_autostart: true,
+          calendar_mode_preference: "month",
+          sessions_topic_sort: { field: "updated_at", direction: "desc" },
         },
-        { onConflict: "user_id" },
+        { onConflict: "user_id", ignoreDuplicates: true },
+      );
+
+    await adminSupabase
+      .from("session_time_presets")
+      .upsert(
+        DEFAULT_SESSION_TIME_PRESETS.map((preset, index) => ({
+          user_id: user.id,
+          label: preset.label,
+          seconds: preset.seconds,
+          sort_order: index,
+        })),
+        { onConflict: "user_id,seconds", ignoreDuplicates: true },
       );
 
     return NextResponse.json({ ok: true });

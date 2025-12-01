@@ -23,6 +23,7 @@ export interface CustomSpeedDialProps extends Omit<SpeedDialProps, 'ariaLabel' |
   triggerIcon?: ReactNode;
   actions: CustomSpeedDialAction[];
   useCustomTooltip?: boolean;
+  showTooltips?: boolean;
 }
 
 const CustomSpeedDial = ({
@@ -32,6 +33,7 @@ const CustomSpeedDial = ({
   FabProps,
   sx,
   useCustomTooltip = false,
+  showTooltips = true,
   ...props
 }: CustomSpeedDialProps) => (
   <SpeedDial
@@ -88,7 +90,8 @@ const CustomSpeedDial = ({
         slotProps,
         ...action
       }) => {
-        const mergedSlots: Partial<SpeedDialActionSlots> | undefined = useCustomTooltip
+        const shouldUseCustomTooltip = useCustomTooltip && showTooltips;
+        const mergedSlots: Partial<SpeedDialActionSlots> | undefined = shouldUseCustomTooltip
           ? { ...(slots ?? {}), tooltip: CustomTooltip }
           : slots;
 
@@ -96,8 +99,8 @@ const CustomSpeedDial = ({
           ...action,
           ...(mergedSlots && { slots: mergedSlots }),
           ...(slotProps && { slotProps }), // ✅ only include if not undefined
-          tooltipTitle: tooltipContent ?? label,
-          tooltipPlacement,
+          tooltipTitle: showTooltips ? tooltipContent ?? label : '',
+          ...(showTooltips ? { tooltipPlacement } : { tooltipOpen: false }),
         };
 
         return <SpeedDialAction key={label} {...actionProps} />;

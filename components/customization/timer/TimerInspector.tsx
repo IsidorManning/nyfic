@@ -61,6 +61,35 @@ const ControlSection = ({ title, description, children }: ControlSectionProps) =
   </Box>
 );
 
+const toFiniteNumber = (input: number | string | null | undefined): number | null => {
+  if (input == null) return null;
+  const candidate = typeof input === "number" ? input : Number(input);
+  return Number.isFinite(candidate) ? candidate : null;
+};
+
+const parseSliderValue = (
+  next: number | number[] | null | undefined,
+): number | null => {
+  if (next == null) return null;
+  const candidate = Array.isArray(next) ? next[0] : next;
+  return toFiniteNumber(candidate as number | string | null | undefined);
+};
+
+const normalizeSliderValue = (value: number | string | null | undefined, min: number, max: number) => {
+  const numeric = toFiniteNumber(value);
+  if (numeric == null) return min;
+  if (numeric < min) return min;
+  if (numeric > max) return max;
+  return numeric;
+};
+
+const getContainerOpacityPercent = (opacity: number | null | undefined) => {
+  const fallback = TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.container].backgroundOpacity;
+  const rawOpacity = Number.isFinite(opacity ?? NaN) ? (opacity as number) : fallback;
+  const clampedOpacity = Math.min(Math.max(rawOpacity, 0), 1);
+  return Math.round(clampedOpacity * 100);
+};
+
 const SliderField = ({
   label,
   value,
@@ -69,6 +98,7 @@ const SliderField = ({
   step,
   onChange,
   formatValue,
+  deferChange = false,
 }: {
   label: string;
   value: number;
@@ -77,26 +107,39 @@ const SliderField = ({
   step?: number;
   onChange: (next: number) => void;
   formatValue?: (val: number) => string;
-}) => (
-  <Box>
-    <Box display="flex" justifyContent="space-between" alignItems="center" mb={0.5}>
-      <CustomTypography variant="body2" color="text.secondary">
-        {label}
-      </CustomTypography>
-      <CustomTypography variant="body2" sx={{ fontWeight: 600 }}>
-        {formatValue ? formatValue(value) : value}
-      </CustomTypography>
+  deferChange?: boolean;
+}) => {
+  const sliderValue = normalizeSliderValue(value, min, max);
+  const displayValue = formatValue ? formatValue(sliderValue) : sliderValue;
+
+  const handleChange = (_event: Event, next: number | number[] | null | undefined) => {
+    const parsed = parseSliderValue(next);
+    if (parsed === null) return;
+    const clamped = Math.min(Math.max(parsed, min), max);
+    onChange(clamped);
+  };
+
+  return (
+    <Box>
+      <Box display="flex" justifyContent="space-between" alignItems="center" mb={0.5}>
+        <CustomTypography variant="body2" color="text.secondary">
+          {label}
+        </CustomTypography>
+        <CustomTypography variant="body2" sx={{ fontWeight: 600 }}>
+          {displayValue}
+        </CustomTypography>
+      </Box>
+      <CustomSlider
+        min={min}
+        max={max}
+        step={step ?? null}
+        value={sliderValue}
+        onChange={handleChange}
+        deferChange={deferChange}
+      />
     </Box>
-    <CustomSlider
-      min={min}
-      max={max}
-      step={step ?? null}
-      value={value}
-      onChange={(_, next) => onChange(Array.isArray(next) ? Number(next[0]) : Number(next))}
-      deferChange
-    />
-  </Box>
-);
+  );
+};
 
 const TimerInspector = () => {
   const { selectedWidgetId, selectWidget, updateWidgetValues, updateBlockValues } =
@@ -183,7 +226,6 @@ const TimerInspector = () => {
               <CustomColorPicker
                 value={headerConfig.color}
                 onChange={(e) => updateBlockValues(TIMER_BLOCK_IDS.header, { color: e.target.value })}
-                deferPickerChange
               />
               <CustomToggle
                 checked={headerConfig.uppercase}
@@ -261,7 +303,6 @@ const TimerInspector = () => {
               <CustomColorPicker
                 value={textConfig.color}
                 onChange={(e) => updateWidgetValues(TIMER_WIDGET_IDS.text, { color: e.target.value })}
-                deferPickerChange
               />
             </ControlSection>
           </CustomStack>
@@ -270,11 +311,21 @@ const TimerInspector = () => {
         return (
           <TimerBackgroundManager
             blur={backgroundConfig.blur}
+            overlayColor={backgroundConfig.overlayColor}
+            overlayOpacity={backgroundConfig.overlayOpacity}
             onBlurChange={(value) => updateWidgetValues(TIMER_WIDGET_IDS.background, { blur: value })}
+            onOverlayColorChange={(value) =>
+              updateWidgetValues(TIMER_WIDGET_IDS.background, { overlayColor: value })
+            }
+            onOverlayOpacityChange={(value) =>
+              updateWidgetValues(TIMER_WIDGET_IDS.background, { overlayOpacity: value })
+            }
           />
         );
       case TIMER_WIDGET_IDS.container:
-      default:
+      default: {
+        const containerOpacityPercent = getContainerOpacityPercent(containerConfig.backgroundOpacity);
+
         return (
           <CustomStack spacing={2}>
             <ControlSection title="Color & surface">
@@ -283,15 +334,17 @@ const TimerInspector = () => {
                 onChange={(e) =>
                   updateWidgetValues(TIMER_WIDGET_IDS.container, { backgroundColor: e.target.value })
                 }
-                deferPickerChange
               />
               <SliderField
                 label="Opacity"
-                value={Math.round(containerConfig.backgroundOpacity * 100)}
-                min={20}
+                value={containerOpacityPercent}
+                min={0}
                 max={100}
                 onChange={(next) =>
-                  updateWidgetValues(TIMER_WIDGET_IDS.container, { backgroundOpacity: next / 100 })
+                  Number.isFinite(next) &&
+                  updateWidgetValues(TIMER_WIDGET_IDS.container, {
+                    backgroundOpacity: Math.min(Math.max(next / 100, 0), 1),
+                  })
                 }
                 formatValue={(val) => `${val}%`}
               />
@@ -428,6 +481,7 @@ const TimerInspector = () => {
             </ControlSection>
           </CustomStack>
         );
+      }
     }
   }, [
     selectedWidgetId,

@@ -45,15 +45,18 @@ export default function Blog() {
         />
       </div>
       <div className="space-y-8 xl:max-w-[60vw]">
-        {filtered.map((post) => (
-          <div key={post.id} className="border border-theme p-4 rounded-md bg-black">
-            <div className="text-sm text-gray-400">{post.date}</div>
-            <h2 className="text-xl font-semibold text-pink mt-1">{post.title}</h2>
-            <div className="">
-              <post.Component />
+        {filtered.map((post) => {
+          const anchor = post.slug ?? `post-${post.id}`;
+          return (
+            <div key={post.id} id={anchor} className="border border-theme p-4 rounded-md bg-black">
+              <div className="text-sm text-gray-400">{post.date}</div>
+              <h2 className="text-xl font-semibold text-pink mt-1">{post.title}</h2>
+              <div className="">
+                <post.Component />
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

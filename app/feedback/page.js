@@ -3,6 +3,14 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { IconSend } from '@tabler/icons-react';
+import {
+  CustomBox,
+  CustomButton,
+  CustomContainer,
+  CustomStack,
+  CustomTextField,
+  CustomTypography,
+} from '@/components/ui';
 
 export default function Feedback() {
   const [formData, setFormData] = useState({
@@ -60,95 +68,111 @@ export default function Feedback() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-black text-white py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto">
-          <div className="bg-black backdrop-blur-sm shadow-xl sm:rounded-lg">
-            <div className="px-4 py-5 sm:p-6">
-              <h3 className="text-2xl font-bold text-pink mb-2">
-                Send Feedback
-              </h3>
-              <div className="mt-2 max-w-xl text-sm text-gray-400">
-                <p>
+      <CustomBox sx={{ minHeight: '100vh', py: { xs: 6, md: 10 } }}>
+        <CustomContainer maxWidth="sm">
+          <CustomBox
+            bordered
+            elevated
+            sx={{
+              p: { xs: 3, md: 4 },
+              borderRadius: 3,
+              backgroundColor: 'rgba(0,0,0,0.65)',
+            }}
+          >
+            <CustomStack spacing={3} component="form" onSubmit={handleSubmit}>
+              <CustomStack spacing={1}>
+                <CustomTypography variant="h4" sx={{ fontWeight: 600, color: '#F2BDC6' }}>
+                  Send Feedback
+                </CustomTypography>
+                <CustomTypography variant="body2" sx={{ color: 'text.secondary' }}>
                   I&apos;d love to hear your thoughts, suggestions, or report any issues you&apos;ve encountered.
-                </p>
-              </div>
-              <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-                <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-300">
-                    Name
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    id="name"
-                    required
-                    value={formData.name}
-                    onChange={handleChange}
-                    className="mt-1 block w-full bg-black/50 border border-pink rounded-md shadow-sm py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink focus:border-pink sm:text-sm"
-                    placeholder="Your name"
-                  />
-                </div>
+                </CustomTypography>
+              </CustomStack>
 
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-300">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    name="email"
-                    id="email"
-                    required
-                    value={formData.email}
-                    onChange={handleChange}
-                    className="mt-1 block w-full bg-black/50 border border-pink rounded-md shadow-sm py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink focus:border-pink sm:text-sm"
-                    placeholder="your.email@example.com"
-                  />
-                </div>
+              <CustomStack spacing={2.5}>
+                <CustomTextField
+                  name="name"
+                  label="Name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  required
+                  placeholder="Your name"
+                />
+                <CustomTextField
+                  type="email"
+                  name="email"
+                  label="Email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                  placeholder="your.email@example.com"
+                />
+                <CustomTextField
+                  name="message"
+                  label="Message"
+                  value={formData.message}
+                  onChange={handleChange}
+                  multiline
+                  minRows={4}
+                  required
+                  placeholder="Tell us what's on your mind..."
+                />
+              </CustomStack>
 
-                <div>
-                  <label htmlFor="message" className="block text-sm font-medium text-gray-300">
-                    Message
-                  </label>
-                  <textarea
-                    name="message"
-                    id="message"
-                    rows={4}
-                    required
-                    value={formData.message}
-                    onChange={handleChange}
-                    className="mt-1 block w-full bg-black/50 border border-pink rounded-md shadow-sm py-2 px-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink focus:border-pink sm:text-sm"
-                    placeholder="Tell us what's on your mind..."
-                  />
-                </div>
+              {status.error ? (
+                <CustomBox
+                  sx={{
+                    borderRadius: 2,
+                    border: '1px solid rgba(248,113,113,0.4)',
+                    backgroundColor: 'rgba(248,113,113,0.08)',
+                    color: '#FCA5A5',
+                    px: 2.5,
+                    py: 1.5,
+                    fontSize: 14,
+                  }}
+                >
+                  {status.error}
+                </CustomBox>
+              ) : null}
 
-                {status.error && (
-                  <div className="text-red-400 text-sm bg-red-900/20 border border-red-800 rounded-md p-3">
-                    {status.error}
-                  </div>
-                )}
+              {status.success ? (
+                <CustomBox
+                  sx={{
+                    borderRadius: 2,
+                    border: '1px solid rgba(52,211,153,0.4)',
+                    backgroundColor: 'rgba(16,185,129,0.08)',
+                    color: '#6EE7B7',
+                    px: 2.5,
+                    py: 1.5,
+                    fontSize: 14,
+                  }}
+                >
+                  Thank you for your feedback!
+                </CustomBox>
+              ) : null}
 
-                {status.success && (
-                  <div className="text-green-400 text-sm bg-green-900/20 border border-green-800 rounded-md p-3">
-                    Thank you for your feedback!
-                  </div>
-                )}
-
-                <div>
-                  <button
-                    type="submit"
-                    disabled={status.loading}
-                    className={`inline-flex hover:cursor-pointer items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-pink hover:bg-pink/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink focus:ring-offset-gray-900 ${status.loading ? 'opacity-50 cursor-not-allowed' : ''
-                      }`}
-                  >
-                    <IconSend className="w-4 h-4 mr-2" />
-                    {status.loading ? 'Sending...' : 'Send Feedback'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
+              <CustomButton
+                type="submit"
+                disabled={status.loading}
+                startIcon={<IconSend size={16} />}
+                sx={{
+                  alignSelf: { xs: 'stretch', sm: 'flex-start' },
+                  px: 3,
+                  py: 1.5,
+                  minHeight: 44,
+                  borderColor: '#CEABB1',
+                  backgroundColor: '#CEABB1',
+                  color: '#1F1B1C',
+                  '&:hover': { backgroundColor: '#E0C3C9', borderColor: '#E0C3C9' },
+                  opacity: status.loading ? 0.7 : 1,
+                }}
+              >
+                {status.loading ? 'Sending...' : 'Send Feedback'}
+              </CustomButton>
+            </CustomStack>
+          </CustomBox>
+        </CustomContainer>
+      </CustomBox>
     </ProtectedRoute>
   );
-} 
+}

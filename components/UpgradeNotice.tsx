@@ -1,24 +1,21 @@
 "use client";
 
-import React from 'react';
+import { type ReactNode } from 'react';
 import Link from 'next/link';
 import { IconLock } from '@tabler/icons-react';
+
 import CtaButton from '@/components/CtaButton';
 
-/**
- * @typedef {object} UpgradeNoticeProps
- * @property {'inline' | 'block'} [mode]
- * @property {string} [plan]
- * @property {string | null} [title]
- * @property {string | null} [message]
- * @property {string | null} [buttonText]
- * @property {string} [className]
- * @property {import('react').ReactNode} [children]
- */
+export interface UpgradeNoticeProps {
+  mode?: 'inline' | 'block';
+  plan?: string;
+  title?: string | null;
+  message?: string | null;
+  buttonText?: string | null;
+  className?: string;
+  children?: ReactNode;
+}
 
-/**
- * @param {UpgradeNoticeProps} props
- */
 const UpgradeNotice = ({
   mode = 'inline',
   plan = 'free',
@@ -27,7 +24,7 @@ const UpgradeNotice = ({
   buttonText,
   className = '',
   children,
-}) => {
+}: UpgradeNoticeProps) => {
   if (mode === 'block') {
     if (plan === 'pro') {
       return <>{children}</>;

@@ -2,9 +2,17 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
+// Every route that should skip auth check
 const PUBLIC = [
   '/', '/login', '/signup', '/privacy', '/terms', '/pricing',
   '/forgot-password', '/reset-password', '/auth/confirm'
+];
+
+// Authenticated users should only be bounced away from routes meant for
+// onboarding/auth flows. Other "public" marketing pages need to remain
+// reachable even after login so users can view pricing/terms and upgrade.
+const AUTH_ONLY_REDIRECTS = [
+  '/', '/login', '/signup', '/forgot-password', '/reset-password', '/auth/confirm'
 ];
 
 function matches(pathname: string, route: string) {
@@ -19,6 +27,7 @@ export async function middleware(req: NextRequest) {
   if (req.nextUrl.pathname.startsWith('/_next/')) return NextResponse.next();
 
   const isPublic = PUBLIC.some((r) => matches(req.nextUrl.pathname, r));
+  const shouldRedirectWhenAuthed = AUTH_ONLY_REDIRECTS.some((r) => matches(req.nextUrl.pathname, r));
   const isSignedOutRequest = req.nextUrl.searchParams.get('signedOut') === '1';
   const res = NextResponse.next();
 
@@ -29,7 +38,6 @@ export async function middleware(req: NextRequest) {
       // If you name your auth cookie, keep doing so:
       cookieOptions: { name: 'nyfic.auth' },
 
-      // ✅ New API: getAll / setAll
       cookies: {
         getAll() {
           // NextRequest.cookies.getAll(): { name: string; value: string }[]
@@ -53,7 +61,7 @@ export async function middleware(req: NextRequest) {
   const onDashboard = req.nextUrl.pathname === '/dashboard';
   const onRoot = req.nextUrl.pathname === '/';
 
-  if (user && isPublic && !onDashboard && !isSignedOutRequest) {
+  if (user && shouldRedirectWhenAuthed && !onDashboard && !isSignedOutRequest) {
     const rd = NextResponse.redirect(new URL('/dashboard', req.url));
     res.headers.forEach((v, k) => rd.headers.append(k, v));
     return rd;

@@ -8,7 +8,15 @@ import TopicStatsHeader from '@/components/topics/TopicStatsHeader';
 import TopicToolbar from '@/components/topics/TopicToolbar';
 import TopicMicroCard from '@/components/topics/TopicMicroCard';
 import UpgradeNotice from '@/components/UpgradeNotice';
-import { CustomContainer, CustomStack, CustomTypography, CustomGrid, CustomBox, LoadingIndicator } from '@/components/ui';
+import {
+  CustomContainer,
+  CustomStack,
+  CustomTypography,
+  CustomGrid,
+  CustomBox,
+  CustomSkeleton,
+  LoadingIndicator,
+} from '@/components/ui';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics, type TopicRecord } from '@/lib/hooks/useTopics';
@@ -24,15 +32,20 @@ const ChartSkeleton = () => (
   </CustomBox>
 );
 
-const SidebarSkeleton = () => (
-  <div className="fixed inset-y-0 right-0 z-[90] flex w-full max-w-md items-center justify-center bg-black/40 text-sm text-white/70">
-    Loading…
-  </div>
+const TopicCardSkeleton = () => (
+  <CustomBox bordered sx={{ p: 2, height: '100%' }}>
+    <CustomStack spacing={1.5}>
+      <CustomSkeleton width="50%" height={18} />
+      <CustomSkeleton width="70%" height={14} />
+      <CustomSkeleton width="40%" height={12} />
+      <CustomSkeleton width="60%" height={28} sx={{ borderRadius: 1.5 }} />
+    </CustomStack>
+  </CustomBox>
 );
 
 const TopicSidebar = dynamic(() => import('@/components/topics/TopicSidebar'), {
   ssr: false,
-  loading: SidebarSkeleton,
+  loading: () => null,
 });
 
 const TopicDetailOverlay = dynamic(() => import('@/components/topics/TopicDetailOverlay'), {
@@ -93,6 +106,8 @@ const FILTER_OPTIONS: FilterOption[] = [
   { value: 'inactive', label: 'Inactive' },
   { value: 'goal', label: 'With weekly goal' },
 ];
+
+const TOPIC_SKELETON_COUNT = 6;
 
 const compareStrings = (a?: string | null, b?: string | null) => {
   const left = (a ?? '').toLowerCase();
@@ -269,15 +284,8 @@ export default function TopicsKnowledgePage() {
   }, [topics, metrics, searchTerm, filterValue, sortValue]);
 
   const buildKnowledgeFields = (level: number) => {
-    const value = Math.max(1, Math.min(level, 10));
-    return {
-      theoretical: value,
-      practical: value,
-      problem_solving: value,
-      recent_practice: value,
-      average_knowledge: value.toFixed(2),
-      knowledge_level: value,
-    };
+    const knowledgeLevel = Math.max(1, Math.min(level, 10));
+    return { knowledge_level: knowledgeLevel };
   };
 
   const handleSaveTopic = useCallback(async (topicData: TopicFormData) => {
@@ -482,20 +490,20 @@ export default function TopicsKnowledgePage() {
     [handleFilterChange],
   );
 
-  if (loading) {
-    return <LoadingIndicator open message="Loading topics..." />;
-  }
-
   const showQuotaNotice =
     topicQuota &&
     isFinite(topicQuota.limit) &&
     topicQuota.limit > 0 &&
     topicQuota.remaining / topicQuota.limit < 0.5;
 
+  const isInitialLoading = loading && topics.length === 0;
+  const shouldShowEmptyState = !loading && filteredTopics.length === 0;
+
   return (
-    <main className="bg-black min-h-screen py-8">
-      <CustomContainer maxWidth="xl">
-        <CustomStack spacing={3}>
+    <>
+      <main className="bg-black min-h-screen py-8">
+        <CustomContainer maxWidth="xl">
+          <CustomStack spacing={3}>
           <CustomStack
             direction={{ xs: 'column', md: 'row' }}
             justifyContent="space-between"
@@ -576,7 +584,15 @@ export default function TopicsKnowledgePage() {
             <Notification text={metricsError} icon="alert" />
           ) : null}
 
-          {filteredTopics.length === 0 ? (
+          {isInitialLoading ? (
+            <CustomGrid container spacing={{ xs: 2, md: 3 }}>
+              {Array.from({ length: TOPIC_SKELETON_COUNT }).map((_, index) => (
+                <CustomGrid item xs={12} sm={6} md={4} key={`topic-skeleton-${index}`}>
+                  <TopicCardSkeleton />
+                </CustomGrid>
+              ))}
+            </CustomGrid>
+          ) : shouldShowEmptyState ? (
             <CustomBox bordered sx={{ p: 4, textAlign: 'center' }}>
               <CustomTypography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
                 {topics.length === 0
@@ -605,41 +621,44 @@ export default function TopicsKnowledgePage() {
               ))}
             </CustomGrid>
           )}
-        </CustomStack>
-      </CustomContainer>
+          </CustomStack>
+        </CustomContainer>
 
-      <TopicSidebar
-        isOpen={isSidebarOpen}
-        onClose={handleSidebarClose}
-        mode={sidebarMode}
-        initialValues={sidebarTopic}
-        onSubmit={handleSidebarSubmit}
-        onDelete={sidebarDeleteHandler}
-        error={limitError}
-      />
+        <TopicSidebar
+          isOpen={isSidebarOpen}
+          onClose={handleSidebarClose}
+          mode={sidebarMode}
+          initialValues={sidebarTopic}
+          onSubmit={handleSidebarSubmit}
+          onDelete={sidebarDeleteHandler}
+          error={limitError}
+        />
 
-      <TopicDetailOverlay
-        open={isOverlayOpen}
-        topic={selectedTopic}
-        metrics={selectedTopic ? metrics?.[selectedTopic.id] : undefined}
-        onClose={handleOverlayClose}
-        onStartSession={handleStartSession}
-        onEdit={handleEditTopic}
-        onDelete={requestTopicDelete}
-      />
+        <TopicDetailOverlay
+          open={isOverlayOpen}
+          topic={selectedTopic}
+          metrics={selectedTopic ? metrics?.[selectedTopic.id] : undefined}
+          onClose={handleOverlayClose}
+          onStartSession={handleStartSession}
+          onEdit={handleEditTopic}
+          onDelete={requestTopicDelete}
+        />
 
-      <ConfirmDialog
-        isOpen={Boolean(pendingDelete)}
-        onClose={() => setPendingDelete(null)}
-        onConfirm={async () => {
-          await performTopicDelete(pendingDelete);
-          setPendingDelete(null);
-        }}
-        title="Delete topic"
-        message={`Delete ${pendingDelete?.name ?? 'this topic'}? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
-      />
-    </main>
+        <ConfirmDialog
+          isOpen={Boolean(pendingDelete)}
+          onClose={() => setPendingDelete(null)}
+          onConfirm={async () => {
+            await performTopicDelete(pendingDelete);
+            setPendingDelete(null);
+          }}
+          title="Delete topic"
+          message={`Delete ${pendingDelete?.name ?? 'this topic'}? This action cannot be undone.`}
+          confirmText="Delete"
+          cancelText="Cancel"
+        />
+      </main>
+
+      <LoadingIndicator open={isInitialLoading} message="Loading topics..." />
+    </>
   );
 }

@@ -96,7 +96,7 @@ export type TimerContainerBlockLayout = {
 export const TIMER_WIDGET_DEFAULTS = {
   [TIMER_WIDGET_IDS.container]: {
     backgroundColor: "#0A0A0A",
-    backgroundOpacity: 0.82,
+    backgroundOpacity: 1.0,
     borderRadius: 32,
     maxWidth: 640,
     alignment: "center",
@@ -112,8 +112,8 @@ export const TIMER_WIDGET_DEFAULTS = {
     color: "#F8F8F8",
   } satisfies TimerTextConfig,
   [TIMER_WIDGET_IDS.background]: {
-    overlayColor: "#050505",
-    overlayOpacity: 0.6,
+    overlayColor: "#0A0A0A",
+    overlayOpacity: 1,
     blur: 24,
   } satisfies TimerBackgroundConfig,
 };

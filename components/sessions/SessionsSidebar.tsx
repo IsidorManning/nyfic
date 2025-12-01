@@ -6,22 +6,26 @@ import {
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconStopwatch,
+  IconClock,
   IconNotes,
   IconListCheck,
   IconEdit,
   IconChevronRight,
   IconTag,
   IconAdjustmentsAlt,
+  IconApps,
+  IconPalette,
 } from '@tabler/icons-react';
 import SlideInSidebar from '@/components/SlideInSidebar';
-import CustomTooltip from '@/components/CustomTooltip';
 import { useSessionSidebarPreference } from '@/lib/timer/context/hooks/useSessionSidebarPreference';
 import { motion } from 'framer-motion';
 import { useCustomizationMode } from '@/lib/CustomizationModeContext';
 import type { TopicRecord } from '@/lib/hooks/useTopics';
+import CustomTooltip from '@/components/CustomTooltip';
+import { resolveTopicAccentColor, topicAccentToRgba, extractTopicEmoji } from '@/lib/topics/presentation';
 
 type Preset = { label: string; value: number };
-type Topic = TopicRecord;
+type Topic = TopicRecord & { emoji?: string | null };
 
 type SessionsSidebarProps = {
   presets: Preset[];
@@ -67,16 +71,34 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   const [panelWidth, setPanelWidth] = useState(360);
   const [isResizingSidebar, setIsResizingSidebar] = useState(false);
   const topicPreview = useMemo(() => topics.slice(0, 4), [topics]);
+  const presetPreview = useMemo(() => presets.slice(0, 4), [presets]);
   const computedForceExpanded = Boolean(forceExpanded);
   const isExpanded = pinned || hovering || isResizingSidebar || computedForceExpanded;
   const liveTopicName = selectedTopic?.name || 'No topic selected';
+  const liveTopicEmoji = extractTopicEmoji(selectedTopic);
+  const liveTopicAccent =
+    selectedTopic && typeof selectedTopic.accent_color === 'string'
+      ? resolveTopicAccentColor(selectedTopic.accent_color)
+      : null;
   const workspaceItems = useMemo(
     () => [
-      { id: 'notes', icon: IconNotes, label: 'Notes', helper: 'Capture thoughts', onClick: onOpenNotes },
-      { id: 'todos', icon: IconListCheck, label: 'Tasks', helper: 'Session checklist', onClick: onOpenTodos },
+      { id: 'notes', icon: IconNotes, label: 'Notes', helper: 'Capture thoughts', onClick: onOpenNotes, keyHint: 'N' },
+      { id: 'todos', icon: IconListCheck, label: 'Tasks', helper: 'Session checklist', onClick: onOpenTodos, keyHint: 'T' },
       { id: 'manual', icon: IconEdit, label: 'Manual entry', helper: 'Set custom time', onClick: onManualEntry },
     ],
     [onManualEntry, onOpenNotes, onOpenTodos],
+  );
+
+  const collapsedFeatureIcons = useMemo(
+    () => [
+      { id: 'topics', icon: IconTag, label: 'Topics' },
+      { id: 'time', icon: IconClock, label: 'Time' },
+      { id: 'workspace', icon: IconApps, label: 'Workspace' },
+      { id: 'notes', icon: IconNotes, label: 'Notes' },
+      { id: 'tasks', icon: IconListCheck, label: 'Tasks' },
+      { id: 'customization', icon: IconPalette, label: 'Customize' },
+    ],
+    [],
   );
 
   const collapsedPaddingClass = fullscreenMode
@@ -87,6 +109,8 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   const showCollapsedRail = !fullscreenMode;
   const collapsedWidth = fullscreenMode ? 0 : 68;
   const showPinControls = !fullscreenMode;
+  const SidebarToggleIcon = pinned ? IconLayoutSidebarLeftCollapse : IconLayoutSidebarLeftExpand;
+  const sidebarPinTooltip = pinned ? 'Unpin sessions sidebar' : 'Pin sessions sidebar';
 
   const collapsedIndicator = useMemo(() => {
     if (!statusInfo) return { label: 'Ready', value: null, color: 'bg-white/40' };
@@ -185,49 +209,54 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 )}
               >
                 <div className="relative h-full">
-                  <div className="flex h-full flex-col gap-6 px-2 py-4 items-center">
+                  <div className="flex h-full flex-col items-center px-2 py-4">
                     {showPinControls && (
-                      <div className="flex justify-start">
-                        <CustomTooltip title={pinned ? 'Unpin sidebar' : 'Pin sidebar'}>
-                          <button
-                            type="button"
-                            onClick={handlePinToggle}
-                            className={clsx(
-                              'flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-white transition hover:border-white/30 hover:bg-white/10',
-                              pinned && 'border-white/30 bg-white/10',
-                            )}
-                            aria-label={pinned ? 'Unpin sessions sidebar' : 'Pin sessions sidebar'}
-                          >
-                            {pinned ? (
-                              <IconLayoutSidebarLeftCollapse size={18} />
-                            ) : (
-                              <IconLayoutSidebarLeftExpand size={18} />
-                            )}
-                          </button>
-                        </CustomTooltip>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={handlePinToggle}
+                        className={clsx(
+                          'absolute top-0 right-3 flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-white transition hover:border-white/30 hover:bg-white/10',
+                          pinned && 'border-white/30 bg-white/10',
+                        )}
+                        aria-label={sidebarPinTooltip}
+                      >
+                        <SidebarToggleIcon size={18} />
+                      </button>
                     )}
 
-                    <div className="flex flex-col items-center gap-2 text-white/70">
+                    <div className="mt-4 flex flex-col items-center gap-3 absolute top-25 right-3.5">
+                      {collapsedFeatureIcons.map((feature) => {
+                        const IconComponent = feature.icon;
+                        return (
+                          <span key={feature.id} className="flex h-9 w-9 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-white/70 transition hover:border-white/30 hover:bg-white/10">
+                            <IconComponent size={18} className="text-white/70" />
+                          </span>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex-1" />
+
+                    <div className="flex flex-col items-center gap-1 text-[11px] text-white/70">
                       <span className={`h-2.5 w-2.5 rounded-full ${collapsedIndicator.color}`} />
-                      <p className="text-[11px] leading-tight">{collapsedIndicator.label}</p>
+                      <p className="leading-tight">{collapsedIndicator.label}</p>
                       {collapsedIndicator.value ? (
                         <p className="font-mono text-xs text-white/90">{collapsedIndicator.value}</p>
                       ) : null}
                     </div>
-
-                    <div className="flex-1" />
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setHovering(true)}
-                    onFocus={() => setHovering(true)}
-                    className="absolute right-0 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-2xl border border-white/20 bg-white/5 text-white/70 transition hover:border-white/40 hover:bg-white/10"
-                    aria-label="Expand sessions sidebar"
-                  >
-                    <IconChevronRight size={18} />
-                  </button>
+                  <CustomTooltip content="Press S (fullscreen) to toggle the sidebar" placement="right">
+                    <button
+                      type="button"
+                      onClick={() => setHovering(true)}
+                      onFocus={() => setHovering(true)}
+                      className="absolute right-0 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-2xl border border-white/20 bg-white/5 text-white/70 transition hover:border-white/40 hover:bg-white/10"
+                      aria-label="Expand sessions sidebar"
+                    >
+                      <IconChevronRight size={18} />
+                    </button>
+                  </CustomTooltip>
                 </div>
               </div>
             )}
@@ -272,7 +301,10 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
               <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
                 <p className="text-xs uppercase tracking-wide text-white/60">Current focus</p>
                 <p className="mt-2 text-lg font-semibold">{headerText}</p>
-                <p className="text-sm text-white/70">{liveTopicName}</p>
+                <p className="text-sm text-white/70 flex items-center gap-2">
+                  {liveTopicEmoji ? <span className="text-lg leading-none">{liveTopicEmoji}</span> : null}
+                  <span style={liveTopicAccent ? { color: liveTopicAccent } : undefined}>{liveTopicName}</span>
+                </p>
                 {statusInfo?.label && (
                   <p className="mt-2 text-xs uppercase tracking-wide text-white/50">
                     {statusInfo.label}
@@ -310,17 +342,38 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                   ) : topicPreview.length === 0 ? (
                     <p className="text-sm text-white/60">No topics yet</p>
                   ) : (
-                    topicPreview.map((topic) => (
-                      <button
-                        type="button"
-                        key={topic.topic_id ?? topic.name}
-                        onClick={() => onSelectTopic(topic)}
-                        className="flex items-center gap-2 rounded-2xl border border-white/10 px-3 py-2 text-left text-sm text-white/80 transition hover:border-white/40 hover:bg-white/5"
-                      >
-                        <IconTag size={16} />
-                        <span className="truncate">{topic.name}</span>
-                      </button>
-                    ))
+                    topicPreview.map((topic) => {
+                      const accentColor =
+                        typeof topic.accent_color === 'string'
+                          ? resolveTopicAccentColor(topic.accent_color)
+                          : null;
+                      const accentBackground = accentColor ? topicAccentToRgba(accentColor, 0.12) : null;
+                      const topicEmoji = extractTopicEmoji(topic);
+                      return (
+                        <button
+                          type="button"
+                          key={topic.topic_id ?? topic.name}
+                          onClick={() => onSelectTopic(topic)}
+                          className="flex items-center gap-2 rounded-2xl border border-white/10 px-3 py-2 text-left text-sm text-white/80 transition hover:border-white/40 hover:bg-white/5"
+                          style={accentColor ? { borderColor: accentColor } : undefined}
+                        >
+                          <span
+                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-base"
+                            style={
+                              accentColor
+                                ? {
+                                  backgroundColor: accentBackground ?? undefined,
+                                  color: accentColor,
+                                }
+                                : undefined
+                            }
+                          >
+                            {topicEmoji || <IconTag size={16} />}
+                          </span>
+                          <span className="truncate">{topic.name}</span>
+                        </button>
+                      );
+                    })
                   )}
                 </div>
               </section>
@@ -328,29 +381,38 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
               <section>
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
-                    Quick presets
+                    Time presets
                   </p>
                   <button
                     type="button"
                     onClick={onOpenPresetOverlay}
                     className="text-xs font-semibold text-white/70 hover:text-white"
                   >
-                    Browse all
+                    Manage
                   </button>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {presets.map((preset) => (
-                    <button
-                      key={preset.value}
-                      type="button"
-                      onClick={() => onSelectPreset(preset.value)}
-                      className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm text-white transition hover:border-white/40 hover:bg-white/10"
-                    >
-                      <IconStopwatch size={16} />
-                      <span className="truncate">{preset.label}</span>
-                    </button>
-                  ))}
-                </div>
+                <p className="mt-1 text-[11px] uppercase tracking-wide text-white/40">
+                  Top 4 presets shown
+                </p>
+                {presetPreview.length === 0 ? (
+                  <p className="mt-2 text-sm text-white/60">
+                    No presets yet. Use Manage to add one.
+                  </p>
+                ) : (
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {presetPreview.map((preset) => (
+                      <button
+                        key={preset.value}
+                        type="button"
+                        onClick={() => onSelectPreset(preset.value)}
+                        className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm text-white transition hover:border-white/40 hover:bg-white/10"
+                      >
+                        <IconStopwatch size={16} />
+                        <span className="truncate">{preset.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </section>
 
               <section>
@@ -358,26 +420,43 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                   Workspace
                 </p>
                 <div className="mt-3 space-y-2">
-                  {workspaceItems.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={item.onClick}
-                      disabled={!item.onClick}
-                      className={clsx(
-                        'flex w-full items-center gap-3 rounded-2xl border border-white/10 px-3 py-2 text-left transition',
-                        item.onClick
-                          ? 'hover:border-white/40 hover:bg-white/5'
-                          : 'cursor-not-allowed opacity-40',
-                      )}
-                    >
-                      <item.icon size={18} className="text-white/70" />
-                      <div>
-                        <p className="text-sm font-semibold text-white">{item.label}</p>
-                        <p className="text-xs text-white/60">{item.helper}</p>
-                      </div>
-                    </button>
-                  ))}
+                  {workspaceItems.map((item) => {
+                    const button = (
+                      <button
+                        type="button"
+                        onClick={item.onClick}
+                        disabled={!item.onClick}
+                        className={clsx(
+                          'flex w-full items-center gap-3 rounded-2xl border border-white/10 px-3 py-2 text-left transition',
+                          item.onClick
+                            ? 'hover:border-white/40 hover:bg-white/5'
+                            : 'cursor-not-allowed opacity-40',
+                        )}
+                      >
+                        <item.icon size={18} className="text-white/70" />
+                        <div>
+                          <p className="text-sm font-semibold text-white">{item.label}</p>
+                          <p className="text-xs text-white/60">{item.helper}</p>
+                        </div>
+                      </button>
+                    );
+                    if (!item.keyHint) {
+                      return (
+                        <React.Fragment key={item.id}>
+                          {button}
+                        </React.Fragment>
+                      );
+                    }
+                    return (
+                      <CustomTooltip
+                        key={item.id}
+                        content={`Press ${item.keyHint} to toggle`}
+                        placement="top"
+                      >
+                        {button}
+                      </CustomTooltip>
+                    );
+                  })}
                 </div>
               </section>
 

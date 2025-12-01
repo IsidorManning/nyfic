@@ -107,10 +107,16 @@ const SlideInSidebar: React.FC<SlideInSidebarProps> = ({
 
   const getNavbarOffset = useCallback(() => {
     if (!navbarAware) return 0;
-    if (docked) return isOpen ? reservedWidth ?? collapsedWidth : 0;
+    if (docked) {
+      if (isOpen) {
+        return reservedWidth ?? collapsedWidth ?? 0;
+      }
+      if (hideWhenClosed) return 0;
+      return collapsedWidth ?? 0;
+    }
     if (!isOpen) return 0;
     return offscreenOffset ?? 0;
-  }, [navbarAware, docked, reservedWidth, collapsedWidth, isOpen, offscreenOffset]);
+  }, [navbarAware, docked, reservedWidth, collapsedWidth, isOpen, hideWhenClosed, offscreenOffset]);
 
   const offsetVariable =
     position === "right"

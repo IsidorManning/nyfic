@@ -24,30 +24,30 @@ const SOCIAL_PROOF_ITEMS = [
   },
 ];
 
-const FEATURE_HIGHLIGHTS = [
+const WHAT_YOU_CAN_DO = [
   {
-    title: 'Sessions',
-    body: 'Kick off focus sprints with timers, notes, and streak boosts that keep you cheering yourself on.',
-    emoji: '⏱️',
+    title: 'Celebrate every session',
+    body: 'Launch focus sprints with timers, notes, and streak boosts so effort feels tangible.',
+    emoji: '✨',
   },
   {
-    title: 'Topics',
-    body: 'Drag every article, deck, and aha! into one tidy brain shelf so context never goes missing.',
+    title: 'Shape your topics',
+    body: 'Collect every resource and aha! into living topics that travel with you.',
     emoji: '🗂️',
   },
   {
-    title: 'Goals',
-    body: 'Set goals that matter and track your progress toward them with clarity.',
+    title: 'Plan goals that matter',
+    body: 'Set intentional milestones and track progress without chasing perfection.',
     emoji: '🎯',
   },
   {
-    title: 'Analytics',
-    body: 'See your focus glow-ups with charts. Make sense out of your study habits over time.',
-    emoji: '📊',
+    title: 'See your habits clearly',
+    body: 'Let analytics highlight wins, trends, and what deserves attention next.',
+    emoji: '📈',
   },
   {
-    title: 'Mentor',
-    body: 'Reflect on your study journey with Nyfic’s AI mentor.',
+    title: 'Reflect with an AI mentor',
+    body: 'Summarize sessions, ask for prompts, and stay curious about what comes next.',
     emoji: '🧠',
   },
 ];
@@ -127,11 +127,30 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="w-full py-16 sm:py-20">
+        <div className="mx-auto max-w-3xl px-6 text-center text-white/70">
+          <p className="text-lg font-semibold text-white sm:text-xl">A place to grow, and not just to track time</p>
+          <p className="mt-4 text-base sm:text-lg">Nyfic is built on a simple idea: learning is how we shape ourselves.</p>
+          <p className="mt-3 text-base sm:text-lg text-white">Your sessions become a story.</p>
+          <p className="mt-1 text-base sm:text-lg text-white">Your topics become a map.</p>
+          <p className="mt-1 text-base sm:text-lg text-white">Your growth becomes something you can see.</p>
+          <p className="mt-3 text-base text-white/60 sm:text-lg">
+            Minimal, calm, and designed for lifelong curiosity.
+          </p>
+        </div>
+      </section>
+
       <section className="w-full py-24 sm:py-28">
         <div className="mx-auto max-w-5xl px-6">
-          <h2 className="mb-12 text-center text-3xl font-bold text-white sm:text-4xl">What you can do</h2>
+          <div className="mb-6 text-center text-white/70 sm:text-lg">
+            <h2 className="text-3xl font-bold text-white sm:text-4xl">What you can do</h2>
+            <p className="mt-3 max-w-3xl mx-auto text-base text-white/70 sm:text-lg">
+              Bring every session, topic, and goal into a calm space where you can follow progress without losing the feeling
+              of curiosity.
+            </p>
+          </div>
           <ul className="grid list-none gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURE_HIGHLIGHTS.map((feature) => (
+            {WHAT_YOU_CAN_DO.map((feature) => (
               <li
                 key={feature.title}
                 className="group relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] p-6 text-white/80 shadow-[0_20px_50px_-25px_rgba(12,12,17,0.85)] transition-transform duration-300 ease-out hover:-translate-y-1 hover:border-pink/30"

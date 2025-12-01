@@ -26,7 +26,7 @@ import type { TimerState } from '../engine/types';
 import { buildTopicPayload, phaseIsBreak, sanitizeTopic } from './utils';
 import type { ActiveSessionMirrorOptions, SessionTopic } from './types';
 
-export const UPDATE_INTERVAL_MS = 7_000;
+export const UPDATE_INTERVAL_MS = 15_000;
 
 export type MirrorRefs = {
   activeSessionId: string | null;

@@ -8,6 +8,7 @@ import { AIPanelProvider } from '@/lib/AIPanelContext';
 import AIOverlay from '@/components/ai/ChatSidebar';
 import { CustomizationModeProvider } from '@/lib/CustomizationModeContext';
 import CustomizationCanvasOverlay from '@/components/customization/CustomizationCanvasOverlay';
+import NavbarSpacer from "@/components/NavbarSpacer";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -55,6 +56,7 @@ export default function RootLayout({ children }) {
                 <div className="relative">
                   <CustomizationCanvasOverlay />
                   <main className="relative px-4 sm:px-6 md:px-8 lg:px-10 xl:px-40">
+                    <NavbarSpacer />
                     {children}
                   </main>
                 </div>

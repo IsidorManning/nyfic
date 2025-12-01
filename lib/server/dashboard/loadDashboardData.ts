@@ -57,7 +57,7 @@ export const loadDashboardData = async () => {
     supabase.rpc("get_dashboard_insights", { p_timezone: timezone }),
     supabase
       .from("user_settings")
-      .select("user_id, badges, quick_start_autostart")
+      .select("user_id, badges, quick_start_autostart, calendar_mode_preference")
       .eq("user_id", user.id)
       .maybeSingle(),
     supabase
@@ -107,6 +107,8 @@ export const loadDashboardData = async () => {
           : [],
         quick_start_autostart:
           (userSettingsRes.data.quick_start_autostart as boolean | null | undefined) ?? null,
+        calendar_mode_preference:
+          (userSettingsRes.data.calendar_mode_preference as "month" | "year" | null | undefined) ?? null,
       }
     : null;
   const customizations: PersistedSurfaceMap = {};

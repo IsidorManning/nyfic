@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { Box, Typography } from "@mui/material";
 import { IconTrash, IconCheck } from "@tabler/icons-react";
-import { CustomButton } from "@/components/ui";
+import { CustomButton, CustomColorPicker } from "@/components/ui";
 import CustomSlider from "@/components/ui/CustomSlider";
 import CustomStack from "@/components/ui/CustomStack";
 import { useAuth } from "@/lib/AuthContext";
@@ -80,18 +80,29 @@ const BackgroundCard = ({
 
 type TimerBackgroundManagerProps = {
   blur: number;
+  overlayColor: string;
+  overlayOpacity: number;
   onBlurChange: (value: number) => void;
+  onOverlayColorChange: (value: string) => void;
+  onOverlayOpacityChange: (value: number) => void;
 };
 
-const TimerBackgroundManager = ({ blur, onBlurChange }: TimerBackgroundManagerProps) => {
+const clampPercentage = (value: number) => Math.min(Math.max(value, 0), 1);
+
+const TimerBackgroundManager = ({
+  blur,
+  overlayColor,
+  overlayOpacity,
+  onBlurChange,
+  onOverlayColorChange,
+  onOverlayOpacityChange,
+}: TimerBackgroundManagerProps) => {
   const { user } = useAuth();
   const {
     timerBackground,
     setTimerBackground,
     setTimerBgColor,
-    timerBgColor,
     setTimerBgOpacity,
-    timerBgOpacity,
   } = useTimerPreferences();
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
   const [defaultBackgrounds, setDefaultBackgrounds] = useState<any[]>([]);
@@ -169,6 +180,16 @@ const TimerBackgroundManager = ({ blur, onBlurChange }: TimerBackgroundManagerPr
     },
   });
 
+  const normalizedOverlayOpacity = Number.isFinite(overlayOpacity)
+    ? clampPercentage(overlayOpacity)
+    : 1;
+
+  useEffect(() => {
+    if (normalizedOverlayOpacity !== 1) {
+      onOverlayOpacityChange(1);
+      setTimerBgOpacity(1, true);
+    }
+  }, [normalizedOverlayOpacity, onOverlayOpacityChange, setTimerBgOpacity]);
   const uploadedCount = backgrounds.length;
   const limitReached = uploadedCount >= backgroundLimit;
 
@@ -220,34 +241,20 @@ const TimerBackgroundManager = ({ blur, onBlurChange }: TimerBackgroundManagerPr
       <Section title="Nyfic presets">{renderGallery(defaultBackgrounds, false)}</Section>
 
       <Section title="Tint overlay">
-        <Box display="flex" gap={2} alignItems="center">
-          <input
-            type="color"
-            value={timerBgColor}
-            onChange={(e) => setTimerBgColor(e.target.value)}
-            className="h-10 w-14 cursor-pointer rounded-md border border-white/20 bg-transparent"
-          />
-          <Typography variant="body2" color="text.secondary">
-            Overlay color
-          </Typography>
-        </Box>
-        <Box mt={1}>
-          <Typography variant="body2" color="text.secondary">
-            Overlay opacity: {Math.round(timerBgOpacity * 100)}%
-          </Typography>
-          <CustomSlider
-            min={0}
-            max={100}
-            value={Math.round(timerBgOpacity * 100)}
-            onChange={(_, next) => {
-              if (next == null) return;
-              const raw = Array.isArray(next) ? next[0] : next;
-              if (raw == null) return;
-              setTimerBgOpacity(raw / 100);
-            }}
-            deferChange
-          />
-        </Box>
+        <CustomColorPicker
+        value={overlayColor || "#0A0A0A"}
+          onChange={(e) => {
+            const next = e.target.value;
+            onOverlayColorChange(next);
+            setTimerBgColor(next, true);
+            onOverlayOpacityChange(1);
+            setTimerBgOpacity(1, true);
+          }}
+          text="Overlay color"
+        />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          Overlay opacity locked at 100% for a consistent backdrop.
+        </Typography>
       </Section>
 
       <Section title="Blur">
@@ -259,7 +266,6 @@ const TimerBackgroundManager = ({ blur, onBlurChange }: TimerBackgroundManagerPr
           max={60}
           value={blur}
           onChange={(_, next) => onBlurChange(Array.isArray(next) ? Number(next[0]) : Number(next))}
-          deferChange
         />
       </Section>
 

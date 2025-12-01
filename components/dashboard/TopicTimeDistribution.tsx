@@ -21,9 +21,9 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import Link from 'next/link';
+import type { TooltipProps } from 'recharts';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
-import { CustomBox, CustomTypography } from '@/components/ui';
+import { ChartTooltipSurface, CustomBox, CustomTypography } from '@/components/ui';
 
 const supabase = createBrowserSupabase();
 
@@ -60,6 +60,28 @@ type StudySession = {
   total_seconds: number | null;
 };
 
+const formatHoursLabel = (value: number) => `${value.toFixed(2)}h`;
+
+const TopicDistributionTooltip: React.FC<TooltipProps<number, string>> = ({ active, payload }) => {
+  if (!active || !payload?.length) return null;
+  const datum = payload[0];
+  const hoursValue = typeof datum?.value === 'number' ? datum.value : Number(datum?.value) || 0;
+  const label =
+    typeof datum?.payload?.date === 'string'
+      ? datum.payload.date
+      : typeof datum?.name === 'string'
+        ? datum.name
+        : '';
+
+  return (
+    <ChartTooltipSurface className="min-w-[160px]">
+      <div className="text-[11px] uppercase tracking-wide text-white/60">{label}</div>
+      <div className="mt-1 text-base font-semibold text-white">{formatHoursLabel(hoursValue)}</div>
+      <div className="mt-0.5 text-[11px] text-white/60">Hours logged</div>
+    </ChartTooltipSurface>
+  );
+};
+
 const TopicTimeDistribution: React.FC<TopicTimeDistributionProps> = ({
   demoTopics,
   demoData,
@@ -70,9 +92,9 @@ const TopicTimeDistribution: React.FC<TopicTimeDistributionProps> = ({
   const { user } = useAuth();
   const isDemo = Boolean(
     demoTopics?.length ||
-      demoData?.length ||
-      (demoSeriesByTopicAndRange &&
-        Object.keys(demoSeriesByTopicAndRange).length),
+    demoData?.length ||
+    (demoSeriesByTopicAndRange &&
+      Object.keys(demoSeriesByTopicAndRange).length),
   );
   const shouldFetchTopics = !isDemo && !topicsProp;
   const { topics: fetchedTopics = [] } = useTopics(shouldFetchTopics ? user : null);
@@ -206,8 +228,6 @@ const TopicTimeDistribution: React.FC<TopicTimeDistributionProps> = ({
     setSelectedTopic(resolveTopicId(randomTopic));
   }, [user, topics, selectedTopic, resolveTopicId]);
 
-  const formatHours = (value: number) => `${value.toFixed(2)}h`;
-
   const handleTopicChange = (
     event: SelectChangeEvent<string | number>,
     _child: ReactNode,
@@ -225,12 +245,8 @@ const TopicTimeDistribution: React.FC<TopicTimeDistributionProps> = ({
   if (!topics.length) {
     return (
       <CustomBox bordered sx={{ p: { xs: 3, md: 4 }, textAlign: 'center' }}>
-        <CustomTypography variant="body1">
-          No topics yet.{' '}
-          <Link href="/topics" className="underline">
-            Create one
-          </Link>{' '}
-          to view topic-specific study time.
+        <CustomTypography variant="h6">
+          No topics yet. Create one to view topic-specific study time.
         </CustomTypography>
       </CustomBox>
     );
@@ -279,16 +295,7 @@ const TopicTimeDistribution: React.FC<TopicTimeDistributionProps> = ({
               stroke="var(--color-text-tertiary)"
               tick={{ fill: 'var(--color-text-tertiary)', fontSize: 10 }}
             />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: 'var(--color-bg-secondary)',
-                border: '1px solid var(--color-border)',
-                borderRadius: '4px',
-                color: 'var(--color-text-primary)',
-                fontSize: 10,
-              }}
-              formatter={formatHours}
-            />
+            <Tooltip content={<TopicDistributionTooltip />} cursor={{ fill: 'var(--color-pink)', opacity: 0.08 }} />
             <Bar dataKey="hours" fill="var(--color-pink)" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>

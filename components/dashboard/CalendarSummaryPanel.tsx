@@ -66,9 +66,6 @@ const CalendarSummaryPanel: React.FC<CalendarSummaryPanelProps> = ({
       <CustomTypography variant="h6" sx={{ fontWeight: 600 }}>
         {format(rangeStart, scope === "month" ? "MMMM yyyy" : "yyyy")}
       </CustomTypography>
-      <CustomTypography variant="body2" color="text.secondary">
-        {format(rangeStart, "MMM d")} – {format(rangeEnd, "MMM d")}
-      </CustomTypography>
     </div>
 
     <MetricSlotList

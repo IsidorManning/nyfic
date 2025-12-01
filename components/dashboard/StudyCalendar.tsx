@@ -9,13 +9,12 @@ import { formatInTimeZone } from "date-fns-tz";
 import CustomButton from "../ui/CustomButton";
 import { CustomBox, CustomStack, CustomTypography } from "@/components/ui";
 import CustomTooltip from "../CustomTooltip";
-import { formatHoursMinutes } from "@/lib/utils/time";
 import { AuthContext } from "@/lib/AuthContext";
 import { getUserPlan } from "@/lib/utils/subscriptionUtils";
 import CalendarSummaryPanel, {
   type CalendarSummaryScope,
-  type DayDetails,
 } from "./CalendarSummaryPanel";
+import { createBrowserSupabase } from "@/lib/supabase/browser";
 import MonthView from "./studycalendar/MonthView";
 import YearView from "./studycalendar/YearView";
 import MonthDetailModal from "./studycalendar/MonthDetailModal";
@@ -29,11 +28,8 @@ import {
   type YearOverview,
 } from "./studycalendar/types";
 import { createYearOverview } from "./studycalendar/utils";
-import {
-  DASHBOARD_METRIC_KEYS,
-  type DashboardMetricKey,
-  type DashboardMetricValues,
-} from "@/components/dashboard/metrics/catalog";
+
+const supabase = createBrowserSupabase();
 
 const StudyCalendar: React.FC<StudyCalendarProps> = ({
   dailyStudyData,
@@ -45,10 +41,13 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({
   onSummarySlotReorder,
   selectedSlotId,
   isEditing,
+  initialViewPreference = "month",
+  summaryMetricLoading = {},
 }) => {
   const auth = useContext(AuthContext);
   const user = auth?.user ?? null;
-  const [view, setView] = useState<CalendarSummaryScope>("month");
+  const resolvedInitialView = initialViewPreference === "year" ? "year" : "month";
+  const [view, setView] = useState<CalendarSummaryScope>(resolvedInitialView);
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
   const dayAggregateMap = useMemo<Record<string, DayAggregate>>(() => {
     const aggregates: Record<string, DayAggregate> = {};
@@ -181,7 +180,23 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({
     };
   }, [user]);
 
-  const summaryLoadingMap = useMemo<Partial<Record<DashboardMetricKey, boolean>>>(() => ({}), []);
+  const persistCalendarPreference = useCallback(
+    async (nextView: CalendarSummaryScope) => {
+      if (!user) return;
+      try {
+        const { error: upsertError } = await supabase
+          .from("user_settings")
+          .upsert(
+            { user_id: user.id, calendar_mode_preference: nextView },
+            { onConflict: "user_id", ignoreDuplicates: false },
+          );
+        if (upsertError) throw upsertError;
+      } catch (error) {
+        console.error("Failed to update calendar mode preference:", error);
+      }
+    },
+    [user],
+  );
 
   const handleMonthTileClick = (summary: MonthOverviewSummary) => {
     setActiveMonth(summary);
@@ -199,6 +214,14 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({
     setMonthModalOpen(false);
     setActiveMonth(null);
   };
+
+  const handleToggleView = useCallback(() => {
+    setView((prev) => {
+      const nextView = prev === "month" ? "year" : "month";
+      void persistCalendarPreference(nextView);
+      return nextView;
+    });
+  }, [persistCalendarPreference]);
 
   if (!dailyStudyData?.length) {
     return (
@@ -236,7 +259,11 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({
               rowGap: 1,
             }}
           >
-            <CustomButton onClick={handlePrev} sx={{ minWidth: 0, p: "2px", border: "none" }}>
+            <CustomButton
+              variant="text"
+              onClick={handlePrev}
+              sx={{ minWidth: 0, p: "2px", border: "none", color: "primary.main" }}
+            >
               <IconChevronLeft size={18} />
             </CustomButton>
             <CustomTypography
@@ -256,12 +283,24 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({
                 ? formatDateString(currentDate, "MMMM yyyy")
                 : `Year ${formatDateString(currentDate, "yyyy")}`}
             </CustomTypography>
-            <CustomButton onClick={handleNext} sx={{ minWidth: 0, p: "2px", border: "none" }}>
+            <CustomButton
+              variant="text"
+              onClick={handleNext}
+              sx={{ minWidth: 0, p: "2px", border: "none", color: "primary.main" }}
+            >
               <IconChevronRight size={18} />
             </CustomButton>
             <CustomButton
-              onClick={() => setView(view === "month" ? "year" : "month")}
-              sx={{ minWidth: 0, px: "10px", py: "2px", fontSize: "0.75rem" }}
+              variant="text"
+              onClick={handleToggleView}
+              sx={{
+                minWidth: 0,
+                px: "10px",
+                py: "2px",
+                fontSize: "0.75rem",
+                color: "primary.main",
+                border: 2,
+              }}
               aria-label={`Switch to ${view === "month" ? "year" : "month"} mode`}
             >
               {view === "month" ? "Year" : "Month"}
@@ -306,7 +345,7 @@ const StudyCalendar: React.FC<StudyCalendarProps> = ({
                 rangeEnd={activeRangeEnd}
                 slots={summarySlots}
                 metricValues={metricValues}
-                metricLoading={summaryLoadingMap}
+                metricLoading={summaryMetricLoading}
                 isEditing={isEditing}
                 selectedSlotId={selectedSlotId}
                 onSelectSlot={onSummarySlotSelect}

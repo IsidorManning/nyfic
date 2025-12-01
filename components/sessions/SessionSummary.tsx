@@ -21,12 +21,11 @@ import {
   IconTrendingUp,
   IconX,
 } from "@tabler/icons-react";
-import { IconButton, Stack } from "@mui/material";
+import { IconButton } from "@mui/material";
 import { useAuth } from "@/lib/AuthContext";
 import { fetchStreakData } from "@/lib/utils/fetching/streakFetchers";
 import { markOnboardingStep } from "@/lib/services/onboardingProgress";
-import KnowledgeAspect from "@/components/topics/KnowledgeAspect";
-import { CustomTextField, CustomButton, OverlayPage } from "@/components/ui";
+import { CustomTextField, CustomButton, OverlayPage, CustomSlider } from "@/components/ui";
 import MentorPrompt from "@/components/ai/MentorPrompt";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { formatHumanDuration } from "@/lib/format";
@@ -47,6 +46,7 @@ interface TopicSummary {
   practical?: number;
   problem_solving?: number;
   recent_practice?: number;
+  knowledge_level?: number | string | null;
   [key: string]: unknown;
 }
 
@@ -66,6 +66,42 @@ export type SessionRestartIntent = {
   durationSec?: number | null;
   topicId?: string | null;
   topicName?: string | null;
+};
+
+const DEFAULT_KNOWLEDGE_LEVEL = 5;
+const LEGACY_KNOWLEDGE_FIELDS = [
+  "theoretical",
+  "practical",
+  "problem_solving",
+  "recent_practice",
+] as const;
+
+const clampKnowledgeLevel = (value: number): number => {
+  if (!Number.isFinite(value)) return DEFAULT_KNOWLEDGE_LEVEL;
+  return Math.max(1, Math.min(10, Math.round(value)));
+};
+
+const deriveTopicKnowledgeLevel = (topic?: TopicSummary | null): number => {
+  if (!topic) return DEFAULT_KNOWLEDGE_LEVEL;
+  const directValue = topic.knowledge_level;
+  if (typeof directValue === "number") {
+    return clampKnowledgeLevel(directValue);
+  }
+  if (typeof directValue === "string") {
+    const parsed = Number(directValue);
+    if (Number.isFinite(parsed)) {
+      return clampKnowledgeLevel(parsed);
+    }
+  }
+  const legacyValues = LEGACY_KNOWLEDGE_FIELDS.map((field) => {
+    const value = topic[field];
+    return typeof value === "number" && Number.isFinite(value) ? value : null;
+  }).filter((value): value is number => value !== null);
+  if (legacyValues.length > 0) {
+    const average = legacyValues.reduce((sum, value) => sum + value, 0) / legacyValues.length;
+    return clampKnowledgeLevel(average);
+  }
+  return DEFAULT_KNOWLEDGE_LEVEL;
 };
 
 export interface SessionSummaryProps {
@@ -193,12 +229,7 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
   const { user } = useAuth();
   const router = useRouter();
   const [showUpdate, setShowUpdate] = useState(false);
-  const [values, setValues] = useState({
-    theoretical: topic?.theoretical ?? 1,
-    practical: topic?.practical ?? 1,
-    problem_solving: topic?.problem_solving ?? 1,
-    recent_practice: topic?.recent_practice ?? 1,
-  });
+  const [knowledgeLevel, setKnowledgeLevel] = useState(() => deriveTopicKnowledgeLevel(topic));
   const [notes, setNotes] = useState(initialNotes);
   const [savingNotes, setSavingNotes] = useState(false);
   const [pendingNotes, setPendingNotes] = useState("");
@@ -352,18 +383,12 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
     }
   }, [isVisible]);
 
-  const handleChange =
-    (field: keyof typeof values) =>
-      (val: number) => {
-        setValues((prev) => ({ ...prev, [field]: val }));
-      };
-
   const handleSaveKnowledge = async () => {
     if (!user || !topic?.topic_id) return;
     const { error } = await supabase
       .from("topics")
       .update({
-        ...values,
+        knowledge_level: knowledgeLevel,
         updated_at: new Date().toISOString(),
       })
       .eq("topic_id", topic.topic_id)
@@ -374,6 +399,10 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
       console.error("Failed to update topic knowledge:", error);
     }
   };
+
+  useEffect(() => {
+    setKnowledgeLevel(deriveTopicKnowledgeLevel(topic));
+  }, [topic]);
 
   useEffect(() => {
     setNotes(initialNotes);
@@ -735,70 +764,60 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
                         {topicName ? ` on ${topicName}` : ""}. Keep the momentum rolling.
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      <CustomButton
-                        onClick={handleViewStats}
-                        sx={{
-                          bgcolor: "var(--color-pink)",
-                          color: "var(--color-black)",
-                          borderColor: "var(--color-pink)",
-                          fontWeight: 600,
-                          "&:hover": { opacity: 0.9, bgcolor: "var(--color-pink)" },
-                        }}
-                      >
-                        View today&apos;s stats
-                      </CustomButton>
-                      <CustomButton
-                        onClick={handleLogNotesClick}
-                        sx={{
-                          bgcolor: "transparent",
-                          color: "#CEABB1",
-                          borderColor: "#CEABB1",
-                          "&:hover": {
-                            bgcolor: "rgba(206,171,177,0.12)",
+                    <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-black/40 p-4 text-right sm:self-start">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Next steps</p>
+                      <p className="mt-1 text-sm text-white/70">Choose what you want to do with this session.</p>
+                      <div className="mt-4 flex flex-wrap justify-end gap-2">
+                        <CustomButton
+                          onClick={handleViewStats}
+                          sx={{
+                            bgcolor: "var(--color-pink)",
+                            color: "var(--color-black)",
+                            borderColor: "var(--color-pink)",
+                            fontWeight: 600,
+                            "&:hover": { opacity: 0.9, bgcolor: "var(--color-pink)" },
+                          }}
+                        >
+                          View today&apos;s stats
+                        </CustomButton>
+                        <CustomButton
+                          onClick={() => {
+                            const durationSec = coerceSeconds(
+                              (sessionStats as any)?.focusSeconds ?? (sessionStats as any)?.total_seconds ?? 0
+                            );
+                            onStartNewSession({
+                              durationSec,
+                              topicId: (topic as any)?.topic_id ?? null,
+                              topicName: (topic as any)?.name ?? null,
+                            });
+                          }}
+                          sx={{
+                            bgcolor: "white",
+                            color: "#1A1A1A",
+                            fontWeight: 600,
+                            borderColor: "transparent",
+                            "&:hover": { bgcolor: "white", opacity: 0.9 },
+                          }}
+                        >
+                          Start new session
+                        </CustomButton>
+                      </div>
+                      <div className="mt-2 flex flex-wrap justify-end gap-2">
+                        <CustomButton
+                          variant="outlined"
+                          onClick={handleOpenPresetModal}
+                          sx={{
                             borderColor: "#CEABB1",
-                          },
-                        }}
-                      >
-                        Log notes
-                      </CustomButton>
-                      <CustomButton
-                        variant="outlined"
-                        onClick={() => {
-                          const durationSec = coerceSeconds(
-                            (sessionStats as any)?.focusSeconds ?? (sessionStats as any)?.total_seconds ?? 0
-                          );
-                          onStartNewSession({
-                            durationSec,
-                            topicId: (topic as any)?.topic_id ?? null,
-                            topicName: (topic as any)?.name ?? null,
-                          });
-                        }}
-                        sx={{
-                          borderColor: "#CEABB1",
-                          color: "#CEABB1",
-                          "&:hover": {
-                            borderColor: "#CEABB1",
-                            bgcolor: "rgba(206,171,177,0.12)",
-                          },
-                        }}
-                      >
-                        Start new session
-                      </CustomButton>
-                      <CustomButton
-                        variant="outlined"
-                        onClick={handleOpenPresetModal}
-                        sx={{
-                          borderColor: "#CEABB1",
-                          color: "#CEABB1",
-                          "&:hover": {
-                            borderColor: "#CEABB1",
-                            bgcolor: "rgba(206,171,177,0.12)",
-                          },
-                        }}
-                      >
-                        Save as preset
-                      </CustomButton>
+                            color: "#CEABB1",
+                            "&:hover": {
+                              borderColor: "#CEABB1",
+                              bgcolor: "rgba(206,171,177,0.12)",
+                            },
+                          }}
+                        >
+                          Save as preset
+                        </CustomButton>
+                      </div>
                     </div>
                   </div>
                   {upgradeBanner}
@@ -919,35 +938,35 @@ const SessionSummary: React.FC<SessionSummaryProps> = ({
 
                   <AccordionSection
                     title="Knowledge follow-up"
-                    subtitle="Update your mastery levels if you'd like."
+                    subtitle="Update your mastery level if you'd like."
                     isOpen={panels.knowledge || showUpdate}
                     onToggle={() => {
                       handlePanelToggle("knowledge");
                       setShowUpdate((prev) => !prev);
                     }}
                   >
-                    <Stack spacing={2}>
-                      <KnowledgeAspect
-                        label="Theoretical understanding"
-                        value={values.theoretical}
-                        onChange={handleChange("theoretical")}
+                    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-white">Knowledge level</p>
+                          <p className="text-xs text-white/60">1 = brand new · 10 = fluent confidence.</p>
+                        </div>
+                        <span className="text-sm font-semibold text-white/80">{knowledgeLevel}/10</span>
+                      </div>
+                      <CustomSlider
+                        value={knowledgeLevel}
+                        min={1}
+                        max={10}
+                        step={1}
+                        onChange={(_, value) => {
+                          const nextValue = Array.isArray(value) ? value[0] ?? knowledgeLevel : value;
+                          if (typeof nextValue === "number") {
+                            setKnowledgeLevel(clampKnowledgeLevel(nextValue));
+                          }
+                        }}
+                        sx={{ mt: 3 }}
                       />
-                      <KnowledgeAspect
-                        label="Practical application"
-                        value={values.practical}
-                        onChange={handleChange("practical")}
-                      />
-                      <KnowledgeAspect
-                        label="Problem-solving ability"
-                        value={values.problem_solving}
-                        onChange={handleChange("problem_solving")}
-                      />
-                      <KnowledgeAspect
-                        label="Recent practice"
-                        value={values.recent_practice}
-                        onChange={handleChange("recent_practice")}
-                      />
-                    </Stack>
+                    </div>
                     <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
                       <CustomButton variant="text" onClick={() => setShowUpdate(false)} sx={{ color: "white" }}>
                         Cancel

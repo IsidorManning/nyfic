@@ -95,22 +95,8 @@ const createDefaultState = (): TopicFormState => ({
   weekly_target_minutes: "",
 });
 
-const coerceNumber = (value: unknown): number => {
-  if (typeof value === "number") return value;
-  if (typeof value === "string" && value.trim().length > 0) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-  return 0;
-};
-
 const toFormState = (topic: TopicRecord | null): TopicFormState => {
   if (!topic) return createDefaultState();
-  const theoretical = coerceNumber(topic.theoretical);
-  const practical = coerceNumber(topic.practical);
-  const problem = coerceNumber(topic.problem_solving);
-  const recent = coerceNumber(topic.recent_practice);
-  const avg = (theoretical + practical + problem + recent) / 4 || 5;
 
   return {
     name: (topic.name as string) ?? "",
@@ -119,7 +105,7 @@ const toFormState = (topic: TopicRecord | null): TopicFormState => {
     status: (topic.status as string) ?? "not_started",
     target_end_date: (topic.end_date as string) ?? "",
     notes: (topic.notes as string) ?? "",
-    knowledge_level: Number.isFinite(avg) ? Math.round(avg) : 5,
+    knowledge_level: (topic.knowledge_level as number) ?? 5,
     emoji: (topic.emoji as string) ?? "",
     accent_color: resolveAccentColor(topic.accent_color),
     tags: Array.isArray(topic.tags) ? (topic.tags as string[]) : [],
@@ -296,6 +282,7 @@ const TopicSidebar = ({
               placeholder="e.g. 180"
               min={0}
               step={15}
+              disableNativeStep
             />
           </Stack>
 

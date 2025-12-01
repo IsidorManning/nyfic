@@ -76,8 +76,8 @@ export function useEngine(
     }
 
     intervalRef.current = window.setInterval(() => {
-      dispatch({ type: 'TICK', payload: { seconds: 15 } });
-    }, 15000);
+      dispatch({ type: 'TICK', payload: { seconds: 1 } });
+    }, 1000);
 
     return () => {
       if (intervalRef.current != null) {

@@ -1,11 +1,11 @@
 "use client";
 
-import type { DayDetails } from "../CalendarSummaryPanel";
+import type { CalendarSummaryScope, DayDetails } from "../CalendarSummaryPanel";
 import type {
   DashboardMetricSlotId,
   MetricSlotConfig,
 } from "@/components/customization/dashboard/dashboardConfig";
-import type { DashboardMetricValues } from "@/components/dashboard/metrics/catalog";
+import type { DashboardMetricKey, DashboardMetricValues } from "@/components/dashboard/metrics/catalog";
 
 export interface StudyDayDatum {
   date: string;
@@ -22,6 +22,8 @@ export interface StudyCalendarProps {
   onSummarySlotReorder: (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) => void;
   selectedSlotId: DashboardMetricSlotId | null;
   isEditing: boolean;
+  initialViewPreference?: CalendarSummaryScope | null;
+  summaryMetricLoading?: Partial<Record<DashboardMetricKey, boolean>>;
 }
 
 export interface DayAggregate {

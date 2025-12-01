@@ -39,6 +39,7 @@ import { CSS } from '@dnd-kit/utilities';
  * @property {() => void} [onClose]
  * @property {SessionTodo[]} [initialTodos]
  * @property {(todos: SessionTodo[]) => void} [onChange]
+ * @property {str} [variant]
  */
 
 /**

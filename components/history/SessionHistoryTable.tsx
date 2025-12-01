@@ -1,6 +1,6 @@
 "use client";
 import React, { useMemo, useState } from "react";
-import { CustomButton } from "@/components/ui";
+import { CustomButton, EditActionButton, DeleteActionButton } from "@/components/ui";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { formatHumanDuration, formatHMS, formatSmartDate } from "@/lib/format";
 
@@ -32,7 +32,6 @@ type Props = {
 };
 
 export default function SessionHistoryTable({ rows, sort, onSortChange, onEdit, onDelete, page, pageSize, onPageChange, hasNextPage, totalCount }: Props) {
-  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string | null; title: string } | null>(null);
 
   const sorted = useMemo(() => rows, [rows]); // sorting preferably done server-side
@@ -95,26 +94,22 @@ export default function SessionHistoryTable({ rows, sort, onSortChange, onEdit, 
                   <span className="inline-block max-w-[14ch] truncate align-bottom">{truncated}</span>
                 </td>
                 <td className="py-2 px-2">
-                  <div className="relative">
-                    <CustomButton
-                      aria-haspopup="menu"
-                      aria-expanded={menuOpenId === r.id}
-                      aria-label="Row actions"
-                      onClick={() => setMenuOpenId(menuOpenId === r.id ? null : r.id)}
-                      sx={{ height: 28, minWidth: 0, px: 1 }}
-                    >
-                      ⋯
-                    </CustomButton>
-                    {menuOpenId === r.id && (
-                      <div role="menu" className="absolute right-0 mt-1 min-w-[120px] rounded-md border border-[#2a2a2a] bg-black text-white text-sm shadow-lg z-10">
-                        <button role="menuitem" className="block w-full text-left px-3 py-2 hover:bg-neutral-800" onClick={() => { setMenuOpenId(null); onEdit(r.id); }}>Edit</button>
-                        <button role="menuitem" className="block w-full text-left px-3 py-2 hover:bg-neutral-800 text-red-300" onClick={() => {
-                          setMenuOpenId(null);
-                          const title = `${formatSmartDate(start)} (duration ${durationLabel})`;
-                          setConfirmDelete({ id: r.id, title });
-                        }}>Delete</button>
-                      </div>
-                    )}
+                  <div className="flex items-center justify-end gap-1">
+                    <EditActionButton
+                      label="Edit session"
+                      tooltip="Edit session"
+                      onClick={() => onEdit(r.id)}
+                      sx={{ minWidth: 32, width: 32, height: 32 }}
+                    />
+                    <DeleteActionButton
+                      label="Delete session"
+                      tooltip="Delete session"
+                      onClick={() => {
+                        const title = `${formatSmartDate(start)} (duration ${durationLabel})`;
+                        setConfirmDelete({ id: r.id, title });
+                      }}
+                      sx={{ minWidth: 32, width: 32, height: 32 }}
+                    />
                   </div>
                 </td>
               </tr>

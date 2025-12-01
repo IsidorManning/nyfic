@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CustomTextField, CustomButton, CustomDropdown, CustomDateTimeField, CustomCheckbox, CustomSlider } from "@/components/ui";
+import { CustomTextField, CustomButton, CustomDropdown, CustomDateTimeField, CustomCheckbox, CustomSlider, DeleteActionButton } from "@/components/ui";
 import { FormControlLabel } from "@mui/material";
 import type { SelectChangeEvent } from "@mui/material/Select";
 import dayjs from "dayjs";
@@ -9,7 +9,7 @@ import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { useAuth } from "@/lib/AuthContext";
 import { useTopics, type TopicRecord } from "@/lib/hooks/useTopics";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { IconDeviceFloppy, IconTrash, IconArrowLeft } from "@tabler/icons-react";
+import { IconDeviceFloppy, IconArrowLeft } from "@tabler/icons-react";
 import { formatDate, formatTime } from "@/lib/utils/time";
 import SectionCard from "@/components/SectionCard";
 import CustomAccordion from "@/components/CustomAccordion";
@@ -417,13 +417,13 @@ export default function SessionEditor({ sessionId, onSaved, onDeleted }: Props) 
           {/* Actions */}
           <div className="grid grid-cols-2 md:grid-cols-[1fr_auto] items-center">
             <div>
-              <CustomButton
+              <DeleteActionButton
+                showLabel
+                tooltip={false}
+                label="Delete"
                 onClick={handleDelete}
-                sx={{ height: 40, minWidth: 112, borderColor: '#ef4444', color: '#ef4444' }}
-              >
-                <IconTrash size={18} />
-                <span className="ml-2">Delete</span>
-              </CustomButton>
+                sx={{ height: 40, minWidth: 112 }}
+              />
             </div>
             <div className="justify-self-end flex gap-2">
               <CustomButton onClick={() => router.back()} sx={{ height: 40, minWidth: 20 }}>
@@ -440,5 +440,3 @@ export default function SessionEditor({ sessionId, onSaved, onDeleted }: Props) 
     </div>
   );
 }
-
-

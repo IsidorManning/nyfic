@@ -12,6 +12,7 @@ import {
 } from "@/components/ui";
 import { useTopics } from "@/lib/hooks/useTopics";
 import { useAuth } from "@/lib/AuthContext";
+import CustomTooltip from "@/components/CustomTooltip";
 
 export type QuickStartPresetFormValues = {
   label: string;
@@ -75,6 +76,17 @@ const QuickStartPresetForm: React.FC<QuickStartPresetFormProps> = ({
   });
   const [error, setError] = useState<string | null>(null);
 
+  const topicNameById = useMemo(
+    () =>
+      topics.reduce<Record<string, string>>((acc, topic) => {
+        if (topic.id) {
+          acc[topic.id] = topic.name ? String(topic.name) : "Untitled topic";
+        }
+        return acc;
+      }, {}),
+    [topics],
+  );
+
   const topicOptions = useMemo(
     () =>
       [
@@ -104,15 +116,23 @@ const QuickStartPresetForm: React.FC<QuickStartPresetFormProps> = ({
     }));
   };
 
-  const handleDropdownChange =
-    (field: "mode" | "topicId") =>
-      (event: any) => {
-        const value = event.target.value;
-        setValues((prev) => ({
-          ...prev,
-          [field]: value === "" ? null : value,
-        }));
-      };
+  const handleModeChange = (event: any) => {
+    const value = event.target.value;
+    setValues((prev) => ({
+      ...prev,
+      mode: value,
+    }));
+  };
+
+  const handleTopicChange = (event: any) => {
+    const value = event.target.value;
+    const nextId = value === "" ? null : value;
+    setValues((prev) => ({
+      ...prev,
+      topicId: nextId,
+      topicName: nextId ? topicNameById[nextId] ?? "" : "",
+    }));
+  };
 
   const handleFavoriteToggle = () => {
     setValues((prev) => {
@@ -194,7 +214,7 @@ const QuickStartPresetForm: React.FC<QuickStartPresetFormProps> = ({
         <CustomDropdown
           label="Mode"
           value={values.mode}
-          onChange={handleDropdownChange("mode")}
+          onChange={handleModeChange}
           options={modeOptions}
         />
       </div>
@@ -204,14 +224,8 @@ const QuickStartPresetForm: React.FC<QuickStartPresetFormProps> = ({
           <CustomDropdown
             label="Topic"
             value={values.topicId ?? ""}
-            onChange={handleDropdownChange("topicId")}
+            onChange={handleTopicChange}
             options={topicOptions}
-          />
-          <CustomTextField
-            label="Override topic name (optional)"
-            value={values.topicName}
-            onChange={handleChange("topicName")}
-            helperText="Useful if the topic is new or not yet saved."
           />
         </div>
 
@@ -223,11 +237,15 @@ const QuickStartPresetForm: React.FC<QuickStartPresetFormProps> = ({
           }}
         >
           <div className="flex items-center justify-between gap-2">
-            <div>
+            <div className="flex items-center gap-2">
               <p className="text-sm font-semibold">Favorite</p>
-              <p className="text-xs text-[var(--color-text-secondary)]">
-                Pin this preset in the Quick Start list.
-              </p>
+              <CustomTooltip
+                content="Pin this preset in the Quick Start list."
+                icon
+                iconSize={16}
+                iconClassName="text-white/60 hover:text-white"
+                triggerClassName="text-white/60 hover:text-white transition"
+              />
             </div>
             <IconButton
               aria-label="Toggle favorite"
@@ -248,10 +266,16 @@ const QuickStartPresetForm: React.FC<QuickStartPresetFormProps> = ({
             <label className="flex items-start gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--surface-muted)] px-3 py-2 text-sm">
               <CustomCheckbox checked={values.makePrimary} onChange={handlePrimaryToggle} />
               <div>
-                <p className="font-medium text-[var(--color-text-primary)]">Set as main Quick Start</p>
-                <p className="text-xs text-[var(--color-text-secondary)]">
-                  Your primary preset is listed first and auto-selected.
-                </p>
+                <div className="flex items-center gap-2">
+                  <p className="font-medium text-[var(--color-text-primary)]">Set as main Quick Start</p>
+                  <CustomTooltip
+                    content="Your primary preset is listed first and auto-selected."
+                    icon
+                    iconSize={16}
+                    iconClassName="text-white/60 hover:text-white"
+                    triggerClassName="text-white/60 hover:text-white transition"
+                  />
+                </div>
               </div>
             </label>
           )}

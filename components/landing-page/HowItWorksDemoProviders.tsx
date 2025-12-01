@@ -174,6 +174,19 @@ export const HowItWorksDemoProviders: React.FC<HowItWorksDemoProvidersProps> = (
     setLastFinalizedSession(null);
   }, []);
 
+  const primeCustomSession = useCallback<SessionEngineContextValue['primeCustomSession']>(
+    async (duration) => {
+      if (duration <= 0) return;
+      setModeState('custom');
+      setRemaining(duration);
+      setPhaseState('study');
+      phaseRef.current = 'study';
+      // IMPORTANT: primed, not running
+      setRunning(false);
+    },
+    [],
+  );
+
   const engineValue = useMemo<SessionEngineContextValue>(() => ({
     state: {
       mode,
@@ -204,6 +217,7 @@ export const HowItWorksDemoProviders: React.FC<HowItWorksDemoProvidersProps> = (
     lastFinalizedSession,
     clearFinalizedSession,
     elapsedStudySeconds,
+    primeCustomSession,
   }), [
     mode,
     phase,
@@ -227,6 +241,7 @@ export const HowItWorksDemoProviders: React.FC<HowItWorksDemoProvidersProps> = (
     lastFinalizedSession,
     clearFinalizedSession,
     elapsedStudySeconds,
+    primeCustomSession,
   ]);
 
   const [timerBackground, setTimerBackgroundState] = useState<TimerPreferencesContextValue['timerBackground']>(null);

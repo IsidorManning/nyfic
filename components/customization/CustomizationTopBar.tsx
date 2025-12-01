@@ -58,7 +58,7 @@ const CustomizationTopBar = () => {
               justifyContent: "space-between",
               px: { xs: 2, md: 6, lg: 8 },
               py: 1.5,
-              background: "linear-gradient(180deg, rgba(8,8,10,0.95) 0%, rgba(8,8,10,0.7) 100%)",
+              background: "black",
               borderBottom: "1px solid rgba(255,255,255,0.18)",
               boxShadow: "0px 4px 18px rgba(0,0,0,0.35)",
               backdropFilter: "blur(24px)",

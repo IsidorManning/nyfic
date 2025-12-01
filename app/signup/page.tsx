@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { useRouter } from 'next/navigation';
-import { Box, Button, Container, Paper, Typography } from '@mui/material';
+import { Box, Container, Paper, Typography } from '@mui/material';
 import { CustomButton } from '@/components/ui';
 import Link from 'next/link';
 import AuthForm from '@/components/auth/AuthForm';
@@ -59,7 +59,11 @@ export default function SignupPage() {
       } catch (e) {
         console.error('Provision defaults failed (non-fatal):', e);
       }
-      router.push('/');
+      const redirectSearch = new URLSearchParams({
+        confirm: '1',
+        email,
+      });
+      router.push(`/login?${redirectSearch.toString()}`);
     } catch (err: any) {
       if (err?.message && err.message.toLowerCase().includes('registered')) {
         setError('An account with this email already exists. Please sign in or use a different email.');
@@ -122,25 +126,27 @@ export default function SignupPage() {
             onSubmit={handleSubmit}
             error={error}
             loading={loading}
-            loadingContent={<LoadingIndicator />}
+            loadingContent={<LoadingIndicator message="Creating your focus space" />}
             submitLabel="Continue"
+            beforePasswordFields={
+              <CustomTextField
+                label="Username"
+                value={username}
+                onChange={(e: any) => setUsername(e.target.value)}
+                margin="none"
+                required
+                autoComplete="username"
+              />
+            }
           >
             <CustomTextField
               label="Confirm Password"
               type="password"
               value={confirmPassword}
               onChange={(e: any) => setConfirmPassword(e.target.value)}
-              margin="normal"
+              margin="none"
               required
               autoComplete="new-password"
-            />
-            <CustomTextField
-              label="Username"
-              value={username}
-              onChange={(e: any) => setUsername(e.target.value)}
-              margin="normal"
-              required
-              autoComplete="username"
             />
           </AuthForm>
 

@@ -13,13 +13,13 @@ export default function PrivacyPolicy() {
           Last Updated: 9 September 2025 (9-9-2025)
         </p>
         <p>
-          We use Sign in with Google and GitHub to authenticate users.
+          We use Sign in with Google, GitHub, Notion, and Discord to authenticate users via OAuth.
           Your name and email are stored in our Supabase database and
           are not shared with third parties.
         </p>
         <h2 className="text-2xl font-semibold">Data We Collect</h2>
         <ul className="list-disc list-outside space-y-2">
-          <li>Authentication info (name, email via OAuth)</li>
+          <li>Authentication info (name, email via OAuth providers like Google, GitHub, Notion, Discord)</li>
           <li>Profile data (avatar, preferences, study logs)</li>
           <li>Additional usage data stored via Supabase such as study logs and preferences</li>
           <li>AI conversation history and message counts</li>
@@ -27,18 +27,16 @@ export default function PrivacyPolicy() {
           <li>Subscription status and related Stripe identifiers</li>
           <li>Cookies & analytics (essential vs. optional)</li>
           <li>User-provided content (feedback, messages)</li>
-          <li>Notion access tokens and imported content when you connect your workspace</li>
         </ul>
         <h2 className="text-2xl font-semibold">How We Use the Data</h2>
         <ul className="list-disc list-outside space-y-2">
-          <li>Authenticating users via Google and GitHub OAuth and Supabase.</li>
+          <li>Authenticating users via Google, GitHub, Notion, or Discord OAuth and Supabase.</li>
           <li>Storing sessions or caching login tokens.</li>
           <li>Providing AI mentor conversations and flashcard generation via OpenAI’s ChatGPT API.</li>
           <li>Tracking usage metrics to improve the app and personalize your learning experience.</li>
           <li>Processing subscription payments and renewals through Stripe.</li>
           <li>Allowing you to start or cancel your plan from the Settings page.</li>
           <li>Sending service-related emails through providers like Resend.</li>
-          <li>Accessing connected Notion pages to import study material and generate flashcards.</li>
         </ul>
 
 
@@ -76,7 +74,7 @@ export default function PrivacyPolicy() {
           <li>OpenAI processes your messages to provide AI responses.</li>
           <li>Stripe handles subscription billing information.</li>
           <li>Google and GitHub are used for authentication and may set their own cookies.</li>
-          <li>Notion receives requests for data from any workspace you connect; your use of Notion is governed by their own terms and privacy policy.</li>
+          <li>Notion and Discord act as optional OAuth sign-in providers when you choose them, and their cookies/policies apply only during authentication.</li>
         </ul>
 
         <h2 className="text-2xl font-semibold">User Rights</h2>

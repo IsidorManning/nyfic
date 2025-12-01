@@ -46,6 +46,15 @@ import {
 import { toHydratedState, resolveTopicFromRow } from './hydrator';
 import { finalizeSession } from './finalize';
 
+const ACTIVE_SESSION_MAX_AGE_HOURS = 12;
+const ACTIVE_SESSION_MAX_AGE_MS = ACTIVE_SESSION_MAX_AGE_HOURS * 3_600_000;
+
+const isActiveSessionStale = (startTime?: string | Date | null) => {
+  const normalized = parseSupabaseTimestamp(startTime);
+  if (!normalized) return false;
+  return Date.now() - normalized.getTime() > ACTIVE_SESSION_MAX_AGE_MS;
+};
+
 type HydrationResult = {
   patch: HydratedState;
   row: ActiveSessionRow;
@@ -109,6 +118,17 @@ const ensureActiveSession = async (
         .maybeSingle<ActiveSessionRow>();
 
       if (!fetchError && existing) {
+        if (isActiveSessionStale(existing.start_time)) {
+          console.warn(
+            'Discarding stale active session that exceeded client hard cap; starting fresh.',
+            { startTime: existing.start_time, userId: options.userId },
+          );
+          await client.from('active_sessions').delete().eq('id', existing.id);
+          refs.activeSessionId = null;
+          refs.sessionStart = null;
+          return ensureActiveSession(client, options, refs, state);
+        }
+
         refs.activeSessionId = String(existing.id);
         refs.sessionStart = parseSupabaseTimestamp(existing.start_time);
         refs.accumulatedBreak = Math.max(0, toNumber(existing.break_time, 0));

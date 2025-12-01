@@ -32,7 +32,6 @@ import {
   IconX,
   IconMoon,
   IconClock,
-  IconBook,
   IconArrowRight,
   IconArrowsMaximize
 } from '@tabler/icons-react';
@@ -40,13 +39,13 @@ import { IconButton } from '@mui/material';
 import { CustomButton, OverlayPage } from '@/components/ui';
 import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 import { useAuth } from '@/lib/AuthContext';
-import { useTopics } from '@/lib/hooks/useTopics';
+import { useTopics, type TopicRecord } from '@/lib/hooks/useTopics';
 import PomodoroSettings from '@/components/sessions/PomodoroSettings';
 import SessionSummary, { type SessionRestartIntent } from '@/components/sessions/SessionSummary';
 import AnimatedTimerText from '@/components/sessions/AnimatedTimerText';
 import QuickAddButtons from '@/components/sessions/QuickAddButtons';
-import PresetsPanel from '@/components/sessions/PresetsPanel';
 import TopicPanel from '@/components/sessions/TopicPanel';
+import TimePresetManager from '@/components/sessions/TimePresetManager';
 import CustomTooltip from '@/components/CustomTooltip';
 import { useNotificationComponent } from '@/lib/TimerContext';
 import SessionNotesSidebar from '@/components/sessions/SessionNotesSidebar';
@@ -57,6 +56,10 @@ import UnderlineLink from '@/components/UnderlineLink';
 import { useSessionEngine } from '@/lib/timer/context/SessionEngineProvider';
 import SessionsSidebar from '@/components/sessions/SessionsSidebar';
 import { useCustomizationMode, useCustomizationWidgetValue, useCustomizableBlock } from '@/lib/CustomizationModeContext';
+import { useSessionTimePresets } from '@/lib/timer/context/hooks/useSessionTimePresets';
+import { useTopicSortPreference } from '@/lib/timer/context/hooks/useTopicSortPreference';
+import { extractTopicEmoji } from '@/lib/topics/presentation';
+import type { SessionTopic } from '@/lib/timer/persistence/types';
 import {
   TIMER_WIDGET_DEFAULTS,
   TIMER_WIDGET_IDS,
@@ -65,9 +68,36 @@ import {
   type TimerBackgroundConfig,
   TIMER_BLOCK_IDS,
   TIMER_BLOCK_DEFAULTS,
-  type TimerHeaderBlockConfig,
-  type TimerContainerBlockLayout,
 } from '@/components/customization/timer/timerConfig';
+
+const normalizeNumber = (value: number | null | undefined, fallback: number) => {
+  const next = Number(value ?? NaN);
+  return Number.isFinite(next) ? next : fallback;
+};
+
+type EmojiCarrier = { emoji?: string | null };
+
+const SIDEBAR_OVERLAY_COOLDOWN_MS = 1000;
+
+type TimerContainerBlockLayout = {
+  marginTop: number;
+  marginBottom: number;
+  padding: number;
+  verticalOffset: number;
+  alignment?: 'left' | 'center' | 'right';
+};
+
+type TimerHeaderBlockConfig = {
+  gapToTimer: number;
+  visible?: boolean;
+  color?: string;
+  fontSize?: number;
+  fontWeight?: number | string;
+  uppercase?: boolean;
+  customLabel?: string;
+  showTopic?: boolean;
+  showPomodoroCTA?: boolean;
+};
 
 interface TimerProps {
   initialDuration?: number | undefined;
@@ -114,6 +144,7 @@ const Timer: React.FC<TimerProps> = ({
     addTime,
     reset,
     startCustom,
+    primeCustomSession,
     startPomodoro,
     breakPress,
     selectTopic,
@@ -143,7 +174,67 @@ const Timer: React.FC<TimerProps> = ({
   const [showTopicSelector, setShowTopicSelector] = useState(false);
   const [showTopicReminder, setShowTopicReminder] = useState(false);
   const [hasShownTopicReminder, setHasShownTopicReminder] = useState(false);
-  const { topics, loading: topicsLoading } = useTopics(user);
+  const { topics, loading: topicsLoading, fetchTopics } = useTopics(user);
+
+  const decoratedSelectedTopic = useMemo<(SessionTopic & Partial<TopicRecord> & EmojiCarrier) | null>(() => {
+    if (!selectedTopic) return null;
+    const selectedId =
+      selectedTopic.topic_id ??
+      ((selectedTopic as unknown as TopicRecord | undefined)?.id ?? null);
+    const selectedName = selectedTopic.name ?? null;
+
+    const matchById =
+      selectedId != null
+        ? topics.find((topic) => topic.topic_id === selectedId || topic.id === selectedId)
+        : undefined;
+    const matchByName =
+      !matchById && selectedName
+        ? topics.find((topic) => topic.name === selectedName)
+        : undefined;
+    const match = matchById ?? matchByName;
+
+    if (match) {
+      return {
+        ...selectedTopic,
+        ...match,
+        topic_id: match.topic_id ?? selectedTopic.topic_id ?? null,
+        name: match.name ?? selectedTopic.name,
+      };
+    }
+    return selectedTopic as SessionTopic & EmojiCarrier;
+  }, [selectedTopic, topics]);
+
+  const sessionSidebarTopic = useMemo<TopicRecord | null>(() => {
+    if (!decoratedSelectedTopic) return null;
+    const derivedId =
+      (decoratedSelectedTopic as unknown as TopicRecord)?.id ??
+      decoratedSelectedTopic.topic_id ??
+      decoratedSelectedTopic.name ??
+      'current-topic';
+    return {
+      ...(decoratedSelectedTopic as Record<string, unknown>),
+      id: String(derivedId),
+      topic_id: decoratedSelectedTopic.topic_id ?? null,
+      name: decoratedSelectedTopic.name,
+    } as TopicRecord;
+  }, [decoratedSelectedTopic]);
+
+  const displayTopic = decoratedSelectedTopic ?? selectedTopic;
+  const displayTopicEmoji = extractTopicEmoji(displayTopic as (EmojiCarrier | null));
+
+  const {
+    presets: timePresets,
+    presetOptions,
+    loading: timePresetLoading,
+    addPreset,
+    deletePreset,
+    reorderPresets,
+  } = useSessionTimePresets();
+  const {
+    preference: topicSortPreference,
+    setPreference: setTopicSortPreference,
+    ready: topicSortReady,
+  } = useTopicSortPreference();
   const [showPomodoroSettings, setShowPomodoroSettings] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [completedTopic, setCompletedTopic] = useState<any>(null);
@@ -167,13 +258,19 @@ const Timer: React.FC<TimerProps> = ({
   const [fullscreenSidebarHotEdge, setFullscreenSidebarHotEdge] = useState(false);
   const [fullscreenSidebarKeyVisible, setFullscreenSidebarKeyVisible] = useState(false);
   const [isSidebarPointerActive, setIsSidebarPointerActive] = useState(false);
+  const [sidebarOverlayHold, setSidebarOverlayHold] = useState(false);
   const sidebarEdgeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sidebarOverlayReleaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const originalBodyBgRef = useRef<string | null>(null);
+  const originalHtmlBgRef = useRef<string | null>(null);
 
   const isRunning = isFinalizing ? false : state.running;
   const remainingTime = isFinalizing ? 0 : state.remaining;
   const isBreak = state.phase === 'short_break' || state.phase === 'long_break';
   const isPomodoro = state.mode === 'pomodoro';
   const isPausedBreak = state.mode === 'custom' && hasStarted && !isRunning && state.phase === 'study';
+
+  const sidebarPresets = useMemo(() => presetOptions.slice(0, 4), [presetOptions]);
 
   const [pomodoroSettings, setPomodoroSettings] = useState({
     studyDuration: 25,
@@ -212,6 +309,14 @@ const Timer: React.FC<TimerProps> = ({
       unregisterWidget(TIMER_WIDGET_IDS.background);
     };
   }, [registerWidget, unregisterWidget]);
+
+  useEffect(() => {
+    if (!topicSortReady) return;
+    void fetchTopics({
+      sortField: topicSortPreference.field,
+      sortDirection: topicSortPreference.direction,
+    });
+  }, [fetchTopics, topicSortPreference, topicSortReady]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -339,13 +444,14 @@ const Timer: React.FC<TimerProps> = ({
 
       if (key === 't' && enableSidebars) {
         event.preventDefault();
-        setShowTodoSidebar(true);
+        setShowTodoSidebar((prev) => !prev);
         return;
       }
 
       if (key === 'n' && enableSidebars) {
         event.preventDefault();
-        setShowNotesSidebar(true);
+        setShowNotesSidebar((prev) => !prev);
+        return;
       }
     };
 
@@ -395,14 +501,6 @@ const Timer: React.FC<TimerProps> = ({
     });
   }, [isPomodoro, state.settings]);
 
-  const presets = [
-    { label: '30 minutes', value: 30 * 60 },
-    { label: '45 minutes', value: 45 * 60 },
-    { label: '1 hour', value: 60 * 60 },
-    { label: '1.5 hours', value: 90 * 60 },
-    { label: '2 hours', value: 120 * 60 },
-  ];
-
   const quickAddTimes = [
     { label: '+5m', value: 5 * 60 },
     { label: '+20m', value: 20 * 60 },
@@ -416,14 +514,16 @@ const Timer: React.FC<TimerProps> = ({
   const TEXT_WIDGET_ID = TIMER_WIDGET_IDS.text;
   const CONTAINER_WIDGET_ID = TIMER_WIDGET_IDS.container;
   const BACKGROUND_WIDGET_ID = TIMER_WIDGET_IDS.background;
-  const containerBlockDefaults = useMemo(
-    () => ({ ...TIMER_BLOCK_DEFAULTS[TIMER_BLOCK_IDS.timerContainer] }),
+  const containerBlockDefaults: TimerContainerBlockLayout = useMemo(
+    () => ({ ...TIMER_BLOCK_DEFAULTS[TIMER_BLOCK_IDS.timerContainer] } as TimerContainerBlockLayout),
     [],
   );
-  const headerBlockDefaults = useMemo(
-    () => ({ ...TIMER_BLOCK_DEFAULTS[TIMER_BLOCK_IDS.header] }),
+
+  const headerBlockDefaults: TimerHeaderBlockConfig = useMemo(
+    () => ({ ...TIMER_BLOCK_DEFAULTS[TIMER_BLOCK_IDS.header] } as TimerHeaderBlockConfig),
     [],
   );
+
   const hexToRgba = (hex: string, opacity: number) => {
     if (!hex) return 'transparent';
     const trimmed = hex.replace('#', '');
@@ -436,16 +536,55 @@ const Timer: React.FC<TimerProps> = ({
   const containerConfig = useCustomizationWidgetValue(TIMER_WIDGET_IDS.container) as TimerContainerConfig;
   const textConfig = useCustomizationWidgetValue(TIMER_WIDGET_IDS.text) as TimerTextConfig;
   const backgroundOverlayConfig = useCustomizationWidgetValue(TIMER_WIDGET_IDS.background) as TimerBackgroundConfig;
-  const [containerBlockLayout, setContainerBlockLayout] = useCustomizableBlock(
+  const [containerBlockLayoutAny] = useCustomizableBlock(
     TIMER_BLOCK_IDS.timerContainer,
     timerSurfaceId,
     containerBlockDefaults,
   );
-  const [headerBlockConfig] = useCustomizableBlock(
+  const containerBlockLayoutRaw = containerBlockLayoutAny as TimerContainerBlockLayout;
+
+  const [headerBlockConfigAny] = useCustomizableBlock(
     TIMER_BLOCK_IDS.header,
     timerSurfaceId,
     headerBlockDefaults,
   );
+  const headerBlockConfigRaw = headerBlockConfigAny as TimerHeaderBlockConfig;
+
+  const containerBlockLayout: TimerContainerBlockLayout = useMemo(
+    () => ({
+      ...containerBlockLayoutRaw,
+      marginTop: normalizeNumber(
+        containerBlockLayoutRaw.marginTop,
+        containerBlockDefaults.marginTop,
+      ),
+      marginBottom: normalizeNumber(
+        containerBlockLayoutRaw.marginBottom,
+        containerBlockDefaults.marginBottom,
+      ),
+      padding: normalizeNumber(
+        containerBlockLayoutRaw.padding,
+        containerBlockDefaults.padding,
+      ),
+      verticalOffset: normalizeNumber(
+        containerBlockLayoutRaw.verticalOffset,
+        containerBlockDefaults.verticalOffset,
+      ),
+      // `alignment` flows through from the spread; no need to touch it
+    }),
+    [containerBlockLayoutRaw, containerBlockDefaults],
+  );
+
+  const headerBlockConfig: TimerHeaderBlockConfig = useMemo(
+    () => ({
+      ...headerBlockConfigRaw,
+      gapToTimer: normalizeNumber(
+        headerBlockConfigRaw.gapToTimer,
+        headerBlockDefaults.gapToTimer,
+      ),
+    }),
+    [headerBlockConfigRaw, headerBlockDefaults],
+  );
+
   const isTimerSurfaceEditing = isCustomizationMode && activeSurfaceId === timerSurfaceId;
   const containerAlignmentStyles = useMemo(() => {
     switch (containerBlockLayout.alignment) {
@@ -497,13 +636,59 @@ const Timer: React.FC<TimerProps> = ({
     }),
     [textConfig.color, textConfig.fontSize, textConfig.fontWeight],
   );
+  const backgroundDefaults = TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.background];
+  const overlayColor =
+    backgroundOverlayConfig?.overlayColor ||
+    timerBgColor ||
+    backgroundDefaults.overlayColor;
+  const overlayOpacity =
+    typeof backgroundOverlayConfig?.overlayOpacity === "number"
+      ? backgroundOverlayConfig.overlayOpacity
+      : typeof timerBgOpacity === "number"
+        ? timerBgOpacity
+        : backgroundDefaults.overlayOpacity;
+  const overlayBlur =
+    typeof backgroundOverlayConfig?.blur === "number"
+      ? backgroundOverlayConfig.blur
+      : backgroundDefaults.blur;
+
+  const pageOverlayColor = useMemo(
+    () => hexToRgba(overlayColor, overlayOpacity),
+    [overlayColor, overlayOpacity],
+  );
   const pageOverlayStyles = useMemo(
     () => ({
-      backgroundColor: hexToRgba(timerBgColor, timerBgOpacity),
-      backdropFilter: `blur(${backgroundOverlayConfig.blur}px)`,
+      backgroundColor: pageOverlayColor,
+      backdropFilter: `blur(${overlayBlur}px)`,
     }),
-    [timerBgColor, timerBgOpacity, backgroundOverlayConfig.blur],
+    [pageOverlayColor, overlayBlur],
   );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const body = document.body;
+    const html = document.documentElement;
+
+    if (originalBodyBgRef.current === null) {
+      originalBodyBgRef.current = body.style.backgroundColor || '';
+    }
+    if (originalHtmlBgRef.current === null) {
+      originalHtmlBgRef.current = html.style.backgroundColor || '';
+    }
+
+    if (pageOverlayColor) {
+      body.style.backgroundColor = pageOverlayColor;
+      html.style.backgroundColor = pageOverlayColor;
+    } else {
+      body.style.backgroundColor = originalBodyBgRef.current || '';
+      html.style.backgroundColor = originalHtmlBgRef.current || '';
+    }
+
+    return () => {
+      body.style.backgroundColor = originalBodyBgRef.current || '';
+      html.style.backgroundColor = originalHtmlBgRef.current || '';
+    };
+  }, [pageOverlayColor]);
 
   useEffect(() => {
     if (isTimerSurfaceEditing && !selectedWidgetId) {
@@ -588,7 +773,9 @@ const Timer: React.FC<TimerProps> = ({
         startCustom(initialDuration);
         clearPauseTracking();
       } else {
+        primeCustomSession(initialDuration);
         setHasStarted(false);
+        clearPauseTracking();
       }
     }
   }, [
@@ -597,6 +784,7 @@ const Timer: React.FC<TimerProps> = ({
     autostart,
     activeSessionId,
     startCustom,
+    primeCustomSession,
     clearPauseTracking,
   ]);
 
@@ -967,6 +1155,8 @@ const Timer: React.FC<TimerProps> = ({
   const fullscreenSidebarForceOpen =
     isFullscreen && (fullscreenSidebarKeyVisible || fullscreenSidebarHotEdge || isSidebarPointerActive);
 
+  const sidebarShouldStayOpen = Boolean(fullscreenSidebarForceOpen || sidebarOverlayHold);
+
   const handleSidebarPointerZoneChange = useCallback(
     (active: boolean) => {
       setIsSidebarPointerActive(active);
@@ -995,6 +1185,37 @@ const Timer: React.FC<TimerProps> = ({
       }
     }, 80);
   }, [fullscreenSidebarKeyVisible, isSidebarPointerActive]);
+
+  const overlaySidebarLockActive =
+    showPresets || showTopicSelector || showNotesSidebar || showTodoSidebar || showPomodoroSettings;
+
+  useEffect(() => {
+    // Keep the sessions sidebar expanded while interacting with overlays (and briefly after).
+    if (overlaySidebarLockActive) {
+      if (!sidebarOverlayHold) {
+        setSidebarOverlayHold(true);
+      }
+      if (sidebarOverlayReleaseTimeoutRef.current) {
+        clearTimeout(sidebarOverlayReleaseTimeoutRef.current);
+        sidebarOverlayReleaseTimeoutRef.current = null;
+      }
+      return;
+    }
+
+    if (!sidebarOverlayHold) return;
+
+    sidebarOverlayReleaseTimeoutRef.current = setTimeout(() => {
+      setSidebarOverlayHold(false);
+      sidebarOverlayReleaseTimeoutRef.current = null;
+    }, SIDEBAR_OVERLAY_COOLDOWN_MS);
+
+    return () => {
+      if (sidebarOverlayReleaseTimeoutRef.current) {
+        clearTimeout(sidebarOverlayReleaseTimeoutRef.current);
+        sidebarOverlayReleaseTimeoutRef.current = null;
+      }
+    };
+  }, [overlaySidebarLockActive, sidebarOverlayHold]);
 
   const pomodoroStatus = useMemo(() => {
     if (!isPomodoro) return null;
@@ -1082,18 +1303,10 @@ const Timer: React.FC<TimerProps> = ({
     storedFocusSeconds,
   ]);
 
-  const sessionSidebarTopic = selectedTopic
-    ? {
-      id: selectedTopic.topic_id ?? "",
-      topic_id: selectedTopic.topic_id ?? null,
-      name: selectedTopic.name,
-    }
-    : null;
-
   return (
     <>
       <SessionsSidebar
-        presets={presets}
+        presets={sidebarPresets}
         selectedTopic={sessionSidebarTopic}
         topics={topics}
         topicsLoading={topicsLoading}
@@ -1104,7 +1317,7 @@ const Timer: React.FC<TimerProps> = ({
         headerText={headerText}
         statusInfo={statusInfo}
         fullscreenMode={isFullscreen}
-        forceExpanded={fullscreenSidebarForceOpen}
+        forceExpanded={sidebarShouldStayOpen}
         onInteractionZoneChange={handleSidebarPointerZoneChange}
         {...(!isRunning && {
           onManualEntry: handleTimerClick
@@ -1127,19 +1340,20 @@ const Timer: React.FC<TimerProps> = ({
       )}
       <div className={`relative min-h-screen w-full ${isFullscreen ? 'overflow-hidden' : ''}`}>
         {!isFullscreen && (
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className="absolute top-6 right-6 z-[70] flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white transition hover:border-white/50 hover:bg-black/80"
-            aria-label="Enter fullscreen"
-          >
-            <IconArrowsMaximize size={22} />
-          </button>
+          <CustomTooltip content="Press F to toggle fullscreen" placement="left">
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="absolute top-6 right-6 z-[60] flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white transition hover:border-white/50 hover:bg-black/80"
+              aria-label="Enter fullscreen"
+            >
+              <IconArrowsMaximize size={22} />
+            </button>
+          </CustomTooltip>
         )}
         <motion.div
           className={`absolute inset-0 ${getSelectionClasses(BACKGROUND_WIDGET_ID)}`}
           animate={{ scale: getSelectionScale(BACKGROUND_WIDGET_ID) }}
-          onClick={handlePageBackgroundClick}
           style={{ pointerEvents: isTimerSurfaceEditing ? 'auto' : 'none' }}
         >
           {backgroundMedia ? (
@@ -1148,6 +1362,14 @@ const Timer: React.FC<TimerProps> = ({
             <div className="absolute inset-0 bg-black" />
           )}
           <div className="absolute inset-0" style={pageOverlayStyles} />
+          {isTimerSurfaceEditing ? (
+            <button
+              type="button"
+              aria-label="Edit timer background"
+              className="absolute inset-0 cursor-pointer bg-transparent border-none p-0"
+              onClick={handlePageBackgroundClick}
+            />
+          ) : null}
         </motion.div>
         <div className="relative z-10 flex min-h-screen w-full flex-col items-center justify-center px-4 pb-24 sm:px-6">
           <motion.div
@@ -1188,40 +1410,47 @@ const Timer: React.FC<TimerProps> = ({
                   </h2>
                   {headerBlockConfig.showTopic && (
                     <p className="text-sm" style={{ color: timerFontColor, opacity: 0.8 }}>
-                      {selectedTopic ? `Topic: ${selectedTopic.name}` : 'No topic selected'}
+                      {displayTopic ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>Topic:</span>
+                          {displayTopicEmoji ? (
+                            <span className="text-lg leading-none" aria-hidden="true">
+                              {displayTopicEmoji}
+                            </span>
+                          ) : null}
+                          <span>{displayTopic.name}</span>
+                        </span>
+                      ) : (
+                        'No topic selected'
+                      )}
                     </p>
                   )}
                   {headerBlockConfig.showPomodoroCTA && enablePomodoro && !hasStarted && (
                     <div className="mt-3 flex justify-center">
-                      <CustomTooltip
-                        content="Open Pomodoro to schedule study and break intervals."
-                        placement="bottom"
+                      <CustomButton
+                        onClick={handlePomodoroClick}
+                        sx={{
+                          bgcolor: 'rgba(206, 171, 177, 0.18)',
+                          color: timerFontColor,
+                          borderColor: pomodoroAccent,
+                          borderRadius: '9999px',
+                          px: 2.5,
+                          py: 0.5,
+                          fontSize: '0.78rem',
+                          fontWeight: 500,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          '& .MuiButton-startIcon': { margin: 0 },
+                          '&:hover': {
+                            bgcolor: pomodoroAccent,
+                            color: '#1f2937',
+                          },
+                        }}
+                        startIcon={<IconClock size={18} />}
                       >
-                        <CustomButton
-                          onClick={handlePomodoroClick}
-                          sx={{
-                            bgcolor: 'rgba(206, 171, 177, 0.18)',
-                            color: timerFontColor,
-                            borderColor: pomodoroAccent,
-                            borderRadius: '9999px',
-                            px: 2.5,
-                            py: 0.5,
-                            fontSize: '0.78rem',
-                            fontWeight: 500,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.35rem',
-                            '& .MuiButton-startIcon': { margin: 0 },
-                            '&:hover': {
-                              bgcolor: pomodoroAccent,
-                              color: '#1f2937',
-                            },
-                          }}
-                          startIcon={<IconClock size={18} />}
-                        >
-                          Start Pomodoro
-                        </CustomButton>
-                      </CustomTooltip>
+                        Start Pomodoro
+                      </CustomButton>
                     </div>
                   )}
                 </motion.div>
@@ -1433,11 +1662,18 @@ const Timer: React.FC<TimerProps> = ({
         <OverlayPage
           isOpen={showPresets}
           onClose={() => setShowPresets(false)}
-          title="Choose a duration"
-          maxWidthClassName="max-w-md"
+          title="Manage time presets"
+          maxWidthClassName="max-w-2xl"
           surfaceColor="var(--color-bg-primary)"
         >
-          <PresetsPanel presets={presets} onSelect={handlePresetSelect} />
+          <TimePresetManager
+            presets={timePresets}
+            loading={timePresetLoading}
+            onSelect={handlePresetSelect}
+            onAdd={(seconds) => addPreset({ seconds })}
+            onDelete={deletePreset}
+            onReorder={reorderPresets}
+          />
         </OverlayPage>
 
         <OverlayPage
@@ -1447,7 +1683,13 @@ const Timer: React.FC<TimerProps> = ({
           maxWidthClassName="max-w-lg"
           surfaceColor="var(--color-bg-primary)"
         >
-          <TopicPanel topics={topics} loading={topicsLoading} onSelect={handleTopicSelect} />
+          <TopicPanel
+            topics={topics}
+            loading={topicsLoading}
+            onSelect={handleTopicSelect}
+            sortPreference={topicSortPreference}
+            onSortPreferenceChange={setTopicSortPreference}
+          />
         </OverlayPage>
 
         {enableSidebars && (
@@ -1466,6 +1708,7 @@ const Timer: React.FC<TimerProps> = ({
             onClose={() => setShowTodoSidebar(false)}
             initialTodos={sessionTodosState}
             onChange={handleTodosChangeLocal}
+            variant="overlay"
           />
         )}
 

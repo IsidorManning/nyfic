@@ -66,6 +66,7 @@ type SessionEngineContextValue = {
   setMode(mode: Mode): void;
   forcePhase(phase: Phase, options?: { remaining?: number; running?: boolean }): void;
   reset(options?: ResetOptions): Promise<StudySessionRow | null>;
+  primeCustomSession(duration: number): void;
   startCustom(duration: number): Promise<void>;
   startPomodoro(settings: PomodoroSettings): Promise<void>;
   selectTopic(topic: SessionTopic | null): void;
@@ -107,11 +108,16 @@ export const useSessionControls = ({
     setSelectedTopic(topic);
   };
   const reset = (options?: ResetOptions) => finalizeWithOptions(options);
-  const startCustom = async (duration: number) => {
+  const primeCustomSession = (duration: number) => {
     if (duration <= 0) return;
     engine.setMode('custom');
     engine.forcePhase('study', { remaining: duration, running: false, customDuration: duration });
-    engine.start();
+  };
+  const startCustom = async (duration: number) => {
+    primeCustomSession(duration);
+    if (duration > 0) {
+      engine.start();
+    }
   };
   const startPomodoro = async (settings: PomodoroSettings) => {
     engine.setMode('pomodoro');
@@ -134,6 +140,7 @@ export const useSessionControls = ({
     setMode,
     forcePhase,
     reset,
+    primeCustomSession,
     startCustom,
     startPomodoro,
     selectTopic,

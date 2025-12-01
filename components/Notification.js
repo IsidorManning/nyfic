@@ -123,6 +123,7 @@ const BannerNotification = ({
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 2,
+        padding: 2,
         cursor: isInteractive ? 'pointer' : 'default',
         bgcolor: 'background.paper',
         transition: 'background-color 150ms ease',

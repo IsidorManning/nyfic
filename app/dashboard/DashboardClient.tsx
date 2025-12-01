@@ -272,16 +272,17 @@ const QuickStartZoneContent = memo(
     const primarySpacing = density === "compact" ? { xs: 1.5, md: 2 } : { xs: 2, md: 3 };
     const metricsSpacing = density === "compact" ? 1.5 : 2;
     return (
-      <CustomStack direction={{ xs: "column", lg: "row" }} spacing={primarySpacing} alignItems="stretch">
-        <CustomStack spacing={0} sx={{ flex: { lg: 0.6 }, width: "100%" }}>
-          <div style={{ display: "flex", flex: 1 }}>
-            <OnboardingGate
-              className="w-full"
-              unlocked={topicUnlocked}
-              placeholder={renderQuickStartPlaceholder()}
-              contentStyle={{ display: "flex", flexDirection: "column", flex: 1, height: "100%" }}
-              disableAnimations={disableAnimations}
-            >
+      <OnboardingGate
+        className="w-full"
+        unlocked={topicUnlocked}
+        placeholder={renderQuickStartPlaceholder()}
+        contentStyle={{ display: "flex", flexDirection: "column", flex: 1, height: "100%" }}
+        disableAnimations={disableAnimations}
+      >
+        <CustomStack direction={{ xs: "column", lg: "row" }} spacing={primarySpacing} alignItems="stretch">
+          <CustomStack spacing={0} sx={{ flex: { lg: 0.6 }, width: "100%" }}>
+            <div style={{ display: "flex", flex: 1 }}>
+
               <QuickStartCard
                 suggestion={quickSuggestion}
                 loadingSuggestion={isQuickSuggestionLoading}
@@ -289,24 +290,24 @@ const QuickStartZoneContent = memo(
                 initialPresets={quickStartHydration.presets}
                 initialAutoStart={quickStartHydration.autoStart}
               />
-            </OnboardingGate>
-          </div>
+            </div>
+          </CustomStack>
+          <CustomStack spacing={metricsSpacing} sx={{ flex: { lg: 0.4 }, width: "100%" }}>
+            <MetricSlotList
+              slots={quickMetricSlots}
+              metricValues={metricValues}
+              metricLoading={metricLoadingState}
+              isEditing={isDashboardEditing}
+              selectedSlotId={selectedMetricSlotId}
+              onSelectSlot={handleMetricSlotSelect}
+              onReorder={handleQuickSlotReorder}
+              variant="summary"
+              orientation="vertical"
+              className="w-full"
+            />
+          </CustomStack>
         </CustomStack>
-        <CustomStack spacing={metricsSpacing} sx={{ flex: { lg: 0.4 }, width: "100%" }}>
-          <MetricSlotList
-            slots={quickMetricSlots}
-            metricValues={metricValues}
-            metricLoading={metricLoadingState}
-            isEditing={isDashboardEditing}
-            selectedSlotId={selectedMetricSlotId}
-            onSelectSlot={handleMetricSlotSelect}
-            onReorder={handleQuickSlotReorder}
-            variant="summary"
-            orientation="vertical"
-            className="w-full"
-          />
-        </CustomStack>
-      </CustomStack>
+      </OnboardingGate>
     );
   },
 );
@@ -397,10 +398,10 @@ type DashboardClientProps = {
 
 const nyficNewsItems = [
   {
-    title: "New: Session History, Editing, and Streak Freeze",
-    description: "Review sessions, fix mistakes, and protect your streak.",
-    href: "/blog/development",
-    date: "May 2024",
+    title: "What's New: Customization Era",
+    description: "Dive into the rebuilt dashboard, session sidebar, new keybinds, and topic overhaul.",
+    href: "/blog/development#whats-new-customization-era",
+    date: "Dec 2025",
   },
 ];
 
@@ -650,11 +651,15 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
   const habitsZoneTargetRef = habitsZoneVisibility.targetRef;
 
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
+  const dashboardReferenceDate = useMemo(() => new Date(), []);
   const {
     stats: studyStats,
-    insights: studyInsights,
     loading: studyStatsLoading,
-  } = useStudyStatsData(user?.id ?? null, currentDate, initialStudyInsights);
+  } = useStudyStatsData(user?.id ?? null, dashboardReferenceDate, initialStudyInsights);
+  const {
+    stats: calendarStats,
+    loading: calendarStatsLoading,
+  } = useStudyStatsData(user?.id ?? null, currentDate, null);
   const [isFeedbackModalOpen, setFeedbackModalOpen] = useState<boolean>(false);
   const [feedbackError, setFeedbackError] = useState<string>("");
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState<boolean>(false);
@@ -695,7 +700,7 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
     return totalStudyTime / 3_600;
   }, [studyStats?.totalHours, totalStudyTime]);
   const calendarMetricValues = useMemo<DashboardMetricValues>(() => {
-    const stats = studyInsights?.studyStats;
+    const stats = calendarStats;
     if (!stats) return {};
     const bestDay =
       stats.monthBestDay && stats.monthBestDay.date
@@ -714,7 +719,7 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
       [DASHBOARD_METRIC_KEYS.MONTH_FOCUS_QUALITY]: stats.monthFocusQuality ?? null,
       [DASHBOARD_METRIC_KEYS.MONTH_BEST_DAY]: bestDay,
     };
-  }, [studyInsights]);
+  }, [calendarStats]);
 
   const baseMetricValues = useMemo<DashboardMetricValues>(() => {
     const values: DashboardMetricValues = {
@@ -768,13 +773,7 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
     totalSessions,
     weeklySeconds,
   ]);
-  const metricValues = useMemo(
-    () => ({
-      ...baseMetricValues,
-      ...calendarMetricValues,
-    }),
-    [baseMetricValues, calendarMetricValues],
-  );
+  const metricValues = baseMetricValues;
   const metricLoadingState = useMemo(() => {
     const map: Partial<Record<DashboardMetricKey, boolean>> = {};
     if (communityLoading) {
@@ -794,6 +793,14 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
     }
     return map;
   }, [communityLoading, studyStatsLoading]);
+  const calendarMetricLoading = useMemo(() => {
+    if (!calendarStatsLoading) return {};
+    const map: Partial<Record<DashboardMetricKey, boolean>> = {};
+    calendarMetricSlots.forEach((slot) => {
+      map[slot.metricKey] = true;
+    });
+    return map;
+  }, [calendarStatsLoading, calendarMetricSlots]);
   const selectedMetricSlotId = useMemo(() => {
     if (!selectedWidgetId?.startsWith("metric-slot:")) return null;
     const slotId = selectedWidgetId.replace("metric-slot:", "") as DashboardMetricSlotId;
@@ -1077,7 +1084,7 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
     () => (
       <OnboardingPlaceholderCard
         title="Study Calendar"
-        message="No sessions yet — this will fill up when you start studying."
+        message="No sessions yet (this will fill up when you start studying)"
         hint="Kick off your first focus session to watch the calendar come alive."
         icon={<IconCalendar size={20} className="text-white/70" />}
         accent="emerald"
@@ -1091,7 +1098,7 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
     () => (
       <OnboardingPlaceholderCard
         title="Insights"
-        message="Finish and view your stats to unlock analytics."
+        message="Finish and view your stats to unlock more analytics."
         hint="Check your session summary to reveal charts and deeper insights."
         icon={<IconChartHistogram size={20} className="text-white/70" />}
         accent="blue"
@@ -1150,11 +1157,13 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
                 currentDate={currentDate}
                 setCurrentDate={setCurrentDate}
                 summarySlots={calendarMetricSlots}
-                metricValues={metricValues}
+                metricValues={calendarMetricValues}
+                summaryMetricLoading={calendarMetricLoading}
                 onSummarySlotSelect={handleMetricSlotSelect}
                 onSummarySlotReorder={handleCalendarSlotReorder}
                 selectedSlotId={selectedMetricSlotId}
                 isEditing={isDashboardEditing}
+                initialViewPreference={initialUserSettings?.calendar_mode_preference ?? null}
               />
             </Suspense>
           ) : (
@@ -1165,7 +1174,6 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
               unlocked={sessionUnlocked}
               placeholder={renderStudyCalendarPlaceholder()}
               className="h-full"
-              minHeight={360}
               disableAnimations={disableOnboardingAnimations}
             >
               <div ref={calendarZoneTargetRef} className="h-full">
@@ -1205,12 +1213,11 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
               placeholder={
                 <OnboardingPlaceholderCard
                   title="Study Streak"
-                  message="Keep showing up — we'll light up your streaks as sessions roll in."
+                  message="Keep showing up. We'll light up your streaks as sessions roll in."
                   hint="Create a topic or start a session to begin your streak."
                   disableAnimations={disableOnboardingAnimations}
                 />
               }
-              minHeight={260}
               disableAnimations={disableOnboardingAnimations}
             >
               <div ref={streakZoneTargetRef}>{streakBody}</div>
@@ -1242,7 +1249,6 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
             <OnboardingGate
               unlocked={statsUnlocked}
               placeholder={renderAnalyticsPlaceholder()}
-              minHeight={420}
               disableAnimations={disableOnboardingAnimations}
             >
               <CustomStack spacing={habitsSpacing}>
@@ -1335,6 +1341,10 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
       totalSessions,
       totalTopics,
       user,
+      calendarMetricLoading,
+      calendarMetricValues,
+      initialUserSettings?.calendar_mode_preference,
+
     ],
   );
 

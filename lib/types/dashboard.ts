@@ -21,6 +21,7 @@ export type UserSettingsHydration = {
   user_id: string;
   badges: string[];
   quick_start_autostart: boolean | null;
+  calendar_mode_preference: "month" | "year" | null;
 };
 
 export type QuickStartHydration = {

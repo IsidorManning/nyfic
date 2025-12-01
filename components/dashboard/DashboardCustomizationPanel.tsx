@@ -1,13 +1,28 @@
 "use client";
 
-import { useMemo, useTransition } from "react";
+import { useCallback, useMemo, useTransition } from "react";
 import { Box, Button, Divider, ListSubheader, MenuItem } from "@mui/material";
 import {
   IconArrowLeft,
   IconArrowsSort,
+  IconGripVertical,
   IconSelector,
 } from "@tabler/icons-react";
 import clsx from "clsx";
+import {
+  DndContext,
+  PointerSensor,
+  type DragEndEvent,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import CustomStack from "@/components/ui/CustomStack";
 import CustomTypography from "@/components/ui/CustomTypography";
 import CustomToggle from "@/components/ui/CustomToggle";
@@ -31,7 +46,6 @@ import {
   type MetricCardAppearance,
 } from "@/components/customization/dashboard/dashboardConfig";
 import { useCustomizationMode, useCustomizableBlock } from "@/lib/CustomizationModeContext";
-import { arrayMove } from "@dnd-kit/sortable";
 import {
   getMetricDefinitionsForSlot,
   METRICS,
@@ -124,6 +138,73 @@ const OptionCard = ({
   </button>
 );
 
+const ZoneMetricListItem = ({
+  slot,
+  metric,
+  isActive,
+  onSelect,
+}: {
+  slot: MetricSlotConfig;
+  metric?: MetricDefinition | null;
+  isActive: boolean;
+  onSelect: () => void;
+}) => {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({
+      id: slot.id,
+    });
+
+  const style = useMemo(
+    () => ({
+      transform: CSS.Transform.toString(transform),
+      transition,
+    }),
+    [transform, transition],
+  );
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={clsx(isDragging ? "z-50" : "z-0")}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        className={clsx(
+          "flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition",
+          isActive ? "border-[#CEABB1] bg-[#CEABB1]/10" : "border-white/10 hover:border-white/30",
+        )}
+      >
+        <div className="flex flex-1 flex-col">
+          <CustomTypography variant="subtitle2" sx={{ fontWeight: 600 }}>
+            {metric?.label ?? slot.metricKey}
+          </CustomTypography>
+          <CustomTypography variant="caption" color="text.secondary">
+            {metric?.group ?? "Metric"} · Slot {slot.order + 1}
+          </CustomTypography>
+        </div>
+        <div className="flex items-center gap-2">
+          {slot.isVisible === false ? (
+            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.2em] text-white/60">
+              Hidden
+            </span>
+          ) : null}
+          <span
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/70 transition hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            aria-label="Reorder metric"
+          >
+            <IconGripVertical size={16} />
+          </span>
+        </div>
+      </button>
+    </div>
+  );
+};
+
 const DashboardCustomizationPanel = () => {
   const { selectedWidgetId, selectWidget } = useCustomizationMode();
   const [zoneLayout, setZoneLayout] = useCustomizableBlock(
@@ -152,6 +233,7 @@ const DashboardCustomizationPanel = () => {
   );
 
   const order = useMemo(() => normalizeZoneOrder(zoneLayout.order), [zoneLayout.order]);
+  const zoneMetricSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const visibility = useMemo(
     () => resolveZoneVisibility(zoneLayout.visibility),
     [zoneLayout.visibility],
@@ -199,6 +281,41 @@ const DashboardCustomizationPanel = () => {
       setMetricSlots({ slots: nextSlots });
     });
   };
+
+  const handleZoneMetricReorder = useCallback(
+    (zoneId: DashboardZoneId, activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) => {
+      if (activeId === overId) return;
+      const zoneSlots = resolvedMetricSlots
+        .filter((slot) => slot.zoneId === zoneId)
+        .sort((a, b) => a.order - b.order);
+      const fromIndex = zoneSlots.findIndex((slot) => slot.id === activeId);
+      const toIndex = zoneSlots.findIndex((slot) => slot.id === overId);
+      if (fromIndex < 0 || toIndex < 0) return;
+      const reordered = arrayMove(zoneSlots, fromIndex, toIndex).map((slot, index) => ({
+        ...slot,
+        order: index,
+      }));
+      const otherSlots = resolvedMetricSlots.filter((slot) => slot.zoneId !== zoneId);
+      startPanelTransition(() => {
+        setMetricSlots({ slots: [...reordered, ...otherSlots] });
+      });
+    },
+    [resolvedMetricSlots, setMetricSlots],
+  );
+
+  const handleZoneMetricDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      if (!selectedZoneId) return;
+      const { active, over } = event;
+      if (!over || active.id === over.id) return;
+      handleZoneMetricReorder(
+        selectedZoneId,
+        active.id as DashboardMetricSlotId,
+        over.id as DashboardMetricSlotId,
+      );
+    },
+    [handleZoneMetricReorder, selectedZoneId],
+  );
 
   const handleApplyPreset = (preset: DashboardLayoutPreset) => {
     startPanelTransition(() => {
@@ -411,6 +528,24 @@ const DashboardCustomizationPanel = () => {
           </CustomTypography>
         </div>
 
+        {selectedZoneId === DASHBOARD_ZONE_IDS.calendar ? (
+          <Box
+            sx={{
+              border: "1px solid rgba(255,255,255,0.1)",
+              borderRadius: 2,
+              p: 2,
+              backgroundColor: "rgba(206,171,177,0.08)",
+            }}
+          >
+            <CustomTypography variant="subtitle2" sx={{ fontWeight: 600 }}>
+              Calendar-only metrics
+            </CustomTypography>
+            <CustomTypography variant="body2" color="text.secondary">
+              You can treat the calendar zone as its own metric surface. The cards here follow the month or year you are viewing and stay independent from every other dashboard metric.
+            </CustomTypography>
+          </Box>
+        ) : null}
+
         <Box
           sx={{
             border: "1px solid rgba(255,255,255,0.1)",
@@ -482,38 +617,29 @@ const DashboardCustomizationPanel = () => {
                   Pick a card below to jump into its settings.
                 </CustomTypography>
               </div>
-              <CustomStack spacing={1}>
-                {zoneMetricSlots.map((slot) => {
-                  const metric = METRICS[slot.metricKey];
-                  const widgetId = getMetricSlotWidgetId(slot.id);
-                  const isActive = selectedWidgetId === widgetId;
-                  return (
-                    <button
-                      key={slot.id}
-                      type="button"
-                      onClick={() => selectWidget(widgetId)}
-                      className={clsx(
-                        "flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition",
-                        isActive ? "border-[#CEABB1] bg-[#CEABB1]/10" : "border-white/10 hover:border-white/30",
-                      )}
-                    >
-                      <div>
-                        <CustomTypography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                          {metric?.label ?? slot.metricKey}
-                        </CustomTypography>
-                        <CustomTypography variant="caption" color="text.secondary">
-                          {metric?.group ?? "Metric"} · Slot {slot.order + 1}
-                        </CustomTypography>
-                      </div>
-                      {slot.isVisible === false ? (
-                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.2em] text-white/60">
-                          Hidden
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </CustomStack>
+              <DndContext sensors={zoneMetricSensors} onDragEnd={handleZoneMetricDragEnd}>
+                <SortableContext
+                  items={zoneMetricSlots.map((slot) => slot.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <CustomStack spacing={1}>
+                    {zoneMetricSlots.map((slot) => {
+                      const metric = METRICS[slot.metricKey];
+                      const widgetId = getMetricSlotWidgetId(slot.id);
+                      const isActive = selectedWidgetId === widgetId;
+                      return (
+                        <ZoneMetricListItem
+                          key={slot.id}
+                          slot={slot}
+                          metric={metric ?? null}
+                          isActive={isActive}
+                          onSelect={() => selectWidget(widgetId)}
+                        />
+                      );
+                    })}
+                  </CustomStack>
+                </SortableContext>
+              </DndContext>
             </CustomStack>
           </Box>
         ) : null}

@@ -56,6 +56,13 @@ type TimerPreferencesContextValue = {
 
 export const TimerPreferencesContext = createContext<TimerPreferencesContextValue | undefined>(undefined);
 
+const normalizeOpacityValue = (value: number | null | undefined) => {
+  if (typeof value !== 'number' || Number.isNaN(value)) return 0;
+  if (value > 1) return Math.min(value / 100, 1);
+  if (value < 0) return 0;
+  return value;
+};
+
 type TimerPreferencesProviderProps = {
   children: ReactNode;
 };
@@ -66,7 +73,7 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
   const [timerBackground, setTimerBackgroundState] = useState<TimerBackground | null>(null);
   const [timerFontColor, setTimerFontColorState] = useState<string>('#FFFFFF');
   const [timerBgColor, setTimerBgColorState] = useState<string>('');
-  const [timerBgOpacity, setTimerBgOpacityState] = useState<number>(1);
+  const [timerBgOpacity, setTimerBgOpacityState] = useState<number>(0);
   const [timerBgRadius, setTimerBgRadiusState] = useState<number>(0);
   const [timerBgEnabled, setTimerBgEnabledState] = useState<boolean>(true);
 
@@ -79,7 +86,7 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
         setTimerBackgroundState(null);
         setTimerFontColorState('#FFFFFF');
         setTimerBgColorState('');
-        setTimerBgOpacityState(1);
+        setTimerBgOpacityState(0);
         setTimerBgRadiusState(0);
         setTimerBgEnabledState(true);
         return;
@@ -100,7 +107,7 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
         setTimerBackgroundState(null);
         setTimerFontColorState('#FFFFFF');
         setTimerBgColorState('');
-        setTimerBgOpacityState(1);
+        setTimerBgOpacityState(0);
         setTimerBgRadiusState(0);
         setTimerBgEnabledState(true);
         return;
@@ -108,9 +115,7 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
 
       setTimerFontColorState(data.timer_font_color ?? '#FFFFFF');
       setTimerBgColorState(data.timer_bg_color ?? '');
-      setTimerBgOpacityState(
-        typeof data.timer_bg_opacity === 'number' ? data.timer_bg_opacity : 1,
-      );
+      setTimerBgOpacityState(normalizeOpacityValue(data.timer_bg_opacity));
       setTimerBgRadiusState(
         typeof data.timer_bg_radius === 'number' ? data.timer_bg_radius : 0,
       );
@@ -172,20 +177,29 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
     [userId],
   );
 
-  const setTimerBgColor = useCallback(
-    (color: string, persist = false) => {
-      setTimerBgColorState(color);
-      if (persist && userId) persistTimerBgColor(userId, color);
+  const setTimerBgOpacity = useCallback(
+    (opacity: number, persist = false) => {
+      const clamped = Math.min(Math.max(opacity, 0), 1);
+      setTimerBgOpacityState(clamped);
+      if (persist && userId) persistTimerBgOpacity(userId, clamped);
     },
     [userId],
   );
 
-  const setTimerBgOpacity = useCallback(
-    (opacity: number, persist = false) => {
-      setTimerBgOpacityState(opacity);
-      if (persist && userId) persistTimerBgOpacity(userId, opacity);
+  const setTimerBgColor = useCallback(
+    (color: string, persist = false) => {
+      const normalized = color?.trim?.() ?? '';
+      setTimerBgColorState(normalized);
+
+      if (!normalized) {
+        setTimerBgOpacity(0, persist);
+      } else if (timerBgOpacity <= 0) {
+        setTimerBgOpacity(1, persist);
+      }
+
+      if (persist && userId) persistTimerBgColor(userId, normalized);
     },
-    [userId],
+    [userId, timerBgOpacity, setTimerBgOpacity],
   );
 
   const setTimerBgRadius = useCallback(

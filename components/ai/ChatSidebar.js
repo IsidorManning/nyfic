@@ -204,6 +204,8 @@ const ChatSidebar = () => {
       width="w-full sm:w-[80vw] md:w-[70vw] lg:w-[50vw] xl:w-[40vw]"
       isOpen={isOpen}
       onClose={close}
+      position="right"
+      navbarAware
       title={
         <div className='flex flex-row justify-center items-center'>
           Chat with Curiosity

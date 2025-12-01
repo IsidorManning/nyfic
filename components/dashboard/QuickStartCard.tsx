@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   IconPlus,
@@ -19,9 +19,11 @@ import QuickStartPresetForm, {
   type QuickStartPresetFormValues,
 } from "@/components/dashboard/QuickStartPresetForm";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { CustomBox, CustomButton, OverlayPage, InfoDropdown, CustomToggle } from "@/components/ui";
+import { CustomBox, CustomButton, OverlayPage, InfoDropdown, CustomToggle, StartActionButton, EditActionButton, DeleteActionButton } from "@/components/ui";
 import type { StudyPresetRecord } from "@/lib/types/presets";
 import CustomTooltip from "../CustomTooltip";
+import { useAuth } from "@/lib/AuthContext";
+import { useTopics } from "@/lib/hooks/useTopics";
 
 type QuickStartSuggestion = {
   id: string;
@@ -30,6 +32,11 @@ type QuickStartSuggestion = {
   topicId: string | null;
   topicName: string | null;
   reason?: string | null;
+};
+
+type TopicSummary = {
+  topicId: string | null;
+  topicName: string | null;
 };
 
 type QuickStartCardProps = {
@@ -63,6 +70,8 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
   initialAutoStart = null,
 }) => {
   const router = useRouter();
+  const { user } = useAuth();
+  const { topics } = useTopics(user);
   const {
     presets,
     favorites,
@@ -79,6 +88,25 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
     initialPresets,
     initialAutoStart,
   });
+
+  const topicNameById = useMemo(() => {
+    return topics.reduce<Record<string, string>>((acc, topic) => {
+      if (topic.id) {
+        acc[topic.id] = topic.name ? String(topic.name) : "Untitled topic";
+      }
+      return acc;
+    }, {});
+  }, [topics]);
+
+  const resolveTopicName = useCallback(
+    (summary: TopicSummary) => {
+      if (summary.topicId) {
+        return topicNameById[summary.topicId] ?? summary.topicName;
+      }
+      return summary.topicName;
+    },
+    [topicNameById],
+  );
 
   const [modalState, setModalState] = useState<PresetModalState>({ open: false });
   const [deleteState, setDeleteState] = useState<DeleteState>({ open: false });
@@ -111,12 +139,20 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
   }, [primaryPreset, favorites, presets]);
 
   const launchSession = (input: StudyPresetRecord | QuickStartSuggestion, from: string) => {
-    const summary = "user_id" in input ? summarizePreset(input) : input;
+    let summary: QuickStartSuggestion | ReturnType<typeof summarizePreset>;
+    let topicName: string | null = null;
+    if ("user_id" in input) {
+      summary = summarizePreset(input);
+      topicName = resolveTopicName(summary) ?? null;
+    } else {
+      summary = input;
+      topicName = summary.topicName ?? null;
+    }
     const duration = summary.durationMinutes ?? 25;
     const href = buildSessionLink({
       durationSec: Math.max(60, Math.round(duration * 60)),
       topicId: summary.topicId ?? null,
-      topicName: summary.topicName ?? null,
+      topicName,
       autostart: autoStartEnabled,
       from,
     });
@@ -133,6 +169,7 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
 
   const openEditModal = (preset: StudyPresetRecord) => {
     const summary = summarizePreset(preset);
+    const topicDisplayName = resolveTopicName(summary);
     setModalState({
       open: true,
       mode: "edit",
@@ -141,7 +178,7 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
         label: summary.label,
         durationMinutes: summary.durationMinutes,
         topicId: summary.topicId,
-        topicName: summary.topicName ?? "",
+        topicName: topicDisplayName ?? "",
         mode: summary.mode,
         notes: summary.notes ?? "",
         isFavorite: preset.is_favorite,
@@ -232,10 +269,11 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
   const quickLaunchCards: QuickCardConfig[] = [];
   quickLaunchPresets.forEach((preset, index) => {
     const summary = summarizePreset(preset);
+    const topicDisplayName = resolveTopicName(summary);
     const card: QuickCardConfig = {
       key: preset.id,
       label: summary.label,
-      subtitle: `${summary.topicName ?? "Any topic"} • ${summary.durationMinutes} min`,
+      subtitle: `${topicDisplayName ?? "Any topic"} • ${summary.durationMinutes} min`,
       onClick: () => launchSession(preset, `dash-quick-${index}`),
     };
     if (preset.id === primaryPreset?.id) {
@@ -266,7 +304,12 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
     ? "Sessions begin as soon as you open a preset."
     : "We’ll wait until you hit start.";
 
-  const activeModal = modalState.open ? modalState : null;
+  const isPresetModalOpen = modalState.open;
+  const presetModalTitle = modalState.open
+    ? modalState.mode === "edit"
+      ? "Edit preset"
+      : "Create preset"
+    : "Create preset";
 
   return (
     <CustomBox
@@ -432,6 +475,7 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
               )}
               {presets.map((preset) => {
                 const summary = summarizePreset(preset);
+                const topicDisplayName = resolveTopicName(summary);
                 return (
                   <div
                     key={preset.id}
@@ -452,7 +496,7 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
                         )}
                       </div>
                       <p className="text-sm text-[var(--color-text-secondary)]">
-                        {summary.topicName ?? "Any topic"} • {summary.durationMinutes} min •{" "}
+                        {topicDisplayName ?? "Any topic"} • {summary.durationMinutes} min •{" "}
                         {summary.mode === "pomodoro" ? "Pomodoro" : "Custom"}
                       </p>
                       {summary.notes && (
@@ -460,17 +504,13 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <CustomButton
+                      <StartActionButton
+                        showLabel
+                        tooltip={false}
+                        label="Start"
                         onClick={() => launchSession(preset, "dash-expanded")}
-                        sx={{
-                          bgcolor: "#CEABB1",
-                          borderColor: "#CEABB1",
-                          color: "#201919",
-                          "&:hover": { opacity: 0.9, bgcolor: "#CEABB1" },
-                        }}
-                      >
-                        Start
-                      </CustomButton>
+                        sx={{ height: 40, minWidth: 96, px: 2 }}
+                      />
                       <IconButton
                         aria-label={preset.is_favorite ? "Unfavorite preset" : "Favorite preset"}
                         onClick={() => void setFavorite(preset.id, !preset.is_favorite)}
@@ -481,13 +521,11 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
                       >
                         {preset.is_favorite ? <IconStarFilled size={20} /> : <IconStar size={20} />}
                       </IconButton>
-                      <button
-                        type="button"
+                      <EditActionButton
                         onClick={() => openEditModal(preset)}
-                        className="text-xs text-[var(--color-text-secondary)] underline-offset-2 transition-colors hover:text-[var(--color-text-primary)]"
-                      >
-                        Edit
-                      </button>
+                        tooltip="Edit preset"
+                        label="Edit preset"
+                      />
                       <button
                         type="button"
                         disabled={preset.is_primary_quick_start}
@@ -499,13 +537,11 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
                       >
                         {preset.is_primary_quick_start ? "Main preset" : "Set main"}
                       </button>
-                      <button
-                        type="button"
+                      <DeleteActionButton
                         onClick={() => setDeleteState({ open: true, preset })}
-                        className="text-xs text-red-300/70 underline-offset-2 hover:text-red-300"
-                      >
-                        Delete
-                      </button>
+                        tooltip="Delete preset"
+                        label="Delete preset"
+                      />
                     </div>
                   </div>
                 );
@@ -514,9 +550,6 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
           </section>
 
           <footer className="flex flex-col gap-2 text-xs text-[var(--color-text-tertiary)]">
-            <p>
-              Want different defaults? Update your auto-start preference from Settings → Sessions.
-            </p>
             {onRefreshSuggestion && (
               <button
                 type="button"
@@ -531,21 +564,17 @@ const QuickStartCard: React.FC<QuickStartCardProps> = ({
         </div>
       </InfoDropdown>
 
-      {activeModal && (
-        <OverlayPage
-          isOpen={true}
-          onClose={closeModal}
-          title={activeModal.mode === "edit" ? "Edit preset" : "Create preset"}
-        >
+      <OverlayPage isOpen={isPresetModalOpen} onClose={closeModal} title={presetModalTitle}>
+        {isPresetModalOpen ? (
           <QuickStartPresetForm
-            initialValues={activeModal.initialValues}
+            initialValues={modalState.initialValues}
             isSubmitting={isSubmitting}
             onSubmit={handleSubmitPreset}
             onCancel={closeModal}
-            submitLabel={activeModal.mode === "edit" ? "Update preset" : "Save preset"}
+            submitLabel={modalState.mode === "edit" ? "Update preset" : "Save preset"}
           />
-        </OverlayPage>
-      )}
+        ) : null}
+      </OverlayPage>
 
       <ConfirmDialog
         isOpen={deleteState.open}

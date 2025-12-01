@@ -17,7 +17,7 @@ import {
   type MetricSlotConfig,
   type DashboardMetricSlotId,
 } from '@/components/customization/dashboard/dashboardConfig';
-import { type DashboardMetricValues } from '@/components/dashboard/metrics/catalog';
+import { type DashboardMetricKey, type DashboardMetricValues } from '@/components/dashboard/metrics/catalog';
 
 const MemoTimer = React.memo(Timer);
 const MemoTopicTimeDistribution = React.memo(TopicTimeDistribution);
@@ -335,6 +335,7 @@ const HowItWorksShowcase: React.FC = () => {
   );
   const summarySlots = useMemo<MetricSlotConfig[]>(() => [], []);
   const metricValues = useMemo<DashboardMetricValues>(() => ({}), []);
+  const metricLoading = useMemo<Partial<Record<DashboardMetricKey, boolean>>>(() => ({}), []);
   const handleSummarySlotSelect = useCallback(
     (_slotId: DashboardMetricSlotId) => {},
     [],
@@ -365,6 +366,7 @@ const HowItWorksShowcase: React.FC = () => {
             setCurrentDate={setCalendarDate}
             summarySlots={summarySlots}
             metricValues={metricValues}
+            summaryMetricLoading={metricLoading}
             onSummarySlotSelect={handleSummarySlotSelect}
             onSummarySlotReorder={handleSummarySlotReorder}
             selectedSlotId={selectedSummarySlotId}
@@ -385,6 +387,7 @@ const HowItWorksShowcase: React.FC = () => {
       setCalendarDate,
       summarySlots,
       metricValues,
+      metricLoading,
       handleSummarySlotSelect,
       handleSummarySlotReorder,
       isSummaryEditing,

@@ -36,11 +36,13 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         </CustomButton>
         <CustomButton
           onClick={onConfirm}
+          variant="contained"
           sx={{
             color: '#ff6b6b',
             borderColor: '#ff6b6b',
+            bgcolor: 'rgba(255,107,107,0.16)',
             '&:hover': {
-              bgcolor: 'rgba(255,107,107,0.16)',
+              bgcolor: 'rgba(255,107,107,0.24)',
               borderColor: '#ff6b6b',
             },
           }}

@@ -5,7 +5,7 @@ const supabase = createBrowserSupabase();
 export async function fetchOrCreateSettings(userId: string) {
   const { data, error } = await supabase
     .from('user_settings')
-    .select('theme_preference, ai_data_consent, timezone, badges, quick_start_autostart')
+    .select('theme_preference, ai_data_consent, timezone, badges, quick_start_autostart, sessions_topic_sort')
     .eq('user_id', userId)
     .maybeSingle();
 
@@ -20,6 +20,7 @@ export async function fetchOrCreateSettings(userId: string) {
           timezone: defaultTz,
           badges: [],
           quick_start_autostart: true,
+          sessions_topic_sort: { field: 'updated_at', direction: 'desc' },
         },
       ]);
       if (insertError) return { data: null, error: insertError };
@@ -30,6 +31,7 @@ export async function fetchOrCreateSettings(userId: string) {
           timezone: defaultTz,
           badges: [],
           quick_start_autostart: true,
+          sessions_topic_sort: { field: 'updated_at', direction: 'desc' },
         },
         error: null,
       };

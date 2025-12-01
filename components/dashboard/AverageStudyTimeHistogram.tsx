@@ -11,12 +11,13 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import type { TooltipProps } from "recharts";
 import { IconArrowRight } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import CustomTooltip from "../CustomTooltip";
 import UnderlineLink from "@/components/UnderlineLink";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { CustomBox, CustomButton, CustomSkeleton, CustomTypography } from "@/components/ui";
+import { ChartTooltipSurface, CustomBox, CustomButton, CustomSkeleton, CustomTypography } from "@/components/ui";
 
 type StudySessionRecord = {
   start_time: string;
@@ -26,6 +27,22 @@ type StudySessionRecord = {
 type AverageDataPoint = {
   name: string;
   average: number;
+};
+
+const HistogramTooltip: React.FC<TooltipProps<number, string>> = ({ active, payload }) => {
+  if (!active || !payload?.length) return null;
+  const datum = payload[0];
+  const label = typeof datum?.payload?.name === "string" ? datum.payload.name : datum?.name ?? "";
+  const rawValue = datum?.value ?? 0;
+  const minutes = typeof rawValue === "number" ? rawValue : Number(rawValue) || 0;
+
+  return (
+    <ChartTooltipSurface className="min-w-[140px]">
+      <div className="text-[11px] uppercase tracking-wide text-white/60">{label}</div>
+      <div className="mt-1 text-base font-semibold text-white">{minutes} minutes</div>
+      <div className="mt-0.5 text-[11px] text-white/60">Average</div>
+    </ChartTooltipSurface>
+  );
 };
 
 const supabase = createBrowserSupabase();
@@ -193,16 +210,7 @@ const AverageStudyTimeHistogram: React.FC = () => {
                   fontSize: 10,
                 }}
               />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "var(--color-bg-secondary)",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: "4px",
-                  color: "var(--color-text-primary)",
-                  fontSize: 10,
-                }}
-                formatter={(value: number | string) => [`${value} minutes`, "Average"]}
-              />
+              <Tooltip content={<HistogramTooltip />} />
               <Bar dataKey="average" fill="var(--color-pink)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>

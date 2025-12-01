@@ -28,11 +28,11 @@ const CustomizationPanel = ({ surfaceId, title, children }: CustomizationPanelPr
       docked
       collapsedWidth={0}
       resizable
-      defaultWidthPx={420}
+      defaultWidthPx={460}
       minWidthPx={320}
       maxWidthPx={640}
       className="border-neutral-900 bg-[#070708]"
-      offsetTop={CUSTOMIZATION_TOP_BAR_HEIGHT + 12}
+      offsetTop={CUSTOMIZATION_TOP_BAR_HEIGHT}
       keepMounted
       showHeader={Boolean(title)}
       contentClassName="mt-4"

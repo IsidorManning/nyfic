@@ -1,47 +1,38 @@
 "use client";
 
-import React from "react";
-import { buildSparklineGeometry } from "./utils";
+import React, { useMemo } from "react";
 import { useTheme } from "@mui/material/styles";
+import { Line, LineChart, ResponsiveContainer } from "recharts";
 
 interface MiniSparklineProps {
   values: number[];
   height?: number;
-  color?: string;
-  strokeWidth?: number;
-  highlightIndex?: number | null;
-  highlightRadius?: number;
 }
 
-const MiniSparkline: React.FC<MiniSparklineProps> = ({
-  values,
-  height = 40,
-  strokeWidth = 1.25,
-  highlightIndex = null,
-  highlightRadius = 2,
-}) => {
+const MiniSparkline: React.FC<MiniSparklineProps> = ({ values, height = 40 }) => {
   const theme = useTheme();
-  const accent = theme.palette.primary.main;
-  const width = 160;
-  const dataset = values.length ? values : [0];
-  const { path, points } = buildSparklineGeometry(dataset, width, height);
-  const highlightPoint =
-    highlightIndex != null && highlightIndex >= 0 && highlightIndex < points.length
-      ? points[highlightIndex]
-      : null;
+
+  const chartData = useMemo(() => {
+    if (!values.length) return [{ index: 0, value: 0 }];
+    return values.map((value, index) => ({ index, value: Number.isFinite(value) ? value : 0 }));
+  }, [values]);
 
   return (
-    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
-      <path
-        d={path || `M0 ${height} L${width} ${height}`}
-        stroke={accent}
-        strokeWidth={strokeWidth}
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {highlightPoint ? <circle cx={highlightPoint.x} cy={highlightPoint.y} r={highlightRadius} fill={accent} /> : null}
-    </svg>
+    <div style={{ width: "100%", height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={chartData} margin={{ top: 0, bottom: 0, left: 0, right: 0 }}>
+          <Line
+            type="monotone"
+            dataKey="value"
+            stroke={theme.palette.primary.main}
+            strokeWidth={2}
+            dot={false}
+            isAnimationActive={false}
+            connectNulls
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
   );
 };
 

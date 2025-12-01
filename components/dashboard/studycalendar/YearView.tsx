@@ -42,8 +42,9 @@ const YearView: React.FC<YearViewProps> = ({
     );
   }
 
-  const summaryLine = `You studied ${formatHoursCompact(yearOverview.totalSeconds)} across ${yearOverview.studyDaysCount} day${yearOverview.studyDaysCount === 1 ? "" : "s"
-    } in ${formatDateString(currentDate, "yyyy")}. Most active month: ${yearOverview.mostProductiveMonth?.label ?? "—"}.`;
+  const summaryLine = `You studied ${formatHoursCompact(yearOverview.totalSeconds)} across ${yearOverview.studyDaysCount} day${
+    yearOverview.studyDaysCount === 1 ? "" : "s"
+  } in ${formatDateString(currentDate, "yyyy")}.`;
 
   const weeksCount = Math.max(1, Math.round(yearOverview.totalDays / 7));
   const averageWeeklySeconds = yearOverview.totalSeconds / weeksCount;
@@ -77,9 +78,7 @@ const YearView: React.FC<YearViewProps> = ({
     {
       id: "consistent-month",
       label: "Most consistent month",
-      value: yearOverview.mostConsistentMonth
-        ? `${yearOverview.mostConsistentMonth.label} • ${yearOverview.mostConsistentMonth.studyDays}/${yearOverview.mostConsistentMonth.daysInMonth} days`
-        : "—",
+      value: yearOverview.mostConsistentMonth ? yearOverview.mostConsistentMonth.label : "—",
     },
     {
       id: "productive-month",

@@ -198,7 +198,7 @@ export const useQuickStartPresets = (
         const shouldFavorite = Boolean(input.isFavorite || input.makePrimary);
         const desiredRank = shouldFavorite
           ? input.makePrimary
-            ? 0
+            ? 1
             : getNextFavoriteRank()
           : null;
 
@@ -353,12 +353,18 @@ export const useQuickStartPresets = (
           .update({ is_primary_quick_start: false })
           .eq("user_id", user.id);
 
+        const target = presets.find((preset) => preset.id === id) ?? null;
+        const desiredRank = (() => {
+          if (target?.favorite_rank != null) return target.favorite_rank;
+          return getNextFavoriteRank();
+        })();
+
         const { error: updateError } = await supabase
           .from("study_presets")
           .update({
             is_primary_quick_start: true,
             is_favorite: true,
-            favorite_rank: 0,
+            favorite_rank: Math.max(1, desiredRank),
           })
           .eq("user_id", user.id)
           .eq("id", id);
@@ -370,7 +376,7 @@ export const useQuickStartPresets = (
         throw err;
       }
     },
-    [user, fetchPresets],
+    [user, fetchPresets, presets, getNextFavoriteRank],
   );
 
   const duplicatePreset = useCallback(

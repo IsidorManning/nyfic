@@ -57,8 +57,6 @@ const TimerCustomizationSidebar: React.FC<TimerCustomizationSidebarProps> = ({
     setTimerFontColor,
     timerBgColor,
     setTimerBgColor,
-    timerBgOpacity,
-    setTimerBgOpacity,
     timerBgRadius,
     setTimerBgRadius,
     timerBgEnabled,
@@ -187,11 +185,6 @@ const TimerCustomizationSidebar: React.FC<TimerCustomizationSidebarProps> = ({
     setTimerBgColor(event.target.value);
   };
 
-  const handleOpacityChange = (_event: Event, value: number | number[]) => {
-    const normalized = Array.isArray(value) ? value[0] : value;
-    setTimerBgOpacity(Number(normalized));
-  };
-
   const handleRadiusChange = (_event: Event, value: number | number[]) => {
     const normalized = Array.isArray(value) ? value[0] : value;
     setTimerBgRadius(Number(normalized));
@@ -265,17 +258,6 @@ const TimerCustomizationSidebar: React.FC<TimerCustomizationSidebarProps> = ({
                     onChange={handleBgColorChange}
                     text="Background Color"
                     deferPickerChange
-                  />
-                </div>
-                <div>
-                  <Typography sx={{ color: "white", fontSize: "0.875rem" }}>Background Opacity</Typography>
-                  <CustomSlider
-                    value={timerBgOpacity}
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    onChange={handleOpacityChange}
-                    deferChange
                   />
                 </div>
                 <div>

@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import clsx from 'clsx';
 import {
   IconFlame,
@@ -19,7 +19,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { CustomBox, CustomButton, InfoDropdown } from '@/components/ui';
+import { ChartTooltipSurface, CustomBox, CustomButton, InfoDropdown } from '@/components/ui';
 import UpgradeNotice from '../UpgradeNotice';
 import { useTheme } from '@mui/material';
 
@@ -48,6 +48,12 @@ const rangeOptions = [
   { value: '12m', label: '12 months', days: 365 },
 ];
 
+const monthRangeBuckets = {
+  '3m': 3,
+  '6m': 6,
+  '12m': 12,
+};
+
 const generatePlaceholderTrend = (days) => {
   const checkpoints = 6;
   const now = new Date();
@@ -58,6 +64,7 @@ const generatePlaceholderTrend = (days) => {
     const level = Math.max(idx - 1, 0) + idx;
     return {
       date: date.toISOString(),
+      ts: date.getTime(),
       currentStreak: level,
     };
   });
@@ -113,67 +120,179 @@ const StudyStreak = ({
     [range],
   );
   const selectedRangeDays = selectedRange.days;
+  const renderTrendTooltip = useCallback(
+    ({ active, payload, label }) => {
+      if (!active || !payload?.length) return null;
+      const ts = typeof label === 'number' ? label : payload[0]?.payload?.ts;
+      const date = ts ? new Date(ts) : null;
+      if (!date || Number.isNaN(date.getTime())) return null;
+
+      const rangeFormat =
+        selectedRangeDays > 45
+          ? { month: 'long', year: 'numeric' }
+          : { month: 'short', day: 'numeric' };
+      const formattedDate = date.toLocaleDateString('en-US', rangeFormat);
+
+      const getNumericValue = (entry) => {
+        const value = entry?.value ?? entry?.payload?.[entry?.dataKey ?? ''];
+        if (typeof value === 'number') return value;
+        const parsed = Number(value ?? 0);
+        return Number.isFinite(parsed) ? parsed : 0;
+      };
+
+      const actualEntry = payload.find((entry) => entry?.dataKey === 'currentStreak' && entry.value != null);
+      const projectedEntry = payload.find((entry) => entry?.dataKey === 'projectedStreak' && entry.value != null);
+
+      const actualValue = actualEntry ? getNumericValue(actualEntry) : null;
+      const projectedValue = projectedEntry ? getNumericValue(projectedEntry) : null;
+      const primaryValue = actualValue ?? projectedValue ?? 0;
+      const primaryLabel = actualValue != null ? 'Current streak' : 'Projected';
+
+      return (
+        <ChartTooltipSurface className="min-w-[160px]">
+          <div className="text-[11px] text-white/60">{formattedDate}</div>
+          <div className="mt-1 text-base font-semibold text-white">
+            {primaryValue}d {primaryLabel.toLowerCase()}
+          </div>
+          {actualValue != null && projectedValue != null ? (
+            <div className="mt-0.5 text-[11px] text-white/60">Projected: {projectedValue}d</div>
+          ) : null}
+        </ChartTooltipSurface>
+      );
+    },
+    [selectedRangeDays],
+  );
 
   const normalizedHistory = useMemo(() => {
-    return (streakHistory ?? [])
-      .map((point) => {
-        const dateValue =
-          point?.date ??
-          point?.day ??
-          point?.bucketDate ??
-          point?.bucket_date ??
-          point?.label ??
-          point?.bucket ??
-          point?.created_at;
+    const records = new Map();
 
-        const parsed = dateValue ? new Date(dateValue) : null;
-        if (!parsed || Number.isNaN(parsed.getTime())) return null;
+    (streakHistory ?? []).forEach((point) => {
+      const dateValue =
+        point?.date ??
+        point?.day ??
+        point?.bucketDate ??
+        point?.bucket_date ??
+        point?.label ??
+        point?.bucket ??
+        point?.created_at;
 
-        const ts = parsed.getTime();
+      const parsed = dateValue ? new Date(dateValue) : null;
+      if (!parsed || Number.isNaN(parsed.getTime())) return;
 
-        return {
-          date: parsed.toISOString(),
-          ts,
-          currentStreak: Number(point?.currentStreak ?? point?.value ?? point?.streak ?? 0),
-        };
-      })
-      .filter(Boolean)
-      .sort((a, b) => a.ts - b.ts);
+      const ts = parsed.getTime();
+      const dayKey = parsed.toISOString().slice(0, 10);
+      records.set(dayKey, {
+        date: parsed.toISOString(),
+        ts,
+        currentStreak: Number(point?.currentStreak ?? point?.value ?? point?.streak ?? 0),
+        dayKey,
+      });
+    });
+
+    return Array.from(records.values()).sort((a, b) => a.ts - b.ts);
   }, [streakHistory]);
 
+  const historyByDay = useMemo(() => {
+    const map = new Map();
+    normalizedHistory.forEach((point) => {
+      const key = point?.dayKey ?? point?.date?.slice(0, 10);
+      if (key) {
+        map.set(key, point);
+      }
+    });
+    return map;
+  }, [normalizedHistory]);
+
   const chartWindow = useMemo(() => {
-    const days = selectedRangeDays;
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const monthCount = monthRangeBuckets[range];
 
-    if (!normalizedHistory.length) {
-      const endTime = Date.now();
-      const startTime = endTime - (days - 1) * DAY_MS;
-      return { data: [], startTime, endTime };
+    let startDate = new Date(now);
+    if (monthCount) {
+      startDate.setDate(1);
+      startDate.setHours(0, 0, 0, 0);
+      startDate.setMonth(startDate.getMonth() - (monthCount - 1));
+    } else {
+      startDate = new Date(now.getTime() - (selectedRangeDays - 1) * DAY_MS);
     }
+    startDate.setHours(0, 0, 0, 0);
 
-    const now = Date.now();
-    const latestTs = normalizedHistory[normalizedHistory.length - 1].ts;
-    const endTime = Math.max(now, latestTs);
-    const startTime = endTime - (days - 1) * DAY_MS;
+    const endTime = now.getTime();
+    const startTime = startDate.getTime();
+    const totalDays = Math.max(Math.round((endTime - startTime) / DAY_MS) + 1, 1);
 
-    const filtered = normalizedHistory.filter(
-      (point) => point.ts >= startTime && point.ts <= endTime,
-    );
-
-    const data =
-      filtered.length > 1
-        ? filtered
-        : normalizedHistory.slice(-Math.min(days, normalizedHistory.length));
+    const data = Array.from({ length: totalDays }).map((_, index) => {
+      const day = new Date(startTime + index * DAY_MS);
+      day.setHours(0, 0, 0, 0);
+      const key = day.toISOString().slice(0, 10);
+      const existing = historyByDay.get(key);
+      return existing
+        ? {
+            ...existing,
+            date: day.toISOString(),
+            ts: day.getTime(),
+          }
+        : {
+            date: day.toISOString(),
+            ts: day.getTime(),
+            currentStreak: 0,
+          };
+    });
 
     return { data, startTime, endTime };
-  }, [normalizedHistory, selectedRangeDays]);
+  }, [historyByDay, range, selectedRangeDays]);
 
 
   const { data: windowData, startTime, endTime } = chartWindow;
 
-  const showPlaceholderTrend = windowData.length < 2;
+  const monthlySnapshots = useMemo(() => {
+    const map = new Map();
+    windowData.forEach((point) => {
+      const date = new Date(point.ts);
+      const monthStart = new Date(date.getFullYear(), date.getMonth(), 1);
+      map.set(`${monthStart.getFullYear()}-${monthStart.getMonth()}`, {
+        date: monthStart.toISOString(),
+        ts: monthStart.getTime(),
+        currentStreak: point.currentStreak ?? 0,
+      });
+    });
+    return map;
+  }, [windowData]);
+
+  const resolvedRangeData = useMemo(() => {
+    const monthCount = monthRangeBuckets[range];
+    if (!windowData.length) return [];
+    if (!monthCount) return windowData;
+
+    const reference = new Date(endTime);
+    reference.setHours(0, 0, 0, 0);
+    reference.setDate(1);
+
+    const buckets = [];
+    for (let i = monthCount - 1; i >= 0; i -= 1) {
+      const bucketStart = new Date(reference);
+      bucketStart.setMonth(reference.getMonth() - i);
+      bucketStart.setHours(0, 0, 0, 0);
+      const key = `${bucketStart.getFullYear()}-${bucketStart.getMonth()}`;
+      const snapshot = monthlySnapshots.get(key);
+      buckets.push(
+        snapshot ?? {
+          date: bucketStart.toISOString(),
+          ts: bucketStart.getTime(),
+          currentStreak: 0,
+        },
+      );
+    }
+
+    return buckets;
+  }, [endTime, range, windowData, monthlySnapshots]);
+
+  const hasHistoryData = normalizedHistory.length > 0;
+  const showPlaceholderTrend = !hasHistoryData;
   const baseChartData = showPlaceholderTrend
     ? generatePlaceholderTrend(selectedRangeDays)
-    : windowData;
+    : resolvedRangeData;
 
   const formatXAxisTick = (value) => {
     const date = new Date(value);
@@ -377,39 +496,36 @@ const StudyStreak = ({
                     content="Zoom out to compare your streak momentum across longer timelines."
                     icon
                   />
-                  {rangeOptions.map((option) => (
-                    <CustomButton
-                      key={option.value}
-                      size="small"
-                      variant={range === option.value ? 'contained' : 'outlined'}
-                      onClick={() => setRange(option.value)}
-                      sx={{
-                        textTransform: 'uppercase',
-                        fontSize: '0.65rem',
-                        letterSpacing: '0.18em',
-                        px: 1.5,
-                        py: 0.4,
-                        bgcolor: range === option.value ? '#fff' : 'transparent',
-                        color: range === option.value ? '#050507' : 'var(--color-text-secondary)',
-                        borderColor: range === option.value ? '#fff' : 'rgba(255,255,255,0.2)',
-                        '&:hover': {
-                          borderColor: '#fff',
-                          color: '#fff',
-                          bgcolor: range === option.value ? '#fff' : 'transparent',
-                        },
-                      }}
-                    >
-                      {option.label}
-                    </CustomButton>
-                  ))}
+                  {rangeOptions.map((option) => {
+                    const isActive = range === option.value;
+                    return (
+                      <CustomButton
+                        key={option.value}
+                        size="small"
+                        onClick={() => setRange(option.value)}
+                        sx={{
+                          textTransform: 'uppercase',
+                          fontSize: '0.62rem',
+                          letterSpacing: '0.18em',
+                          px: 1.6,
+                          py: 0.4,
+                          borderRadius: 999,
+                          bgcolor: isActive ? accentColor : 'rgba(5,5,7,0.85)',
+                          color: isActive ? '#050507' : accentColor,
+                          borderColor: accentColor,
+                          '&:hover': {
+                            bgcolor: isActive ? accentColor : 'rgba(8,8,12,0.9)',
+                            color: isActive ? '#050507' : accentColor,
+                          },
+                        }}
+                      >
+                        {option.label}
+                      </CustomButton>
+                    );
+                  })}
                 </div>
               </div>
               <div className="relative mt-3 h-48 sm:h-56 lg:h-60">
-                {showPlaceholderTrend && (
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-3xl border border-dashed border-white/10 text-center text-sm text-white/60">
-                    Your trend will grow as you log more sessions.
-                  </div>
-                )}
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartSeries} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
                     <defs>
@@ -432,23 +548,7 @@ const StudyStreak = ({
                       axisLine={{ stroke: 'rgba(255,255,255,0.2)' }}
                       tickLine={{ stroke: 'rgba(255,255,255,0.2)' }}
                     />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'rgba(3,3,5,0.85)',
-                        border: '1px solid rgba(255,255,255,0.2)',
-                        borderRadius: 8,
-                        color: '#fff',
-                        fontSize: 10,
-                      }}
-                      labelFormatter={(value) => {
-                        const date = new Date(value);
-                        if (Number.isNaN(date.getTime())) return '';
-                        return selectedRangeDays > 45
-                          ? date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-                          : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                      }}
-                      formatter={(value) => [`${value ?? 0}d`, 'Streak']}
-                    />
+                    <Tooltip content={renderTrendTooltip} />
                     <Area
                       type="monotone"
                       dataKey="currentStreak"

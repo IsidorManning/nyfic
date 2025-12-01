@@ -33,7 +33,7 @@ export default function TermsOfService() {
 
         <h2 className="text-2xl font-semibold">Third-Party Services</h2>
         <p>
-          The Service may integrate with third-party providers such as Notion. Connecting a Notion workspace stores an access token and enables us to read the content you select. Your use of Notion is governed by their own terms and privacy policy, and we are not responsible for third-party services.
+          The Service integrates with authentication providers such as Google, GitHub, Notion, and Discord solely for OAuth sign-in. These providers issue us tokens containing your basic profile so we can verify your identity. Any data that flows through their services remains subject to their respective terms and privacy policies.
         </p>
 
         <h2 className="text-2xl font-semibold">Cookies and Essential Technologies</h2>

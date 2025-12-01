@@ -17,7 +17,7 @@ import { IconCheck } from '@tabler/icons-react';
 
 import { mergeSx } from './utils';
 
-type OptionValue = string | number;
+export type OptionValue = string | number;
 
 type Option = {
   value: OptionValue;
@@ -148,6 +148,16 @@ const CustomDropdown = ({
           disablePortal: true,
           anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
           transformOrigin: { vertical: 'top', horizontal: 'left' },
+          BackdropProps: {
+            invisible: true,
+            sx: { backgroundColor: 'transparent !important', backdropFilter: 'none !important' },
+          },
+          slotProps: {
+            backdrop: {
+              invisible: true,
+              sx: { backgroundColor: 'transparent !important', backdropFilter: 'none !important' },
+            },
+          },
           PaperProps: {
             sx: menuPaperStyles,
           },

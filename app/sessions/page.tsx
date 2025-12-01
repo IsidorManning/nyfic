@@ -17,9 +17,8 @@ import CustomizationPanel from "@/components/customization/CustomizationPanel";
 import TimerInspector from "@/components/customization/timer/TimerInspector";
 
 type Topic = {
-  topic_id?: string | null;
+  topicId?: string | null;
   name?: string | null;
-  id?: string | null;
   [key: string]: unknown;
 };
 
@@ -84,7 +83,7 @@ const SessionsPageInner: React.FC = () => {
 
     if (parsedParams.topicId) {
       if (parsedParams.topicName) {
-        setSelectedTopic({ topic_id: parsedParams.topicId, name: parsedParams.topicName });
+        setSelectedTopic({ topicId: parsedParams.topicId, name: parsedParams.topicName });
       } else {
         setSelectedTopic(null);
       }
@@ -123,7 +122,7 @@ const SessionsPageInner: React.FC = () => {
         const { data, error } = await supabase
           .from("topics")
           .select("*")
-          .eq("topic_id", pendingTopicId)
+          .eq("id", pendingTopicId)
           .eq("user_id", user.id)
           .single();
         if (cancelled) return;
@@ -131,7 +130,7 @@ const SessionsPageInner: React.FC = () => {
           console.error("Error fetching topic:", error);
           setTopicError("We could not load the selected topic. Please try again.");
           if (pendingTopicName) {
-            setSelectedTopic({ topic_id: pendingTopicId, name: pendingTopicName });
+            setSelectedTopic({ topicId: pendingTopicId, name: pendingTopicName });
           }
         } else {
           setSelectedTopic(data as Topic);
@@ -178,7 +177,9 @@ const SessionsPageInner: React.FC = () => {
 
   return (
     <>
-      <main className="min-h-screen bg-main mainflex flex-col items-center justify-center !m-0 !p-0">
+      <main
+        className="min-h-screen flex flex-col items-center justify-center !m-0 !p-0 !bg-[var(--color-bg-primary)]"
+      >
         {topicError && (
           <NotificationComponent
             text={topicError}
@@ -225,8 +226,9 @@ const SessionsPageInner: React.FC = () => {
               sessionTodos={sessionTodos}
               onTodosChange={handleTodosChange}
             />
-            <CustomizationPanel surfaceId={surfaceConfig.id} />
-            <TimerInspector />
+            <CustomizationPanel surfaceId={surfaceConfig.id}>
+              <TimerInspector />
+            </CustomizationPanel>
           </>
         )}
       </main>

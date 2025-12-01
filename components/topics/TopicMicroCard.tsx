@@ -1,11 +1,9 @@
 "use client";
 
-import { MouseEvent, useState, ReactNode, memo } from 'react';
+import { MouseEvent, useState, memo } from 'react';
 import Box from '@mui/material/Box';
-import { IconPlayerPlay, IconEdit, IconTrash } from '@tabler/icons-react';
 
-import { CustomBox, CustomButton, CustomStack, CustomTypography } from '@/components/ui';
-import CustomTooltip from '@/components/CustomTooltip';
+import { CustomBox, CustomStack, CustomTypography, StartActionButton, EditActionButton, DeleteActionButton } from '@/components/ui';
 import type { TopicRecord } from '@/lib/hooks/useTopics';
 import type { TopicMetrics } from '@/lib/hooks/topics/useTopicMetrics';
 import { formatHoursMinutes } from '@/lib/utils/time';
@@ -114,39 +112,36 @@ const TopicMicroCard = ({ topic, metrics, onSelect, onStartSession, onEdit, onDe
             </Box>
           </CustomStack>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <ActionIcon
+            <StartActionButton
               label="Start session"
-              color="#34D399"
-              hovered={hovered}
+              tooltip="Start session"
+              highlight={hovered}
               onClick={(event) => {
                 stopPropagation(event);
                 onStartSession(topic);
               }}
-            >
-              <IconPlayerPlay size={16} />
-            </ActionIcon>
-            <ActionIcon
+              sx={{ minWidth: 32, width: 32, height: 32 }}
+            />
+            <EditActionButton
               label="Edit topic"
-              color="rgba(255,255,255,0.95)"
-              hovered={hovered}
+              tooltip="Edit topic"
+              highlight={hovered}
               onClick={(event) => {
                 stopPropagation(event);
                 onEdit(topic);
               }}
-            >
-              <IconEdit size={16} />
-            </ActionIcon>
-            <ActionIcon
+              sx={{ minWidth: 32, width: 32, height: 32 }}
+            />
+            <DeleteActionButton
               label="Delete topic"
-              color="#F87171"
-              hovered={hovered}
+              tooltip="Delete topic"
+              highlight={hovered}
               onClick={(event) => {
                 stopPropagation(event);
                 onDelete(topic);
               }}
-            >
-              <IconTrash size={16} />
-            </ActionIcon>
+              sx={{ minWidth: 32, width: 32, height: 32 }}
+            />
           </Box>
         </CustomStack>
 
@@ -188,53 +183,6 @@ const TopicMicroCard = ({ topic, metrics, onSelect, onStartSession, onEdit, onDe
     </CustomBox>
   );
 };
-
-const ActionIcon = ({
-  label,
-  color,
-  hovered,
-  onClick,
-  children,
-}: {
-  label: string;
-  color: string;
-  hovered: boolean;
-  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
-  children: ReactNode;
-}) => (
-  <CustomTooltip content={label} placement="top">
-    <CustomButton
-      variant="outlined"
-      aria-label={label}
-      onClick={onClick}
-      sx={{
-        minWidth: 32,
-        width: 32,
-        height: 32,
-        borderRadius: 1,
-        p: 0,
-        color,
-        borderColor: `${color}55`,
-        opacity: 0.4,
-        backdropFilter: 'blur(6px)',
-        bgcolor: 'transparent',
-        transition: 'opacity 0.2s ease, background-color 0.2s ease',
-        '&:hover': {
-          opacity: 1,
-          backgroundColor: `${color}22`,
-          borderColor: color,
-        },
-        ...(hovered
-          ? {
-            opacity: 0.7,
-          }
-          : {}),
-      }}
-    >
-      {children}
-    </CustomButton>
-  </CustomTooltip>
-);
 
 const getRelativeTimeLabel = (input: string | null) => {
   if (!input) return 'Never';

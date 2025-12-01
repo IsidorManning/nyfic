@@ -242,6 +242,7 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
                 position: "relative",
                 display: "flex",
                 flexDirection: "column",
+                padding: 4,
                 gap: 3,
                 minHeight: { xs: 300, md: 320 },
                 borderRadius: 6,
@@ -250,77 +251,80 @@ const OnboardingJourneyOverlay: React.FC<OnboardingJourneyOverlayProps> = ({
                 boxShadow: "0 18px 60px -38px rgba(12,12,17,0.95)",
               }}
             >
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <CustomTypography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ letterSpacing: "0.48em", textTransform: "uppercase" }}
-                  >
-                    {step.eyebrow}
-                  </CustomTypography>
-                  <CustomTypography variant="h6" sx={{ mt: 1 }}>
-                    {step.title}
+              <div className="flex flex-1 flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <CustomTypography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ letterSpacing: "0.48em", textTransform: "uppercase" }}
+                    >
+                      {step.eyebrow}
+                    </CustomTypography>
+                    <CustomTypography variant="h6" sx={{ mt: 1 }}>
+                      {step.title}
+                    </CustomTypography>
+                  </div>
+                  <StepIcon completed={completed} stepId={step.id} />
+                </div>
+                <div className="flex items-start gap-3 text-sm">
+                  <span className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/90">
+                    {step.icon}
+                  </span>
+                  <CustomTypography variant="body2" color="text.secondary">
+                    {step.description}
                   </CustomTypography>
                 </div>
-                <StepIcon completed={completed} stepId={step.id} />
+                <div className="mt-auto">
+                  <AnimatePresence mode="wait" initial={false}>
+                    {completed ? (
+                      <motion.div
+                        key="reward"
+                        className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white/85"
+                        {...(disableAnimations
+                          ? { initial: false as const, animate: false as const }
+                          : {
+                            variants: rewardVariants,
+                            initial: "hidden" as const,
+                            animate: "visible" as const,
+                            exit: "exit" as const,
+                          })}
+                      >
+                        <IconSparkles size={16} />
+                        {step.reward}
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="cta"
+                        {...(disableAnimations
+                          ? { initial: false as const, animate: false as const }
+                          : {
+                            initial: { opacity: 0, y: 8 },
+                            animate: { opacity: 1, y: 0 },
+                            exit: { opacity: 0, y: -6 },
+                            transition: { duration: 0.25 },
+                          })}
+                      >
+                        <CustomButton
+                          onClick={step.onAction}
+                          sx={{
+                            width: "100%",
+                            bgcolor: "var(--color-pink)",
+                            color: "var(--color-black)",
+                            fontWeight: 600,
+                            borderRadius: "9999px",
+                            borderColor: "var(--color-pink)",
+                            "&:hover": { opacity: 0.9, bgcolor: "var(--color-pink)" },
+                            py: "9px",
+                          }}
+                        >
+                          {step.actionLabel}
+                        </CustomButton>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               </div>
-              <div className="flex items-start gap-3 text-sm">
-                <span className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/90">
-                  {step.icon}
-                </span>
-                <CustomTypography variant="body2" color="text.secondary">
-                  {step.description}
-                </CustomTypography>
-              </div>
-
-              <AnimatePresence mode="wait" initial={false}>
-                {completed ? (
-                  <motion.div
-                    key="reward"
-                    className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white/85"
-                    {...(disableAnimations
-                      ? { initial: false as const, animate: false as const }
-                      : {
-                        variants: rewardVariants,
-                        initial: "hidden" as const,
-                        animate: "visible" as const,
-                        exit: "exit" as const,
-                      })}
-                  >
-                    <IconSparkles size={16} />
-                    {step.reward}
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="cta"
-                    {...(disableAnimations
-                      ? { initial: false as const, animate: false as const }
-                      : {
-                        initial: { opacity: 0, y: 8 },
-                        animate: { opacity: 1, y: 0 },
-                        exit: { opacity: 0, y: -6 },
-                        transition: { duration: 0.25 },
-                      })}
-                  >
-                    <CustomButton
-                      onClick={step.onAction}
-                      sx={{
-                        width: "100%",
-                        bgcolor: "var(--color-pink)",
-                        color: "var(--color-black)",
-                        fontWeight: 600,
-                        borderRadius: "9999px",
-                        borderColor: "var(--color-pink)",
-                        "&:hover": { opacity: 0.9, bgcolor: "var(--color-pink)" },
-                        py: "9px",
-                      }}
-                    >
-                      {step.actionLabel}
-                    </CustomButton>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </MotionCard>
           );
         })}
