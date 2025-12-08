@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import clsx from 'clsx';
+import Link from 'next/link';
 import {
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
@@ -23,6 +24,7 @@ import { useCustomizationMode } from '@/lib/CustomizationModeContext';
 import type { TopicRecord } from '@/lib/hooks/useTopics';
 import CustomTooltip from '@/components/CustomTooltip';
 import { resolveTopicAccentColor, topicAccentToRgba, extractTopicEmoji } from '@/lib/topics/presentation';
+import { PinkHolo } from '@/components/ui';
 
 type Preset = { label: string; value: number };
 type Topic = TopicRecord & { emoji?: string | null };
@@ -45,6 +47,10 @@ type SessionsSidebarProps = {
   fullscreenMode?: boolean;
   forceExpanded?: boolean;
   onInteractionZoneChange?: (active: boolean) => void;
+  highlightSections?: {
+    topics?: boolean;
+    time?: boolean;
+  };
 };
 
 const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
@@ -65,10 +71,11 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   fullscreenMode = false,
   forceExpanded = false,
   onInteractionZoneChange,
+  highlightSections,
 }) => {
   const { pinned, setPinned } = useSessionSidebarPreference();
   const [hovering, setHovering] = useState(false);
-  const [panelWidth, setPanelWidth] = useState(360);
+  const [panelWidth, setPanelWidth] = useState(400);
   const [isResizingSidebar, setIsResizingSidebar] = useState(false);
   const topicPreview = useMemo(() => topics.slice(0, 4), [topics]);
   const presetPreview = useMemo(() => presets.slice(0, 4), [presets]);
@@ -323,97 +330,109 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 </button>
               </section>
 
-              <section>
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
-                    Topics
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onOpenTopicOverlay}
-                    className="text-xs font-semibold text-white/70 hover:text-white"
-                  >
-                    Manage
-                  </button>
-                </div>
-                <div className="mt-3 space-y-2">
-                  {topicsLoading ? (
-                    <p className="text-sm text-white/60">Loading topics…</p>
-                  ) : topicPreview.length === 0 ? (
-                    <p className="text-sm text-white/60">No topics yet</p>
-                  ) : (
-                    topicPreview.map((topic) => {
-                      const accentColor =
-                        typeof topic.accent_color === 'string'
-                          ? resolveTopicAccentColor(topic.accent_color)
-                          : null;
-                      const accentBackground = accentColor ? topicAccentToRgba(accentColor, 0.12) : null;
-                      const topicEmoji = extractTopicEmoji(topic);
-                      return (
-                        <button
-                          type="button"
-                          key={topic.topic_id ?? topic.name}
-                          onClick={() => onSelectTopic(topic)}
-                          className="flex items-center gap-2 rounded-2xl border border-white/10 px-3 py-2 text-left text-sm text-white/80 transition hover:border-white/40 hover:bg-white/5"
-                          style={accentColor ? { borderColor: accentColor } : undefined}
-                        >
-                          <span
-                            className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-base"
-                            style={
-                              accentColor
-                                ? {
-                                  backgroundColor: accentBackground ?? undefined,
-                                  color: accentColor,
-                                }
-                                : undefined
-                            }
-                          >
-                            {topicEmoji || <IconTag size={16} />}
-                          </span>
-                          <span className="truncate">{topic.name}</span>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              </section>
-
-              <section>
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
-                    Time presets
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onOpenPresetOverlay}
-                    className="text-xs font-semibold text-white/70 hover:text-white"
-                  >
-                    Manage
-                  </button>
-                </div>
-                <p className="mt-1 text-[11px] uppercase tracking-wide text-white/40">
-                  Top 4 presets shown
-                </p>
-                {presetPreview.length === 0 ? (
-                  <p className="mt-2 text-sm text-white/60">
-                    No presets yet. Use Manage to add one.
-                  </p>
-                ) : (
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {presetPreview.map((preset) => (
-                      <button
-                        key={preset.value}
-                        type="button"
-                        onClick={() => onSelectPreset(preset.value)}
-                        className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm text-white transition hover:border-white/40 hover:bg-white/10"
-                      >
-                        <IconStopwatch size={16} />
-                        <span className="truncate">{preset.label}</span>
-                      </button>
-                    ))}
+              <PinkHolo active={Boolean(highlightSections?.topics)}>
+                <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
+                      Topics
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onOpenTopicOverlay}
+                      className="text-xs font-semibold text-white/70 hover:text-white"
+                    >
+                      Manage
+                    </button>
                   </div>
-                )}
-              </section>
+                  <div className="mt-3 space-y-2">
+                    {topicsLoading ? (
+                      <p className="text-sm text-white/60">Loading topics…</p>
+                    ) : topicPreview.length === 0 ? (
+                      <p className="text-sm text-white/60">
+                        No topics yet — or{' '}
+                        <Link
+                          href="/topics"
+                          className="font-semibold text-[#CEABB1] underline-offset-2 hover:underline"
+                        >
+                          create a topic here
+                        </Link>
+                      </p>
+                    ) : (
+                      topicPreview.map((topic) => {
+                        const accentColor =
+                          typeof topic.accent_color === 'string'
+                            ? resolveTopicAccentColor(topic.accent_color)
+                            : null;
+                        const accentBackground = accentColor ? topicAccentToRgba(accentColor, 0.12) : null;
+                        const topicEmoji = extractTopicEmoji(topic);
+                        return (
+                          <button
+                            type="button"
+                            key={topic.topic_id ?? topic.name}
+                            onClick={() => onSelectTopic(topic)}
+                            className="flex items-center gap-2 rounded-2xl border border-white/10 px-3 py-2 text-left text-sm text-white/80 transition hover:border-white/40 hover:bg-white/5"
+                            style={accentColor ? { borderColor: accentColor } : undefined}
+                          >
+                            <span
+                              className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-base"
+                              style={
+                                accentColor
+                                  ? {
+                                    backgroundColor: accentBackground ?? undefined,
+                                    color: accentColor,
+                                  }
+                                  : undefined
+                              }
+                            >
+                              {topicEmoji || <IconTag size={16} />}
+                            </span>
+                            <span className="truncate">{topic.name}</span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </section>
+              </PinkHolo>
+
+              <PinkHolo active={Boolean(highlightSections?.time)}>
+                <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
+                      Time presets
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onOpenPresetOverlay}
+                      className="text-xs font-semibold text-white/70 hover:text-white"
+                    >
+                      Manage
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[11px] uppercase tracking-wide text-white/40">
+                    Top 4 presets shown
+                  </p>
+                  {presetPreview.length === 0 ? (
+                    <p className="mt-2 text-sm text-white/60">
+                      No presets yet. Use Manage to add one.
+                    </p>
+                  ) : (
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {presetPreview.map((preset) => (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          onClick={() => onSelectPreset(preset.value)}
+                          className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-left text-sm text-white transition hover:border-white/40 hover:bg-white/10"
+                        >
+                          <IconStopwatch size={16} />
+                          <span className="truncate">{preset.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </PinkHolo>
 
               <section>
                 <p className="text-sm font-semibold uppercase tracking-wide text-white/60">

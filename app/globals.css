@@ -63,6 +63,19 @@
     transition: padding-left 0.3s ease, padding-right 0.3s ease;
   }
 
+  html.timer-fullscreen-active,
+  body.timer-fullscreen-active {
+    overflow: hidden;
+    scrollbar-width: none !important;
+    scrollbar-color: transparent transparent;
+    scrollbar-gutter: auto;
+  }
+
+  html.timer-fullscreen-active::-webkit-scrollbar,
+  body.timer-fullscreen-active::-webkit-scrollbar {
+    display: none !important;
+  }
+
   /* 1. The track (background behind the thumb) */
   html::-webkit-scrollbar-track {
     background-color: rgba(255, 255, 255, 0.25);

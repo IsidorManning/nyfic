@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useAuth } from "@/lib/AuthContext";
 import {
   BarChart,
@@ -15,7 +16,6 @@ import type { TooltipProps } from "recharts";
 import { IconArrowRight } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import CustomTooltip from "../CustomTooltip";
-import UnderlineLink from "@/components/UnderlineLink";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { ChartTooltipSurface, CustomBox, CustomButton, CustomSkeleton, CustomTypography } from "@/components/ui";
 
@@ -187,7 +187,12 @@ const AverageStudyTimeHistogram: React.FC = () => {
             <p className="text-sm text-white/80">
               No study sessions yet. Start a session to view your study-time patterns.
             </p>
-            <UnderlineLink href="/sessions" className="text-pink" text="Start a session" />
+            <Link
+              href="/sessions"
+              className="text-pink transition-colors hover:text-white"
+            >
+              Start a session
+            </Link>
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">

@@ -25,18 +25,18 @@
 
 'use client';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
+import { motion } from 'framer-motion';
 import {
-  IconPlayerPlay,
-  IconPlayerPause,
+  IconPlayerPlayFilled,
+  IconPlayerPauseFilled,
   IconX,
-  IconMoon,
   IconClock,
   IconArrowRight,
-  IconArrowsMaximize
+  IconArrowsMaximize,
+  IconChevronRight
 } from '@tabler/icons-react';
-import { IconButton } from '@mui/material';
-import { CustomButton, OverlayPage } from '@/components/ui';
+import { CustomButton, OverlayPage, PinkHolo } from '@/components/ui';
 import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics, type TopicRecord } from '@/lib/hooks/useTopics';
@@ -52,13 +52,12 @@ import SessionNotesSidebar from '@/components/sessions/SessionNotesSidebar';
 import SessionTodoSidebar from '@/components/sessions/SessionTodoSidebar';
 import TimerBackground from '@/components/sessions/TimerBackground';
 import TimerCustomizationSidebar from '@/components/sessions/TimerCustomizationSidebar';
-import UnderlineLink from '@/components/UnderlineLink';
 import { useSessionEngine } from '@/lib/timer/context/SessionEngineProvider';
 import SessionsSidebar from '@/components/sessions/SessionsSidebar';
 import { useCustomizationMode, useCustomizationWidgetValue, useCustomizableBlock } from '@/lib/CustomizationModeContext';
 import { useSessionTimePresets } from '@/lib/timer/context/hooks/useSessionTimePresets';
 import { useTopicSortPreference } from '@/lib/timer/context/hooks/useTopicSortPreference';
-import { extractTopicEmoji } from '@/lib/topics/presentation';
+import { extractTopicEmoji, resolveTopicAccentColor } from '@/lib/topics/presentation';
 import type { SessionTopic } from '@/lib/timer/persistence/types';
 import {
   TIMER_WIDGET_DEFAULTS,
@@ -68,6 +67,7 @@ import {
   type TimerBackgroundConfig,
   TIMER_BLOCK_IDS,
   TIMER_BLOCK_DEFAULTS,
+  normalizeContainerOpacity,
 } from '@/components/customization/timer/timerConfig';
 
 const normalizeNumber = (value: number | null | undefined, fallback: number) => {
@@ -93,7 +93,6 @@ type TimerHeaderBlockConfig = {
   color?: string;
   fontSize?: number;
   fontWeight?: number | string;
-  uppercase?: boolean;
   customLabel?: string;
   showTopic?: boolean;
   showPomodoroCTA?: boolean;
@@ -172,9 +171,44 @@ const Timer: React.FC<TimerProps> = ({
   const [showPresets, setShowPresets] = useState(false);
   const [initialTime, setInitialTime] = useState(initialDuration || 0);
   const [showTopicSelector, setShowTopicSelector] = useState(false);
-  const [showTopicReminder, setShowTopicReminder] = useState(false);
-  const [hasShownTopicReminder, setHasShownTopicReminder] = useState(false);
+  const [startReminder, setStartReminder] = useState<'topic' | 'time' | null>(null);
+  const [allowUntargetedSession, setAllowUntargetedSession] = useState(false);
+  const [sidebarGuide, setSidebarGuide] = useState<'topic' | 'time' | null>(null);
+  const sidebarGuideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { topics, loading: topicsLoading, fetchTopics } = useTopics(user);
+  const activateSidebarGuide = useCallback((area: 'topic' | 'time') => {
+    setSidebarGuide(area);
+    if (sidebarGuideTimeoutRef.current) {
+      clearTimeout(sidebarGuideTimeoutRef.current);
+    }
+    const timeout = (typeof window === 'undefined' ? setTimeout : window.setTimeout)(() => {
+      setSidebarGuide(null);
+      sidebarGuideTimeoutRef.current = null;
+    }, 5000);
+    sidebarGuideTimeoutRef.current = timeout;
+  }, []);
+  const releaseSidebarGuide = useCallback(
+    (area?: 'topic' | 'time') => {
+      setSidebarGuide((prev) => {
+        if (!prev) return prev;
+        if (area && prev !== area) return prev;
+        return null;
+      });
+    },
+    [],
+  );
+  const remindTopicSelection = useCallback(() => {
+    setStartReminder('topic');
+    setAllowUntargetedSession(true);
+    activateSidebarGuide('topic');
+  }, [activateSidebarGuide]);
+  const remindDurationSelection = useCallback(() => {
+    setStartReminder('time');
+    activateSidebarGuide('time');
+  }, [activateSidebarGuide]);
+  const dismissReminder = useCallback(() => {
+    setStartReminder(null);
+  }, []);
 
   const decoratedSelectedTopic = useMemo<(SessionTopic & Partial<TopicRecord> & EmojiCarrier) | null>(() => {
     if (!selectedTopic) return null;
@@ -221,6 +255,12 @@ const Timer: React.FC<TimerProps> = ({
 
   const displayTopic = decoratedSelectedTopic ?? selectedTopic;
   const displayTopicEmoji = extractTopicEmoji(displayTopic as (EmojiCarrier | null));
+  const displayTopicColor = useMemo(() => {
+    if (!displayTopic || typeof (displayTopic as any)?.accent_color !== 'string') {
+      return null;
+    }
+    return resolveTopicAccentColor((displayTopic as any).accent_color);
+  }, [displayTopic]);
 
   const {
     presets: timePresets,
@@ -266,6 +306,34 @@ const Timer: React.FC<TimerProps> = ({
 
   const isRunning = isFinalizing ? false : state.running;
   const remainingTime = isFinalizing ? 0 : state.remaining;
+  useEffect(() => {
+    if (startReminder === 'topic' && selectedTopic) {
+      dismissReminder();
+      releaseSidebarGuide('topic');
+      setAllowUntargetedSession(false);
+    }
+  }, [startReminder, selectedTopic, dismissReminder, releaseSidebarGuide]);
+  useEffect(() => {
+    if (startReminder === 'time' && (rawInput.length > 0 || remainingTime > 0)) {
+      dismissReminder();
+      releaseSidebarGuide('time');
+    }
+  }, [startReminder, rawInput, remainingTime, dismissReminder, releaseSidebarGuide]);
+
+  useEffect(() => {
+    if (sidebarGuide !== null) return;
+    if (sidebarGuideTimeoutRef.current) {
+      clearTimeout(sidebarGuideTimeoutRef.current);
+      sidebarGuideTimeoutRef.current = null;
+    }
+  }, [sidebarGuide]);
+
+  useEffect(() => () => {
+    if (sidebarGuideTimeoutRef.current) {
+      clearTimeout(sidebarGuideTimeoutRef.current);
+      sidebarGuideTimeoutRef.current = null;
+    }
+  }, []);
   const isBreak = state.phase === 'short_break' || state.phase === 'long_break';
   const isPomodoro = state.mode === 'pomodoro';
   const isPausedBreak = state.mode === 'custom' && hasStarted && !isRunning && state.phase === 'study';
@@ -506,6 +574,10 @@ const Timer: React.FC<TimerProps> = ({
     { label: '+20m', value: 20 * 60 },
     { label: '+40m', value: 40 * 60 },
   ];
+  const showQuickAddControls =
+    isRunning && !isBreak && !isPomodoro && !isPausedBreak;
+
+  const showExitButton = hasStarted || isRunning;
 
   const pomodoroAccent = '#CEABB1';
 
@@ -611,30 +683,40 @@ const Timer: React.FC<TimerProps> = ({
       containerAlignmentStyles,
     ],
   );
+  const normalizedContainerOpacity = useMemo(
+    () => normalizeContainerOpacity(containerConfig.backgroundOpacity),
+    [containerConfig.backgroundOpacity],
+  );
   const containerSurfaceStyle = useMemo(
     () => ({
       borderRadius: `${containerConfig.borderRadius}px`,
-      backgroundColor: hexToRgba(containerConfig.backgroundColor, containerConfig.backgroundOpacity),
+      backgroundColor: hexToRgba(containerConfig.backgroundColor, normalizedContainerOpacity),
       padding: `${containerBlockLayout.padding}px`,
       width: '100%',
     }),
     [
       containerConfig.borderRadius,
       containerConfig.backgroundColor,
-      containerConfig.backgroundOpacity,
+      normalizedContainerOpacity,
       containerBlockLayout.padding,
     ],
   );
 
+  const idleTimerSurface = !hasStarted && state.phase === 'idle';
   const timerTextStyles = useMemo(
-    () => ({
-      color: textConfig.color,
-      fontSize: `${textConfig.fontSize}px`,
-      fontWeight: textConfig.fontWeight,
-      lineHeight: 1.05,
-      letterSpacing: '-0.02em',
-    }),
-    [textConfig.color, textConfig.fontSize, textConfig.fontWeight],
+    () => {
+      const adjustedFontSize = idleTimerSurface ? Math.max(48, Math.round(textConfig.fontSize * 0.92)) : textConfig.fontSize;
+      return {
+        color: textConfig.color,
+        fontSize: `${adjustedFontSize}px`,
+        fontWeight: textConfig.fontWeight,
+        lineHeight: 1.05,
+        letterSpacing: '-0.02em',
+        opacity: idleTimerSurface ? 0.9 : 1,
+        transition: 'opacity 200ms ease, font-size 200ms ease',
+      };
+    },
+    [idleTimerSurface, textConfig.color, textConfig.fontSize, textConfig.fontWeight],
   );
   const backgroundDefaults = TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.background];
   const overlayColor =
@@ -662,6 +744,14 @@ const Timer: React.FC<TimerProps> = ({
       backdropFilter: `blur(${overlayBlur}px)`,
     }),
     [pageOverlayColor, overlayBlur],
+  );
+
+  const modeLabelStyles = useMemo(
+    () => ({
+      color: timerFontColor,
+      opacity: 0.55,
+    }),
+    [timerFontColor],
   );
 
   useEffect(() => {
@@ -807,10 +897,13 @@ const Timer: React.FC<TimerProps> = ({
 
     const onPointerDown = (e: MouseEvent | TouchEvent) => {
       const el = editFormRef.current;
-      if (el && !el.contains(e.target as Node)) {
-        // clicked outside the form
-        handleCancelEdit(); // your existing cancel helper from step 1–3
+      const targetNode = e.target as Node | null;
+      if (!el) return;
+      if (el.contains(targetNode)) return;
+      if (playButtonRef.current && playButtonRef.current.contains(targetNode as Node)) {
+        return;
       }
+      handleCancelEdit();
     };
 
     document.addEventListener('mousedown', onPointerDown);
@@ -874,17 +967,16 @@ const Timer: React.FC<TimerProps> = ({
 
 
 
-  const handleTimeSubmit = async (e?: React.FormEvent) => {
-    if (e && e.preventDefault) e.preventDefault();
-    if (!selectedTopic && !hasShownTopicReminder) {
-      setShowTopicReminder(true);
-      setHasShownTopicReminder(true);
-      return;
+  const handleTimeSubmit = async (e?: React.FormEvent): Promise<boolean> => {
+    if (e?.preventDefault) e.preventDefault();
+    if (!selectedTopic && !allowUntargetedSession) {
+      remindTopicSelection();
+      return false;
     }
-    setHasStarted(true);
     if (!rawInput) {
+      remindDurationSelection();
       setIsEditing(false);
-      return;
+      return false;
     }
     const parts = inputTime.split(':').map((value) => Number(value) || 0);
     while (parts.length < 3) parts.unshift(0);
@@ -906,21 +998,36 @@ const Timer: React.FC<TimerProps> = ({
       clearPauseTracking();
       setInitialTime(total);
       setIsEditing(false);
+      setHasStarted(true);
+      dismissReminder();
+      releaseSidebarGuide('time');
+      if (selectedTopic) {
+        setAllowUntargetedSession(false);
+      }
+      return true;
     }
+    remindDurationSelection();
+    return false;
   };
 
-  const handleStart = () => {
-    if (!selectedTopic && !hasShownTopicReminder) {
-      setShowTopicReminder(true);
-      setHasShownTopicReminder(true);
-      return;
+  const handleStart = (): boolean => {
+    if (!selectedTopic && !allowUntargetedSession) {
+      remindTopicSelection();
+      return false;
     }
     if (remainingTime > 0) {
       start();
-      clearPauseTracking();
       setHasStarted(true);
       setInitialTime((prev) => (prev === 0 ? remainingTime : prev));
+      dismissReminder();
+      releaseSidebarGuide('time');
+      if (selectedTopic) {
+        setAllowUntargetedSession(false);
+      }
+      return true;
     }
+    remindDurationSelection();
+    return false;
   };
 
   const handlePause = () => {
@@ -951,9 +1058,12 @@ const Timer: React.FC<TimerProps> = ({
   };
 
   const handlePresetSelect = async (seconds: number) => {
-    if (!selectedTopic && !hasShownTopicReminder) {
-      setShowTopicReminder(true);
-      setHasShownTopicReminder(true);
+    if (!selectedTopic && !allowUntargetedSession) {
+      remindTopicSelection();
+      return;
+    }
+    if (seconds <= 0) {
+      remindDurationSelection();
       return;
     }
     await startCustom(seconds);
@@ -962,12 +1072,31 @@ const Timer: React.FC<TimerProps> = ({
     setHasStarted(true);
     setShowPresets(false);
     setIsEditing(false);
+    dismissReminder();
+    releaseSidebarGuide('time');
+    if (selectedTopic) {
+      setAllowUntargetedSession(false);
+    }
   };
 
   const handleTopicSelect = (topic: any) => {
     selectTopic(topic);
     setShowTopicSelector(false);
+    dismissReminder();
+    releaseSidebarGuide('topic');
+    setAllowUntargetedSession(false);
   };
+
+  const handleInlineTopicOpen = useCallback(
+    (event?: React.MouseEvent<HTMLButtonElement>) => {
+      if (isTimerSurfaceEditing) return;
+      event?.stopPropagation();
+      setShowTopicSelector(true);
+      dismissReminder();
+      releaseSidebarGuide('topic');
+    },
+    [dismissReminder, isTimerSurfaceEditing, releaseSidebarGuide],
+  );
 
   const handlePomodoroClick = () => {
     if (!enablePomodoro) return;
@@ -995,16 +1124,19 @@ const Timer: React.FC<TimerProps> = ({
   };
 
   const handlePlayButtonClick = async () => {
+    let didStart = false;
     if (!hasStarted) {
       if (isEditing || remainingTime === 0) {
-        await handleTimeSubmit();
+        didStart = await handleTimeSubmit();
       } else {
-        handleStart();
+        didStart = handleStart();
       }
     } else {
-      handleStart();
+      didStart = handleStart();
     }
-    clearPauseTracking();
+    if (didStart) {
+      clearPauseTracking();
+    }
   };
 
   const handleSummaryClose = () => {
@@ -1035,12 +1167,15 @@ const Timer: React.FC<TimerProps> = ({
     clearPauseTracking();
     setShowPresets(false);
     setShowTopicSelector(false);
-    setShowTopicReminder(false);
+    dismissReminder();
     setShowPomodoroSettings(false);
 
     if (resolvedTopic) {
       selectTopic(resolvedTopic);
       previousTopicRef.current = resolvedTopic;
+      setAllowUntargetedSession(false);
+    } else {
+      setAllowUntargetedSession(true);
     }
 
     if (requestedDuration) {
@@ -1155,7 +1290,9 @@ const Timer: React.FC<TimerProps> = ({
   const fullscreenSidebarForceOpen =
     isFullscreen && (fullscreenSidebarKeyVisible || fullscreenSidebarHotEdge || isSidebarPointerActive);
 
-  const sidebarShouldStayOpen = Boolean(fullscreenSidebarForceOpen || sidebarOverlayHold);
+  const guidanceSidebarActive = Boolean(sidebarGuide);
+  const sidebarShouldStayOpen = Boolean(fullscreenSidebarForceOpen || sidebarOverlayHold || guidanceSidebarActive);
+  const timerHighlightActive = sidebarGuide === 'time';
 
   const handleSidebarPointerZoneChange = useCallback(
     (active: boolean) => {
@@ -1240,22 +1377,27 @@ const Timer: React.FC<TimerProps> = ({
     };
   }, [isPomodoro, state.completedSessions, state.phase, state.settings]);
 
-  const headerText = React.useMemo(() => {
-    if (isPausedBreak) {
-      return 'Break Time';
-    }
+  const resolvedPhaseLabel = (() => {
+    if (isFinalizing) return 'Completed';
+    if (state.phase === 'idle') return hasStarted ? 'Completed' : 'Ready';
     if (isPomodoro && pomodoroStatus) {
-      const phaseLabel = pomodoroStatus.isStudy
-        ? 'Study'
-        : pomodoroStatus.isLongBreak
-          ? 'Long Break'
-          : 'Short Break';
-      return `Pomodoro ${pomodoroStatus.cycle + 1}/${pomodoroStatus.totalCycles} - ${phaseLabel}`;
+      if (!isRunning) return 'Paused';
+      return pomodoroStatus.isStudy ? 'Studying' : 'Break';
     }
-    return isBreak ? 'Break Time' : 'Study Time';
-  }, [isPausedBreak, isPomodoro, pomodoroStatus, isBreak]);
+    if (state.phase === 'short_break' || state.phase === 'long_break') {
+      return isRunning ? 'Break' : 'Paused';
+    }
+    if (state.phase === 'study') {
+      return isRunning ? 'Studying' : 'Paused';
+    }
+    return 'Ready';
+  })();
+
+  const headerText = resolvedPhaseLabel;
 
   const displayTimeString = formatTime(isPausedBreak ? Math.max(0, pauseElapsed) : remainingTime);
+  const modeLabel = resolvedPhaseLabel;
+  const resolvedModeLabel = modeLabel;
 
   const statusInfo = useMemo(() => {
     if (isFinalizing) return null;
@@ -1319,6 +1461,10 @@ const Timer: React.FC<TimerProps> = ({
         fullscreenMode={isFullscreen}
         forceExpanded={sidebarShouldStayOpen}
         onInteractionZoneChange={handleSidebarPointerZoneChange}
+        highlightSections={{
+          topics: sidebarGuide === 'topic',
+          time: sidebarGuide === 'time',
+        }}
         {...(!isRunning && {
           onManualEntry: handleTimerClick
         })}
@@ -1397,36 +1543,42 @@ const Timer: React.FC<TimerProps> = ({
                   style={{ marginBottom: headerBlockConfig.gapToTimer }}
                   onClick={handleHeaderBlockClick}
                 >
-                  <h2
-                    className="font-bold"
-                    style={{
-                      color: headerBlockConfig.color,
-                      fontSize: `${headerBlockConfig.fontSize}px`,
-                      fontWeight: headerBlockConfig.fontWeight,
-                      textTransform: headerBlockConfig.uppercase ? 'uppercase' : 'none',
-                    }}
-                  >
-                    {headerBlockConfig.customLabel?.trim() || headerText}
-                  </h2>
-                  {headerBlockConfig.showTopic && (
-                    <p className="text-sm" style={{ color: timerFontColor, opacity: 0.8 }}>
-                      {displayTopic ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <span>Topic:</span>
-                          {displayTopicEmoji ? (
+                  <div className="flex flex-col items-center gap-2 text-center">
+                    <span
+                      className="text-[0.78rem] font-semibold uppercase tracking-[0.3em]"
+                      style={modeLabelStyles}
+                    >
+                      {resolvedModeLabel}
+                    </span>
+                    {headerBlockConfig.showTopic && (
+                      <button
+                        type="button"
+                        onClick={handleInlineTopicOpen}
+                        className="group inline-flex items-center gap-1.5 text-base font-medium hover:cursor-pointer transition-transform duration-150 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CEABB1]/60"
+                        style={{
+                          color: displayTopicColor || timerFontColor,
+                        }}
+                      >
+                        <span className="flex items-center gap-1">
+                          {displayTopicEmoji ?? (
                             <span className="text-lg leading-none" aria-hidden="true">
                               {displayTopicEmoji}
                             </span>
-                          ) : null}
-                          <span>{displayTopic.name}</span>
+                          )}
+                          <span>{displayTopic ? displayTopic.name : 'Choose a topic'}</span>
                         </span>
-                      ) : (
-                        'No topic selected'
-                      )}
-                    </p>
-                  )}
+                        {!displayTopic && (
+                          <IconChevronRight
+                            size={16}
+                            aria-hidden="true"
+                            className="transition-all text-white duration-150 group-hover:translate-x-0.5"
+                          />
+                        )}
+                      </button>
+                    )}
+                  </div>
                   {headerBlockConfig.showPomodoroCTA && enablePomodoro && !hasStarted && (
-                    <div className="mt-3 flex justify-center">
+                    <div className="mt-4 flex justify-center">
                       <CustomButton
                         onClick={handlePomodoroClick}
                         sx={{
@@ -1456,177 +1608,179 @@ const Timer: React.FC<TimerProps> = ({
                 </motion.div>
               )}
 
+
               <motion.div
-                className={`mb-5 text-center ${getSelectionClasses(TEXT_WIDGET_ID)} ${isTimerSurfaceEditing ? 'rounded-2xl px-4 py-1.5' : ''
+                className={`w-full text-center ${getSelectionClasses(TEXT_WIDGET_ID)} ${isTimerSurfaceEditing ? 'rounded-2xl px-4 py-1.5' : ''
                   }`}
                 animate={{ scale: getSelectionScale(TEXT_WIDGET_ID) }}
                 onClick={handleTimerDisplayAreaClick}
               >
-                {isEditing ? (
-                  <form
-                    ref={editFormRef}
-                    onSubmit={handleTimeSubmit}
-                    className="text-center"
-                    onClick={(e) => e.stopPropagation()} // prevent parent onClick
-                  >
-                    <input
-                      type="text"
-                      value={inputTime}
-                      onChange={handleInputChange}
-                      className="h-[100px] w-full appearance-none bg-transparent text-center font-bold focus:outline-none"
-                      style={timerTextStyles}
-                      placeholder="0:00:00"
-                      autoFocus
-                    />
-                    <CustomButton
-                      type="submit"
-                      className="text-sm sm:text-base font-medium"
-                      style={{ color: timerFontColor, marginTop: '12px' }}
+                <PinkHolo active={timerHighlightActive} className="w-full">
+                  {isEditing ? (
+                    <form
+                      ref={editFormRef}
+                      onSubmit={handleTimeSubmit}
+                      className="text-center"
+                      onClick={(e) => e.stopPropagation()} // prevent parent onClick
                     >
-                      Press Enter to Start
-                    </CustomButton>
-                  </form>
-                ) : (
-                  <AnimatedTimerText
-                    timeString={displayTimeString}
-                    className="font-bold"
-                    style={timerTextStyles}
-                  />
-                )}
-                {statusInfo && (
-                  <div className="mt-3">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white/80">
-                      <span>{statusInfo.label}</span>
-                      {statusInfo.value && (
-                        <span className="font-mono normal-case text-white/90">{statusInfo.value}</span>
-                      )}
-                    </span>
+                      <input
+                        type="text"
+                        value={inputTime}
+                        onChange={handleInputChange}
+                        className="h-[100px] w-full appearance-none bg-transparent text-center font-bold focus:outline-none"
+                        style={timerTextStyles}
+                        placeholder="0:00:00"
+                        autoFocus
+                      />
+                    </form>
+                  ) : (
+                    <AnimatedTimerText
+                      timeString={displayTimeString}
+                      className="font-bold"
+                      style={timerTextStyles}
+                    />
+                  )}
+                </PinkHolo>
+              </motion.div>
+              {statusInfo && (
+                <div className="mt-6 text-center">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white/80">
+                    <span>{statusInfo.label}</span>
+                    {statusInfo.value && (
+                      <span className="font-mono normal-case text-white/90">{statusInfo.value}</span>
+                    )}
+                  </span>
+                </div>
+              )}
+              {isEditing && (
+                <p className="mt-3 text-center text-[11px] tracking-wide text-white/60">
+                  Press Enter or hit Start to begin
+                </p>
+              )}
+
+              <motion.div className="z-[30] mt-8 flex w-full flex-col items-center gap-5">
+                {showQuickAddControls && (
+                  <div className="w-full max-w-md">
+                    <QuickAddButtons
+                      times={quickAddTimes}
+                      onAdd={handleAddTime}
+                    />
                   </div>
                 )}
-              </motion.div>
-
-              <motion.div className="flex flex-col items-center gap-2.5 z-[30]">
-                {!isBreak && !isPomodoro && !isPausedBreak && (
-                  <QuickAddButtons
-                    times={quickAddTimes}
-                    onAdd={handleAddTime}
-                  />
-                )}
-                {showTopicReminder && (
+                {startReminder && (
                   <div className="w-full max-w-xs">
                     <NotificationComponent
                       variant="inline"
-                      isVisible={showTopicReminder}
-                      onClose={() => setShowTopicReminder(false)}
+                      isVisible
+                      onClose={dismissReminder}
                       duration={5000}
                       position="top"
                       className="w-full text-left"
                     >
-                      <p>Try selecting a topic to study!</p>
-                      {topics.length === 0 && (
-                        <div className="mt-2 flex flex-col items-center">
-                          <UnderlineLink
-                            href="/topics"
-                            icon={IconArrowRight}
-                            text="Add topics"
-                            iconSize={16}
-                            tooltipText="Create topics here"
-                          />
-                          <span className="mt-1 text-xs" style={{ color: timerFontColor, opacity: 0.6 }}>
-                            Add some topics!
+                      {startReminder === 'topic' ? (
+                        <>
+                          <p>Try selecting a topic to study!</p>
+                          <span className="mt-1 block text-xs" style={{ color: timerFontColor, opacity: 0.6 }}>
+                            Open the Sessions sidebar on the left and choose what you want to focus on before starting.
                           </span>
-                        </div>
+                          {topics.length === 0 && (
+                            <div className="mt-2 flex flex-col items-center">
+                              <CustomTooltip content="Create topics here">
+                                <Link
+                                  href="/topics"
+                                  className="inline-flex items-center gap-2 text-sm text-white transition-colors hover:text-[#CEABB1]"
+                                >
+                                  <IconArrowRight size={16} aria-hidden />
+                                  <span>Or create a topic here</span>
+                                </Link>
+                              </CustomTooltip>
+                              <span className="mt-1 text-xs" style={{ color: timerFontColor, opacity: 0.6 }}>
+                                Add some topics!
+                              </span>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <p>Add a session duration to start the timer.</p>
+                          <span className="mt-1 text-xs" style={{ color: timerFontColor, opacity: 0.6 }}>
+                            Tap the timer to type a length or pick a time preset from the Sessions sidebar.
+                          </span>
+                        </>
                       )}
                     </NotificationComponent>
                   </div>
                 )}
 
-                <div className="relative mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-3">
-                  <div>
-                    {!isRunning ? (
-                      <IconButton
-                        onClick={handlePlayButtonClick}
-                        sx={{
-                          width: 48,
-                          height: 48,
-                          bgcolor: '#CEABB1',
-                          color: timerFontColor,
-                          transition: 'background-color 0.3s, transform 0.3s',
-                          '&:hover': { scale: 1.05, bgcolor: '#CEABB1' },
-                        }}
-                      >
-                        <IconPlayerPlay size={24} style={{ color: timerFontColor }} />
-                      </IconButton>
-                    ) : (
-                      <IconButton
-                        onClick={handlePause}
-                        sx={{
-                          width: 48,
-                          height: 48,
-                          bgcolor: '#CEABB1',
-                          color: timerFontColor,
-                          transition: 'background-color 0.3s, transform 0.3s',
-                          '&:hover': { scale: 1.05, bgcolor: '#CEABB1' },
-                        }}
-                      >
-                        <IconPlayerPause size={24} style={{ color: timerFontColor }} />
-                      </IconButton>
-                    )}
-                  </div>
-                  {isPomodoro && isRunning && (
-                    <AnimatePresence>
-                      <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.2 }}
-                        className="flex h-12 w-12 items-center justify-center"
-                      >
-                        <CustomTooltip
-                          content="Study Timers: Take a 5-minute break to refresh your mind"
-                          arrow
-                          placement="top"
-                          sx={{
-                            '& .MuiTooltip-tooltip': {
-                              backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                              color: 'white',
-                              fontSize: '0.875rem',
-                              padding: '8px 12px',
-                              borderRadius: '4px',
-                              border: '1px solid rgba(255, 255, 255, 0.1)',
-                            },
-                            '& .MuiTooltip-arrow': {
-                              color: 'rgba(0, 0, 0, 0.8)',
-                            },
-                          }}
-                        >
-                          <button
-                            onClick={handleBreakToggle}
-                            className={`w-12 h-12 rounded-full transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-center ${isBreak
-                              ? 'bg-gradient-to-r from-[#4A90E2] to-[#9B51E0]'
-                              : 'bg-black hover:bg-black'
-                              }`}
-                          >
-                            <IconMoon size={24} style={{ color: timerFontColor }} />
-                          </button>
-                        </CustomTooltip>
-                      </motion.div>
-                    </AnimatePresence>
-                  )}
+                <div className="flex w-full flex-col items-center gap-4">
+                  {(() => {
+                    const primaryBaseSx = {
+                      borderRadius: '9999px',
+                      px: 4,
+                      py: 1.5,
+                      minWidth: '160px',
+                      minHeight: '54px',
+                      fontSize: '1rem',
+                      fontWeight: 600,
+                      bgcolor: '#CEABB1',
+                      color: '#ffffff',
+                      '&:hover': {
+                        bgcolor: '#E5C7CC',
+                      },
+                    } as const;
 
-                  <IconButton
-                    onClick={handleExit}
-                    sx={{
-                      width: 48,
-                      height: 48,
-                      bgcolor: '#F44336',
-                      color: timerFontColor,
-                      transition: 'background-color 0.3s, transform 0.3s',
-                      '&:hover': { scale: 1.05, bgcolor: '#F44336' },
-                    }}
-                  >
-                    <IconX size={24} />
-                  </IconButton>
+                    let primaryLabel = 'Start';
+                    let primaryHandler: () => void | Promise<void> = handlePlayButtonClick;
+
+                    if (hasStarted) {
+                      if (isBreak && isRunning) {
+                        primaryLabel = 'Resume';
+                        primaryHandler = handleBreakToggle;
+                      } else if (isRunning) {
+                        primaryLabel = 'Pause';
+                        primaryHandler = handlePause;
+                      } else {
+                        primaryLabel = 'Resume';
+                      }
+                    }
+
+                    return (
+                      <div className="flex flex-wrap items-center justify-center gap-3">
+                        <CustomButton
+                          type="button"
+                          ref={!hasStarted ? playButtonRef : undefined}
+                          onClick={primaryHandler}
+                          sx={primaryBaseSx}
+                          startIcon={primaryLabel === 'Pause' ? <IconPlayerPauseFilled size={20} /> : <IconPlayerPlayFilled size={20} />}
+                        >
+                          {primaryLabel}
+                        </CustomButton>
+                        {showExitButton && (
+                          <CustomButton
+                            type="button"
+                            onClick={handleExit}
+                            sx={{
+                              borderRadius: '9999px',
+                              px: 4,
+                              py: 1.5,
+                              minWidth: '140px',
+                              minHeight: '54px',
+                              fontSize: '1rem',
+                              fontWeight: 600,
+                              bgcolor: '#F44336',
+                              color: '#ffffff',
+                              '&:hover': {
+                                bgcolor: '#ff6659',
+                              },
+                            }}
+                            startIcon={<IconX size={20} />}
+                          >
+                            Stop
+                          </CustomButton>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               </motion.div>
 

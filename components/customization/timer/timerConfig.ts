@@ -75,7 +75,6 @@ export const TIMER_BLOCK_IDS = {
 export type TimerHeaderBlockConfig = {
   fontSize: number;
   fontWeight: number;
-  uppercase: boolean;
   color: string;
   gapToTimer: number;
   showTopic: boolean;
@@ -122,12 +121,11 @@ export const TIMER_BLOCK_DEFAULTS = {
   [TIMER_BLOCK_IDS.header]: {
     fontSize: 24,
     fontWeight: 600,
-    uppercase: true,
     color: "#ffffff",
     gapToTimer: 24,
     showTopic: true,
     showPomodoroCTA: true,
-    customLabel: "Study Time",
+    customLabel: "study time",
     visible: true,
   } satisfies TimerHeaderBlockConfig,
   [TIMER_BLOCK_IDS.timerContainer]: {
@@ -139,3 +137,19 @@ export const TIMER_BLOCK_DEFAULTS = {
     alignment: "center",
   } satisfies TimerContainerBlockLayout,
 } as const;
+
+export const normalizeContainerOpacity = (
+  value: unknown,
+  fallback: number = TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.container].backgroundOpacity,
+) => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string") {
+    const numeric = Number(value.trim());
+    if (Number.isFinite(numeric)) {
+      return numeric;
+    }
+  }
+  return fallback;
+};

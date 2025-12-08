@@ -25,6 +25,7 @@ export interface LegacyFeedbackRow {
   is_answered?: boolean;
   created_at?: string;
   updated_at?: string;
+  customization_experience?: Record<string, { seen?: boolean; seen_at?: string | null }> | null;
 }
 
 export interface OnboardingStepProgress {

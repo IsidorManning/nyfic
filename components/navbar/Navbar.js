@@ -48,15 +48,38 @@ const Navbar = () => {
   // Get user's avatar URL from auth provider
   const getAvatarUrl = () => {
     if (!user) return null;
-
-    // Check for Google avatar
-    if (user.user_metadata?.avatar_url) {
-      return user.user_metadata.avatar_url;
+    const metadata = user.user_metadata || {};
+    const directFields = ['avatar_url', 'picture', 'avatar', 'image_url'];
+    for (const field of directFields) {
+      if (typeof metadata[field] === 'string' && metadata[field]) {
+        return metadata[field];
+      }
     }
 
-    // Check for GitHub avatar
-    if (user.user_metadata?.github?.avatar_url) {
-      return user.user_metadata.github.avatar_url;
+    const providerPriority = ['google', 'github', 'discord', 'notion'];
+    for (const provider of providerPriority) {
+      const providerMeta = metadata[provider];
+      if (providerMeta) {
+        if (providerMeta.avatar_url) return providerMeta.avatar_url;
+        if (providerMeta.picture) return providerMeta.picture;
+        if (providerMeta.avatar) return providerMeta.avatar;
+      }
+    }
+
+    if (Array.isArray(user.identities) && user.identities.length > 0) {
+      const sortedIdentities = [...user.identities].sort((a, b) => {
+        const aRank = providerPriority.indexOf(a?.provider ?? '');
+        const bRank = providerPriority.indexOf(b?.provider ?? '');
+        const normalizedARank = aRank === -1 ? providerPriority.length : aRank;
+        const normalizedBRank = bRank === -1 ? providerPriority.length : bRank;
+        return normalizedARank - normalizedBRank;
+      });
+      for (const identity of sortedIdentities) {
+        const data = identity?.identity_data || {};
+        if (typeof data.avatar_url === 'string' && data.avatar_url) return data.avatar_url;
+        if (typeof data.picture === 'string' && data.picture) return data.picture;
+        if (typeof data.avatar === 'string' && data.avatar) return data.avatar;
+      }
     }
 
     return null;

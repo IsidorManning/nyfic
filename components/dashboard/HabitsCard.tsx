@@ -18,6 +18,7 @@ import {
   CustomTypography,
 } from "@/components/ui";
 import CustomToggle from "@/components/ui/CustomToggle";
+import { createBrowserSupabase } from "@/lib/supabase/browser";
 import MetricSlotList from "@/components/dashboard/metrics/MetricSlotList";
 import type {
   DashboardMetricSlotId,
@@ -32,6 +33,7 @@ const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const hourLabels = Array.from({ length: 24 }, (_, i) => `${i}:00`);
 
 type HabitChartView = "hour" | "day";
+const supabase = createBrowserSupabase();
 
 interface ProductivityDemoStats {
   weekdayTotals?: number[];
@@ -53,6 +55,33 @@ interface ChartPoint {
   average: number;
 }
 
+type SessionDurationSample = {
+  start_time: string | Date;
+  total_seconds: number | null;
+};
+
+const buildHourlyAveragesFromSessions = (
+  sessions: SessionDurationSample[] | null,
+): ChartPoint[] => {
+  const buckets = Array.from({ length: 24 }, () => ({ total: 0, count: 0 }));
+  (sessions ?? []).forEach((session) => {
+    if (!session?.start_time) return;
+    const date = new Date(session.start_time);
+    if (Number.isNaN(date.getTime())) return;
+    const hour = date.getHours();
+    if (hour < 0 || hour > 23) return;
+    const totalSeconds = Number(session.total_seconds ?? 0);
+    if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return;
+    buckets[hour].total += totalSeconds;
+    buckets[hour].count += 1;
+  });
+  return hourLabels.map((label, idx) => {
+    const bucket = buckets[idx];
+    const avgMinutes = bucket.count ? Math.round((bucket.total / bucket.count) / 60) : 0;
+    return { name: label, average: avgMinutes };
+  });
+};
+
 interface HabitsCardProps {
   stats?: ProductivityDemoStats | null;
   demoStats?: ProductivityDemoStats | null;
@@ -65,6 +94,7 @@ interface HabitsCardProps {
   onSelectSlot?: (slotId: DashboardMetricSlotId) => void;
   onReorderSlots?: (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) => void;
   dailyStudyData?: DailyStudyEntry[];
+  userId?: string | null;
 }
 
 const HabitChartTooltip: React.FC<TooltipProps<number, string>> = ({ active, payload }) => {
@@ -98,10 +128,22 @@ const HabitsCard = ({
   onSelectSlot = () => undefined,
   onReorderSlots = () => undefined,
   dailyStudyData = [],
+  userId = null,
 }: HabitsCardProps) => {
   const [view, setView] = useState<HabitChartView>("hour");
   const stats = liveStats ?? demoStats ?? null;
   const isLoading = loading && !liveStats;
+  const hasStudyActivity = useMemo(
+    () =>
+      Array.isArray(dailyStudyData) &&
+      dailyStudyData.some(
+        (entry) => Number(entry.total_seconds ?? entry.totalSeconds ?? 0) > 0,
+      ),
+    [dailyStudyData],
+  );
+  const [hourlyFallback, setHourlyFallback] = useState<ChartPoint[] | null>(null);
+  const [hourlyFallbackLoading, setHourlyFallbackLoading] = useState(false);
+  const [hourlyFallbackError, setHourlyFallbackError] = useState<string | null>(null);
 
   const fallbackDayData = useMemo<ChartPoint[] | null>(() => {
     if (!Array.isArray(dailyStudyData) || dailyStudyData.length === 0) return null;
@@ -122,17 +164,71 @@ const HabitsCard = ({
     });
   }, [dailyStudyData]);
 
+  const hasStatsHourlySeries = useMemo(
+    () =>
+      Array.isArray(stats?.hourlyTotals) &&
+      stats.hourlyTotals.some((value) => Number(value ?? 0) > 0),
+    [stats?.hourlyTotals],
+  );
   const hourlyChartData = useMemo<ChartPoint[]>(() => {
-    if (Array.isArray(stats?.hourlyTotals) && stats.hourlyTotals.length) {
+    if (hasStatsHourlySeries) {
       return hourLabels.map((label, idx) => {
-        const total = stats.hourlyTotals?.[idx] ?? 0;
-        const count = stats.hourlyCounts?.[idx] ?? (total > 0 ? 1 : 0);
+        const total = stats?.hourlyTotals?.[idx] ?? 0;
+        const count = stats?.hourlyCounts?.[idx] ?? (total > 0 ? 1 : 0);
         const avgMinutes = count ? Math.round((total / count) / 60) : 0;
         return { name: label, average: avgMinutes };
       });
     }
+    if (hourlyFallback) {
+      return hourlyFallback;
+    }
     return hourLabels.map((name) => ({ name, average: 0 }));
-  }, [stats?.hourlyTotals, stats?.hourlyCounts]);
+  }, [hasStatsHourlySeries, stats?.hourlyTotals, stats?.hourlyCounts, hourlyFallback]);
+
+  useEffect(() => {
+    if (!userId || hasStatsHourlySeries || !hasStudyActivity) {
+      setHourlyFallback(null);
+      setHourlyFallbackError(null);
+      setHourlyFallbackLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const fetchHourlyFallback = async () => {
+      setHourlyFallbackLoading(true);
+      setHourlyFallbackError(null);
+      try {
+        const since = new Date();
+        since.setDate(since.getDate() - 30);
+        const { data, error } = await supabase
+          .from("study_sessions")
+          .select("start_time,total_seconds")
+          .eq("user_id", userId)
+          .gte("start_time", since.toISOString())
+          .order("start_time", { ascending: false })
+          .limit(500);
+        if (error) throw error;
+        const fallbackSeries = buildHourlyAveragesFromSessions(data ?? []);
+        if (cancelled) return;
+        const hasSeries = fallbackSeries.some((point) => point.average > 0);
+        setHourlyFallback(hasSeries ? fallbackSeries : null);
+      } catch (err) {
+        if (cancelled) return;
+        setHourlyFallback(null);
+        setHourlyFallbackError("We couldn't load hourly data.");
+        if (process.env.NODE_ENV !== "production") {
+          console.error("Failed to load hourly fallback data", err);
+        }
+      } finally {
+        if (!cancelled) setHourlyFallbackLoading(false);
+      }
+    };
+
+    void fetchHourlyFallback();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, hasStatsHourlySeries, hasStudyActivity]);
 
   const dayChartData = useMemo<ChartPoint[]>(() => {
     if (Array.isArray(stats?.weekdayTotals) && stats.weekdayTotals.length) {
@@ -153,14 +249,16 @@ const HabitsCard = ({
     () => fallbackDayData?.some((point) => point.average > 0) ?? false,
     [fallbackDayData],
   );
+  const hasFallbackHourSeries = useMemo(
+    () => hourlyFallback?.some((point) => point.average > 0) ?? false,
+    [hourlyFallback],
+  );
 
   const dayViewAvailable =
     (Array.isArray(stats?.weekdayTotals) &&
       stats.weekdayTotals.some((value) => (value ?? 0) > 0)) ||
     hasFallbackDaySeries;
-  const hourViewAvailable =
-    Array.isArray(stats?.hourlyTotals) &&
-    stats.hourlyTotals.some((value) => (value ?? 0) > 0);
+  const hourViewAvailable = hasStatsHourlySeries || hasFallbackHourSeries;
 
   useEffect(() => {
     if (view === "hour" && !hourViewAvailable && dayViewAvailable) {
@@ -179,8 +277,10 @@ const HabitsCard = ({
 
   const chartData = view === "hour" ? hourlyChartData : dayChartData;
 
+  const chartIsLoading =
+    isLoading || (view === "hour" && !hasStatsHourlySeries && hourlyFallbackLoading);
   const chartEmptyState =
-    !isLoading &&
+    !chartIsLoading &&
     ((view === "hour" && !hourViewAvailable) ||
       (view === "day" && !dayViewAvailable));
   const toggleDisabled = !dayViewAvailable || !hourViewAvailable;
@@ -188,7 +288,10 @@ const HabitsCard = ({
     !dayViewAvailable && hourViewAvailable
       ? "Your day-of-week view will appear after you log across multiple days."
       : !hourViewAvailable && dayViewAvailable
-        ? "Hour view unlocks once we detect consistent session time patterns."
+        ? hourlyFallbackLoading
+          ? "Collecting hour-by-hour data…"
+          : hourlyFallbackError ??
+            "Hour view unlocks once we detect consistent session time patterns."
         : null;
 
   return (
@@ -253,7 +356,7 @@ const HabitsCard = ({
               </div>
             </div>
             <div className="mt-4 h-56">
-              {isLoading ? (
+              {chartIsLoading ? (
                 <CustomSkeleton sx={{ width: "100%", height: "100%", borderRadius: 2 }} />
               ) : chartEmptyState ? (
                 <div className="flex h-full flex-col items-center justify-center text-center text-sm text-white/70">

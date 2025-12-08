@@ -1,5 +1,6 @@
 "use client";
 
+import React from 'react';
 import { Button, type ButtonProps } from '@mui/material';
 import type { HTMLAttributeAnchorTarget } from 'react';
 import { Theme } from '@mui/material/styles';
@@ -27,10 +28,15 @@ type AnchorLikeProps = {
   rel?: string | undefined;
 };
 
-type CustomButtonProps = ButtonProps & AnchorLikeProps;
+export type CustomButtonProps = ButtonProps & AnchorLikeProps;
+type CustomButtonRef = HTMLButtonElement | HTMLAnchorElement;
 
-const CustomButton = ({ sx, variant = 'contained', ...props }: CustomButtonProps) => (
-  <Button variant={variant} {...props} sx={mergeSx(baseStyles, sx)} />
+const CustomButton = React.forwardRef<CustomButtonRef, CustomButtonProps>(
+  ({ sx, variant = 'contained', ...props }, ref) => (
+    <Button ref={ref} variant={variant} {...props} sx={mergeSx(baseStyles, sx)} />
+  ),
 );
+
+CustomButton.displayName = 'CustomButton';
 
 export default CustomButton;

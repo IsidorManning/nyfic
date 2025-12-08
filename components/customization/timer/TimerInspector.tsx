@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
-import { ToggleButton, ToggleButtonGroup, Box, Divider, Typography } from "@mui/material";
+import { ToggleButton, ToggleButtonGroup, Box, Divider } from "@mui/material";
 import CustomStack from "@/components/ui/CustomStack";
 import CustomTypography from "@/components/ui/CustomTypography";
 import CustomSlider from "@/components/ui/CustomSlider";
@@ -81,13 +81,6 @@ const normalizeSliderValue = (value: number | string | null | undefined, min: nu
   if (numeric < min) return min;
   if (numeric > max) return max;
   return numeric;
-};
-
-const getContainerOpacityPercent = (opacity: number | null | undefined) => {
-  const fallback = TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.container].backgroundOpacity;
-  const rawOpacity = Number.isFinite(opacity ?? NaN) ? (opacity as number) : fallback;
-  const clampedOpacity = Math.min(Math.max(rawOpacity, 0), 1);
-  return Math.round(clampedOpacity * 100);
 };
 
 const SliderField = ({
@@ -227,14 +220,6 @@ const TimerInspector = () => {
                 value={headerConfig.color}
                 onChange={(e) => updateBlockValues(TIMER_BLOCK_IDS.header, { color: e.target.value })}
               />
-              <CustomToggle
-                checked={headerConfig.uppercase}
-                onChange={(_, checked) => updateBlockValues(TIMER_BLOCK_IDS.header, { uppercase: checked })}
-                sx={{ mt: 1 }}
-              />
-              <Typography variant="caption" color="text.secondary">
-                Uppercase label
-              </Typography>
             </ControlSection>
             <ControlSection title="Spacing & behavior">
               <SliderField
@@ -324,8 +309,6 @@ const TimerInspector = () => {
         );
       case TIMER_WIDGET_IDS.container:
       default: {
-        const containerOpacityPercent = getContainerOpacityPercent(containerConfig.backgroundOpacity);
-
         return (
           <CustomStack spacing={2}>
             <ControlSection title="Color & surface">
@@ -337,15 +320,16 @@ const TimerInspector = () => {
               />
               <SliderField
                 label="Opacity"
-                value={containerOpacityPercent}
+                value={Number((containerConfig.backgroundOpacity * 100).toFixed(4))}
                 min={0}
                 max={100}
-                onChange={(next) =>
-                  Number.isFinite(next) &&
+                step={1}
+                onChange={(next) => {
+                  const normalized = Math.min(Math.max(next / 100, 0), 1);
                   updateWidgetValues(TIMER_WIDGET_IDS.container, {
-                    backgroundOpacity: Math.min(Math.max(next / 100, 0), 1),
-                  })
-                }
+                    backgroundOpacity: Number(normalized),
+                  });
+                }}
                 formatValue={(val) => `${val}%`}
               />
             </ControlSection>

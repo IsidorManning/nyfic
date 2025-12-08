@@ -1229,18 +1229,19 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
           const habitsSpacing = density === "compact" ? 2 : 3;
           const habitsBody = habitsZoneVisible ? (
             <Suspense fallback={<HabitsFallback />}>
-              <HabitsCard
-                stats={studyStats}
-                loading={studyStatsLoading}
-                metricSlots={habitsMetricSlots}
-                metricValues={metricValues}
-                metricLoading={metricLoadingState}
-                isEditing={isDashboardEditing}
-                selectedSlotId={selectedMetricSlotId}
-                onSelectSlot={handleMetricSlotSelect}
-                onReorderSlots={handleHabitsSlotReorder}
-                dailyStudyData={studyData}
-              />
+                <HabitsCard
+                  stats={studyStats}
+                  loading={studyStatsLoading}
+                  metricSlots={habitsMetricSlots}
+                  metricValues={metricValues}
+                  metricLoading={metricLoadingState}
+                  isEditing={isDashboardEditing}
+                  selectedSlotId={selectedMetricSlotId}
+                  onSelectSlot={handleMetricSlotSelect}
+                  onReorderSlots={handleHabitsSlotReorder}
+                  dailyStudyData={studyData}
+                  userId={user?.id ?? null}
+                />
             </Suspense>
           ) : (
             <HabitsFallback />

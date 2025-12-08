@@ -91,12 +91,13 @@ const YearSparklineCard: React.FC<YearSparklineCardProps> = ({ data }) => {
     const { cx, cy, payload, index } = props;
 
     // If this isn't a peak or position is invalid, return an empty SVG group.
+    const dotKey = payload?.weekIndex ?? index ?? `${cx}-${cy}`;
+
     if (payload?.isPeak !== true || cx == null || cy == null) {
-      return <g />;
+      return <g key={`year-sparkline-peak-${dotKey}`} />;
     }
 
     const accent = theme.palette.primary.main;
-    const dotKey = payload?.weekIndex ?? index ?? `${cx}-${cy}`;
 
     return (
       <g key={`year-sparkline-peak-${dotKey}`}>

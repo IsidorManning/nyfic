@@ -1,12 +1,12 @@
 "use client";
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
-import { IconPlus, IconFilter, IconSearch } from '@tabler/icons-react';
+import { IconPlus, IconFilter, IconSearch, IconChartBar } from '@tabler/icons-react';
 import { AnimatePresence } from 'framer-motion';
 import { useTopics } from '@/lib/hooks/useTopics';
 import { IconButton } from '@mui/material';
 import GoalCompletionMetrics from '@/components/goals/GoalCompletionMetrics';
-import UnderlineLink from '@/components/UnderlineLink';
 import GoalsSidebar from '@/components/goals/GoalsSidebar';
 import CustomTooltip from '@/components/CustomTooltip';
 import StudyChallengesDisplay from '@/components/goals/StudyChallengesDisplay';
@@ -63,14 +63,15 @@ export default function GoalsPage() {
             </p>
           </div>
           <div className="flex gap-4">
-            <UnderlineLink
-              href="/dashboard"
-              className="ml-2"
-              iconSize={20}
-              tooltipText="View detailed goal analytics and progress"
-            >
-              Goal analytics
-            </UnderlineLink>
+            <CustomTooltip content="View detailed goal analytics and progress">
+              <Link
+                href="/dashboard"
+                className="ml-2 inline-flex items-center gap-2 text-white transition-colors hover:text-[#CEABB1]"
+              >
+                <IconChartBar size={20} aria-hidden="true" />
+                <span>Goal analytics</span>
+              </Link>
+            </CustomTooltip>
             <CustomTooltip content="Goals: Create New Goal">
               <IconButton
                 onClick={() => {

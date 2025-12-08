@@ -15,6 +15,8 @@ import {
 } from "./navbarItems";
 import { useCustomizationMode } from "@/lib/CustomizationModeContext";
 import NavDropdown from "./NavDropdown";
+import { PinkHolo } from "@/components/ui";
+import { useCustomizationNudge, type CustomizationSurfaceId } from "@/lib/hooks/useCustomizationNudge";
 
 type DesktopNavProps = {
   isVisible: boolean;
@@ -35,7 +37,7 @@ const DesktopNav = ({
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const { isEditing, activeSurfaceId, enterEditMode, exitEditMode, surfaces } = useCustomizationMode();
 
-  const currentSurfaceId = useMemo(() => {
+  const currentSurfaceId = useMemo<CustomizationSurfaceId | null>(() => {
     if (pathname.startsWith("/sessions")) return "sessions";
     if (pathname.startsWith("/dashboard")) return "dashboard";
     return null;
@@ -45,12 +47,15 @@ const DesktopNav = ({
   const isCurrentSurfaceActive = Boolean(
     currentSurfaceId && isEditing && activeSurfaceId === currentSurfaceId,
   );
+  const surfaceForNudge = canCustomize ? currentSurfaceId : null;
+  const { shouldHighlight, markSurfaceSeen } = useCustomizationNudge(surfaceForNudge);
 
   const handleCustomizeToggle = () => {
     if (!currentSurfaceId) return;
     if (isCurrentSurfaceActive) {
       exitEditMode();
     } else {
+      void markSurfaceSeen(currentSurfaceId);
       enterEditMode(currentSurfaceId);
     }
   };
@@ -238,18 +243,23 @@ const DesktopNav = ({
           <div className="flex items-center gap-3">
             {renderAiMentorButton()}
             {canCustomize && (
-              <button
-                type="button"
-                onClick={handleCustomizeToggle}
-                aria-pressed={isCurrentSurfaceActive}
-                className={`flex items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${isCurrentSurfaceActive
-                  ? "border-pink-500 bg-pink-500/20 text-white"
-                  : "border-white/20 text-white hover:border-white/50"
-                  }`}
+              <PinkHolo
+                active={Boolean(shouldHighlight && !isCurrentSurfaceActive)}
+                style={{ display: "inline-flex", width: "auto" }}
               >
-                <IconBrush className="mr-1.5 h-4 w-4" stroke={1.5} />
-                {isCurrentSurfaceActive ? "Editing..." : "Customize"}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleCustomizeToggle}
+                  aria-pressed={isCurrentSurfaceActive}
+                  className={`flex items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${isCurrentSurfaceActive
+                    ? "border-pink-500 bg-pink-500/20 text-white"
+                    : "border-white/20 text-white hover:border-white/50"
+                    }`}
+                >
+                  <IconBrush className="mr-1.5 h-4 w-4" stroke={1.5} />
+                  {isCurrentSurfaceActive ? "Editing..." : "Customize"}
+                </button>
+              </PinkHolo>
             )}
             <div className="relative">
               <Link
