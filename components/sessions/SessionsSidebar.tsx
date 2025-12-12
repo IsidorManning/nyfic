@@ -16,6 +16,7 @@ import {
   IconAdjustmentsAlt,
   IconApps,
   IconPalette,
+  IconVolume,
 } from '@tabler/icons-react';
 import SlideInSidebar from '@/components/SlideInSidebar';
 import { useSessionSidebarPreference } from '@/lib/timer/context/hooks/useSessionSidebarPreference';
@@ -24,7 +25,7 @@ import { useCustomizationMode } from '@/lib/CustomizationModeContext';
 import type { TopicRecord } from '@/lib/hooks/useTopics';
 import CustomTooltip from '@/components/CustomTooltip';
 import { resolveTopicAccentColor, topicAccentToRgba, extractTopicEmoji } from '@/lib/topics/presentation';
-import { PinkHolo } from '@/components/ui';
+import { PinkHolo, CustomSoundSlider } from '@/components/ui';
 
 type Preset = { label: string; value: number };
 type Topic = TopicRecord & { emoji?: string | null };
@@ -51,6 +52,13 @@ type SessionsSidebarProps = {
     topics?: boolean;
     time?: boolean;
   };
+  soundVolume: number;
+  soundMuted: boolean;
+  onSoundVolumeChange: (volume: number) => void;
+  onSoundMuteToggle: () => void;
+  navbarAware?: boolean;
+  showCustomizationEntry?: boolean;
+  onOpenCustomization?: () => void;
 };
 
 const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
@@ -72,6 +80,13 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   forceExpanded = false,
   onInteractionZoneChange,
   highlightSections,
+  soundVolume,
+  soundMuted,
+  onSoundVolumeChange,
+  onSoundMuteToggle,
+  navbarAware,
+  showCustomizationEntry = false,
+  onOpenCustomization,
 }) => {
   const { pinned, setPinned } = useSessionSidebarPreference();
   const [hovering, setHovering] = useState(false);
@@ -87,14 +102,23 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     selectedTopic && typeof selectedTopic.accent_color === 'string'
       ? resolveTopicAccentColor(selectedTopic.accent_color)
       : null;
-  const workspaceItems = useMemo(
-    () => [
+  const workspaceItems = useMemo(() => {
+    const items = [
       { id: 'notes', icon: IconNotes, label: 'Notes', helper: 'Capture thoughts', onClick: onOpenNotes, keyHint: 'N' },
       { id: 'todos', icon: IconListCheck, label: 'Tasks', helper: 'Session checklist', onClick: onOpenTodos, keyHint: 'T' },
       { id: 'manual', icon: IconEdit, label: 'Manual entry', helper: 'Set custom time', onClick: onManualEntry },
-    ],
-    [onManualEntry, onOpenNotes, onOpenTodos],
-  );
+    ];
+    if (showCustomizationEntry && onOpenCustomization) {
+      items.push({
+        id: 'customization',
+        icon: IconPalette,
+        label: 'Customize',
+        helper: 'Adjust layout & theme',
+        onClick: onOpenCustomization,
+      });
+    }
+    return items;
+  }, [onManualEntry, onOpenCustomization, onOpenNotes, onOpenTodos, showCustomizationEntry]);
 
   const collapsedFeatureIcons = useMemo(
     () => [
@@ -104,6 +128,7 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
       { id: 'notes', icon: IconNotes, label: 'Notes' },
       { id: 'tasks', icon: IconListCheck, label: 'Tasks' },
       { id: 'customization', icon: IconPalette, label: 'Customize' },
+      { id: 'sound', icon: IconVolume, label: 'Sound' },
     ],
     [],
   );
@@ -171,6 +196,8 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   }, [onInteractionZoneChange]);
 
   const sidebarIsOpen = !isCustomizationView && isExpanded;
+  const sidebarNavbarAware =
+    typeof navbarAware === 'boolean' ? navbarAware : !isCustomizationView;
 
   return (
     <motion.div
@@ -205,7 +232,7 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           paddingClassName={collapsedPaddingClass}
           hideWhenClosed={false}
           contentClassName={isExpanded ? 'pr-4' : 'overflow-hidden'}
-          navbarAware={!isCustomizationView}
+          navbarAware={sidebarNavbarAware}
         >
           <div className="relative h-full">
             {showCollapsedRail && (
@@ -500,6 +527,18 @@ const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                     <p className="text-xs text-white/60">Configure cycles & breaks</p>
                   </div>
                 </button>
+              </section>
+
+              <section className="space-y-3">
+                <p className="text-sm font-semibold uppercase tracking-wide text-white/60">
+                  Sound
+                </p>
+                <CustomSoundSlider
+                  value={soundVolume}
+                  muted={Boolean(soundMuted)}
+                  onChange={onSoundVolumeChange}
+                  onMuteToggle={onSoundMuteToggle}
+                />
               </section>
             </div>
           </div>

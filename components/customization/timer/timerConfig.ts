@@ -4,6 +4,7 @@ export const TIMER_WIDGET_IDS = {
   container: "timer-container",
   text: "timer-text",
   background: "timer-page-background",
+  sound: "timer-sound",
 } as const;
 
 export const TIMER_LAYOUT_PRESETS = {
@@ -66,6 +67,10 @@ export type TimerBackgroundConfig = {
   blur: number;
 };
 
+export type TimerSoundConfig = {
+  showInlineControls: boolean;
+};
+
 export const TIMER_BLOCK_IDS = {
   timerContainer: "session-block-container",
   header: "session-block-header",
@@ -115,6 +120,9 @@ export const TIMER_WIDGET_DEFAULTS = {
     overlayOpacity: 1,
     blur: 24,
   } satisfies TimerBackgroundConfig,
+  [TIMER_WIDGET_IDS.sound]: {
+    showInlineControls: false,
+  } satisfies TimerSoundConfig,
 };
 
 export const TIMER_BLOCK_DEFAULTS = {

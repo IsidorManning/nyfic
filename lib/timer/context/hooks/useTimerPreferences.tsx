@@ -17,6 +17,10 @@ import {
   persistTimerBgOpacity,
   persistTimerBgRadius,
   persistTimerBgEnabled,
+  persistTimerSoundVolume,
+  persistTimerSoundMuted,
+  persistTimerSoundPack,
+  persistTimerSoundOverrides,
   resetTimerCustomizationSettings,
   fetchTimerCustomizationSettings,
   getTimerBackgroundUrl,
@@ -51,6 +55,14 @@ type TimerPreferencesContextValue = {
   setTimerBgRadius: (radius: number, persist?: boolean) => void;
   timerBgEnabled: boolean;
   setTimerBgEnabled: (enabled: boolean, persist?: boolean) => void;
+  timerSoundVolume: number;
+  setTimerSoundVolume: (volume: number, persist?: boolean) => void;
+  timerSoundMuted: boolean;
+  setTimerSoundMuted: (muted: boolean, persist?: boolean) => void;
+  timerSoundPack: string;
+  setTimerSoundPack: (pack: string, persist?: boolean) => void;
+  timerSoundOverrides: Record<string, string>;
+  setTimerSoundOverrides: (overrides: Record<string, string>, persist?: boolean) => void;
   resetTimerCustomization: () => Promise<void>;
 };
 
@@ -60,6 +72,13 @@ const normalizeOpacityValue = (value: number | null | undefined) => {
   if (typeof value !== 'number' || Number.isNaN(value)) return 0;
   if (value > 1) return Math.min(value / 100, 1);
   if (value < 0) return 0;
+  return value;
+};
+
+const clampVolume = (value: number | null | undefined) => {
+  if (typeof value !== 'number' || Number.isNaN(value)) return 0.7;
+  if (value < 0) return 0;
+  if (value > 1) return 1;
   return value;
 };
 
@@ -76,6 +95,10 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
   const [timerBgOpacity, setTimerBgOpacityState] = useState<number>(0);
   const [timerBgRadius, setTimerBgRadiusState] = useState<number>(0);
   const [timerBgEnabled, setTimerBgEnabledState] = useState<boolean>(true);
+  const [timerSoundVolume, setTimerSoundVolumeState] = useState<number>(0.7);
+  const [timerSoundMuted, setTimerSoundMutedState] = useState<boolean>(false);
+  const [timerSoundPack, setTimerSoundPackState] = useState<string>('default');
+  const [timerSoundOverrides, setTimerSoundOverridesState] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let isMounted = true;
@@ -84,11 +107,15 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
       if (!userId) {
         if (!isMounted) return;
         setTimerBackgroundState(null);
-        setTimerFontColorState('#FFFFFF');
+      setTimerFontColorState('#FFFFFF');
         setTimerBgColorState('');
         setTimerBgOpacityState(0);
         setTimerBgRadiusState(0);
         setTimerBgEnabledState(true);
+        setTimerSoundVolumeState(0.7);
+        setTimerSoundMutedState(false);
+        setTimerSoundPackState('default');
+        setTimerSoundOverridesState({});
         return;
       }
 
@@ -105,11 +132,15 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
 
       if (!data) {
         setTimerBackgroundState(null);
-        setTimerFontColorState('#FFFFFF');
+      setTimerFontColorState('#FFFFFF');
         setTimerBgColorState('');
         setTimerBgOpacityState(0);
         setTimerBgRadiusState(0);
         setTimerBgEnabledState(true);
+        setTimerSoundVolumeState(0.7);
+        setTimerSoundMutedState(false);
+        setTimerSoundPackState('default');
+        setTimerSoundOverridesState({});
         return;
       }
 
@@ -121,6 +152,14 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
       );
       setTimerBgEnabledState(
         typeof data.timer_bg_enabled === 'boolean' ? data.timer_bg_enabled : true,
+      );
+      setTimerSoundVolumeState(clampVolume(data.timer_sound_volume));
+      setTimerSoundMutedState(Boolean(data.timer_sound_muted));
+      setTimerSoundPackState(data.timer_sound_pack ?? 'default');
+      setTimerSoundOverridesState(
+        data.timer_sound_overrides && typeof data.timer_sound_overrides === 'object'
+          ? (data.timer_sound_overrides as Record<string, string>)
+          : {},
       );
 
       if (data.background_src) {
@@ -210,6 +249,41 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
     [userId],
   );
 
+  const setTimerSoundVolume = useCallback(
+    (volume: number, persist = false) => {
+      const clamped = clampVolume(volume);
+      setTimerSoundVolumeState(clamped);
+      if (persist && userId) persistTimerSoundVolume(userId, clamped);
+    },
+    [userId],
+  );
+
+  const setTimerSoundMuted = useCallback(
+    (muted: boolean, persist = false) => {
+      setTimerSoundMutedState(Boolean(muted));
+      if (persist && userId) persistTimerSoundMuted(userId, Boolean(muted));
+    },
+    [userId],
+  );
+
+  const setTimerSoundPack = useCallback(
+    (pack: string, persist = false) => {
+      const normalized = pack?.trim?.() || 'default';
+      setTimerSoundPackState(normalized);
+      if (persist && userId) persistTimerSoundPack(userId, normalized);
+    },
+    [userId],
+  );
+
+  const setTimerSoundOverrides = useCallback(
+    (overrides: Record<string, string>, persist = false) => {
+      const safeOverrides = overrides ?? {};
+      setTimerSoundOverridesState(safeOverrides);
+      if (persist && userId) persistTimerSoundOverrides(userId, safeOverrides);
+    },
+    [userId],
+  );
+
   const setTimerBgEnabled = useCallback(
     (enabled: boolean, persist = false) => {
       setTimerBgEnabledState(enabled);
@@ -228,6 +302,10 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
     setTimerBgOpacityState(1);
     setTimerBgRadiusState(0);
     setTimerBgEnabledState(true);
+    setTimerSoundVolumeState(0.7);
+    setTimerSoundMutedState(false);
+    setTimerSoundPackState('default');
+    setTimerSoundOverridesState({});
   }, [userId]);
 
   return (
@@ -245,6 +323,14 @@ export const TimerPreferencesProvider = ({ children }: TimerPreferencesProviderP
         setTimerBgRadius,
         timerBgEnabled,
         setTimerBgEnabled,
+        timerSoundVolume,
+        setTimerSoundVolume,
+        timerSoundMuted,
+        setTimerSoundMuted,
+        timerSoundPack,
+        setTimerSoundPack,
+        timerSoundOverrides,
+        setTimerSoundOverrides,
         resetTimerCustomization,
       }}
     >

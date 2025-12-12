@@ -16,6 +16,7 @@ import { useTheme } from '@mui/material/styles';
 import { IconCheck } from '@tabler/icons-react';
 
 import { mergeSx } from './utils';
+import { useOverlayPortalContext } from '@/lib/OverlayPortalContext';
 
 export type OptionValue = string | number;
 
@@ -115,6 +116,9 @@ const CustomDropdown = ({
   const compact = autoCompact && isXs;
   const { sx: formControlSx, ...restFormControl } = formControlProps ?? {};
   const resolvedValue: OptionValue = value ?? ("" as OptionValue);
+  const overlayPortal = useOverlayPortalContext();
+  const menuContainer = overlayPortal?.target ?? undefined;
+  const shouldPortalToOverlay = Boolean(menuContainer);
 
   return (
     <FormControl
@@ -145,7 +149,8 @@ const CustomDropdown = ({
         sx={mergeSx(selectStyles, selectSx)}
         MenuProps={{
           disableScrollLock: true,
-          disablePortal: true,
+          disablePortal: !shouldPortalToOverlay,
+          container: menuContainer,
           anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
           transformOrigin: { vertical: 'top', horizontal: 'left' },
           BackdropProps: {

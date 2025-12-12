@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { IconX } from "@tabler/icons-react";
 import clsx from "clsx";
 import { CustomBackdrop, CustomBox } from "@/components/ui";
+import { useOverlayPortalContext } from "@/lib/OverlayPortalContext";
 
 type OverlayPageProps = {
   isOpen: boolean;
@@ -29,6 +30,7 @@ const OverlayPage: React.FC<OverlayPageProps> = ({
   surfaceColor = "#101010",
 }) => {
   const [mounted, setMounted] = useState(false);
+  const overlayPortal = useOverlayPortalContext();
 
   useEffect(() => {
     setMounted(true);
@@ -44,6 +46,14 @@ const OverlayPage: React.FC<OverlayPageProps> = ({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!overlayPortal?.registerOverlay || !isOpen) return undefined;
+    overlayPortal.registerOverlay(true);
+    return () => {
+      overlayPortal.registerOverlay?.(false);
+    };
+  }, [isOpen, overlayPortal]);
 
   if (!mounted || typeof document === "undefined") {
     return null;
@@ -110,7 +120,8 @@ const OverlayPage: React.FC<OverlayPageProps> = ({
     </CustomBackdrop>
   );
 
-  return createPortal(overlayContent, document.body);
+  const target = overlayPortal?.target ?? document.body;
+  return createPortal(overlayContent, target);
 };
 
 export default OverlayPage;

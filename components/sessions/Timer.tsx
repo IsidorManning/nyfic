@@ -36,7 +36,7 @@ import {
   IconArrowsMaximize,
   IconChevronRight
 } from '@tabler/icons-react';
-import { CustomButton, OverlayPage, PinkHolo } from '@/components/ui';
+import { CustomButton, OverlayPage, PinkHolo, CustomSoundSlider } from '@/components/ui';
 import { useTimerPreferences } from '@/lib/timer/context/hooks/useTimerPreferences';
 import { useAuth } from '@/lib/AuthContext';
 import { useTopics, type TopicRecord } from '@/lib/hooks/useTopics';
@@ -65,10 +65,12 @@ import {
   type TimerContainerConfig,
   type TimerTextConfig,
   type TimerBackgroundConfig,
+  type TimerSoundConfig,
   TIMER_BLOCK_IDS,
   TIMER_BLOCK_DEFAULTS,
   normalizeContainerOpacity,
 } from '@/components/customization/timer/timerConfig';
+import { useSoundEffects } from '@/lib/timer/context/hooks/useSoundEffects';
 
 const normalizeNumber = (value: number | null | undefined, fallback: number) => {
   const next = Number(value ?? NaN);
@@ -110,6 +112,14 @@ interface TimerProps {
   enableCustomization?: boolean;
   enableSidebars?: boolean;
   enablePomodoro?: boolean;
+  sidebarOptions?: {
+    navbarAware?: boolean;
+    showCustomizationEntry?: boolean;
+  };
+  layoutOptions?: {
+    clampHeight?: boolean;
+    allowFullscreen?: boolean;
+  };
 }
 
 const Timer: React.FC<TimerProps> = ({
@@ -124,6 +134,8 @@ const Timer: React.FC<TimerProps> = ({
   enableCustomization = true,
   enableSidebars = true,
   enablePomodoro = true,
+  sidebarOptions,
+  layoutOptions,
 }) => {
   const { user } = useAuth() as any;
   const NotificationComponent = useNotificationComponent();
@@ -162,6 +174,13 @@ const Timer: React.FC<TimerProps> = ({
     timerBgColor,
     timerBgOpacity,
   } = useTimerPreferences();
+  const {
+    playEffect,
+    volume: soundVolume,
+    setVolume: setSoundVolume,
+    muted: soundMuted,
+    setMuted: setSoundMuted,
+  } = useSoundEffects();
 
   const [isEditing, setIsEditing] = useState(false);
   const editFormRef = useRef<HTMLFormElement | null>(null);
@@ -175,6 +194,17 @@ const Timer: React.FC<TimerProps> = ({
   const [allowUntargetedSession, setAllowUntargetedSession] = useState(false);
   const [sidebarGuide, setSidebarGuide] = useState<'topic' | 'time' | null>(null);
   const sidebarGuideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const previousRunningRef = useRef(state.running);
+  const finalizedSessionIdRef = useRef<string | null>(null);
+  const handleSoundVolumeChange = useCallback(
+    (value: number) => {
+      setSoundVolume(value, true);
+    },
+    [setSoundVolume],
+  );
+  const handleSoundMuteToggle = useCallback(() => {
+    setSoundMuted(!soundMuted, true);
+  }, [setSoundMuted, soundMuted]);
   const { topics, loading: topicsLoading, fetchTopics } = useTopics(user);
   const activateSidebarGuide = useCallback((area: 'topic' | 'time') => {
     setSidebarGuide(area);
@@ -209,6 +239,26 @@ const Timer: React.FC<TimerProps> = ({
   const dismissReminder = useCallback(() => {
     setStartReminder(null);
   }, []);
+
+  useEffect(() => {
+    const prevRunning = previousRunningRef.current;
+    if (!prevRunning && state.running && state.phase !== 'idle') {
+      playEffect('session_start');
+    } else if (prevRunning && !state.running && state.phase !== 'idle') {
+      playEffect('session_pause');
+    }
+    previousRunningRef.current = state.running;
+  }, [playEffect, state.phase, state.running]);
+
+  useEffect(() => {
+    const currentId = (lastFinalizedSession as any)?.id ?? null;
+    if (currentId && finalizedSessionIdRef.current !== currentId) {
+      finalizedSessionIdRef.current = currentId;
+      playEffect('session_complete');
+    } else if (!currentId) {
+      finalizedSessionIdRef.current = null;
+    }
+  }, [lastFinalizedSession, playEffect]);
 
   const decoratedSelectedTopic = useMemo<(SessionTopic & Partial<TopicRecord> & EmojiCarrier) | null>(() => {
     if (!selectedTopic) return null;
@@ -339,6 +389,7 @@ const Timer: React.FC<TimerProps> = ({
   const isPausedBreak = state.mode === 'custom' && hasStarted && !isRunning && state.phase === 'study';
 
   const sidebarPresets = useMemo(() => presetOptions.slice(0, 4), [presetOptions]);
+  const showSidebarCustomization = Boolean(enableCustomization && sidebarOptions?.showCustomizationEntry);
 
   const [pomodoroSettings, setPomodoroSettings] = useState({
     studyDuration: 25,
@@ -371,10 +422,16 @@ const Timer: React.FC<TimerProps> = ({
       'sessions',
       TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.background],
     );
+    registerWidget(
+      TIMER_WIDGET_IDS.sound,
+      'sessions',
+      TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.sound],
+    );
     return () => {
       unregisterWidget(TIMER_WIDGET_IDS.container);
       unregisterWidget(TIMER_WIDGET_IDS.text);
       unregisterWidget(TIMER_WIDGET_IDS.background);
+      unregisterWidget(TIMER_WIDGET_IDS.sound);
     };
   }, [registerWidget, unregisterWidget]);
 
@@ -455,7 +512,12 @@ const Timer: React.FC<TimerProps> = ({
     }
   }, [selectedTopic]);
 
+  const allowFullscreenToggle = layoutOptions?.allowFullscreen !== false;
+  const clampHeightLayout = Boolean(layoutOptions?.clampHeight);
+  const clampPaddingClass = clampHeightLayout ? 'pb-12' : 'pb-24';
+
   const toggleFullscreen = useCallback(() => {
+    if (!allowFullscreenToggle) return;
     if (typeof document === 'undefined') return;
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen();
@@ -464,7 +526,16 @@ const Timer: React.FC<TimerProps> = ({
       document.exitFullscreen();
       setIsFullscreen(false);
     }
-  }, []);
+  }, [allowFullscreenToggle]);
+
+  useEffect(() => {
+    if (allowFullscreenToggle) return;
+    if (!isFullscreen) return;
+    setIsFullscreen(false);
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      document.exitFullscreen?.();
+    }
+  }, [allowFullscreenToggle, isFullscreen]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -479,6 +550,7 @@ const Timer: React.FC<TimerProps> = ({
       if (isTypingTarget && key !== 'escape') return;
 
       if (key === 'f') {
+        if (!allowFullscreenToggle) return;
         event.preventDefault();
         toggleFullscreen();
         return;
@@ -495,7 +567,7 @@ const Timer: React.FC<TimerProps> = ({
           setShowTodoSidebar(false);
           return;
         }
-        if (document.fullscreenElement) {
+        if (document.fullscreenElement && allowFullscreenToggle) {
           event.preventDefault();
           document.exitFullscreen?.();
         }
@@ -527,7 +599,7 @@ const Timer: React.FC<TimerProps> = ({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [toggleFullscreen, isFullscreen, showNotesSidebar, showTodoSidebar, enableSidebars]);
+  }, [toggleFullscreen, isFullscreen, showNotesSidebar, showTodoSidebar, enableSidebars, allowFullscreenToggle]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -608,6 +680,14 @@ const Timer: React.FC<TimerProps> = ({
   const containerConfig = useCustomizationWidgetValue(TIMER_WIDGET_IDS.container) as TimerContainerConfig;
   const textConfig = useCustomizationWidgetValue(TIMER_WIDGET_IDS.text) as TimerTextConfig;
   const backgroundOverlayConfig = useCustomizationWidgetValue(TIMER_WIDGET_IDS.background) as TimerBackgroundConfig;
+  const soundWidgetValue = useCustomizationWidgetValue(TIMER_WIDGET_IDS.sound) as TimerSoundConfig | undefined;
+  const soundWidgetConfig: TimerSoundConfig = useMemo(
+    () => ({
+      ...TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.sound],
+      ...(soundWidgetValue ?? {}),
+    }),
+    [soundWidgetValue],
+  );
   const [containerBlockLayoutAny] = useCustomizableBlock(
     TIMER_BLOCK_IDS.timerContainer,
     timerSurfaceId,
@@ -656,6 +736,7 @@ const Timer: React.FC<TimerProps> = ({
     }),
     [headerBlockConfigRaw, headerBlockDefaults],
   );
+  const timerSoundShowInline = Boolean(soundWidgetConfig.showInlineControls);
 
   const isTimerSurfaceEditing = isCustomizationMode && activeSurfaceId === timerSurfaceId;
   const containerAlignmentStyles = useMemo(() => {
@@ -1465,6 +1546,15 @@ const Timer: React.FC<TimerProps> = ({
           topics: sidebarGuide === 'topic',
           time: sidebarGuide === 'time',
         }}
+        soundVolume={soundVolume}
+        soundMuted={soundMuted}
+        onSoundVolumeChange={handleSoundVolumeChange}
+        onSoundMuteToggle={handleSoundMuteToggle}
+        navbarAware={sidebarOptions?.navbarAware}
+        showCustomizationEntry={showSidebarCustomization}
+        onOpenCustomization={
+          showSidebarCustomization ? () => setShowCustomizationSidebar(true) : undefined
+        }
         {...(!isRunning && {
           onManualEntry: handleTimerClick
         })}
@@ -1484,8 +1574,14 @@ const Timer: React.FC<TimerProps> = ({
           onMouseLeave={handleFullscreenEdgeLeave}
         />
       )}
-      <div className={`relative min-h-screen w-full ${isFullscreen ? 'overflow-hidden' : ''}`}>
-        {!isFullscreen && (
+      <div
+        className={
+          clampHeightLayout
+            ? 'relative flex h-full w-full overflow-hidden'
+            : `relative min-h-screen w-full ${isFullscreen ? 'overflow-hidden' : ''}`
+        }
+      >
+        {allowFullscreenToggle && !isFullscreen && (
           <CustomTooltip content="Press F to toggle fullscreen" placement="left">
             <button
               type="button"
@@ -1517,7 +1613,11 @@ const Timer: React.FC<TimerProps> = ({
             />
           ) : null}
         </motion.div>
-        <div className="relative z-10 flex min-h-screen w-full flex-col items-center justify-center px-4 pb-24 sm:px-6">
+        <div
+          className={`relative z-10 flex ${
+            clampHeightLayout ? 'min-h-full' : 'min-h-screen'
+          } w-full flex-col items-center justify-center px-4 ${clampPaddingClass} sm:px-6`}
+        >
           <motion.div
             className={`w-full transition-all duration-200 ${getSelectionClasses(
               CONTAINER_WIDGET_ID,
@@ -1745,38 +1845,52 @@ const Timer: React.FC<TimerProps> = ({
                     }
 
                     return (
-                      <div className="flex flex-wrap items-center justify-center gap-3">
-                        <CustomButton
-                          type="button"
-                          ref={!hasStarted ? playButtonRef : undefined}
-                          onClick={primaryHandler}
-                          sx={primaryBaseSx}
-                          startIcon={primaryLabel === 'Pause' ? <IconPlayerPauseFilled size={20} /> : <IconPlayerPlayFilled size={20} />}
-                        >
-                          {primaryLabel}
-                        </CustomButton>
-                        {showExitButton && (
+                      <div className="flex flex-col items-center gap-4">
+                        <div className="flex flex-wrap items-center justify-center gap-3">
                           <CustomButton
                             type="button"
-                            onClick={handleExit}
-                            sx={{
-                              borderRadius: '9999px',
-                              px: 4,
-                              py: 1.5,
-                              minWidth: '140px',
-                              minHeight: '54px',
-                              fontSize: '1rem',
-                              fontWeight: 600,
-                              bgcolor: '#F44336',
-                              color: '#ffffff',
-                              '&:hover': {
-                                bgcolor: '#ff6659',
-                              },
-                            }}
-                            startIcon={<IconX size={20} />}
+                            ref={!hasStarted ? playButtonRef : undefined}
+                            onClick={primaryHandler}
+                            sx={primaryBaseSx}
+                            startIcon={primaryLabel === 'Pause' ? <IconPlayerPauseFilled size={20} /> : <IconPlayerPlayFilled size={20} />}
                           >
-                            Stop
+                            {primaryLabel}
                           </CustomButton>
+                          {showExitButton && (
+                            <CustomButton
+                              type="button"
+                              onClick={handleExit}
+                              sx={{
+                                borderRadius: '9999px',
+                                px: 4,
+                                py: 1.5,
+                                minWidth: '140px',
+                                minHeight: '54px',
+                                fontSize: '1rem',
+                                fontWeight: 600,
+                                bgcolor: '#F44336',
+                                color: '#ffffff',
+                                '&:hover': {
+                                  bgcolor: '#ff6659',
+                                },
+                              }}
+                              startIcon={<IconX size={20} />}
+                            >
+                              Stop
+                            </CustomButton>
+                          )}
+                        </div>
+                        {timerSoundShowInline && (
+                          <div className="w-full max-w-md">
+                            <CustomSoundSlider
+                              value={soundVolume}
+                              muted={soundMuted}
+                              onChange={handleSoundVolumeChange}
+                              onMuteToggle={handleSoundMuteToggle}
+                              label="Timer Volume"
+                              compact
+                            />
+                          </div>
                         )}
                       </div>
                     );

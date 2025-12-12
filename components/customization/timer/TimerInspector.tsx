@@ -1,14 +1,14 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
-import { ToggleButton, ToggleButtonGroup, Box, Divider } from "@mui/material";
+import { ToggleButton, ToggleButtonGroup, Box } from "@mui/material";
 import CustomStack from "@/components/ui/CustomStack";
 import CustomTypography from "@/components/ui/CustomTypography";
 import CustomSlider from "@/components/ui/CustomSlider";
 import CustomColorPicker from "@/components/ui/CustomColorPicker";
 import CustomTextField from "@/components/ui/CustomTextField";
 import CustomToggle from "@/components/ui/CustomToggle";
-import { CustomButton } from "@/components/ui";
+import { CustomButton, CustomSoundSlider } from "@/components/ui";
 import {
   useCustomizationMode,
   useCustomizationBlockValue,
@@ -25,39 +25,40 @@ import {
   type TimerHeaderBlockConfig,
   type TimerContainerBlockLayout,
   type TimerBackgroundConfig,
+  type TimerSoundConfig,
 } from "./timerConfig";
 import TimerBackgroundManager from "./TimerBackgroundManager";
+import { useSoundEffects } from "@/lib/timer/context/hooks/useSoundEffects";
 
 const HEADER_WIDGET_ID = "block:header";
+const SOUND_WIDGET_ID = "sound";
 
-type ControlSectionProps = {
+type SectionProps = {
   title: string;
   description?: string;
   children: ReactNode;
 };
 
-const ControlSection = ({ title, description, children }: ControlSectionProps) => (
-  <Box
-    sx={{
-      border: "1px solid rgba(255,255,255,0.12)",
-      borderRadius: 2,
-      p: 2,
-      backgroundColor: "rgba(5,5,6,0.6)",
-    }}
-  >
-    <CustomStack spacing={1.5}>
-      <Box>
-        <CustomTypography variant="subtitle1" sx={{ fontWeight: 600 }}>
-          {title}
+const SectionDivider = () => (
+  <Box sx={{ width: "100%", height: 1, backgroundColor: "rgba(255,255,255,0.08)" }} />
+);
+
+const InspectorSection = ({ title, description, children }: SectionProps) => (
+  <Box>
+    <Box mb={1}>
+      <CustomTypography
+        variant="overline"
+        sx={{ letterSpacing: "0.2em", color: "rgba(255,255,255,0.7)" }}
+      >
+        {title}
+      </CustomTypography>
+      {description ? (
+        <CustomTypography variant="body2" color="text.secondary">
+          {description}
         </CustomTypography>
-        {description ? (
-          <CustomTypography variant="body2" color="text.secondary">
-            {description}
-          </CustomTypography>
-        ) : null}
-      </Box>
-      {children}
-    </CustomStack>
+      ) : null}
+    </Box>
+    <CustomStack spacing={1.5}>{children}</CustomStack>
   </Box>
 );
 
@@ -137,6 +138,8 @@ const SliderField = ({
 const TimerInspector = () => {
   const { selectedWidgetId, selectWidget, updateWidgetValues, updateBlockValues } =
     useCustomizationMode();
+  const { volume: soundVolume, setVolume: setSoundVolume, muted: soundMuted, setMuted: setSoundMuted } =
+    useSoundEffects();
 
   const containerConfigValues = useCustomizationWidgetValue(
     TIMER_WIDGET_IDS.container,
@@ -145,6 +148,9 @@ const TimerInspector = () => {
   const backgroundConfigValues = useCustomizationWidgetValue(
     TIMER_WIDGET_IDS.background,
   ) as Partial<TimerBackgroundConfig>;
+  const soundConfigValues = useCustomizationWidgetValue(
+    TIMER_WIDGET_IDS.sound,
+  ) as Partial<TimerSoundConfig>;
   const containerLayoutValues = useCustomizationBlockValue(
     TIMER_BLOCK_IDS.timerContainer,
   ) as Partial<TimerContainerBlockLayout>;
@@ -185,20 +191,28 @@ const TimerInspector = () => {
     }),
     [headerConfigValues],
   );
+  const soundConfig = useMemo(
+    () => ({
+      ...TIMER_WIDGET_DEFAULTS[TIMER_WIDGET_IDS.sound],
+      ...soundConfigValues,
+    }),
+    [soundConfigValues],
+  );
 
   const quickLinks = [
     { id: TIMER_WIDGET_IDS.container, label: "Container" },
     { id: TIMER_WIDGET_IDS.text, label: "Timer text" },
     { id: HEADER_WIDGET_ID, label: "Header" },
     { id: TIMER_WIDGET_IDS.background, label: "Background" },
+    { id: SOUND_WIDGET_ID, label: "Sound" },
   ];
 
   const content = useMemo(() => {
     switch (selectedWidgetId) {
       case HEADER_WIDGET_ID:
         return (
-          <CustomStack spacing={2}>
-            <ControlSection title="Typography">
+          <CustomStack spacing={3}>
+            <InspectorSection title="Typography">
               <SliderField
                 label="Font size"
                 value={headerConfig.fontSize}
@@ -220,8 +234,9 @@ const TimerInspector = () => {
                 value={headerConfig.color}
                 onChange={(e) => updateBlockValues(TIMER_BLOCK_IDS.header, { color: e.target.value })}
               />
-            </ControlSection>
-            <ControlSection title="Spacing & behavior">
+            </InspectorSection>
+            <SectionDivider />
+            <InspectorSection title="Spacing & behavior">
               <SliderField
                 label="Spacing to timer"
                 value={headerConfig.gapToTimer}
@@ -261,57 +276,97 @@ const TimerInspector = () => {
                   <span>Show Pomodoro button</span>
                 </label>
               </Box>
-            </ControlSection>
+            </InspectorSection>
           </CustomStack>
         );
       case TIMER_WIDGET_IDS.text:
         return (
-          <CustomStack spacing={2}>
-            <SliderField
-              label="Font size"
-              value={textConfig.fontSize}
-              min={40}
-              max={160}
-              step={2}
-              onChange={(next) => updateWidgetValues(TIMER_WIDGET_IDS.text, { fontSize: next })}
-              formatValue={(val) => `${val}px`}
-            />
-            <SliderField
-              label="Font weight"
-              value={textConfig.fontWeight}
-              min={200}
-              max={900}
-              step={50}
-              onChange={(next) => updateWidgetValues(TIMER_WIDGET_IDS.text, { fontWeight: next })}
-            />
-            <ControlSection title="Font color">
+          <CustomStack spacing={3}>
+            <InspectorSection title="Typography">
+              <SliderField
+                label="Font size"
+                value={textConfig.fontSize}
+                min={40}
+                max={160}
+                step={2}
+                onChange={(next) => updateWidgetValues(TIMER_WIDGET_IDS.text, { fontSize: next })}
+                formatValue={(val) => `${val}px`}
+              />
+              <SliderField
+                label="Font weight"
+                value={textConfig.fontWeight}
+                min={200}
+                max={900}
+                step={50}
+                onChange={(next) => updateWidgetValues(TIMER_WIDGET_IDS.text, { fontWeight: next })}
+              />
+            </InspectorSection>
+            <SectionDivider />
+            <InspectorSection title="Font color">
               <CustomColorPicker
                 value={textConfig.color}
                 onChange={(e) => updateWidgetValues(TIMER_WIDGET_IDS.text, { color: e.target.value })}
               />
-            </ControlSection>
+            </InspectorSection>
           </CustomStack>
         );
       case TIMER_WIDGET_IDS.background:
         return (
-          <TimerBackgroundManager
-            blur={backgroundConfig.blur}
-            overlayColor={backgroundConfig.overlayColor}
-            overlayOpacity={backgroundConfig.overlayOpacity}
-            onBlurChange={(value) => updateWidgetValues(TIMER_WIDGET_IDS.background, { blur: value })}
-            onOverlayColorChange={(value) =>
-              updateWidgetValues(TIMER_WIDGET_IDS.background, { overlayColor: value })
-            }
-            onOverlayOpacityChange={(value) =>
-              updateWidgetValues(TIMER_WIDGET_IDS.background, { overlayOpacity: value })
-            }
-          />
+          <CustomStack spacing={3}>
+            <InspectorSection title="Background surface">
+              <TimerBackgroundManager
+                blur={backgroundConfig.blur}
+                overlayColor={backgroundConfig.overlayColor}
+                overlayOpacity={backgroundConfig.overlayOpacity}
+                onBlurChange={(value) => updateWidgetValues(TIMER_WIDGET_IDS.background, { blur: value })}
+                onOverlayColorChange={(value) =>
+                  updateWidgetValues(TIMER_WIDGET_IDS.background, { overlayColor: value })
+                }
+                onOverlayOpacityChange={(value) =>
+                  updateWidgetValues(TIMER_WIDGET_IDS.background, { overlayOpacity: value })
+                }
+              />
+            </InspectorSection>
+          </CustomStack>
+        );
+      case SOUND_WIDGET_ID:
+        return (
+          <CustomStack spacing={3}>
+            <InspectorSection title="Volume">
+              <CustomSoundSlider
+                value={soundVolume}
+                muted={soundMuted}
+                onChange={(value) => setSoundVolume(value, true)}
+                onMuteToggle={() => setSoundMuted(!soundMuted, true)}
+              />
+            </InspectorSection>
+            <SectionDivider />
+            <InspectorSection title="Inline controls" description="Toggle a quick slider under Start / Stop.">
+              <Box display="flex" alignItems="center" gap={2}>
+                <CustomToggle
+                  checked={Boolean(soundConfig.showInlineControls)}
+                  onChange={(_, checked) =>
+                    updateWidgetValues(TIMER_WIDGET_IDS.sound, { showInlineControls: checked })
+                  }
+                />
+                <CustomTypography variant="body2">
+                  Show quick volume slider under the timer actions.
+                </CustomTypography>
+              </Box>
+            </InspectorSection>
+            <SectionDivider />
+            <InspectorSection title="Coming soon">
+              <CustomTypography variant="body2" color="text.secondary">
+                Upload custom effects, choose when sounds play, and more advanced audio routing are on the roadmap.
+              </CustomTypography>
+            </InspectorSection>
+          </CustomStack>
         );
       case TIMER_WIDGET_IDS.container:
       default: {
         return (
-          <CustomStack spacing={2}>
-            <ControlSection title="Color & surface">
+          <CustomStack spacing={3}>
+            <InspectorSection title="Color & surface">
               <CustomColorPicker
                 value={containerConfig.backgroundColor}
                 onChange={(e) =>
@@ -332,30 +387,31 @@ const TimerInspector = () => {
                 }}
                 formatValue={(val) => `${val}%`}
               />
-            </ControlSection>
-            <SliderField
-              label="Corner radius"
-              value={containerConfig.borderRadius}
-              min={0}
-              max={72}
-              step={2}
-              onChange={(next) =>
-                updateWidgetValues(TIMER_WIDGET_IDS.container, { borderRadius: next })
-              }
-              formatValue={(val) => `${val}px`}
-            />
-            <SliderField
-              label="Max width"
-              value={containerConfig.maxWidth}
-              min={420}
-              max={960}
-              step={10}
-              onChange={(next) =>
-                updateWidgetValues(TIMER_WIDGET_IDS.container, { maxWidth: next })
-              }
-              formatValue={(val) => `${val}px`}
-            />
-            <ControlSection title="Layout">
+              <SliderField
+                label="Corner radius"
+                value={containerConfig.borderRadius}
+                min={0}
+                max={72}
+                step={2}
+                onChange={(next) =>
+                  updateWidgetValues(TIMER_WIDGET_IDS.container, { borderRadius: next })
+                }
+                formatValue={(val) => `${val}px`}
+              />
+              <SliderField
+                label="Max width"
+                value={containerConfig.maxWidth}
+                min={420}
+                max={960}
+                step={10}
+                onChange={(next) =>
+                  updateWidgetValues(TIMER_WIDGET_IDS.container, { maxWidth: next })
+                }
+                formatValue={(val) => `${val}px`}
+              />
+            </InspectorSection>
+            <SectionDivider />
+            <InspectorSection title="Layout">
               <CustomStack spacing={1.5}>
                 <SliderField
                   label="Vertical offset"
@@ -432,8 +488,9 @@ const TimerInspector = () => {
                   </CustomStack>
                 </Box>
               </CustomStack>
-            </ControlSection>
-            <ControlSection title="Alignment">
+            </InspectorSection>
+            <SectionDivider />
+            <InspectorSection title="Alignment">
               <ToggleButtonGroup
                 exclusive
                 value={containerLayout.alignment}
@@ -462,7 +519,7 @@ const TimerInspector = () => {
                 <ToggleButton value="center">Center</ToggleButton>
                 <ToggleButton value="right">Right</ToggleButton>
               </ToggleButtonGroup>
-            </ControlSection>
+            </InspectorSection>
           </CustomStack>
         );
       }
@@ -476,7 +533,13 @@ const TimerInspector = () => {
     headerConfig,
     updateWidgetValues,
     updateBlockValues,
+    setSoundMuted,
+    setSoundVolume,
+    soundConfig.showInlineControls,
+    soundMuted,
+    soundVolume
   ]);
+
 
   return (
     <CustomStack spacing={2.5}>
@@ -489,7 +552,13 @@ const TimerInspector = () => {
         </CustomTypography>
       </Box>
 
-      <CustomStack direction="row" spacing={1}>
+      <Box
+        sx={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 1,
+        }}
+      >
         {quickLinks.map((link) => (
           <button
             key={link.id}
@@ -503,9 +572,9 @@ const TimerInspector = () => {
             {link.label}
           </button>
         ))}
-      </CustomStack>
+      </Box>
 
-      <Divider sx={{ borderColor: "rgba(255,255,255,0.1)" }} />
+      <SectionDivider />
 
       {content}
     </CustomStack>

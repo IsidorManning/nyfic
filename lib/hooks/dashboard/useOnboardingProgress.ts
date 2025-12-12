@@ -17,6 +17,7 @@ import {
   type OnboardingStep,
   type UserOnboardingRow,
 } from "@/lib/types/onboarding";
+import { useDemoData } from "@/lib/demo/DemoDataContext";
 
 interface UseOnboardingProgressResult {
   loading: boolean;
@@ -72,17 +73,21 @@ export default function useOnboardingProgress(
   initialProgress: NormalizedOnboardingProgress | null = null,
 ): UseOnboardingProgressResult {
   const userId = user?.id ?? null;
-  const [raw, setRaw] = useState<NormalizedOnboardingProgress["raw"]>(initialProgress?.raw ?? null);
+  const demoData = useDemoData();
+  const resolvedInitialProgress = demoData?.dashboardOnboarding ?? initialProgress;
+  const [raw, setRaw] = useState<NormalizedOnboardingProgress["raw"]>(
+    resolvedInitialProgress?.raw ?? null,
+  );
   const [loading, setLoading] = useState(false);
-  const [loaded, setLoaded] = useState(Boolean(initialProgress));
+  const [loaded, setLoaded] = useState(Boolean(resolvedInitialProgress));
   const [error, setError] = useState<unknown>(null);
-  const initialHydratedRef = useRef<boolean>(Boolean(initialProgress));
+  const initialHydratedRef = useRef<boolean>(Boolean(resolvedInitialProgress));
 
   useEffect(() => {
-    if (initialProgress) {
+    if (resolvedInitialProgress) {
       initialHydratedRef.current = false;
     }
-  }, [initialProgress]);
+  }, [resolvedInitialProgress]);
 
   const load = useCallback(async () => {
     if (!userId) {
@@ -108,6 +113,13 @@ export default function useOnboardingProgress(
   }, [userId]);
 
   useEffect(() => {
+    if (resolvedInitialProgress && !initialHydratedRef.current) {
+      setRaw(resolvedInitialProgress.raw ?? null);
+      setLoaded(true);
+      setLoading(false);
+      initialHydratedRef.current = true;
+      return;
+    }
     if (!userId) {
       setRaw(null);
       setLoaded(true);
@@ -115,15 +127,8 @@ export default function useOnboardingProgress(
       initialHydratedRef.current = false;
       return;
     }
-    if (initialProgress && !initialHydratedRef.current) {
-      setRaw(initialProgress.raw ?? null);
-      setLoaded(true);
-      setLoading(false);
-      initialHydratedRef.current = true;
-      return;
-    }
     void load();
-  }, [userId, initialProgress, load]);
+  }, [userId, resolvedInitialProgress, load]);
 
   const progress = useMemo(() => normalizeOnboardingRow(raw), [raw]);
 

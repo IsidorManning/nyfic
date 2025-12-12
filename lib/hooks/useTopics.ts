@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
+import { useDemoData } from '@/lib/demo/DemoDataContext';
 
 export type TopicRecord = {
   id: string;
@@ -29,8 +30,28 @@ type UseTopicsUser = Pick<User, 'id'> | { id: string } | null | undefined;
 
 const supabase: SupabaseClient<any, any, any> = createBrowserSupabase();
 
+const sortDemoTopics = (
+  entries: TopicRecord[],
+  { sortField, sortDirection }: FetchTopicsOptions = {},
+): TopicRecord[] => {
+  if (!entries?.length) return [];
+  const next = [...entries];
+  if (!sortField) return next;
+  const dir = sortDirection === 'asc' ? 1 : -1;
+  next.sort((a, b) => {
+    const left = (a?.[sortField ?? 'name'] ?? '') as string;
+    const right = (b?.[sortField ?? 'name'] ?? '') as string;
+    if (left === right) return 0;
+    return left > right ? dir : -dir;
+  });
+  return next;
+};
+
 export const useTopics = (user: UseTopicsUser): UseTopicsResult => {
-  const [topics, setTopics] = useState<TopicRecord[]>([]);
+  const demoData = useDemoData();
+  const demoTopics = demoData?.topics;
+  const isDemo = Boolean(demoTopics && demoTopics.length);
+  const [topics, setTopics] = useState<TopicRecord[]>(demoTopics ?? []);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const userId = user?.id ?? null;
@@ -38,6 +59,12 @@ export const useTopics = (user: UseTopicsUser): UseTopicsResult => {
 
   const fetchTopics = useCallback(
     async ({ sortField, sortDirection }: FetchTopicsOptions = {}) => {
+      if (demoTopics) {
+        setTopics(sortDemoTopics(demoTopics, { sortField, sortDirection }));
+        setLoading(false);
+        setError(null);
+        return;
+      }
       if (!userId) return;
       setLoading(true);
       setError(null);
@@ -62,10 +89,16 @@ export const useTopics = (user: UseTopicsUser): UseTopicsResult => {
         setLoading(false);
       }
     },
-    [userId],
+    [demoTopics, userId],
   );
 
   useEffect(() => {
+    if (demoTopics) {
+      setTopics(demoTopics);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     if (!userId) {
       setTopics([]);
       initialFetchRef.current = null;
@@ -79,7 +112,7 @@ export const useTopics = (user: UseTopicsUser): UseTopicsResult => {
         initialFetchRef.current = null;
       }
     };
-  }, [userId, fetchTopics]);
+  }, [demoTopics, userId, fetchTopics]);
 
   return { topics, loading, error, fetchTopics };
 };

@@ -25,6 +25,7 @@ import { requestEmbeddingUpdate } from '@/lib/embeddingClient';
 import { canAddTopic, getTopicQuota } from '@/lib/utils/quota/topicQuota';
 import { TOPIC_LIMITS } from '@/lib/utils/constants';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
+import { useDemoData } from '@/lib/demo/DemoDataContext';
 
 const ChartSkeleton = () => (
   <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }}>
@@ -139,6 +140,11 @@ type TopicFormData = {
 
 export default function TopicsKnowledgePage() {
   const { user } = useAuth();
+  const demoData = useDemoData();
+  const allowTopicCreation = demoData?.features?.topics?.allowCreation !== false;
+  const topicStudySeries = demoData?.topicStudySeries;
+  const topicStudyDefaultRange = (demoData?.topicStudyDefaultRange ?? 'month') as 'week' | 'month' | 'year';
+  const topicStudyFallbackSeries = topicStudySeries?.__all?.[topicStudyDefaultRange];
   const { topics, loading, error, fetchTopics } = useTopics(user);
   const userId = user?.id ?? null;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -185,6 +191,11 @@ export default function TopicsKnowledgePage() {
     } else if (updated !== selectedTopic) {
       setSelectedTopic(updated);
     }
+  }, [topics, selectedTopic]);
+
+  useEffect(() => {
+    if (selectedTopic || topics.length === 0) return;
+    setSelectedTopic(topics[0] ?? null);
   }, [topics, selectedTopic]);
 
   useEffect(() => {
@@ -541,17 +552,29 @@ export default function TopicsKnowledgePage() {
               alignItems="stretch"
               sx={{ flexWrap: { xs: 'wrap', md: 'nowrap' } }}
             >
-              <CustomGrid
-                item
-                xs={12}
-                md={8}
-                sx={{
-                  flexBasis: { md: '70%' },
-                  maxWidth: { md: '70%' },
-                  minWidth: 0,
-                }}
-              >
-                {shouldRenderCharts ? <TopicTimeDistribution topics={topics} /> : <ChartSkeleton />}
+            <CustomGrid
+              item
+              xs={12}
+              md={8}
+              sx={{
+                flexBasis: { md: '70%' },
+                maxWidth: { md: '70%' },
+                minWidth: 0,
+              }}
+            >
+                {shouldRenderCharts ? (
+                  <TopicTimeDistribution
+                    topics={topics}
+                    {...(topicStudySeries && {
+                      demoTopics: topics,
+                      demoSeriesByTopicAndRange: topicStudySeries,
+                      defaultRange: topicStudyDefaultRange,
+                      demoData: topicStudyFallbackSeries,
+                    })}
+                  />
+                ) : (
+                  <ChartSkeleton />
+                )}
               </CustomGrid>
               <CustomGrid
                 item
@@ -577,6 +600,7 @@ export default function TopicsKnowledgePage() {
               sortOptions={SORT_OPTIONS}
               filterOptions={FILTER_OPTIONS}
               onAddTopic={openCreateSidebar}
+              allowAddButton={allowTopicCreation}
             />
           </CustomStack>
 

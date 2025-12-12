@@ -5,40 +5,16 @@ import Link from 'next/link';
 import { motion, type Variants } from 'framer-motion';
 import { IconClock, IconBook, IconLayoutDashboard } from '@tabler/icons-react';
 import Timer from '@/components/sessions/Timer';
-import TopicTimeDistribution from '@/components/dashboard/TopicTimeDistribution';
-import TopicOverview from '@/components/topics/TopicOverview';
-import MomentumDisplay from '@/components/dashboard/MomentumDisplay';
-import TopMetrics from '@/components/dashboard/TopMetrics';
-import StudyCalendar from '@/components/dashboard/StudyCalendar';
-import HabitsCard from '@/components/dashboard/HabitsCard';
 import HowItWorksDemoProviders from '@/components/landing-page/HowItWorksDemoProviders';
 import { CustomButton } from '@/components/ui';
-import {
-  type MetricSlotConfig,
-  type DashboardMetricSlotId,
-} from '@/components/customization/dashboard/dashboardConfig';
-import { type DashboardMetricKey, type DashboardMetricValues } from '@/components/dashboard/metrics/catalog';
+import DemoStagePanel from '@/components/landing-page/DemoStagePanel';
+import TopicsKnowledgePage from '@/app/topics/page';
+import DashboardClient from '@/app/dashboard/DashboardClient';
+import { useDemoData } from '@/lib/demo/DemoDataContext';
 
 const MemoTimer = React.memo(Timer);
-const MemoTopicTimeDistribution = React.memo(TopicTimeDistribution);
-const MemoTopicOverview = React.memo(TopicOverview);
-const MemoMomentumDisplay = React.memo(MomentumDisplay);
-const MemoTopMetrics = React.memo(TopMetrics);
-const MemoStudyCalendar = React.memo(StudyCalendar);
-const MemoHabitsCard = React.memo(HabitsCard);
-
-const formatDuration = (seconds: number) => {
-  const total = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const secs = total % 60;
-  return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-};
-
-const deterministicRandom = (index: number, seed: number) => {
-  const x = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453;
-  return x - Math.floor(x);
-};
+const MemoTopicsPage = React.memo(TopicsKnowledgePage);
+const MemoDashboardClient = React.memo(DashboardClient);
 
 type StageConfig = {
   title: string;
@@ -48,6 +24,8 @@ type StageConfig = {
   primaryLabel: string;
   secondaryLabel: string;
   content: React.ReactNode;
+  enableLocalOverlays?: boolean;
+  scrollBehavior?: 'auto' | 'lock';
 };
 
 const heroCopy = {
@@ -110,7 +88,6 @@ const MotionPanel = motion.div;
 const HowItWorksShowcase: React.FC = () => {
   const stageRefs = useRef<Array<HTMLElement | null>>([]);
 
-  const [calendarDate, setCalendarDate] = useState(() => new Date(Date.UTC(2025, 9, 15)));
   const [activeStage, setActiveStage] = useState(0);
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -126,130 +103,21 @@ const HowItWorksShowcase: React.FC = () => {
     return () => query.removeEventListener('change', update);
   }, []);
 
-  const demoTopics = useMemo(
-    () => [
-      {
-        id: 'topic-linear-algebra',
-        topic_id: 'topic-linear-algebra',
-        name: 'Linear Algebra',
-        total_study_time: 5_400,
-        status: 'in_progress',
-        theoretical: 0.82,
-        practical: 0.64,
-        problem_solving: 0.77,
-        recent_practice: 0.68,
-      },
-      {
-        id: 'topic-neural-networks',
-        topic_id: 'topic-neural-networks',
-        name: 'Neural Networks',
-        total_study_time: 3_600,
-        status: 'in_progress',
-        theoretical: 0.74,
-        practical: 0.58,
-        problem_solving: 0.71,
-        recent_practice: 0.59,
-      },
-      {
-        id: 'topic-chemistry',
-        topic_id: 'topic-chemistry',
-        name: 'Organic Chemistry',
-        total_study_time: 4_200,
-        status: 'reviewing',
-        theoretical: 0.69,
-        practical: 0.51,
-        problem_solving: 0.63,
-        recent_practice: 0.47,
-      },
-      {
-        id: 'topic-history',
-        topic_id: 'topic-history',
-        name: 'World History',
-        total_study_time: 2_700,
-        status: 'not_started',
-        theoretical: 0.55,
-        practical: 0.33,
-        problem_solving: 0.41,
-        recent_practice: 0.29,
-      },
-    ],
-    [],
-  );
-
-  const demoTopicSeries = useMemo(() => {
-    const pseudoRandom = (value: number) => {
-      const x = Math.sin(value) * 10000;
-      return x - Math.floor(x);
-    };
-    const anchor = new Date(Date.UTC(2025, 9, 15));
-
-    const createDailySeries = (days: number, seed: number, min = 0.4, amplitude = 1.6) => {
-      const results: { date: string; hours: number }[] = [];
-      for (let i = 0; i < days; i++) {
-        const date = new Date(anchor);
-        date.setUTCDate(anchor.getUTCDate() - (days - 1 - i));
-        const base = pseudoRandom(seed + i * 0.47);
-        const hours = Number((min + base * amplitude).toFixed(2));
-        results.push({ date: date.toISOString().split('T')[0] ?? '', hours });
-      }
-      return results;
-    };
-
-    const createMonthlySeries = (months: number, seed: number) => {
-      const results: { date: string; hours: number }[] = [];
-      for (let i = 0; i < months; i++) {
-        const monthDate = new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth(), 1));
-        monthDate.setUTCMonth(anchor.getUTCMonth() - (months - 1 - i));
-        const base = pseudoRandom(seed + i * 0.63);
-        const hours = Number((3 + base * 12).toFixed(2));
-        results.push({
-          date: `${monthDate.getUTCFullYear()}-${String(monthDate.getUTCMonth() + 1).padStart(2, '0')}`,
-          hours,
-        });
-      }
-      return results;
-    };
-
-    return demoTopics.reduce((acc, topic, index) => {
-      const topicId = topic.topic_id ?? `demo-topic-${index}`;
-      const seed = (index + 1) * 2.31;
-      acc[topicId] = {
-        week: createDailySeries(7, seed, 0.5 + index * 0.1, 1.2 + index * 0.2),
-        month: createDailySeries(30, seed + 5.7, 0.4 + index * 0.08, 1.6 + index * 0.25),
-        year: createMonthlySeries(12, seed + 11.3),
-      };
-      return acc;
-    }, {} as Record<string, Record<string, { date: string; hours: number }[]>>);
-  }, [demoTopics]);
-
-  const demoTopicDefaultSeries = useMemo(() => {
-    const firstTopic = demoTopics[0];
-    if (!firstTopic) return [];
-    const topicId = firstTopic.topic_id ?? 'demo-topic-0';
-    return demoTopicSeries[topicId]?.week ?? [];
-  }, [demoTopicSeries, demoTopics]);
-
-  const demoProductivityStats = useMemo(
-    () => {
-      const weekdayHours = [2.8, 3.4, 4.1, 4.6, 4.2, 1.9, 1.2];
-      const hourlyPattern = [
-        0.1, 0.05, 0, 0, 0.05, 0.25, 0.5, 0.8,
-        1.1, 1.5, 1.7, 1.4, 1.1, 0.9, 0.8, 0.6,
-        0.5, 0.7, 0.95, 1.2, 0.9, 0.5, 0.3, 0.15,
-      ];
-      return {
-        weekdayTotals: weekdayHours.map((hours) => Math.round(hours * 3600)),
-        hourlyTotals: hourlyPattern.map((hours) => Math.round(hours * 3600)),
-        avgSessionHours: 1.35,
-      };
-    },
-    [],
-  );
+  const demoData = useDemoData();
+  const demoTopics = demoData?.topics ?? [];
+  const demoDashboardData = demoData?.dashboardData ?? null;
+  const demoDashboardInsights = demoData?.dashboardInsights ?? null;
+  const demoDashboardUserSettings = demoData?.dashboardUserSettings ?? null;
+  const demoDashboardCustomizations = demoData?.dashboardCustomizations ?? null;
+  const demoDashboardQuickStart = demoData?.dashboardQuickStart ?? null;
+  const demoDashboardOnboarding = demoData?.dashboardOnboarding ?? null;
 
   const trackTimePanel = useMemo(
     () => (
       <MemoTimer
         initialDuration={25 * 60}
+        sessionIntentKey={1}
+        autostart
         initialTopic={demoTopics[0]}
         sessionNotes="Structured matrices unlocked today. Remember to revisit vector spaces tomorrow."
         onNotesSave={async () => { }}
@@ -259,141 +127,41 @@ const HowItWorksShowcase: React.FC = () => {
         ]}
         onTodosChange={async () => { }}
         enableCustomization={false}
+        sidebarOptions={{
+          navbarAware: false,
+          showCustomizationEntry: false,
+        }}
+        layoutOptions={{
+          clampHeight: true,
+          allowFullscreen: false,
+        }}
       />
     ),
     [demoTopics],
   );
 
-  const topicDepthPanel = useMemo(
+  const topicsPanel = useMemo(() => <MemoTopicsPage />, []);
+
+  const dashboardPanel = useMemo(
     () => (
-      <div className="flex h-full flex-col gap-6">
-        <div className="rounded-3xl border border-white/10 bg-black/60 p-6">
-          <MemoTopicTimeDistribution
-            demoTopics={demoTopics}
-            demoData={demoTopicDefaultSeries}
-            demoSeriesByTopicAndRange={demoTopicSeries}
-            defaultRange="week"
-          />
-        </div>
-        <div className="rounded-3xl border border-white/10 bg-black/60 p-6">
-          <MemoTopicOverview topics={demoTopics} />
-        </div>
-      </div>
-    ),
-    [demoTopicDefaultSeries, demoTopicSeries, demoTopics],
-  );
-
-  const calendarData = useMemo(() => {
-    const anchorDate = new Date(Date.UTC(2025, 9, 15));
-    return Array.from({ length: 60 }).map((_, index) => {
-      const date = new Date(anchorDate);
-      date.setUTCDate(anchorDate.getUTCDate() - index);
-      return {
-        date: date.toISOString().split('T')[0] ?? '',
-        total_seconds: Math.round(900 + deterministicRandom(index + 5, 4.73) * 7_800),
-      };
-    });
-  }, []);
-
-  const demoMetrics = useMemo(
-    () => [
-      {
-        title: 'Level',
-        value: 7,
-        progress: 0.45,
-        icon: IconClock,
-        tooltip: 'Levels grow with every 10 hours logged. You are halfway to Level 8.',
-      },
-      {
-        title: 'Top Topic This Week',
-        value: 'Neural Networks',
-        progress: 0.6,
-        icon: IconBook,
-        tooltip: 'Neural Networks took most of your time this week. Keep the streak alive.',
-      },
-      {
-        title: 'Avg Daily Study Time',
-        value: '2.4h',
-        progress: 0.4,
-        icon: IconClock,
-        tooltip: 'Your average daily commitment for the last month.',
-      },
-      {
-        title: 'Focus Quality',
-        value: '78%',
-        progress: 0.78,
-        icon: IconLayoutDashboard,
-        tooltip: 'Active study time versus total timer duration. Lower breaks, higher focus.',
-      },
-    ],
-    [],
-  );
-
-  const totalStudyDisplayFeatures = useMemo(
-    () => ({ currentSessionLink: false }),
-    [],
-  );
-  const summarySlots = useMemo<MetricSlotConfig[]>(() => [], []);
-  const metricValues = useMemo<DashboardMetricValues>(() => ({}), []);
-  const metricLoading = useMemo<Partial<Record<DashboardMetricKey, boolean>>>(() => ({}), []);
-  const handleSummarySlotSelect = useCallback(
-    (_slotId: DashboardMetricSlotId) => { },
-    [],
-  );
-  const handleSummarySlotReorder = useCallback(
-    (_activeId: DashboardMetricSlotId, _overId: DashboardMetricSlotId) => { },
-    [],
-  );
-  const selectedSummarySlotId: DashboardMetricSlotId | null = null;
-  const isSummaryEditing = false;
-
-  const dashboardInsightsPanel = useMemo(
-    () => (
-      <div className="flex h-full flex-col gap-6">
-        <div className="rounded-3xl border border-white/10 bg-black/60 p-6">
-          <MemoMomentumDisplay
-            totalSeconds={96_000}
-            currentSessionTime={1_200}
-            isRunning
-            formatTime={formatDuration}
-            isBreak={false}
-            featureVisibility={totalStudyDisplayFeatures}
-          />
-          <MemoTopMetrics metrics={demoMetrics} />
-          <MemoStudyCalendar
-            dailyStudyData={calendarData}
-            currentDate={calendarDate}
-            setCurrentDate={setCalendarDate}
-            summarySlots={summarySlots}
-            metricValues={metricValues}
-            summaryMetricLoading={metricLoading}
-            onSummarySlotSelect={handleSummarySlotSelect}
-            onSummarySlotReorder={handleSummarySlotReorder}
-            selectedSlotId={selectedSummarySlotId}
-            isEditing={isSummaryEditing}
-          />
-        </div>
-        <div className="rounded-3xl border border-white/10 bg-black/60 p-6">
-          <MemoHabitsCard demoStats={demoProductivityStats} />
-        </div>
-      </div>
+      <MemoDashboardClient
+        initialDashboardData={demoDashboardData}
+        initialStudyInsights={demoDashboardInsights}
+        initialUserSettings={demoDashboardUserSettings}
+        initialCustomizations={demoDashboardCustomizations}
+        initialQuickStart={demoDashboardQuickStart}
+        initialOnboarding={demoDashboardOnboarding}
+      />
     ),
     [
-      calendarData,
-      calendarDate,
-      demoMetrics,
-      demoProductivityStats,
-      totalStudyDisplayFeatures,
-      setCalendarDate,
-      summarySlots,
-      metricValues,
-      metricLoading,
-      handleSummarySlotSelect,
-      handleSummarySlotReorder,
-      isSummaryEditing,
+      demoDashboardData,
+      demoDashboardInsights,
+      demoDashboardUserSettings,
+      demoDashboardCustomizations,
+      demoDashboardQuickStart,
+      demoDashboardOnboarding,
     ],
   );
-
   const stages: StageConfig[] = useMemo(
     () => [
       {
@@ -405,6 +173,8 @@ const HowItWorksShowcase: React.FC = () => {
         primaryLabel: 'Track',
         secondaryLabel: 'Sessions',
         content: trackTimePanel,
+        enableLocalOverlays: true,
+        scrollBehavior: 'lock',
       },
       {
         title: 'Track Knowledge Depth',
@@ -414,7 +184,8 @@ const HowItWorksShowcase: React.FC = () => {
         icon: IconBook,
         primaryLabel: 'Explore',
         secondaryLabel: 'Topics',
-        content: topicDepthPanel,
+        content: topicsPanel,
+        enableLocalOverlays: true,
       },
       {
         title: 'Turn Insight Into Strategy',
@@ -424,12 +195,13 @@ const HowItWorksShowcase: React.FC = () => {
         icon: IconLayoutDashboard,
         primaryLabel: 'Understand',
         secondaryLabel: 'Dashboard',
-        content: dashboardInsightsPanel,
+        content: dashboardPanel,
+        enableLocalOverlays: true,
       },
     ],
     [
-      dashboardInsightsPanel,
-      topicDepthPanel,
+      dashboardPanel,
+      topicsPanel,
       trackTimePanel,
     ],
   );
@@ -580,19 +352,24 @@ const HowItWorksShowcase: React.FC = () => {
               <div className="relative h-full overflow-hidden rounded-[28px]">
                 {stages.map((stage, index) => {
                   const isActivePanel = activeStage === index;
-                  return (
-                    <MotionPanel
-                      key={`${stage.title}-panel`}
-                      variants={panelVariants}
-                      custom={index - activeStage}
-                      initial="inactive"
-                      animate={isActivePanel ? 'active' : 'inactive'}
-                      className="absolute inset-0 flex h-full w-full flex-col overflow-y-auto rounded-[28px] bg-black/30 px-3 py-4 shadow-inner sm:px-6 sm:py-6"
+                return (
+                  <MotionPanel
+                    key={`${stage.title}-panel`}
+                    variants={panelVariants}
+                    custom={index - activeStage}
+                    initial="inactive"
+                    animate={isActivePanel ? 'active' : 'inactive'}
+                    className="absolute inset-0 flex h-full w-full flex-col overflow-y-auto rounded-[28px] bg-black/30 px-3 py-4 shadow-inner sm:px-6 sm:py-6"
+                  >
+                    <DemoStagePanel
+                      enableLocalOverlays={stage.enableLocalOverlays}
+                      scrollBehavior={stage.scrollBehavior}
                     >
                       {stage.content}
-                    </MotionPanel>
-                  );
-                })}
+                    </DemoStagePanel>
+                  </MotionPanel>
+                );
+              })}
               </div>
             </div>
           </div>
@@ -620,7 +397,12 @@ const HowItWorksShowcase: React.FC = () => {
                   <p className="mt-3 text-sm text-white/60">{stage.description}</p>
                 </div>
                 <div className="rounded-3xl border border-white/10 bg-black/50 p-4 sm:p-6">
-                  {stage.content}
+                  <DemoStagePanel
+                    enableLocalOverlays={stage.enableLocalOverlays}
+                    scrollBehavior={stage.scrollBehavior}
+                  >
+                    {stage.content}
+                  </DemoStagePanel>
                 </div>
               </section>
             );

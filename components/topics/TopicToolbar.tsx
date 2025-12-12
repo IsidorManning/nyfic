@@ -19,6 +19,7 @@ export type TopicToolbarProps = {
   sortOptions: Option[];
   filterOptions: Option[];
   onAddTopic: () => void;
+  allowAddButton?: boolean;
 };
 
 const TopicToolbar = ({
@@ -31,6 +32,7 @@ const TopicToolbar = ({
   sortOptions,
   filterOptions,
   onAddTopic,
+  allowAddButton = true,
 }: TopicToolbarProps) => {
   const handleSearchInput = (event: ChangeEvent<HTMLInputElement>) => {
     onSearchChange(event.target.value);
@@ -79,19 +81,21 @@ const TopicToolbar = ({
           autoCompact
           sx={{ minWidth: { sm: 150 } }}
         />
-        <CustomButton
-          onClick={onAddTopic}
-          startIcon={<IconPlus fontSize="small" />}
-          sx={{
-            height: 44,
-            minWidth: { xs: '100%', sm: 160 },
-            bgcolor: '#CEABB1',
-            color: 'black',
-            '&:hover': { bgcolor: '#b88d93' },
-          }}
-        >
-          Add Topic
-        </CustomButton>
+        {allowAddButton ? (
+          <CustomButton
+            onClick={onAddTopic}
+            startIcon={<IconPlus fontSize="small" />}
+            sx={{
+              height: 44,
+              minWidth: { xs: '100%', sm: 160 },
+              bgcolor: '#CEABB1',
+              color: 'black',
+              '&:hover': { bgcolor: '#b88d93' },
+            }}
+          >
+            Add Topic
+          </CustomButton>
+        ) : null}
       </CustomStack>
     </CustomStack>
   );

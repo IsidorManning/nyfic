@@ -94,6 +94,7 @@ import type {
 } from "@/lib/types/dashboard";
 import type { NormalizedOnboardingProgress, OnboardingStep } from "@/lib/types/onboarding";
 import type { StepPayload } from "@/lib/services/onboardingProgress";
+import { useDemoData } from "@/lib/demo/DemoDataContext";
 
 const supabase = createBrowserSupabase();
 const HabitsCard = dynamic(() => import("@/components/dashboard/HabitsCard"), {
@@ -243,6 +244,7 @@ type QuickStartZoneProps = {
   handleQuickSlotReorder: (activeId: DashboardMetricSlotId, overId: DashboardMetricSlotId) => void;
   renderQuickStartPlaceholder: () => React.ReactNode;
   disableAnimations: boolean;
+  showQuickStartCard?: boolean;
 };
 
 type ZoneCardEntry = {
@@ -268,6 +270,7 @@ const QuickStartZoneContent = memo(
     handleQuickSlotReorder,
     renderQuickStartPlaceholder,
     disableAnimations,
+    showQuickStartCard = true,
   }: QuickStartZoneProps) => {
     const primarySpacing = density === "compact" ? { xs: 1.5, md: 2 } : { xs: 2, md: 3 };
     const metricsSpacing = density === "compact" ? 1.5 : 2;
@@ -280,19 +283,23 @@ const QuickStartZoneContent = memo(
         disableAnimations={disableAnimations}
       >
         <CustomStack direction={{ xs: "column", lg: "row" }} spacing={primarySpacing} alignItems="stretch">
-          <CustomStack spacing={0} sx={{ flex: { lg: 0.6 }, width: "100%" }}>
-            <div style={{ display: "flex", flex: 1 }}>
-
-              <QuickStartCard
-                suggestion={quickSuggestion}
-                loadingSuggestion={isQuickSuggestionLoading}
-                onRefreshSuggestion={refreshQuickSuggestion}
-                initialPresets={quickStartHydration.presets}
-                initialAutoStart={quickStartHydration.autoStart}
-              />
-            </div>
-          </CustomStack>
-          <CustomStack spacing={metricsSpacing} sx={{ flex: { lg: 0.4 }, width: "100%" }}>
+          {showQuickStartCard ? (
+            <CustomStack spacing={0} sx={{ flex: { lg: 0.6 }, width: "100%" }}>
+              <div style={{ display: "flex", flex: 1 }}>
+                <QuickStartCard
+                  suggestion={quickSuggestion}
+                  loadingSuggestion={isQuickSuggestionLoading}
+                  onRefreshSuggestion={refreshQuickSuggestion}
+                  initialPresets={quickStartHydration.presets}
+                  initialAutoStart={quickStartHydration.autoStart}
+                />
+              </div>
+            </CustomStack>
+          ) : null}
+          <CustomStack
+            spacing={metricsSpacing}
+            sx={{ flex: { lg: showQuickStartCard ? 0.4 : 1 }, width: "100%" }}
+          >
             <MetricSlotList
               slots={quickMetricSlots}
               metricValues={metricValues}
@@ -466,6 +473,12 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
   initialOnboarding = null,
 }) => {
   const router = useRouter();
+  const demoData = useDemoData();
+  const showQuickStartCard =
+    demoData?.features?.dashboard?.showQuickStartCard !== false;
+  const allowDashboardCustomization =
+    demoData?.features?.dashboard?.allowCustomization !== false;
+  const demoStudyStats = demoData?.dashboardInsights?.studyStats ?? null;
   const [hasInteracted, setHasInteracted] = useState(false);
   useEffect(() => {
     if (hasInteracted) return;
@@ -548,7 +561,8 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
   const { selectWidget, primePersistedSurfaces } = useCustomizationState();
   const { isEditing, activeSurfaceId } = useCustomizationEditingState();
   const { selectedWidgetId } = useCustomizationSelectionState();
-  const isDashboardEditing = isEditing && activeSurfaceId === "dashboard";
+  const isDashboardEditing =
+    allowDashboardCustomization && isEditing && activeSurfaceId === "dashboard";
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const [activeZoneId, setActiveZoneId] = useState<DashboardZoneId | null>(null);
   const [, startDashboardTransition] = useTransition();
@@ -563,11 +577,12 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
     [zoneLayout.order],
   );
   useEffect(() => {
+    if (!allowDashboardCustomization) return;
     if (hasPrimedCustomizationsRef.current) return;
     if (!initialCustomizations || Object.keys(initialCustomizations).length === 0) return;
     primePersistedSurfaces(initialCustomizations);
     hasPrimedCustomizationsRef.current = true;
-  }, [initialCustomizations, primePersistedSurfaces]);
+  }, [allowDashboardCustomization, initialCustomizations, primePersistedSurfaces]);
   const zoneVisibility = useMemo(
     () => resolveZoneVisibility(zoneLayout.visibility),
     [zoneLayout.visibility],
@@ -659,7 +674,13 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
   const {
     stats: calendarStats,
     loading: calendarStatsLoading,
-  } = useStudyStatsData(user?.id ?? null, currentDate, null);
+  } = useStudyStatsData(
+    user?.id ?? null,
+    currentDate,
+    user ? null : initialStudyInsights,
+  );
+  const resolvedStudyStats = studyStats ?? demoStudyStats;
+  const resolvedCalendarStats = calendarStats ?? demoStudyStats;
   const [isFeedbackModalOpen, setFeedbackModalOpen] = useState<boolean>(false);
   const [feedbackError, setFeedbackError] = useState<string>("");
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState<boolean>(false);
@@ -694,13 +715,13 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
   const initialFeedbackOther = progress.steps.feedback.otherText ?? "";
   const remindCount = progress.steps.feedback.remindCount;
   const lifetimeStudyHours = useMemo(() => {
-    if (typeof studyStats?.totalHours === "number") {
-      return studyStats.totalHours;
+    if (typeof resolvedStudyStats?.totalHours === "number") {
+      return resolvedStudyStats.totalHours;
     }
     return totalStudyTime / 3_600;
-  }, [studyStats?.totalHours, totalStudyTime]);
+  }, [resolvedStudyStats?.totalHours, totalStudyTime]);
   const calendarMetricValues = useMemo<DashboardMetricValues>(() => {
-    const stats = calendarStats;
+    const stats = resolvedCalendarStats;
     if (!stats) return {};
     const bestDay =
       stats.monthBestDay && stats.monthBestDay.date
@@ -719,7 +740,7 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
       [DASHBOARD_METRIC_KEYS.MONTH_FOCUS_QUALITY]: stats.monthFocusQuality ?? null,
       [DASHBOARD_METRIC_KEYS.MONTH_BEST_DAY]: bestDay,
     };
-  }, [calendarStats]);
+  }, [resolvedCalendarStats]);
 
   const baseMetricValues = useMemo<DashboardMetricValues>(() => {
     const values: DashboardMetricValues = {
@@ -740,24 +761,24 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
       progress: levelProgress,
       remainingHours,
     };
-    if (studyStats) {
-      values[DASHBOARD_METRIC_KEYS.FOCUS_QUALITY] = studyStats.weekFocusAvg;
+    if (resolvedStudyStats) {
+      values[DASHBOARD_METRIC_KEYS.FOCUS_QUALITY] = resolvedStudyStats.weekFocusAvg;
       values[DASHBOARD_METRIC_KEYS.AVERAGE_SESSION_LENGTH] =
-        (studyStats.avgSessionHours ?? 0) * 3_600;
+        (resolvedStudyStats.avgSessionHours ?? 0) * 3_600;
       values[DASHBOARD_METRIC_KEYS.AVERAGE_DAILY_TIME] =
-        (studyStats.avgDailyHours ?? 0) * 3_600;
-      if (studyStats.topTopicWeek) {
-        values[DASHBOARD_METRIC_KEYS.WEEK_TOP_TOPIC] = studyStats.topTopicWeek;
+        (resolvedStudyStats.avgDailyHours ?? 0) * 3_600;
+      if (resolvedStudyStats.topTopicWeek) {
+        values[DASHBOARD_METRIC_KEYS.WEEK_TOP_TOPIC] = resolvedStudyStats.topTopicWeek;
       }
-      if (Array.isArray(studyStats.weekdayTotals) && studyStats.weekdayTotals.length) {
-        const maxValue = Math.max(...studyStats.weekdayTotals);
-        const dayIndex = studyStats.weekdayTotals.findIndex((total) => total === maxValue);
+      if (Array.isArray(resolvedStudyStats.weekdayTotals) && resolvedStudyStats.weekdayTotals.length) {
+        const maxValue = Math.max(...resolvedStudyStats.weekdayTotals);
+        const dayIndex = resolvedStudyStats.weekdayTotals.findIndex((total) => total === maxValue);
         values[DASHBOARD_METRIC_KEYS.MOST_PRODUCTIVE_DAY] =
           maxValue > 0 && dayIndex >= 0 ? dayIndex : null;
       }
-      if (Array.isArray(studyStats.hourlyTotals) && studyStats.hourlyTotals.length) {
-        const maxHourValue = Math.max(...studyStats.hourlyTotals);
-        const hourIndex = studyStats.hourlyTotals.findIndex((total) => total === maxHourValue);
+      if (Array.isArray(resolvedStudyStats.hourlyTotals) && resolvedStudyStats.hourlyTotals.length) {
+        const maxHourValue = Math.max(...resolvedStudyStats.hourlyTotals);
+        const hourIndex = resolvedStudyStats.hourlyTotals.findIndex((total) => total === maxHourValue);
         values[DASHBOARD_METRIC_KEYS.PEAK_STUDY_HOUR] =
           maxHourValue > 0 && hourIndex >= 0 ? hourIndex : null;
       }
@@ -1146,6 +1167,7 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
               handleQuickSlotReorder={handleQuickSlotReorder}
               renderQuickStartPlaceholder={renderQuickStartPlaceholder}
               disableAnimations={disableOnboardingAnimations}
+              showQuickStartCard={showQuickStartCard}
             />
           );
         case DASHBOARD_ZONE_IDS.calendar: {
@@ -1379,13 +1401,16 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
   }, [isDashboardEditing, selectedWidgetId, renderedZoneIds, selectWidget]);
 
   const dashboardSurface = useMemo(
-    () => ({
-      id: "dashboard",
-      title: "Dashboard customization",
-      surfaceLabel: "Dashboard",
-      description: "Layout, drag handles, and live preview stay in sync.",
-    }),
-    [],
+    () =>
+      allowDashboardCustomization
+        ? {
+            id: "dashboard",
+            title: "Dashboard customization",
+            surfaceLabel: "Dashboard",
+            description: "Layout, drag handles, and live preview stay in sync.",
+          }
+        : null,
+    [allowDashboardCustomization],
   );
   useCustomizationSurface(dashboardSurface);
 
@@ -1510,9 +1535,11 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
           </CustomStack>
         </CustomContainer>
       </main>
-      <CustomizationPanel surfaceId="dashboard" title="Workspace controls">
-        <DashboardCustomizationPanelContent />
-      </CustomizationPanel>
+      {allowDashboardCustomization ? (
+        <CustomizationPanel surfaceId="dashboard" title="Workspace controls">
+          <DashboardCustomizationPanelContent />
+        </CustomizationPanel>
+      ) : null}
     </>
   );
 };

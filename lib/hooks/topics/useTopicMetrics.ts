@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { createBrowserSupabase } from '@/lib/supabase/browser';
+import { useDemoData } from '@/lib/demo/DemoDataContext';
 
 const supabase = createBrowserSupabase();
 
@@ -18,13 +19,21 @@ export type TopicMetrics = {
 export type TopicMetricsMap = Record<string, TopicMetrics>;
 
 export const useTopicMetrics = (userId: string | null, topicIds: string[]) => {
-  const [metrics, setMetrics] = useState<TopicMetricsMap>({});
+  const demoData = useDemoData();
+  const demoMetrics = demoData?.topicMetrics;
+  const [metrics, setMetrics] = useState<TopicMetricsMap>(demoMetrics ?? {});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fetchedKeysRef = useRef(new Set<string>());
   const topicKey = useMemo(() => JSON.stringify(topicIds ?? []), [topicIds]);
 
   useEffect(() => {
+    if (demoMetrics) {
+      setMetrics(demoMetrics);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     if (!userId) return; // don’t fetch if not logged in
     if (!topicIds || topicIds.length === 0) return;
 
@@ -79,7 +88,7 @@ export const useTopicMetrics = (userId: string | null, topicIds: string[]) => {
       cancelled = true;
       fetchedKeys.delete(fetchKey);
     };
-  }, [userId, topicIds, topicKey]);
+  }, [demoMetrics, userId, topicIds, topicKey]);
 
   return { metrics, loading, error };
 };

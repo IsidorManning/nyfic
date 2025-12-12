@@ -27,6 +27,7 @@ export { default as CustomMultiSelect } from './CustomMultiSelect';
 export { default as CustomEmojiPicker } from './CustomEmojiPicker';
 export { default as ChartTooltipSurface } from './ChartTooltipSurface';
 export { default as PinkHolo } from './PinkHolo';
+export { default as CustomSoundSlider } from './CustomSoundSlider';
 export {
   default as ActionIconButton,
   StartActionButton,

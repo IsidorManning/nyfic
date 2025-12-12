@@ -24,8 +24,8 @@ export const useStudyStatsData = (
 
   useEffect(() => {
     if (!userId) {
-      setStats(null);
-      setInsights(null);
+      setStats(initialInsights?.studyStats ?? null);
+      setInsights(initialInsights ?? null);
       return;
     }
     if (initialInsights && initialKeyRef.current === currentDateKey) {
