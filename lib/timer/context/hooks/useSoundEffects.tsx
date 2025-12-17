@@ -58,7 +58,8 @@ const resolveSoundSource = (
     return resolveAssetPath(override);
   }
   const pack = SOUND_LIBRARY[packName] ?? SOUND_LIBRARY.default;
-  return pack[effect] ?? SOUND_LIBRARY.default[effect];
+  const fallbackPack = SOUND_LIBRARY.default;
+  return pack?.[effect] ?? fallbackPack?.[effect] ?? '';
 };
 
 const SoundEffectsContext = createContext<SoundEffectsContextValue | undefined>(undefined);

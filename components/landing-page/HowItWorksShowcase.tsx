@@ -2,19 +2,14 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { motion, type Variants } from 'framer-motion';
+import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { IconClock, IconBook, IconLayoutDashboard } from '@tabler/icons-react';
-import Timer from '@/components/sessions/Timer';
-import HowItWorksDemoProviders from '@/components/landing-page/HowItWorksDemoProviders';
+import LandingDemoProvider from '@/components/landing-page/LandingDemoProvider';
 import { CustomButton } from '@/components/ui';
 import DemoStagePanel from '@/components/landing-page/DemoStagePanel';
-import TopicsKnowledgePage from '@/app/topics/page';
-import DashboardClient from '@/app/dashboard/DashboardClient';
-import { useDemoData } from '@/lib/demo/DemoDataContext';
-
-const MemoTimer = React.memo(Timer);
-const MemoTopicsPage = React.memo(TopicsKnowledgePage);
-const MemoDashboardClient = React.memo(DashboardClient);
+import LandingTimerPreview from '@/components/landing-page/previews/LandingTimerPreview';
+import LandingTopicsPreview from '@/components/landing-page/previews/LandingTopicsPreview';
+import LandingDashboardPreview from '@/components/landing-page/previews/LandingDashboardPreview';
 
 type StageConfig = {
   title: string;
@@ -23,9 +18,14 @@ type StageConfig = {
   icon: React.ComponentType<any>;
   primaryLabel: string;
   secondaryLabel: string;
-  content: React.ReactNode;
+  render: (props: StageRendererProps) => React.ReactNode;
   enableLocalOverlays?: boolean;
   scrollBehavior?: 'auto' | 'lock';
+};
+
+type StageRendererProps = {
+  isActive: boolean;
+  hasBeenActive: boolean;
 };
 
 const heroCopy = {
@@ -37,6 +37,11 @@ const heroCopy = {
 
 const panelTransition = { duration: 0.55, ease: [0.33, 1, 0.68, 1] };
 
+const resolvePanelDirection = (direction: number) => {
+  if (direction === 0) return 1;
+  return direction;
+};
+
 const panelVariants: Variants = {
   active: {
     opacity: 1,
@@ -45,13 +50,16 @@ const panelVariants: Variants = {
     pointerEvents: 'auto' as const,
     transition: panelTransition,
   },
-  inactive: (direction: number) => ({
-    opacity: 0,
-    y: direction < 0 ? -8 : 8,
-    scale: 1,
-    pointerEvents: 'none' as const,
-    transition: panelTransition,
-  }),
+  inactive: (direction: number) => {
+    const motionDirection = resolvePanelDirection(direction);
+    return {
+      opacity: 0,
+      y: motionDirection < 0 ? -8 : 8,
+      scale: 1,
+      pointerEvents: 'none' as const,
+      transition: panelTransition,
+    };
+  },
 };
 
 const headerPrimaryVariants = {
@@ -103,65 +111,6 @@ const HowItWorksShowcase: React.FC = () => {
     return () => query.removeEventListener('change', update);
   }, []);
 
-  const demoData = useDemoData();
-  const demoTopics = demoData?.topics ?? [];
-  const demoDashboardData = demoData?.dashboardData ?? null;
-  const demoDashboardInsights = demoData?.dashboardInsights ?? null;
-  const demoDashboardUserSettings = demoData?.dashboardUserSettings ?? null;
-  const demoDashboardCustomizations = demoData?.dashboardCustomizations ?? null;
-  const demoDashboardQuickStart = demoData?.dashboardQuickStart ?? null;
-  const demoDashboardOnboarding = demoData?.dashboardOnboarding ?? null;
-
-  const trackTimePanel = useMemo(
-    () => (
-      <MemoTimer
-        initialDuration={25 * 60}
-        sessionIntentKey={1}
-        autostart
-        initialTopic={demoTopics[0]}
-        sessionNotes="Structured matrices unlocked today. Remember to revisit vector spaces tomorrow."
-        onNotesSave={async () => { }}
-        sessionTodos={[
-          { id: 'todo-1', text: 'Complete eigenvalues drill', completed: false },
-          { id: 'todo-2', text: 'Summarise lecture highlights', completed: true },
-        ]}
-        onTodosChange={async () => { }}
-        enableCustomization={false}
-        sidebarOptions={{
-          navbarAware: false,
-          showCustomizationEntry: false,
-        }}
-        layoutOptions={{
-          clampHeight: true,
-          allowFullscreen: false,
-        }}
-      />
-    ),
-    [demoTopics],
-  );
-
-  const topicsPanel = useMemo(() => <MemoTopicsPage />, []);
-
-  const dashboardPanel = useMemo(
-    () => (
-      <MemoDashboardClient
-        initialDashboardData={demoDashboardData}
-        initialStudyInsights={demoDashboardInsights}
-        initialUserSettings={demoDashboardUserSettings}
-        initialCustomizations={demoDashboardCustomizations}
-        initialQuickStart={demoDashboardQuickStart}
-        initialOnboarding={demoDashboardOnboarding}
-      />
-    ),
-    [
-      demoDashboardData,
-      demoDashboardInsights,
-      demoDashboardUserSettings,
-      demoDashboardCustomizations,
-      demoDashboardQuickStart,
-      demoDashboardOnboarding,
-    ],
-  );
   const stages: StageConfig[] = useMemo(
     () => [
       {
@@ -172,7 +121,7 @@ const HowItWorksShowcase: React.FC = () => {
         icon: IconClock,
         primaryLabel: 'Track',
         secondaryLabel: 'Sessions',
-        content: trackTimePanel,
+        render: (props) => <LandingTimerPreview {...props} />,
         enableLocalOverlays: true,
         scrollBehavior: 'lock',
       },
@@ -184,7 +133,7 @@ const HowItWorksShowcase: React.FC = () => {
         icon: IconBook,
         primaryLabel: 'Explore',
         secondaryLabel: 'Topics',
-        content: topicsPanel,
+        render: (props) => <LandingTopicsPreview {...props} />,
         enableLocalOverlays: true,
       },
       {
@@ -195,19 +144,41 @@ const HowItWorksShowcase: React.FC = () => {
         icon: IconLayoutDashboard,
         primaryLabel: 'Understand',
         secondaryLabel: 'Dashboard',
-        content: dashboardPanel,
+        render: (props) => <LandingDashboardPreview {...props} />,
         enableLocalOverlays: true,
       },
     ],
-    [
-      dashboardPanel,
-      topicsPanel,
-      trackTimePanel,
-    ],
+    [],
   );
 
+  const stageCount = stages.length;
   const activeStageConfig = stages[activeStage] ?? stages[0];
   const ActiveIcon = activeStageConfig?.icon ?? IconClock;
+  const [stageDirection, setStageDirection] = useState(0);
+  const [visitedStages, setVisitedStages] = useState(() =>
+    stages.map((_, index) => index === 0),
+  );
+
+  useEffect(() => {
+    setVisitedStages((prev) => {
+      if (prev[activeStage]) return prev;
+      const next = [...prev];
+      next[activeStage] = true;
+      return next;
+    });
+  }, [activeStage]);
+
+  const setActiveStageIndex = useCallback(
+    (nextIndex: number) => {
+      setActiveStage((prev) => {
+        const clamped = Math.max(0, Math.min(stageCount - 1, nextIndex));
+        if (prev === clamped) return prev;
+        setStageDirection(clamped > prev ? 1 : -1);
+        return clamped;
+      });
+    },
+    [stageCount],
+  );
 
   useEffect(() => {
     if (!isDesktop || !stages.length) return;
@@ -218,7 +189,7 @@ const HowItWorksShowcase: React.FC = () => {
           if (!entry.isIntersecting) return;
           const index = stageRefs.current.findIndex((stage) => stage === entry.target);
           if (index >= 0) {
-            setActiveStage((prev) => (prev === index ? prev : index));
+            setActiveStageIndex(index);
           }
         });
       },
@@ -234,182 +205,219 @@ const HowItWorksShowcase: React.FC = () => {
       targets.forEach((stage) => observer.unobserve(stage));
       observer.disconnect();
     };
-  }, [isDesktop, stages.length]);
+  }, [isDesktop, stages.length, setActiveStageIndex]);
+
+  const renderStagePanel = useCallback(
+    (stage: StageConfig, index: number, isActivePanel: boolean) => {
+      if (!isActivePanel) return null;
+      const StageContent = stage.render;
+      return (
+        <DemoStagePanel
+          enableLocalOverlays={stage.enableLocalOverlays ?? false}
+          scrollBehavior={stage.scrollBehavior ?? 'auto'}
+        >
+          {StageContent({
+            isActive: isActivePanel,
+            hasBeenActive: visitedStages[index] ?? false,
+          })}
+        </DemoStagePanel>
+      );
+    },
+    [visitedStages],
+  );
 
   return (
-    <HowItWorksDemoProviders>
-      <div className="relative min-h-screen w-full mt-40 text-white">
-        <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-b from-black/60 to-black/20">
-          <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-4 py-24 text-center sm:px-6">
-            <h1 className="text-3xl font-bold leading-tight sm:text-4xl md:text-5xl">
-              <span className="font-bold text-pink">Nyfic.</span> {heroCopy.headline}
-            </h1>
-            <p className="max-w-3xl text-base text-white/70 sm:text-lg">
-              {heroCopy.description}
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Link href="/signup">
-                <CustomButton
-                  sx={{
-                    bgcolor: 'var(--color-pink)',
-                    color: 'var(--color-black)',
-                    borderColor: 'var(--color-pink)',
-                    px: 3,
-                    py: 1.5,
-                    fontSize: '1rem',
-                    '&:hover': { opacity: 0.9, bgcolor: 'var(--color-pink)' },
-                  }}
-                >
-                  Start free
-                </CustomButton>
-              </Link>
-              <Link href="#intro">
-                <CustomButton
-                  sx={{
-                    bgcolor: 'transparent',
-                    color: 'var(--color-pink)',
-                    borderColor: 'var(--color-pink)',
-                    px: 3,
-                    py: 1.5,
-                    fontSize: '1rem',
-                    '&:hover': { opacity: 0.9, bgcolor: 'transparent' },
-                  }}
-                >
-                  Watch 60-sec intro
-                </CustomButton>
-              </Link>
-            </div>
-            <p className="max-w-xl text-sm text-white/50 sm:text-base">
-              {heroCopy.guidance}
-            </p>
+    <div className="relative mt-40 w-full min-h-screen text-white">
+      <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-b from-black/60 to-black/20">
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-4 py-24 text-center sm:px-6">
+          <h1 className="text-3xl font-bold leading-tight sm:text-4xl md:text-5xl">
+            <span className="font-bold text-pink">Nyfic.</span> {heroCopy.headline}
+          </h1>
+          <p className="max-w-3xl text-base text-white/70 sm:text-lg">
+            {heroCopy.description}
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link href="/signup">
+              <CustomButton
+                sx={{
+                  bgcolor: 'var(--color-pink)',
+                  color: 'var(--color-black)',
+                  borderColor: 'var(--color-pink)',
+                  px: 3,
+                  py: 1.5,
+                  fontSize: '1rem',
+                  '&:hover': { opacity: 0.9, bgcolor: 'var(--color-pink)' },
+                }}
+              >
+                Start free
+              </CustomButton>
+            </Link>
+            <Link href="#intro">
+              <CustomButton
+                sx={{
+                  bgcolor: 'transparent',
+                  color: 'var(--color-pink)',
+                  borderColor: 'var(--color-pink)',
+                  px: 3,
+                  py: 1.5,
+                  fontSize: '1rem',
+                  '&:hover': { opacity: 0.9, bgcolor: 'transparent' },
+                }}
+              >
+                Watch 60-sec intro
+              </CustomButton>
+            </Link>
           </div>
-        </section>
+          <p className="max-w-xl text-sm text-white/50 sm:text-base">
+            {heroCopy.guidance}
+          </p>
+        </div>
+      </section>
 
-        <div className="hidden gap-12 px-4 pb-32 pt-20 sm:px-6 lg:grid lg:grid-cols-[minmax(0,0.6fr)_minmax(0,1.4fr)] lg:gap-16">
-          <div className="flex flex-col gap-20">
-            <div className="sticky top-24 z-[2] rounded-3xl border border-white/10 bg-black/40 p-6 backdrop-blur">
-              <div className="flex items-center gap-4">
-                <motion.div
-                  key={`header-icon-${activeStage}`}
-                  className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pink/25 text-pink"
-                  variants={headerIconVariants}
-                  initial="initial"
-                  animate="animate"
-                >
-                  <ActiveIcon size={26} />
-                </motion.div>
-                <div className="flex flex-col">
-                  <motion.span
-                    key={`header-primary-${activeStage}`}
-                    className="text-xs font-semibold uppercase tracking-[0.35em] text-white/60"
-                    variants={headerPrimaryVariants}
+      <LandingDemoProvider>
+        {isDesktop ? (
+          <div className="hidden gap-12 px-4 pb-32 pt-20 sm:px-6 lg:grid lg:grid-cols-[minmax(0,0.6fr)_minmax(0,1.4fr)] lg:gap-16">
+            <div className="flex flex-col gap-20">
+              <div className="sticky top-24 z-[2] rounded-3xl border border-white/10 bg-black/40 p-6 backdrop-blur">
+                <div className="flex items-center gap-4">
+                  <motion.div
+                    key={`header-icon-${activeStage}`}
+                    className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pink/25 text-pink"
+                    variants={headerIconVariants}
                     initial="initial"
                     animate="animate"
                   >
-                    {activeStageConfig?.primaryLabel ?? ''}
-                  </motion.span>
-                  <motion.span
-                    key={`header-secondary-${activeStage}`}
-                    className="text-3xl font-bold uppercase tracking-wider text-pink sm:text-4xl"
-                    variants={headerSecondaryVariants}
-                    initial="initial"
-                    animate="animate"
-                  >
-                    {activeStageConfig?.secondaryLabel ?? ''}
-                  </motion.span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-24">
-              {stages.map((stage, index) => {
-                const Icon = stage.icon;
-                const isActive = activeStage === index;
-                return (
-                  <article
-                    key={stage.title}
-                    id={`how-it-works-stage-${index}`}
-                    ref={(el) => {
-                      stageRefs.current[index] = el;
-                    }}
-                    className={`relative flex min-h-[60vh] flex-col justify-center rounded-3xl border border-white/10 p-6 transition-all duration-500 backdrop-blur ${isActive ? 'bg-white/10 text-white scale-103' : 'bg-white/5 text-white/70 scale-100'
-                      }`}
-                  >
-                    <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-pink/20 text-pink">
-                      <Icon size={26} />
-                    </div>
-                    <h2 className="text-2xl font-semibold sm:text-3xl">{stage.title}</h2>
-                    <p className="mt-2 text-base font-medium text-white/70 sm:text-lg">{stage.subtitle}</p>
-                    <p className="mt-4 text-sm text-white/60 sm:text-base">{stage.description}</p>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="relative">
-            <div className="sticky top-24 h-[75vh] rounded-[32px] border border-white/10 bg-black/60 p-4 sm:p-6 shadow-[0_30px_60px_rgba(0,0,0,0.35)] backdrop-blur">
-              <div className="relative h-full overflow-hidden rounded-[28px]">
-                {stages.map((stage, index) => {
-                  const isActivePanel = activeStage === index;
-                return (
-                  <MotionPanel
-                    key={`${stage.title}-panel`}
-                    variants={panelVariants}
-                    custom={index - activeStage}
-                    initial="inactive"
-                    animate={isActivePanel ? 'active' : 'inactive'}
-                    className="absolute inset-0 flex h-full w-full flex-col overflow-y-auto rounded-[28px] bg-black/30 px-3 py-4 shadow-inner sm:px-6 sm:py-6"
-                  >
-                    <DemoStagePanel
-                      enableLocalOverlays={stage.enableLocalOverlays}
-                      scrollBehavior={stage.scrollBehavior}
+                    <ActiveIcon size={26} />
+                  </motion.div>
+                  <div className="flex flex-col">
+                    <motion.span
+                      key={`header-primary-${activeStage}`}
+                      className="text-xs font-semibold uppercase tracking-[0.35em] text-white/60"
+                      variants={headerPrimaryVariants}
+                      initial="initial"
+                      animate="animate"
                     >
-                      {stage.content}
-                    </DemoStagePanel>
-                  </MotionPanel>
-                );
-              })}
+                      {activeStageConfig?.primaryLabel ?? ''}
+                    </motion.span>
+                    <motion.span
+                      key={`header-secondary-${activeStage}`}
+                      className="text-3xl font-bold uppercase tracking-wider text-pink sm:text-4xl"
+                      variants={headerSecondaryVariants}
+                      initial="initial"
+                      animate="animate"
+                    >
+                      {activeStageConfig?.secondaryLabel ?? ''}
+                    </motion.span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-24">
+                {stages.map((stage, index) => {
+                  const Icon = stage.icon;
+                  const isActive = activeStage === index;
+                  return (
+                    <article
+                      key={stage.title}
+                      id={`how-it-works-stage-${index}`}
+                      ref={(el) => {
+                        stageRefs.current[index] = el;
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setActiveStageIndex(index)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          setActiveStageIndex(index);
+                        }
+                      }}
+                      onMouseEnter={() => setActiveStageIndex(index)}
+                      className={`relative flex min-h-[60vh] flex-col justify-center rounded-2xl border border-white/10 p-5 transition-all duration-500 backdrop-blur ${isActive ? 'bg-white/10 text-white scale-103' : 'bg-white/5 text-white/70 scale-100'
+                        }`}
+                    >
+                      <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-pink/20 text-pink">
+                        <Icon size={26} />
+                      </div>
+                      <h2 className="text-2xl font-semibold sm:text-3xl">{stage.title}</h2>
+                      <p className="mt-2 text-base font-medium text-white/70 sm:text-lg">{stage.subtitle}</p>
+                      <p className="mt-4 text-sm text-white/60 sm:text-base">{stage.description}</p>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="relative">
+              <div className="sticky top-24 h-[75vh] rounded-[22px] border border-white/10 bg-black/60 p-3 sm:p-4 shadow-[0_30px_60px_rgba(0,0,0,0.35)] backdrop-blur">
+                <div className="relative h-full overflow-hidden rounded-[18px]">
+                  <AnimatePresence initial={false} custom={resolvePanelDirection(stageDirection)}>
+                    {activeStageConfig ? (
+                      <MotionPanel
+                        key={activeStageConfig.title}
+                        variants={panelVariants}
+                        custom={stageDirection}
+                        initial="inactive"
+                        animate="active"
+                        exit="inactive"
+                        className="absolute inset-0 flex h-full w-full flex-col overflow-y-auto rounded-[18px] bg-black/30 px-2.5 py-3 shadow-inner sm:px-4 sm:py-4"
+                      >
+                        {renderStagePanel(activeStageConfig, activeStage, true)}
+                      </MotionPanel>
+                    ) : null}
+                  </AnimatePresence>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-
-        <div className="flex flex-col gap-12 px-4 py-20 sm:px-6 lg:hidden">
-          {stages.map((stage) => {
-            const Icon = stage.icon;
-            return (
-              <section key={`mobile-${stage.title}`} className="space-y-6">
-                <div className="rounded-3xl border border-white/10 bg-black/40 p-6 backdrop-blur">
-                  <div className="mb-4 flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink/20 text-pink">
-                      <Icon size={22} />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.35em] text-white/60">
-                        {stage.primaryLabel}
-                      </p>
-                      <p className="text-2xl font-bold uppercase text-pink">{stage.secondaryLabel}</p>
-                    </div>
-                  </div>
-                  <h3 className="text-xl font-semibold text-white">{stage.title}</h3>
-                  <p className="mt-2 text-sm text-white/70">{stage.subtitle}</p>
-                  <p className="mt-3 text-sm text-white/60">{stage.description}</p>
-                </div>
-                <div className="rounded-3xl border border-white/10 bg-black/50 p-4 sm:p-6">
-                  <DemoStagePanel
-                    enableLocalOverlays={stage.enableLocalOverlays}
-                    scrollBehavior={stage.scrollBehavior}
+        ) : (
+          <div className="flex flex-col gap-10 px-4 py-20 sm:px-6">
+            {stages.map((stage, index) => {
+              const Icon = stage.icon;
+              const isActive = activeStage === index;
+              return (
+                <section key={`mobile-${stage.title}`} className="space-y-4">
+                  <button
+                    type="button"
+                    onClick={() => setActiveStageIndex(index)}
+                    className={`w-full rounded-2xl border border-white/10 bg-black/40 p-5 text-left backdrop-blur transition ${isActive ? 'border-white/20' : ''}`}
                   >
-                    {stage.content}
-                  </DemoStagePanel>
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      </div>
-    </HowItWorksDemoProviders>
+                    <div className="mb-4 flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink/20 text-pink">
+                        <Icon size={22} />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-white/60">
+                          {stage.primaryLabel}
+                        </p>
+                        <p className="text-2xl font-bold uppercase text-pink">{stage.secondaryLabel}</p>
+                      </div>
+                    </div>
+                    <h3 className="text-xl font-semibold text-white">{stage.title}</h3>
+                    <p className="mt-2 text-sm text-white/70">{stage.subtitle}</p>
+                    <p className="mt-3 text-sm text-white/60">{stage.description}</p>
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isActive ? (
+                      <motion.div
+                        key={`${stage.title}-mobile-panel`}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 20 }}
+                        transition={{ duration: 0.3 }}
+                        className="rounded-2xl border border-white/10 bg-black/50 p-3 sm:p-4"
+                      >
+                        {renderStagePanel(stage, index, true)}
+                      </motion.div>
+                    ) : null}
+                  </AnimatePresence>
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </LandingDemoProvider>
+    </div>
   );
 };
 

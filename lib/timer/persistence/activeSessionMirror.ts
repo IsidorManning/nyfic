@@ -272,8 +272,13 @@ export const createActiveSessionMirror = (client: SupabaseClient, options: Activ
       updates.stored_study_time = null;
     }
 
-    updateFocusAccumulation(refs, previous, next, updates);
-    updateBreakAccumulation(refs, previous, next, updates);
+    const mirrorNow = Date.now();
+    const lastMirrorAt = refs.lastMirrorAt || mirrorNow;
+    const elapsedMs = Math.max(0, mirrorNow - lastMirrorAt);
+    refs.lastMirrorAt = mirrorNow;
+
+    updateFocusAccumulation(refs, previous, next, updates, elapsedMs);
+    updateBreakAccumulation(refs, previous, next, updates, elapsedMs);
 
     if (shouldWriteTime(previous, next, refs)) {
       updates.current_time = Math.max(0, Math.floor(next.remaining));
@@ -295,7 +300,6 @@ export const createActiveSessionMirror = (client: SupabaseClient, options: Activ
       }
     }
 
-    refs.lastMirrorAt = Date.now();
   };
 
   const finalize = async (

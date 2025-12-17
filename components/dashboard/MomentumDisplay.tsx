@@ -1,28 +1,14 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React from "react";
 import CustomTooltip from "@/components/CustomTooltip";
 import { CustomBox, CustomStack, CustomTypography } from "@/components/ui";
-import { Link } from "@mui/material";
 
 type DurationSeconds = number;
 
-export interface MomentumFeatureVisibility {
-  currentSessionLink?: boolean;
-}
-
 export interface MomentumDisplayProps {
   totalSeconds: DurationSeconds;
-  currentSessionTime: DurationSeconds;
-  isRunning: boolean;
-  formatTime: (seconds: DurationSeconds) => string;
-  isBreak: boolean;
-  featureVisibility?: MomentumFeatureVisibility | null;
 }
-
-const DEFAULT_FEATURE_VISIBILITY: Required<MomentumFeatureVisibility> = {
-  currentSessionLink: true,
-};
 
 const formatDurationDetailed = (seconds: number): string => {
   const safeSeconds = Math.max(0, Number.isFinite(seconds) ? Math.floor(seconds) : 0);
@@ -48,20 +34,7 @@ const formatDurationDetailed = (seconds: number): string => {
 
 const MomentumDisplay: React.FC<MomentumDisplayProps> = ({
   totalSeconds,
-  currentSessionTime,
-  isRunning,
-  formatTime,
-  isBreak,
-  featureVisibility = null,
 }) => {
-  const resolvedFeatures = useMemo(
-    () => ({
-      ...DEFAULT_FEATURE_VISIBILITY,
-      ...(featureVisibility ?? {}),
-    }),
-    [featureVisibility],
-  );
-
   return (
     <CustomBox
       sx={{
@@ -102,15 +75,6 @@ const MomentumDisplay: React.FC<MomentumDisplayProps> = ({
             </CustomTypography>
           </CustomStack>
         </CustomStack>
-        {isRunning && resolvedFeatures.currentSessionLink ? (
-          <Link
-            href="/sessions"
-            className="text-sm font-medium text-white transition-colors duration-200 hover:text-pink"
-          >
-            {isBreak ? "Break" : "Current session"}:{" "}
-            <span className="font-semibold text-pink">{formatTime(currentSessionTime)}</span>
-          </Link>
-        ) : null}
       </CustomStack>
     </CustomBox>
   );

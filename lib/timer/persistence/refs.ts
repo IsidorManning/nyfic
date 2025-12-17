@@ -96,11 +96,8 @@ export function updateBreakAccumulation(
   previous: TimerState | null,
   next: TimerState,
   updates: Record<string, unknown>,
+  elapsedMs: number,
 ) {
-  const now = Date.now();
-  const last = refs.lastMirrorAt || now;
-  const dtMs = Math.max(0, now - last);
-
   const prevWasRunningBreak = !!previous && phaseIsBreak(previous.phase) && previous.running === true;
 
   if (!prevWasRunningBreak) {
@@ -108,6 +105,9 @@ export function updateBreakAccumulation(
     refs.breakCarryoverMs = 0;
     return;
   }
+
+  const dtMs = Math.max(0, elapsedMs);
+  if (dtMs === 0) return;
 
   // Add elapsed ms to the carryover bucket
   refs.breakCarryoverMs += dtMs;
@@ -128,17 +128,17 @@ export function updateFocusAccumulation(
   previous: TimerState | null,
   next: TimerState,
   updates: Record<string, unknown>,
+  elapsedMs: number,
 ) {
-  const now = Date.now();
-  const last = refs.lastMirrorAt || now;
-  const dtMs = Math.max(0, now - last);
-
   const prevWasRunningStudy = !!previous && previous.phase === 'study' && previous.running === true;
 
   if (!prevWasRunningStudy) {
     refs.focusCarryoverMs = 0;
     return;
   }
+
+  const dtMs = Math.max(0, elapsedMs);
+  if (dtMs === 0) return;
 
   refs.focusCarryoverMs += dtMs;
   const whole = Math.floor(refs.focusCarryoverMs / 1000);

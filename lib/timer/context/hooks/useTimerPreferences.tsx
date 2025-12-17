@@ -40,6 +40,10 @@ type TimerCustomizationSettings = {
   timer_bg_opacity: number | null;
   timer_bg_radius: number | null;
   timer_bg_enabled: boolean | null;
+  timer_sound_volume: number | null;
+  timer_sound_muted: boolean | null;
+  timer_sound_pack: string | null;
+  timer_sound_overrides: Record<string, string> | null;
 };
 
 type TimerPreferencesContextValue = {

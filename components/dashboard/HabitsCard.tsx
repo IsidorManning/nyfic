@@ -64,23 +64,29 @@ const buildHourlyAveragesFromSessions = (
   sessions: SessionDurationSample[] | null,
 ): ChartPoint[] => {
   const buckets = Array.from({ length: 24 }, () => ({ total: 0, count: 0 }));
+
   (sessions ?? []).forEach((session) => {
     if (!session?.start_time) return;
     const date = new Date(session.start_time);
     if (Number.isNaN(date.getTime())) return;
+
     const hour = date.getHours();
     if (hour < 0 || hour > 23) return;
+
     const totalSeconds = Number(session.total_seconds ?? 0);
     if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return;
+    if (!buckets[hour]) return;
     buckets[hour].total += totalSeconds;
     buckets[hour].count += 1;
   });
+
   return hourLabels.map((label, idx) => {
-    const bucket = buckets[idx];
-    const avgMinutes = bucket.count ? Math.round((bucket.total / bucket.count) / 60) : 0;
+    const bucket = buckets[idx] ?? { total: 0, count: 0 }; // fallback makes it non-optional
+    const avgMinutes = bucket.count ? Math.round(bucket.total / bucket.count / 60) : 0;
     return { name: label, average: avgMinutes };
   });
 };
+
 
 interface HabitsCardProps {
   stats?: ProductivityDemoStats | null;
@@ -291,7 +297,7 @@ const HabitsCard = ({
         ? hourlyFallbackLoading
           ? "Collecting hour-by-hour data…"
           : hourlyFallbackError ??
-            "Hour view unlocks once we detect consistent session time patterns."
+          "Hour view unlocks once we detect consistent session time patterns."
         : null;
 
   return (

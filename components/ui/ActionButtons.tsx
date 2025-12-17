@@ -42,8 +42,8 @@ const circleButtonStyles = ({
   const iconOnly = !showLabel;
 
   return {
-    minWidth: iconOnly ? 36 : 44,
     width: iconOnly ? 36 : "auto",
+    maxWidth: "!important 36px",
     height: 36,
     borderRadius: 999,
     border: `1px solid ${borderColor}`,
@@ -61,7 +61,6 @@ const circleButtonStyles = ({
       margin: 0,
     },
     "&&": {
-      minWidth: iconOnly ? 36 : 44,
       width: iconOnly ? 36 : "auto",
       height: 36,
       padding: iconOnly ? 0 : theme.spacing(0, 1.5),

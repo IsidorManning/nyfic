@@ -9,6 +9,7 @@ export type TopicRecord = {
   name?: string | null;
   color?: string | null;
   description?: string | null;
+  total_study_time?: number;
   [key: string]: unknown;
 };
 
@@ -59,8 +60,11 @@ export const useTopics = (user: UseTopicsUser): UseTopicsResult => {
 
   const fetchTopics = useCallback(
     async ({ sortField, sortDirection }: FetchTopicsOptions = {}) => {
+      const sortOptions: FetchTopicsOptions = {};
+      if (sortField) sortOptions.sortField = sortField;
+      if (sortDirection) sortOptions.sortDirection = sortDirection;
       if (demoTopics) {
-        setTopics(sortDemoTopics(demoTopics, { sortField, sortDirection }));
+        setTopics(sortDemoTopics(demoTopics, sortOptions));
         setLoading(false);
         setError(null);
         return;

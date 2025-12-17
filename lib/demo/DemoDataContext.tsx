@@ -23,6 +23,9 @@ export type DemoFeatureToggles = {
   dashboard?: {
     showQuickStartCard?: boolean;
     allowCustomization?: boolean;
+    showQuickStartZone?: boolean;
+    showQuickStartMetrics?: boolean;
+    allowUnauthenticatedBlocks?: boolean;
   };
 };
 

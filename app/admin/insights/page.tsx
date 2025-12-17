@@ -27,10 +27,10 @@ type ErrorKey = keyof typeof ERROR_LABELS;
 const buildErrorEntry = (key: ErrorKey, error: { message: string } | null) =>
   error
     ? {
-        source: key,
-        label: ERROR_LABELS[key],
-        message: error.message,
-      }
+      source: key,
+      label: ERROR_LABELS[key],
+      message: error.message,
+    }
     : null;
 
 const NyficAdminInsightsPage = async () => {

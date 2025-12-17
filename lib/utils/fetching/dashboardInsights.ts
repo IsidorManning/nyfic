@@ -50,7 +50,11 @@ export interface DashboardInsights {
     avgAddedMinutes: number;
     avgAddedMinutesWhenAdded: number;
   };
-  topicDistribution: { name: string; studyTime: number; sessions: number }[];
+  topicDistribution: {
+    name: string;
+    studyTime: number;
+    sessions: number
+  }[];
   goalsSummary: {
     total: number;
     active: number;

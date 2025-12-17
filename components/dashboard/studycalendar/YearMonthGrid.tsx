@@ -51,11 +51,11 @@ const YearMonthGrid: React.FC<YearMonthGridProps> = ({
       sx={{
         display: "grid",
         gridTemplateColumns: {
-          xs: "repeat(1, minmax(0, 1fr))",
-          sm: "repeat(2, minmax(0, 1fr))",
-          lg: "repeat(4, minmax(0, 1fr))",
+          xs: "repeat(auto-fit, minmax(200px, 1fr))",
+          sm: "repeat(auto-fit, minmax(210px, 1fr))",
+          lg: "repeat(auto-fit, minmax(220px, 1fr))",
         },
-        gap: 2.5,
+        gap: { xs: 2, md: 2.5 },
       }}
     >
       {months.map((month, index) => {
@@ -143,15 +143,27 @@ const MonthTile: React.FC<MonthTileProps> = ({ summary, maxSeconds, onSelect, in
           },
         })}
       >
-        <CustomTypography variant="caption" sx={{ letterSpacing: 0.5, color: "text.secondary" }}>
-          {summary.label}
-        </CustomTypography>
-        <div>
-          <CustomTypography variant="h4" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-            {formatHoursCompact(summary.totalSeconds)}
+        <div
+          className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
+          style={{ minHeight: 32 }}
+        >
+          <CustomTypography
+            variant="caption"
+            sx={{ letterSpacing: 0.5, color: "text.secondary", textTransform: "uppercase" }}
+          >
+            {summary.label}
           </CustomTypography>
-          <CustomTypography variant="body2" color="text.secondary">
+          <CustomTypography
+            variant="caption"
+            color="text.secondary"
+            sx={{ fontSize: "0.7rem", lineHeight: 1.4 }}
+          >
             {summary.studyDays}/{summary.daysInMonth} days studied
+          </CustomTypography>
+        </div>
+        <div>
+          <CustomTypography variant="h5" sx={{ fontWeight: 700, lineHeight: 1.2, fontSize: "1.45rem" }}>
+            {formatHoursCompact(summary.totalSeconds)}
           </CustomTypography>
         </div>
         <MiniSparkline values={sparklineValues} height={34} />

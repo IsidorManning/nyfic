@@ -119,7 +119,8 @@ export const finalizeSession = async (
   const addedTime = Math.max(0, toNumber(active?.added_time, next.stats.addedTime));
   const focusSeconds = Math.max(0, toNumber(active?.focus_time, refs.accumulatedFocus));
   const computedStudyTime = Math.max(0, totalSeconds - breakSeconds - pausedSeconds);
-  const actualStudyTime = focusSeconds > 0 ? focusSeconds : computedStudyTime;
+  const focusSecondsCapped = Math.min(focusSeconds, computedStudyTime);
+  const actualStudyTime = focusSeconds > 0 ? focusSecondsCapped : computedStudyTime;
 
   const topic = resolveSessionTopic(options, refs);
   let topicId: string | null = null;

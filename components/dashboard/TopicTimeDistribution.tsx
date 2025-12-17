@@ -24,6 +24,7 @@ import {
 import type { TooltipProps } from 'recharts';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { ChartTooltipSurface, CustomBox, CustomTypography } from '@/components/ui';
+import DemoInteractionLock from '@/components/demo/DemoInteractionLock';
 
 const supabase = createBrowserSupabase();
 
@@ -254,7 +255,7 @@ const TopicTimeDistribution: React.FC<TopicTimeDistributionProps> = ({
 
   return (
     <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }}>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+      <div className="flex flex-col lg:flex-row sm:items-center sm:justify-between gap-4 mb-4">
         <h3 className="text-white flex items-center gap-2 text-xl sm:text-2xl font-semibold leading-tight">
           Topic Study Time
           <CustomTooltip
@@ -263,23 +264,50 @@ const TopicTimeDistribution: React.FC<TopicTimeDistributionProps> = ({
           />
         </h3>
         <div className="flex gap-2 w-full sm:w-auto">
-          <CustomDropdown
-            label="Topic"
-            value={selectedTopic}
-            onChange={handleTopicChange}
-            options={topics.map((t) => ({
-              value: t.topic_id ?? t.id ?? '',
-              label: t.name ?? 'Untitled topic',
-            }))}
-            sx={{ minWidth: 140 }}
-          />
-          <CustomDropdown
-            label="Range"
-            value={range}
-            onChange={handleRangeChange}
-            options={RANGE_OPTIONS}
-            sx={{ minWidth: 140 }}
-          />
+          {isDemo ? (
+            <DemoInteractionLock className="w-full" placement="bottom">
+              <CustomDropdown
+                label="Topic"
+                value={selectedTopic}
+                onChange={handleTopicChange}
+                options={topics.map((t) => ({
+                  value: t.topic_id ?? t.id ?? '',
+                  label: t.name ?? 'Untitled topic',
+                }))}
+                sx={{ minWidth: 140 }}
+              />
+            </DemoInteractionLock>
+          ) : (
+            <CustomDropdown
+              label="Topic"
+              value={selectedTopic}
+              onChange={handleTopicChange}
+              options={topics.map((t) => ({
+                value: t.topic_id ?? t.id ?? '',
+                label: t.name ?? 'Untitled topic',
+              }))}
+              sx={{ minWidth: 140 }}
+            />
+          )}
+          {isDemo ? (
+            <DemoInteractionLock className="w-full" placement="bottom">
+              <CustomDropdown
+                label="Range"
+                value={range}
+                onChange={handleRangeChange}
+                options={RANGE_OPTIONS}
+                sx={{ minWidth: 140 }}
+              />
+            </DemoInteractionLock>
+          ) : (
+            <CustomDropdown
+              label="Range"
+              value={range}
+              onChange={handleRangeChange}
+              options={RANGE_OPTIONS}
+              sx={{ minWidth: 140 }}
+            />
+          )}
         </div>
       </div>
       <div className="h-[200px] sm:h-[250px] md:h-[300px]">
@@ -304,4 +332,5 @@ const TopicTimeDistribution: React.FC<TopicTimeDistributionProps> = ({
   );
 };
 
+export type { TopicTimeDistributionProps };
 export default TopicTimeDistribution;

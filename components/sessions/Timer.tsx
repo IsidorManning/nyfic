@@ -53,7 +53,7 @@ import SessionTodoSidebar from '@/components/sessions/SessionTodoSidebar';
 import TimerBackground from '@/components/sessions/TimerBackground';
 import TimerCustomizationSidebar from '@/components/sessions/TimerCustomizationSidebar';
 import { useSessionEngine } from '@/lib/timer/context/SessionEngineProvider';
-import SessionsSidebar from '@/components/sessions/SessionsSidebar';
+import SessionsSidebar, { type SessionsSidebarInteractionGuards } from '@/components/sessions/SessionsSidebar';
 import { useCustomizationMode, useCustomizationWidgetValue, useCustomizableBlock } from '@/lib/CustomizationModeContext';
 import { useSessionTimePresets } from '@/lib/timer/context/hooks/useSessionTimePresets';
 import { useTopicSortPreference } from '@/lib/timer/context/hooks/useTopicSortPreference';
@@ -115,6 +115,7 @@ interface TimerProps {
   sidebarOptions?: {
     navbarAware?: boolean;
     showCustomizationEntry?: boolean;
+    interactionGuards?: SessionsSidebarInteractionGuards;
   };
   layoutOptions?: {
     clampHeight?: boolean;
@@ -390,6 +391,10 @@ const Timer: React.FC<TimerProps> = ({
 
   const sidebarPresets = useMemo(() => presetOptions.slice(0, 4), [presetOptions]);
   const showSidebarCustomization = Boolean(enableCustomization && sidebarOptions?.showCustomizationEntry);
+  const sidebarNavbarAwareProps =
+    typeof sidebarOptions?.navbarAware === 'boolean'
+      ? { navbarAware: sidebarOptions.navbarAware }
+      : undefined;
 
   const [pomodoroSettings, setPomodoroSettings] = useState({
     studyDuration: 25,
@@ -1378,11 +1383,14 @@ const Timer: React.FC<TimerProps> = ({
   const handleSidebarPointerZoneChange = useCallback(
     (active: boolean) => {
       setIsSidebarPointerActive(active);
+      if (active && sidebarGuide) {
+        releaseSidebarGuide(sidebarGuide);
+      }
       if (!active && !fullscreenSidebarKeyVisible) {
         setFullscreenSidebarHotEdge(false);
       }
     },
-    [fullscreenSidebarKeyVisible],
+    [fullscreenSidebarKeyVisible, releaseSidebarGuide, sidebarGuide],
   );
 
   const handleFullscreenEdgeEnter = useCallback(() => {
@@ -1550,11 +1558,14 @@ const Timer: React.FC<TimerProps> = ({
         soundMuted={soundMuted}
         onSoundVolumeChange={handleSoundVolumeChange}
         onSoundMuteToggle={handleSoundMuteToggle}
-        navbarAware={sidebarOptions?.navbarAware}
+        {...(sidebarNavbarAwareProps ?? {})}
         showCustomizationEntry={showSidebarCustomization}
-        onOpenCustomization={
-          showSidebarCustomization ? () => setShowCustomizationSidebar(true) : undefined
-        }
+        {...(showSidebarCustomization && {
+          onOpenCustomization: () => setShowCustomizationSidebar(true),
+        })}
+        {...(sidebarOptions?.interactionGuards && {
+          interactionGuards: sidebarOptions.interactionGuards,
+        })}
         {...(!isRunning && {
           onManualEntry: handleTimerClick
         })}
@@ -1614,9 +1625,8 @@ const Timer: React.FC<TimerProps> = ({
           ) : null}
         </motion.div>
         <div
-          className={`relative z-10 flex ${
-            clampHeightLayout ? 'min-h-full' : 'min-h-screen'
-          } w-full flex-col items-center justify-center px-4 ${clampPaddingClass} sm:px-6`}
+          className={`relative z-10 flex ${clampHeightLayout ? 'min-h-full' : 'min-h-screen'
+            } w-full flex-col items-center justify-center px-4 ${clampPaddingClass} sm:px-6`}
         >
           <motion.div
             className={`w-full transition-all duration-200 ${getSelectionClasses(

@@ -33,7 +33,7 @@ type CustomButtonRef = HTMLButtonElement | HTMLAnchorElement;
 
 const CustomButton = React.forwardRef<CustomButtonRef, CustomButtonProps>(
   ({ sx, variant = 'contained', ...props }, ref) => (
-    <Button ref={ref} variant={variant} {...props} sx={mergeSx(baseStyles, sx)} />
+    <Button ref={ref} variant={variant} {...props as any} sx={mergeSx(baseStyles, sx)} />
   ),
 );
 

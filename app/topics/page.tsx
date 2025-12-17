@@ -26,6 +26,7 @@ import { canAddTopic, getTopicQuota } from '@/lib/utils/quota/topicQuota';
 import { TOPIC_LIMITS } from '@/lib/utils/constants';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { useDemoData } from '@/lib/demo/DemoDataContext';
+import type { TopicTimeDistributionProps } from '@/components/dashboard/TopicTimeDistribution';
 
 const ChartSkeleton = () => (
   <CustomBox bordered sx={{ p: { xs: 3, md: 4 } }}>
@@ -53,14 +54,6 @@ const TopicDetailOverlay = dynamic(() => import('@/components/topics/TopicDetail
   ssr: false,
   loading: () => null,
 });
-
-type TopicTimeDistributionProps = {
-  demoTopics?: TopicRecord[];
-  demoData?: unknown[];
-  demoSeriesByTopicAndRange?: Record<string, Record<string, unknown>>;
-  defaultRange?: string;
-  topics?: TopicRecord[];
-};
 
 const TopicTimeDistribution = dynamic(
   () => import('@/components/dashboard/TopicTimeDistribution'),
@@ -146,6 +139,18 @@ export default function TopicsKnowledgePage() {
   const topicStudyDefaultRange = (demoData?.topicStudyDefaultRange ?? 'month') as 'week' | 'month' | 'year';
   const topicStudyFallbackSeries = topicStudySeries?.__all?.[topicStudyDefaultRange];
   const { topics, loading, error, fetchTopics } = useTopics(user);
+  const topicDistributionDemoProps = useMemo<Partial<TopicTimeDistributionProps> | null>(() => {
+    if (!topicStudySeries) return null;
+    const base: Partial<TopicTimeDistributionProps> = {
+      demoTopics: topics,
+      demoSeriesByTopicAndRange: topicStudySeries,
+      defaultRange: topicStudyDefaultRange,
+    };
+    if (topicStudyFallbackSeries) {
+      base.demoData = topicStudyFallbackSeries;
+    }
+    return base;
+  }, [topicStudyDefaultRange, topicStudyFallbackSeries, topicStudySeries, topics]);
   const userId = user?.id ?? null;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [sortConfig, setSortConfig] = useState<{ field: string; direction: SortDirection }>(
@@ -515,136 +520,131 @@ export default function TopicsKnowledgePage() {
       <main className="bg-black min-h-screen py-8">
         <CustomContainer maxWidth="xl">
           <CustomStack spacing={3}>
-          <CustomStack
-            direction={{ xs: 'column', md: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ xs: 'flex-start', md: 'center' }}
-          >
-            <div>
-              <CustomTypography variant="h4" sx={{ fontWeight: 600, color: 'white' }}>
-                Topic Knowledge
-              </CustomTypography>
-              <CustomTypography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-                Track your knowledge level and study momentum per topic.
-              </CustomTypography>
-            </div>
-          </CustomStack>
-
-          {error ? (
-            <Notification text={error} icon="alert" />
-          ) : null}
-
-          {showQuotaNotice && (
-            <Notification
-              text={`Only ${topicQuota?.remaining} topic${topicQuota?.remaining === 1 ? '' : 's'} left on your plan.`}
-              icon="alert"
-              openText="Upgrade"
-              onClick={() => router.push('/pricing')}
-              upgradeButton
-            />
-          )}
-
-          <CustomStack spacing={{ xs: 3, md: 5 }}>
-            <CustomGrid
-              container
-              direction="row"
-              spacing={{ xs: 2, md: 3 }}
-              alignItems="stretch"
-              sx={{ flexWrap: { xs: 'wrap', md: 'nowrap' } }}
+            <CustomStack
+              direction={{ xs: 'column', md: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'flex-start', md: 'center' }}
             >
-            <CustomGrid
-              item
-              xs={12}
-              md={8}
-              sx={{
-                flexBasis: { md: '70%' },
-                maxWidth: { md: '70%' },
-                minWidth: 0,
-              }}
-            >
-                {shouldRenderCharts ? (
-                  <TopicTimeDistribution
-                    topics={topics}
-                    {...(topicStudySeries && {
-                      demoTopics: topics,
-                      demoSeriesByTopicAndRange: topicStudySeries,
-                      defaultRange: topicStudyDefaultRange,
-                      demoData: topicStudyFallbackSeries,
-                    })}
-                  />
-                ) : (
-                  <ChartSkeleton />
-                )}
-              </CustomGrid>
+              <div>
+                <CustomTypography variant="h4" sx={{ fontWeight: 600, color: 'white' }}>
+                  Topic Knowledge
+                </CustomTypography>
+                <CustomTypography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                  Track your knowledge level and study momentum per topic.
+                </CustomTypography>
+              </div>
+            </CustomStack>
+
+            {error ? (
+              <Notification text={error} icon="alert" />
+            ) : null}
+
+            {showQuotaNotice && (
+              <Notification
+                text={`Only ${topicQuota?.remaining} topic${topicQuota?.remaining === 1 ? '' : 's'} left on your plan.`}
+                icon="alert"
+                openText="Upgrade"
+                onClick={() => router.push('/pricing')}
+                upgradeButton
+              />
+            )}
+
+            <CustomStack spacing={{ xs: 3, md: 5 }}>
               <CustomGrid
-                item
-                xs={12}
-                md={4}
-                sx={{
-                  flexBasis: { md: '30%' },
-                  maxWidth: { md: '30%' },
-                  minWidth: 0,
-                }}
+                container
+                direction="row"
+                spacing={{ xs: 2, md: 3 }}
+                alignItems="stretch"
+                sx={{ flexWrap: { xs: 'wrap', md: 'nowrap' } }}
               >
-                <TopicStatsHeader topics={topics} metrics={metrics} metricsLoading={metricsLoading} />
+                <CustomGrid
+                  item
+                  xs={12}
+                  md={8}
+                  sx={{
+                    flexBasis: { md: '70%' },
+                    maxWidth: { md: '70%' },
+                    minWidth: 0,
+                  }}
+                >
+                  {shouldRenderCharts ? (
+                    <TopicTimeDistribution
+                      topics={topics}
+                      {...(topicDistributionDemoProps ?? {})}
+                    />
+                  ) : (
+                    <ChartSkeleton />
+                  )}
+                </CustomGrid>
+                <CustomGrid
+                  item
+                  xs={12}
+                  md={4}
+                  sx={{
+                    flexBasis: { md: '30%' },
+                    maxWidth: { md: '30%' },
+                    minWidth: 0,
+                  }}
+                >
+                  <TopicStatsHeader topics={topics} metrics={metrics} metricsLoading={metricsLoading} />
+                </CustomGrid>
               </CustomGrid>
-            </CustomGrid>
 
-            <TopicToolbar
-              searchTerm={searchTerm}
-              onSearchChange={setSearchTerm}
-              sortValue={sortValue}
-              onSortChange={handleSortChange}
-              filterValue={filterValue}
-              onFilterChange={toolbarFilterChange}
-              sortOptions={SORT_OPTIONS}
-              filterOptions={FILTER_OPTIONS}
-              onAddTopic={openCreateSidebar}
-              allowAddButton={allowTopicCreation}
-            />
-          </CustomStack>
+              <TopicToolbar
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                sortValue={sortValue}
+                onSortChange={handleSortChange}
+                filterValue={filterValue}
+                onFilterChange={toolbarFilterChange}
+                sortOptions={SORT_OPTIONS}
+                filterOptions={FILTER_OPTIONS}
+                onAddTopic={openCreateSidebar}
+                allowAddButton={allowTopicCreation}
+              />
+            </CustomStack>
 
-          {metricsError ? (
-            <Notification text={metricsError} icon="alert" />
-          ) : null}
+            {metricsError ? (
+              <Notification text={metricsError} icon="alert" />
+            ) : null}
 
-          {isInitialLoading ? (
-            <CustomGrid container spacing={{ xs: 2, md: 3 }}>
-              {Array.from({ length: TOPIC_SKELETON_COUNT }).map((_, index) => (
-                <CustomGrid item xs={12} sm={6} md={4} key={`topic-skeleton-${index}`}>
-                  <TopicCardSkeleton />
-                </CustomGrid>
-              ))}
-            </CustomGrid>
-          ) : shouldShowEmptyState ? (
-            <CustomBox bordered sx={{ p: 4, textAlign: 'center' }}>
-              <CustomTypography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-                {topics.length === 0
-                  ? 'You have not created any topics yet.'
-                  : 'No topics match your filters.'}
-              </CustomTypography>
-              <CustomTypography variant="body2" sx={{ color: 'text.secondary' }}>
-                {topics.length === 0
-                  ? 'Use “Add Topic” to start tracking your learning focus areas.'
-                  : 'Try adjusting your search or filter selections to see more topics.'}
-              </CustomTypography>
-            </CustomBox>
-          ) : (
-            <CustomGrid container spacing={{ xs: 2, md: 3 }}>
-              {filteredTopics.map((topic) => (
-                <CustomGrid item xs={12} sm={6} md={4} key={topic.id}>
-                  <TopicMicroCard
-                    topic={topic}
-                    metrics={metrics?.[topic.id]}
-                    onSelect={handleSelectTopic}
-                    onStartSession={handleStartSession}
-                    onEdit={handleEditTopic}
-                    onDelete={requestTopicDelete}
-                  />
-                </CustomGrid>
-              ))}
-            </CustomGrid>
-          )}
+            {isInitialLoading ? (
+              <CustomGrid container spacing={{ xs: 2, md: 3 }}>
+                {Array.from({ length: TOPIC_SKELETON_COUNT }).map((_, index) => (
+                  <CustomGrid item xs={12} sm={6} md={4} key={`topic-skeleton-${index}`}>
+                    <TopicCardSkeleton />
+                  </CustomGrid>
+                ))}
+              </CustomGrid>
+            ) : shouldShowEmptyState ? (
+              <CustomBox bordered sx={{ p: 4, textAlign: 'center' }}>
+                <CustomTypography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+                  {topics.length === 0
+                    ? 'You have not created any topics yet.'
+                    : 'No topics match your filters.'}
+                </CustomTypography>
+                <CustomTypography variant="body2" sx={{ color: 'text.secondary' }}>
+                  {topics.length === 0
+                    ? 'Use “Add Topic” to start tracking your learning focus areas.'
+                    : 'Try adjusting your search or filter selections to see more topics.'}
+                </CustomTypography>
+              </CustomBox>
+            ) : (
+              <CustomGrid container spacing={{ xs: 2, md: 3 }}>
+                {filteredTopics.map((topic) => (
+                  <CustomGrid item xs={12} sm={6} md={4} key={topic.id}>
+                    <TopicMicroCard
+                      topic={topic}
+                      metrics={metrics?.[topic.id]}
+                      onSelect={handleSelectTopic}
+                      onStartSession={handleStartSession}
+                      onEdit={handleEditTopic}
+                      onDelete={requestTopicDelete}
+                    />
+                  </CustomGrid>
+                ))}
+              </CustomGrid>
+            )}
           </CustomStack>
         </CustomContainer>
 

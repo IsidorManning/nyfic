@@ -158,10 +158,6 @@ const HeroSkeleton = () => (
 
 type HeroZoneProps = {
   totalSecondsWithSession: number;
-  time: number;
-  isRunning: boolean;
-  formatTime: (value: number) => string;
-  isBreak: boolean;
   heroMetricSlots: MetricSlotConfig[];
   metricValues: DashboardMetricValues;
   metricLoadingState: Partial<Record<DashboardMetricKey, boolean>>;
@@ -176,10 +172,6 @@ type StudyDay = DashboardDataPayload["studyData"][number];
 const HeroZoneContent = memo(
   ({
     totalSecondsWithSession,
-    time,
-    isRunning,
-    formatTime,
-    isBreak,
     heroMetricSlots,
     metricValues,
     metricLoadingState,
@@ -203,10 +195,6 @@ const HeroZoneContent = memo(
       >
         <MomentumDisplay
           totalSeconds={totalSecondsWithSession}
-          currentSessionTime={time}
-          isRunning={isRunning}
-          formatTime={formatTime}
-          isBreak={isBreak}
         />
         <MetricSlotList
           slots={heroMetricSlots}
@@ -245,6 +233,7 @@ type QuickStartZoneProps = {
   renderQuickStartPlaceholder: () => React.ReactNode;
   disableAnimations: boolean;
   showQuickStartCard?: boolean;
+  showQuickMetrics?: boolean;
 };
 
 type ZoneCardEntry = {
@@ -271,7 +260,11 @@ const QuickStartZoneContent = memo(
     renderQuickStartPlaceholder,
     disableAnimations,
     showQuickStartCard = true,
+    showQuickMetrics = true,
   }: QuickStartZoneProps) => {
+    if (!showQuickStartCard && !showQuickMetrics) {
+      return null;
+    }
     const primarySpacing = density === "compact" ? { xs: 1.5, md: 2 } : { xs: 2, md: 3 };
     const metricsSpacing = density === "compact" ? 1.5 : 2;
     return (
@@ -296,23 +289,25 @@ const QuickStartZoneContent = memo(
               </div>
             </CustomStack>
           ) : null}
-          <CustomStack
-            spacing={metricsSpacing}
-            sx={{ flex: { lg: showQuickStartCard ? 0.4 : 1 }, width: "100%" }}
-          >
-            <MetricSlotList
-              slots={quickMetricSlots}
-              metricValues={metricValues}
-              metricLoading={metricLoadingState}
-              isEditing={isDashboardEditing}
-              selectedSlotId={selectedMetricSlotId}
-              onSelectSlot={handleMetricSlotSelect}
-              onReorder={handleQuickSlotReorder}
-              variant="summary"
-              orientation="vertical"
-              className="w-full"
-            />
-          </CustomStack>
+          {showQuickMetrics ? (
+            <CustomStack
+              spacing={metricsSpacing}
+              sx={{ flex: { lg: showQuickStartCard ? 0.4 : 1 }, width: "100%" }}
+            >
+              <MetricSlotList
+                slots={quickMetricSlots}
+                metricValues={metricValues}
+                metricLoading={metricLoadingState}
+                isEditing={isDashboardEditing}
+                selectedSlotId={selectedMetricSlotId}
+                onSelectSlot={handleMetricSlotSelect}
+                onReorder={handleQuickSlotReorder}
+                variant="summary"
+                orientation="vertical"
+                className="w-full"
+              />
+            </CustomStack>
+          ) : null}
         </CustomStack>
       </OnboardingGate>
     );
@@ -474,10 +469,15 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
 }) => {
   const router = useRouter();
   const demoData = useDemoData();
+  const hideQuickStartZone = demoData?.features?.dashboard?.showQuickStartZone === false;
   const showQuickStartCard =
-    demoData?.features?.dashboard?.showQuickStartCard !== false;
+    !hideQuickStartZone && demoData?.features?.dashboard?.showQuickStartCard !== false;
+  const showQuickStartMetrics =
+    !hideQuickStartZone && demoData?.features?.dashboard?.showQuickStartMetrics !== false;
   const allowDashboardCustomization =
     demoData?.features?.dashboard?.allowCustomization !== false;
+  const allowUnauthenticatedBlocks =
+    demoData?.features?.dashboard?.allowUnauthenticatedBlocks === true;
   const demoStudyStats = demoData?.dashboardInsights?.studyStats ?? null;
   const [hasInteracted, setHasInteracted] = useState(false);
   useEffect(() => {
@@ -592,8 +592,14 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
     [zoneLayout.density],
   );
   const visibleZoneIds = useMemo(
-    () => normalizedZoneOrder.filter((zoneId) => zoneVisibility[zoneId] !== false),
-    [normalizedZoneOrder, zoneVisibility],
+    () =>
+      normalizedZoneOrder.filter((zoneId) => {
+        if (zoneId === DASHBOARD_ZONE_IDS.quickStart && hideQuickStartZone) {
+          return false;
+        }
+        return zoneVisibility[zoneId] !== false;
+      }),
+    [normalizedZoneOrder, zoneVisibility, hideQuickStartZone],
   );
 
   const handleZoneDragStart = useCallback(
@@ -789,7 +795,7 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
     currentStreak,
     longestStreak,
     lifetimeStudyHours,
-    studyStats,
+    resolvedStudyStats,
     todaySecondsWithSession,
     totalSessions,
     weeklySeconds,
@@ -1136,10 +1142,6 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
           return (
             <HeroZoneContent
               totalSecondsWithSession={totalSecondsWithSession}
-              time={time}
-              isRunning={isRunning}
-              formatTime={formatTime}
-              isBreak={isBreak}
               heroMetricSlots={heroMetricSlots}
               metricValues={metricValues}
               metricLoadingState={metricLoadingState}
@@ -1150,6 +1152,9 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
             />
           );
         case DASHBOARD_ZONE_IDS.quickStart:
+          if (hideQuickStartZone) {
+            return null;
+          }
           return (
             <QuickStartZoneContent
               density={density}
@@ -1168,6 +1173,7 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
               renderQuickStartPlaceholder={renderQuickStartPlaceholder}
               disableAnimations={disableOnboardingAnimations}
               showQuickStartCard={showQuickStartCard}
+              showQuickMetrics={showQuickStartMetrics}
             />
           );
         case DASHBOARD_ZONE_IDS.calendar: {
@@ -1215,7 +1221,7 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
           );
         }
         case DASHBOARD_ZONE_IDS.streak: {
-          if (!user) return null;
+          if (!user && !allowUnauthenticatedBlocks) return null;
           const streakBody = streakZoneVisible ? (
             <Suspense fallback={<StreakFallback />}>
               <StudyStreak
@@ -1247,23 +1253,23 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
           );
         }
         case DASHBOARD_ZONE_IDS.habits: {
-          if (!user) return null;
+          if (!user && !allowUnauthenticatedBlocks) return null;
           const habitsSpacing = density === "compact" ? 2 : 3;
           const habitsBody = habitsZoneVisible ? (
             <Suspense fallback={<HabitsFallback />}>
-                <HabitsCard
-                  stats={studyStats}
-                  loading={studyStatsLoading}
-                  metricSlots={habitsMetricSlots}
-                  metricValues={metricValues}
-                  metricLoading={metricLoadingState}
-                  isEditing={isDashboardEditing}
-                  selectedSlotId={selectedMetricSlotId}
-                  onSelectSlot={handleMetricSlotSelect}
-                  onReorderSlots={handleHabitsSlotReorder}
-                  dailyStudyData={studyData}
-                  userId={user?.id ?? null}
-                />
+              <HabitsCard
+                stats={studyStats}
+                loading={studyStatsLoading}
+                metricSlots={habitsMetricSlots}
+                metricValues={metricValues}
+                metricLoading={metricLoadingState}
+                isEditing={isDashboardEditing}
+                selectedSlotId={selectedMetricSlotId}
+                onSelectSlot={handleMetricSlotSelect}
+                onReorderSlots={handleHabitsSlotReorder}
+                dailyStudyData={studyData}
+                userId={allowUnauthenticatedBlocks ? null : user?.id ?? null}
+              />
             </Suspense>
           ) : (
             <HabitsFallback />
@@ -1315,6 +1321,7 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
       }
     },
     [
+      allowUnauthenticatedBlocks,
       calendarMetricSlots,
       calendarZoneTargetRef,
       calendarZoneVisible,
@@ -1342,11 +1349,14 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
       openMentorWithPrompt,
       plan,
       quickMetricSlots,
+      hideQuickStartZone,
       quickStartHydration,
       quickSuggestion,
       refreshQuickSuggestion,
       renderAnalyticsPlaceholder,
       renderQuickStartPlaceholder,
+      showQuickStartCard,
+      showQuickStartMetrics,
       renderStudyCalendarPlaceholder,
       selectedMetricSlotId,
       sessionUnlocked,
@@ -1404,11 +1414,11 @@ const DashboardClient: React.FC<DashboardClientProps> = ({
     () =>
       allowDashboardCustomization
         ? {
-            id: "dashboard",
-            title: "Dashboard customization",
-            surfaceLabel: "Dashboard",
-            description: "Layout, drag handles, and live preview stay in sync.",
-          }
+          id: "dashboard",
+          title: "Dashboard customization",
+          surfaceLabel: "Dashboard",
+          description: "Layout, drag handles, and live preview stay in sync.",
+        }
         : null,
     [allowDashboardCustomization],
   );

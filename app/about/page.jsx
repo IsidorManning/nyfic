@@ -10,8 +10,11 @@ export default function AboutPage() {
     <div className="min-h-screen bg-black text-white py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto space-y-8">
         <div className="space-y-4">
-          <p className="text-sm uppercase text-pink font-bold">About</p>
-          <h1 className="text-3xl sm:text-4xl font-bold text-pink">Motivation is data. Nyfic helps you prove it to yourself.</h1>
+          <p className="text-sm uppercase text-pink font-bold">Vision</p>
+
+          <h1 className="text-3xl sm:text-4xl font-bold text-pink">Nyfic is built around a simple belief: learning isn’t something to optimize. It’s something to live inside.</h1>
+          {/* <h1 className="text-3xl sm:text-4xl font-bold text-pink">(2) Nyfic is built around a simple belief: studying isn’t about productivity. It’s about life-long learning led by curiosity.</h1> */}
+
           <p className="text-lg text-gray-200 leading-relaxed">
             Nyfic is my long-term commitment to help curious learners feel momentum every time they
             study. When you can see your effort, you stay motivated. And that belief shapes every page of the app and every

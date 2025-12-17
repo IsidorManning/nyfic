@@ -38,6 +38,7 @@ type SlideInSidebarProps = {
   navbarAware?: boolean;
   offsetTop?: number;
   hideWhenClosed?: boolean;
+  contentRef?: (node: HTMLDivElement | null) => void;
 };
 
 const SlideInSidebar: React.FC<SlideInSidebarProps> = ({
@@ -64,6 +65,7 @@ const SlideInSidebar: React.FC<SlideInSidebarProps> = ({
   navbarAware = true,
   offsetTop = 0,
   hideWhenClosed = false,
+  contentRef,
 }) => {
   const sidebarRef = useRef<HTMLDivElement | null>(null);
   const navbarOffsetRef = useRef<string>("0px");
@@ -306,6 +308,7 @@ const SlideInSidebar: React.FC<SlideInSidebarProps> = ({
         )}
 
         <div
+          ref={contentRef}
           className={clsx(
             showHeader
               ? allowScroll

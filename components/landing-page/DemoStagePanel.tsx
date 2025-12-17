@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import OverlayPortalContext, {
   type OverlayPortalContextValue,
@@ -19,8 +19,9 @@ const DemoStagePanel: React.FC<DemoStagePanelProps> = ({
   className,
   scrollBehavior = "auto",
 }) => {
-  const [portalNode, setPortalNode] = useState<HTMLDivElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [activeCount, setActiveCount] = useState(0);
+  const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null);
 
   const registerOverlay = useCallback<NonNullable<OverlayPortalContextValue['registerOverlay']>>(
     (active: boolean) => {
@@ -32,17 +33,24 @@ const DemoStagePanel: React.FC<DemoStagePanelProps> = ({
     [],
   );
 
-  const contextValue = useMemo<OverlayPortalContextValue>(
-    () => ({
-      target: enableLocalOverlays ? portalNode : null,
-      registerOverlay: enableLocalOverlays ? registerOverlay : undefined,
-    }),
-    [enableLocalOverlays, portalNode, registerOverlay],
-  );
+  useEffect(() => {
+    setPortalTarget(rootRef.current);
+  }, []);
+
+  const contextValue = useMemo<OverlayPortalContextValue>(() => {
+    if (!enableLocalOverlays) {
+      return { target: null };
+    }
+    return {
+      target: portalTarget,
+      registerOverlay,
+    };
+  }, [enableLocalOverlays, registerOverlay, portalTarget]);
 
   return (
     <OverlayPortalContext.Provider value={contextValue}>
       <div
+        ref={rootRef}
         className={clsx(
           'relative flex h-full w-full',
           className,
@@ -52,18 +60,13 @@ const DemoStagePanel: React.FC<DemoStagePanelProps> = ({
           className={clsx(
             'relative flex-1',
             scrollBehavior === 'lock' ? 'overflow-hidden' : 'overflow-auto',
+            activeCount > 0 ? 'pointer-events-none' : '',
           )}
         >
           {children}
         </div>
-        {enableLocalOverlays ? (
-          <div
-            ref={setPortalNode}
-            className={clsx(
-              'absolute inset-0 z-[120]',
-              activeCount > 0 ? 'pointer-events-auto' : 'pointer-events-none',
-            )}
-          />
+        {enableLocalOverlays && activeCount > 0 ? (
+          <div className="pointer-events-none absolute inset-0 z-[5]" aria-hidden />
         ) : null}
       </div>
     </OverlayPortalContext.Provider>

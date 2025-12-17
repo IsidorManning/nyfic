@@ -3,6 +3,7 @@
 import { ReactNode, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { Backdrop, type BackdropProps } from "@mui/material";
+import type { SxProps, Theme } from "@mui/material/styles";
 import { useOverlayPortalContext } from "@/lib/OverlayPortalContext";
 
 export interface CustomBackdropProps extends BackdropProps {
@@ -14,23 +15,21 @@ const CustomBackdrop = ({
   blur = 8,
   sx,
   children,
-  container: _container,
-  disablePortal: _disablePortal,
   ...props
 }: CustomBackdropProps) => {
   const overlayPortal = useOverlayPortalContext();
-  const finalSx = useMemo(
-    () => ({
+  const targetNode = overlayPortal?.target ?? null;
+  const finalSx = useMemo<SxProps<Theme>>(() => {
+    const baseStyles: SxProps<Theme> = {
       color: "#CEABB1",
-      zIndex: (theme: any) => theme.zIndex.modal + 1,
+      zIndex: (theme) => theme.zIndex.modal + 1,
       bgcolor: "rgba(10, 10, 10, 0.75)",
       backdropFilter: `blur(${blur}px)`,
-      position: overlayPortal?.target ? "absolute" : undefined,
-      inset: overlayPortal?.target ? 0 : undefined,
-      ...sx,
-    }),
-    [blur, overlayPortal?.target, sx],
-  );
+      ...(targetNode ? { position: "absolute", inset: 0 } : {}),
+    };
+    const extra = Array.isArray(sx) ? sx : sx ? [sx] : [];
+    return [baseStyles, ...extra];
+  }, [blur, sx, targetNode]);
 
   const backdropElement = (
     <Backdrop
